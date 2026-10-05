@@ -14,58 +14,66 @@
 @tailwind utilities;
 
 /* ═══════════════════════════════════════════════════════
-   INDIA MACRO TERMINAL — Design System v2
-   Section 3: Tokens, Typography, Hierarchy
+   INDIA INTELLIGENCE TERMINAL — Institutional Design System
+   Architecture: High-density, dark charcoal, financial terminal
    ═══════════════════════════════════════════════════════ */
 
 :root {
-  /* ── Colour Tokens (Section 3.1) - Light Glassmorphism ── */
-  --bg-base:       #F1F5F9; /* Very light cool gray */
-  --bg-card:       rgba(255, 255, 255, 0.6);
-  --bg-card-hover: rgba(255, 255, 255, 0.85);
-  --border-default:rgba(255, 255, 255, 0.5);
-  --border-accent: #0284C7;
+  /* ── Core Surface & Canvas Tokens ── */
+  --bg-base:        #080a0e;
+  --bg-darker:      #05070a;
+  --bg-card:        #0d1117;
+  --bg-card-hover:  #121822;
+  --bg-panel-alt:   #151c27;
+  --bg-inset:       #0a0e14;
+  --nav:            #0a0e14;
 
-  --text-primary:  #0F172A;
-  --text-secondary:#334155;
-  --text-muted:    #64748B;
-  --text-micro:    #94A3B8;
+  /* ── Crisp 1px Borders ── */
+  --border-default: #1b222f;
+  --border-subtle:  #141a24;
+  --border-accent:  #0ea5e9;
+  --border-focus:   #38bdf8;
 
-  --accent-teal:   #059669; /* Darker for light background */
-  --accent-amber:  #D97706; /* Darker amber */
-  --accent-red:    #DC2626; /* Darker red */
-  --accent-blue:   #0284C7; /* Darker blue */
-  --accent-purple: #7C3AED;
+  /* ── High-Legibility Typography ── */
+  --text-primary:   #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted:     #64748b;
+  --text-micro:     #475569;
 
-  --up-glow:       rgba(5, 150, 105, 0.1);
-  --down-glow:     rgba(220, 38, 38, 0.1);
-  --glass-blur:    blur(12px);
+  /* ── Restrained Financial Data Accents (No blinding neon) ── */
+  --accent-teal:    #0ea5e9; /* Terminal Steel Blue / Primary */
+  --accent-green:   #10b981; /* Bullish / Inflow / Expansion */
+  --accent-amber:   #f59e0b; /* Alert / Warning / Neutral */
+  --accent-red:     #f43f5e; /* Bearish / Outflow / Stress */
+  --accent-blue:    #38bdf8; /* Reference / Index */
+  --accent-purple:  #818cf8; /* Structural / Institutional */
+  
+  --up-glow:        transparent;
+  --down-glow:      transparent;
+  --glass-blur:     none;
 
-  /* ── Backward-compatible aliases ─────────────────── */
-  /* Existing components use these names in inline styles */
-  --bg:          var(--bg-base);
-  --bg-darker:   #E2E8F0;
-  --card:        var(--bg-card);
-  --card-alt:    rgba(255, 255, 255, 0.4);
-  --nav:         rgba(248, 250, 252, 0.7);
-  --border:      var(--border-default);
-  --green:       var(--accent-teal);
-  --red:         var(--accent-red);
-  --yellow:      var(--accent-amber);
-  --blue:        var(--accent-blue);
-  --text:        var(--text-primary);
-  --muted:       var(--text-muted);
-  --muted-bright:var(--text-secondary);
+  /* ── Backward-compatible Aliases ── */
+  --bg:           var(--bg-base);
+  --card:         var(--bg-card);
+  --card-alt:     var(--bg-panel-alt);
+  --border:       var(--border-default);
+  --green:        var(--accent-green);
+  --red:          var(--accent-red);
+  --yellow:       var(--accent-amber);
+  --blue:         var(--accent-blue);
+  --text:         var(--text-primary);
+  --muted:        var(--text-muted);
+  --muted-bright: var(--text-secondary);
 
-  /* ── Typography (Section 3.2) ────────────────────── */
-  --mono: 'Departure Mono', 'JetBrains Mono', 'Fira Code', monospace;
-  --sans:  'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  /* ── Typography Stacks ── */
+  --mono: 'JetBrains Mono', 'Departure Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--mono);
   --font-sans: var(--sans);
   --font-body: var(--sans);
   --font-display: var(--sans);
 
-  /* ── Spacing System (Section 3.3) — 4px base ─────── */
+  /* ── Spacing Tokens ── */
   --space-1:  4px;
   --space-2:  8px;
   --space-3:  12px;
@@ -73,60 +81,38 @@
   --space-5:  20px;
   --space-6:  24px;
   --space-8:  32px;
-  --space-12: 48px;
 }
 
-/* ═══════════════════════════════════════════════════════
-   DARK TERMINAL THEME (Obsidian & Electric Cyan)
-   ═══════════════════════════════════════════════════════ */
 [data-theme="dark"] {
-  --bg-base:       #080C14;
-  --bg-card:       rgba(15, 23, 38, 0.75);
-  --bg-card-hover: rgba(22, 33, 54, 0.9);
-  --border-default:rgba(255, 255, 255, 0.08);
-  --border-accent: #00E5FF;
-
-  --text-primary:  #F8FAFC;
-  --text-secondary:#CBD5E1;
-  --text-muted:    #64748B;
-  --text-micro:    #475569;
-
-  --accent-teal:   #00E5FF; /* Electric Cyan */
-  --accent-amber:  #F59E0B;
-  --accent-red:    #EF4444;
-  --accent-blue:   #38BDF8;
-  --accent-purple: #A78BFA;
-
-  --up-glow:       rgba(0, 229, 255, 0.15);
-  --down-glow:     rgba(239, 68, 68, 0.15);
-  --glass-blur:    blur(12px);
-
-  --bg:          var(--bg-base);
-  --bg-darker:   #05070B;
-  --card:        var(--bg-card);
-  --card-alt:    rgba(13, 19, 32, 0.6);
-  --nav:         rgba(8, 12, 20, 0.85);
-  --border:      var(--border-default);
-  --green:       var(--accent-teal);
-  --red:         var(--accent-red);
-  --yellow:      var(--accent-amber);
-  --blue:        var(--accent-blue);
-  --text:        var(--text-primary);
-  --muted:       var(--text-muted);
-  --muted-bright:var(--text-secondary);
+  --bg-base:        #080a0e;
+  --bg-darker:      #05070a;
+  --bg-card:        #0d1117;
+  --bg-card-hover:  #121822;
+  --bg-panel-alt:   #151c27;
+  --bg-inset:       #0a0e14;
+  --nav:            #0a0e14;
+  --border-default: #1b222f;
+  --border-subtle:  #141a24;
+  --border-accent:  #0ea5e9;
+  --text-primary:   #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted:     #64748b;
+  --text-micro:     #475569;
 }
 
 [data-theme="dark"] body {
-  background: linear-gradient(135deg, #07090E 0%, #0B111E 50%, #080C14 100%) !important;
-  background-attachment: fixed !important;
+  background-color: #080a0e !important;
+  background-image: none !important;
 }
 
-[data-theme="dark"] .card-hover {
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+.card-hover {
+  border: 1px solid var(--border-default);
+  background: var(--bg-card) !important;
 }
 
-[data-theme="dark"] .card-hover:hover {
-  box-shadow: 0 10px 30px -3px rgba(0, 229, 255, 0.1), 0 0 0 1px rgba(0, 229, 255, 0.2) inset;
+.card-hover:hover {
+  border-color: #2b374a;
+  background: var(--bg-card-hover) !important;
 }
 
 * {
@@ -136,212 +122,286 @@
 html, body, #root {
   margin: 0;
   min-height: 100vh;
-  background: linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 50%, #F1F5F9 100%);
-  background-attachment: fixed;
+  background-color: #080a0e;
+  background-image: none;
   color: var(--text-primary);
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ── Scrollbar ──────────────────────────────────────── */
+/* ── Crisp Terminal Scrollbar ──────────────────────── */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bg-darker);
+  background: #080a0e;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border-default);
-  border-radius: 3px;
+  background: #1b222f;
+  border-radius: 0px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
-}
-
-[data-theme="dark"] ::-webkit-scrollbar-track {
-  background: rgba(5, 7, 11, 0.8);
-}
-[data-theme="dark"] ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-}
-[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 229, 255, 0.3);
+  background: #2b374a;
 }
 
 ::selection {
-  background: rgba(2, 132, 199, 0.15);
-  color: var(--accent-blue);
+  background: rgba(14, 165, 233, 0.25);
+  color: #f1f5f9;
 }
 
 .terminal-shadow {
-  box-shadow: 0 10px 30px rgba(2, 132, 199, 0.06);
+  box-shadow: none;
 }
 
 /* ═══════════════════════════════════════════════════════
-   ANIMATIONS
+   MOTION SYSTEM
+   Motion only communicates state: value change, arrival,
+   expansion, navigation. No ambient or looping decoration.
    ═══════════════════════════════════════════════════════ */
 
+:root {
+  --dur-instant: 80ms;   /* hover, focus, sort indicator */
+  --dur-fast:    120ms;  /* page swap, tray open */
+  --dur-base:    180ms;  /* chart / bar transitions */
+  --dur-flash:   700ms;  /* tick flash decay */
+  --ease-out:    cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Page / module swap — opacity only, no travel */
 @keyframes fade-in {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.animate-fade-in,
+.page-enter {
+  animation: fade-in var(--dur-fast) var(--ease-out) both;
+}
+
+/* Live value change — brief background flash that decays to nothing */
+@keyframes tick-up   { from { background-color: rgba(16, 185, 129, 0.22); } to { background-color: transparent; } }
+@keyframes tick-down { from { background-color: rgba(244, 63, 94, 0.22); }  to { background-color: transparent; } }
+.tick-up   { animation: tick-up   var(--dur-flash) var(--ease-out); }
+.tick-down { animation: tick-down var(--dur-flash) var(--ease-out); }
+
+/* Event arrival — new row marked, then settles */
+@keyframes row-arrive {
+  from { background-color: rgba(56, 189, 248, 0.14); box-shadow: inset 2px 0 0 #38bdf8; }
+  to   { background-color: transparent; box-shadow: inset 2px 0 0 transparent; }
+}
+.row-arrive { animation: row-arrive 1.6s var(--ease-out); }
+
+/* Panel / row expansion — short reveal */
+@keyframes tray-open {
+  from { opacity: 0; transform: translateY(-2px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+.tray-open { animation: tray-open var(--dur-fast) var(--ease-out) both; }
 
-.animate-fade-in {
-  animation: fade-in 0.3s ease-out forwards;
-}
+/* Data bars & meters — width transitions when values update */
+.meter-fill { transition: width var(--dur-base) var(--ease-out); }
 
+/* Loading — the only permitted continuous motion, because it signals work in progress */
 @keyframes _pulse {
   0%, 100% { opacity: 0.35; }
   50%      { opacity: 1; }
 }
-
 @keyframes pulse {
   0%, 100% { opacity: 0.4; }
   50%      { opacity: 0.7; }
 }
 
+/* Policy: legacy decorative loops are neutralized */
+.animate-pulse-glow,
+.animate-pulse-glow-red,
+.animate-float,
+.animate-glow {
+  animation: none !important;
+  box-shadow: none !important;
+}
+
+/* Respect OS-level reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+
 /* ═══════════════════════════════════════════════════════
-   TYPOGRAPHY SCALE (Section 3.2)
-   JetBrains Mono for numbers/data · Inter for labels/prose
+   INSTITUTIONAL FINANCIAL TYPOGRAPHY SYSTEM
+   Tabular figures · Precision instrument sizing · Zero marketing gradients
    ═══════════════════════════════════════════════════════ */
 
-/* Hero: The single most important number — risk score, Nifty price, commodity price */
-.type-hero {
+/* Global Tabular Figures for all Mono & Numerical readouts */
+.font-mono, [data-mono], .terminal-table, code, pre, .type-hero, .type-data, .type-delta, .hero-value, .supporting-value {
   font-family: var(--mono);
-  font-size: 40px;
-  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "zero" 1;
+  letter-spacing: -0.01em;
+}
+
+/* Primary Metric / Instrument Level (Restrained: 20px - 22px, weight 650) */
+.type-hero, .hero-value, .hero-value-lg {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 650;
   color: var(--text-primary);
-  letter-spacing: -0.5px;
-  line-height: 1;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 
-/* Data: FII flows, FX rates, bond yields */
-.type-data {
+/* Secondary Numerical Data (14px - 15px) */
+.type-data, .supporting-value-lg {
   font-family: var(--mono);
-  font-size: 24px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 550;
   color: var(--text-primary);
-  line-height: 1.1;
+  line-height: 1.2;
 }
 
-/* Delta: Change percentages — +2.49%, -1.13%, +6bps */
-.type-delta {
+/* Delta Percentages & Spreads (12px - 13px) */
+.type-delta, .supporting-value {
   font-family: var(--mono);
-  font-size: 17px;
-  font-weight: 400;
-}
-
-/* Label: Section headers, card titles — ALWAYS UPPERCASE */
-.type-label {
-  font-family: var(--sans);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+/* Section & Panel Metadata Labels (10px - Always Uppercase & Tracked) */
+.type-label, .reference-label {
+  font-family: var(--sans);
+  font-size: 9.5px;
+  font-weight: 600;
   color: var(--text-muted);
-  letter-spacing: 0.8px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-/* Body: Alert descriptions, AI summary prose */
+/* Analytical Prose & Body Text (12px, high legibility) */
 .type-body {
-  font-family: var(--sans);
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--text-secondary);
-  line-height: 1.6;
-}
-
-/* Micro: Timestamps, source labels, duty notation */
-.type-micro {
   font-family: var(--sans);
   font-size: 12px;
   font-weight: 400;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* Timestamps, Source Provenance & Micro Notation (9px - 10px) */
+.type-micro, .reference-value {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 450;
   color: var(--text-micro);
+  letter-spacing: 0.02em;
 }
 
-/* Signal: BULLISH / BEARISH / NEUTRAL / CRITICAL labels */
+/* Signal Indicator Text (11px, crisp) */
 .type-signal {
-  font-family: var(--sans);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-/* ── Legacy hierarchy classes (kept for compatibility) ── */
-
-.hero-value {
-  font-family: var(--mono);
-  font-size: 28px;
-  font-weight: 900;
-  color: var(--text-primary);
-  letter-spacing: -0.5px;
-  line-height: 1.1;
-}
-
-.hero-value-lg {
-  font-family: var(--mono);
-  font-size: 36px;
-  font-weight: 900;
-  color: var(--text-primary);
-  letter-spacing: -1px;
-  line-height: 1;
-}
-
-.supporting-value {
-  font-family: var(--mono);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.supporting-value-lg {
-  font-family: var(--mono);
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.reference-value {
   font-family: var(--mono);
   font-size: 11px;
-  font-weight: 400;
-  color: var(--text-muted);
-  letter-spacing: 0.5px;
-}
-
-.reference-label {
-  font-family: var(--sans);
-  font-size: 11px;
   font-weight: 700;
-  color: var(--text-muted);
-  letter-spacing: 0.8px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 /* ── Directional colors ────────────────────────────── */
-.value-positive { color: var(--accent-teal); }
+.value-positive { color: var(--accent-green); }
 .value-negative { color: var(--accent-red); }
 .value-neutral  { color: var(--accent-amber); }
 
+/* ═══════════════════════════════════════════════════════
+   12-COLUMN MODULAR GRID & DENSE WORKSPACE UTILITIES
+   ═══════════════════════════════════════════════════════ */
+
+.grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.col-span-12 { grid-column: span 12 / span 12; }
+.col-span-10 { grid-column: span 10 / span 10; }
+.col-span-9  { grid-column: span 9 / span 9; }
+.col-span-8  { grid-column: span 8 / span 8; }
+.col-span-7  { grid-column: span 7 / span 7; }
+.col-span-6  { grid-column: span 6 / span 6; }
+.col-span-5  { grid-column: span 5 / span 5; }
+.col-span-4  { grid-column: span 4 / span 4; }
+.col-span-3  { grid-column: span 3 / span 3; }
+.col-span-2  { grid-column: span 2 / span 2; }
+.col-span-1  { grid-column: span 1 / span 1; }
+
+/* Institutional Panel Header */
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: #090c12;
+  border-bottom: 1px solid var(--border-default);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* Institutional Dense Data Table */
+.terminal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+
+.terminal-table th {
+  background: #07090d;
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border-default);
+  text-align: left;
+}
+
+.terminal-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.terminal-table tr:hover td {
+  background: #111722;
+}
+
 /* ── Card & Glass Utilities ────────────────────────── */
 .card-hover {
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 4px 15px -2px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
-  transition: all 0.2s ease;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03), 0 0 0 1px rgba(255, 255, 255, 0.8) inset;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.6) 100%);
+  border-radius: 12px;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .card-hover:hover {
-  background: var(--bg-card-hover) !important;
-  box-shadow: 0 10px 25px -3px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.8) inset;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.75) 100%) !important;
+  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(255, 255, 255, 1) inset;
   transform: translateY(-2px);
 }
 
 .glass-panel {
-  background: var(--bg-card);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: linear-gradient(180deg, var(--bg-card) 0%, rgba(255, 255, 255, 0.4) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-default);
-  box-shadow: 0 4px 15px -2px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.03), 0 0 0 1px rgba(255, 255, 255, 0.7) inset;
   border-radius: 12px;
 }

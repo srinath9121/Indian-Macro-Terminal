@@ -1,19 +1,28 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { useTheme } from "../../hooks/useTheme";
 import { useTerminalStore } from "../../store/useTerminalStore";
+import TickValue from "../ui/TickValue";
+
+const fmtIdx = (v) => Number(v).toLocaleString("en-IN", { maximumFractionDigits: 1 });
+const fmt2 = (v) => Number(v).toFixed(2);
 
 const PAGE_NAMES = {
-  "/": "Overview & Executive Dashboard",
-  "/pulse": "Macro Scoreboard & Real-Time Pulse",
-  "/macro": "Macroeconomic Indicators & RBI Analytics",
-  "/markets": "Multi-Asset Markets & Sector Heatmaps",
-  "/adani-intel": "Adani Group Volatility & Flow Intelligence",
-  "/geo-map": "3D Geopolitical Risk Globe & Energy Corridors",
-  "/commodities": "Global Commodities & Import Sensitivities",
-  "/risk-radar": "Multi-Factor India Stress Index (IMSI)",
-  "/alerts": "Real-Time Telemetry & Parametric Alerts",
-  "/backtest": "Hindenburg Risk Backtest Engine",
+  "/": "SOVEREIGN COMMAND CENTER",
+  "/markets": "MULTI-ASSET MARKETS & SECTORS",
+  "/events": "CATALYST & GEOPOLITICAL EVENTS",
+  "/pulse": "CATALYST & GEOPOLITICAL EVENTS",
+  "/transmission": "GLOBAL → INDIA TRANSMISSION MAP",
+  "/exposure": "SOVEREIGN & SECTORAL EXPOSURE DESK",
+  "/macro": "MACRO INDICATORS & RBI LIQUIDITY",
+  "/geo-map": "GLOBAL GEOPOLITICAL RISK GLOBE",
+  "/anomalies": "CROSS-ASSET & COMPANY ANOMALY SURVEILLANCE",
+  "/adani-intel": "CROSS-ASSET & COMPANY ANOMALY SURVEILLANCE",
+  "/investigate": "INVESTIGATION DESK · CASE FILE",
+  "/evidence": "INTELLIGENCE EVIDENCE REPOSITORY",
+  "/alerts": "PARAMETRIC SIGNALS & RULE ENGINE",
+  "/backtest": "HISTORICAL REGIME BACKTESTER",
+  "/commodities": "SOVEREIGN & SECTORAL EXPOSURE DESK",
+  "/risk-radar": "MULTI-FACTOR INDIA STRESS INDEX (IMSI)",
 };
 
 function LiveClock() {
@@ -34,103 +43,130 @@ function LiveClock() {
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, []);
-  return <span style={{ color: "var(--text-muted)", fontSize: 11, fontFamily: "var(--mono)" }}>{time}</span>;
+  return <span style={{ color: "var(--text-secondary)", fontSize: 10.5, fontFamily: "var(--mono)", letterSpacing: "0.04em" }}>{time}</span>;
 }
 
 export default function Navbar() {
   const location  = useLocation();
-  const pageTitle  = PAGE_NAMES[location.pathname] || "Terminal View";
+  const pageTitle  = PAGE_NAMES[location.pathname] || "SYSTEM TERMINAL";
   const lastUpdated = useTerminalStore((s) => s.lastUpdated);
   const wsConnected = useTerminalStore((s) => s.wsConnected);
+  const marketData  = useTerminalStore((s) => s.marketData);
 
-  // Connection indicator colours
-  const connColor = wsConnected ? "#22c55e" : "#f59e0b";
-  const connBg    = wsConnected ? "rgba(34,197,94,0.08)"  : "rgba(245,158,11,0.08)";
-  const connBrd   = wsConnected ? "rgba(34,197,94,0.25)"  : "rgba(245,158,11,0.25)";
-  const connLabel = wsConnected ? "WS LIVE" : "REST POLL";
+  const indices = marketData?.indices || {};
+  const nifty = indices.nifty;
+  const sensex = indices.sensex;
+  const bankNifty = indices.bank_nifty;
+  const vix = indices.vix;
+  const usdInr = indices.usd_inr;
 
   return (
     <nav
       style={{
-        background: "var(--nav)",
-        backdropFilter: "blur(14px)",
-        WebkitBackdropFilter: "blur(14px)",
+        background: "#090c12",
         borderBottom: "1px solid var(--border-default)",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: "0 20px",
-        height: 50,
+        padding: "0 12px",
+        height: 36,
         position: "sticky",
         top: 0,
         zIndex: 100,
+        fontSize: 11,
       }}
     >
-      {/* ── CURRENT BREADCRUMB / ACTIVE VIEW ── */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <span style={{ color: "var(--text-muted)", fontSize: 10, fontFamily: "var(--mono)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
-          TERMINAL /
-        </span>
-        <span style={{ color: "var(--text-primary)", fontSize: 12.5, fontWeight: 700, fontFamily: "var(--font-sans)", letterSpacing: "0.02em" }}>
-          {pageTitle}
-        </span>
+      {/* ── LEFT: BREADCRUMB & SESSION STATUS ── */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 260 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 5, padding: "2px 5px", background: "#06080c", border: "1px solid #1a2230", borderRadius: 2 }}>
+          <span style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--accent-green)" }} />
+          <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)", letterSpacing: "0.05em" }}>NSE LIVE</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <span style={{ color: "var(--text-muted)", fontSize: 9.5, fontFamily: "var(--mono)" }}>VIEW:</span>
+          <span style={{ color: "var(--text-primary)", fontSize: 10.5, fontWeight: 700, fontFamily: "var(--mono)", letterSpacing: "0.02em" }}>
+            {pageTitle}
+          </span>
+        </div>
       </div>
 
-      {/* ── RIGHT TELEMETRY & UTILITIES ── */}
-      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-        {/* Connection Status — honest WS vs REST indicator */}
-        <div style={{ display: "flex", alignItems: "center", gap: 6, background: connBg, padding: "3px 8px", borderRadius: 4, border: `1px solid ${connBrd}`, transition: "all 0.4s ease" }}>
+      {/* ── CENTER: COMPACT STREAMING TICKER STRIP ── */}
+      <div style={{ display: "flex", alignItems: "center", gap: 14, overflow: "hidden" }}>
+        {nifty && (
+          <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "var(--mono)", fontSize: 10 }}>
+            <span style={{ color: "var(--text-muted)", fontWeight: 600 }}>NIFTY</span>
+            <span style={{ color: "var(--text-primary)", fontWeight: 700 }}><TickValue value={nifty.price} format={fmtIdx} /></span>
+            <span style={{ color: Number(nifty.pct_change) >= 0 ? "var(--accent-green)" : "var(--accent-red)", fontSize: 9.5 }}>
+              {Number(nifty.pct_change) >= 0 ? "+" : ""}{Number(nifty.pct_change).toFixed(2)}%
+            </span>
+          </div>
+        )}
+
+        {sensex && (
+          <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "var(--mono)", fontSize: 10 }}>
+            <span style={{ color: "var(--text-muted)", fontWeight: 600 }}>SENSEX</span>
+            <span style={{ color: "var(--text-primary)", fontWeight: 700 }}><TickValue value={sensex.price} format={fmtIdx} /></span>
+            <span style={{ color: Number(sensex.pct_change) >= 0 ? "var(--accent-green)" : "var(--accent-red)", fontSize: 9.5 }}>
+              {Number(sensex.pct_change) >= 0 ? "+" : ""}{Number(sensex.pct_change).toFixed(2)}%
+            </span>
+          </div>
+        )}
+
+        {bankNifty && (
+          <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "var(--mono)", fontSize: 10 }}>
+            <span style={{ color: "var(--text-muted)", fontWeight: 600 }}>BANK</span>
+            <span style={{ color: "var(--text-primary)", fontWeight: 700 }}><TickValue value={bankNifty.price} format={fmtIdx} /></span>
+            <span style={{ color: Number(bankNifty.pct_change) >= 0 ? "var(--accent-green)" : "var(--accent-red)", fontSize: 9.5 }}>
+              {Number(bankNifty.pct_change) >= 0 ? "+" : ""}{Number(bankNifty.pct_change).toFixed(2)}%
+            </span>
+          </div>
+        )}
+
+        {usdInr && (
+          <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "var(--mono)", fontSize: 10 }}>
+            <span style={{ color: "var(--text-muted)", fontWeight: 600 }}>USD/INR</span>
+            <span style={{ color: "var(--text-primary)", fontWeight: 700 }}><TickValue value={usdInr.price} format={fmt2} /></span>
+            <span style={{ color: Number(usdInr.pct_change) >= 0 ? "var(--accent-red)" : "var(--accent-green)", fontSize: 9.5 }}>
+              {Number(usdInr.pct_change) >= 0 ? "+" : ""}{Number(usdInr.pct_change).toFixed(2)}%
+            </span>
+          </div>
+        )}
+
+        {vix && (
+          <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "var(--mono)", fontSize: 10 }}>
+            <span style={{ color: "var(--text-muted)", fontWeight: 600 }}>VIX</span>
+            <span style={{ color: "var(--text-primary)", fontWeight: 700 }}><TickValue value={vix.price} format={fmt2} /></span>
+            <span style={{ color: Number(vix.pct_change) >= 0 ? "var(--accent-red)" : "var(--accent-green)", fontSize: 9.5 }}>
+              {Number(vix.pct_change) >= 0 ? "+" : ""}{Number(vix.pct_change).toFixed(2)}%
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* ── RIGHT: TELEMETRY & SYSTEM SYNC ── */}
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 5, background: "#07090d", padding: "2px 6px", borderRadius: 2, border: "1px solid var(--border-default)" }}>
           <span
             style={{
-              width: 6,
-              height: 6,
+              width: 5,
+              height: 5,
               borderRadius: "50%",
-              background: connColor,
+              background: wsConnected ? "var(--accent-green)" : "var(--accent-amber)",
               display: "inline-block",
-              boxShadow: wsConnected ? `0 0 6px ${connColor}` : "none",
-              animation: wsConnected ? "_pulse 2s ease-in-out infinite" : "none",
             }}
           />
-          <span style={{ color: connColor, fontSize: 10, fontWeight: 700, fontFamily: "var(--mono)", letterSpacing: "0.05em", transition: "color 0.4s" }}>{connLabel}</span>
+          <span style={{ color: wsConnected ? "var(--accent-green)" : "var(--accent-amber)", fontSize: 9, fontWeight: 700, fontFamily: "var(--mono)" }}>
+            {wsConnected ? "WS:5s" : "HTTP:POLL"}
+          </span>
         </div>
 
         <LiveClock />
 
         {lastUpdated && (
-          <span style={{ color: "var(--text-micro)", fontSize: 9, fontFamily: "var(--mono)", letterSpacing: "0.04em" }}>
-            UPD {new Date(lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}
+          <span style={{ color: "var(--text-micro)", fontSize: 8.5, fontFamily: "var(--mono)" }}>
+            SYNC {new Date(lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}
           </span>
         )}
-
-        <div style={{ width: 1, height: 18, background: "var(--border-default)" }} />
-
-        {/* Global Quick Action Icons */}
-        <div style={{ display: "flex", alignItems: "center", gap: 12, color: "var(--text-muted)", fontSize: 14 }}>
-          <span style={{ cursor: "pointer" }} title="Quick Search">🔍</span>
-          <span style={{ position: "relative", cursor: "pointer" }} title="Alert Center">
-            🔔
-            <span
-              style={{
-                position: "absolute",
-                top: -4,
-                right: -4,
-                background: "#ef4444",
-                borderRadius: "50%",
-                fontSize: 8,
-                color: "#fff",
-                width: 13,
-                height: 13,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: 700,
-              }}
-            >
-              3
-            </span>
-          </span>
-          <span style={{ cursor: "pointer" }} title="User Profile">👤</span>
-        </div>
       </div>
     </nav>
   );

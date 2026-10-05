@@ -1,15 +1,17 @@
 import React from "react";
 
 /**
- * Terminal Card — matches monolith: #0f1520 bg, #1e2530 border, 8px radius
+ * Institutional Terminal Panel
+ * Strict charcoal background, 1px subtle border, sharp 2px radius, zero glassmorphism.
  */
 export default function Card({ children, className = "", style = {}, alt = false }) {
   return (
     <div
-      className={`rounded-xl border border-[var(--border-default)] backdrop-blur-md shadow-sm transition-all duration-200 ${className}`}
+      className={`border border-[var(--border-default)] transition-colors duration-150 ${className}`}
       style={{
         background: alt ? "var(--card-alt)" : "var(--card)",
-        padding: "16px",
+        borderRadius: "2px",
+        padding: "12px 14px",
         ...style,
       }}
     >

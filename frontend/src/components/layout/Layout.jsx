@@ -40,11 +40,13 @@ export default function Layout({ children, noPadding = false }) {
       <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
         <Navbar />
         <main
+          key={location.pathname}
+          className="page-enter"
           style={{
-            ...(noPadding ? { padding: 0 } : { padding: "16px 20px" }),
-            opacity: fadeIn ? 1 : 0,
-            transform: fadeIn ? "translateY(0)" : "translateY(8px)",
-            transition: "opacity 0.25s ease, transform 0.25s ease",
+            ...(noPadding ? { padding: 0 } : { padding: "10px 12px" }),
+            minHeight: "calc(100vh - 36px)",
+            width: "100%",
+            maxWidth: "100%",
           }}
         >
           {children}

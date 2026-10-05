@@ -5,19 +5,18 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      // New clean backend (port 8001)
-      '/api/macro':    { target: 'http://localhost:8001', changeOrigin: true },
-      '/api/market':   { target: 'http://localhost:8001', changeOrigin: true },
-      '/api/adani':    { target: 'http://localhost:8001', changeOrigin: true },
-      '/api/signals':  { target: 'http://localhost:8001', changeOrigin: true },
-      '/api/alerts':   { target: 'http://localhost:8001', changeOrigin: true },
-      // Legacy backend fallback (port 8080) for anything not matched above
+      // Clean backend (port 8001 on IPv4)
+      '/api/macro':    { target: 'http://127.0.0.1:8001', changeOrigin: true },
+      '/api/market':   { target: 'http://127.0.0.1:8001', changeOrigin: true },
+      '/api/adani':    { target: 'http://127.0.0.1:8001', changeOrigin: true },
+      '/api/signals':  { target: 'http://127.0.0.1:8001', changeOrigin: true },
+      '/api/alerts':   { target: 'http://127.0.0.1:8001', changeOrigin: true },
       '/api': {
-        target: 'http://localhost:8080',
+        target: 'http://127.0.0.1:8001',
         changeOrigin: true,
       },
       '/ws': {
-        target: 'ws://localhost:8080',
+        target: 'ws://127.0.0.1:8001',
         ws: true,
       },
     },

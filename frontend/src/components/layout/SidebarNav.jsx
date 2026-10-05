@@ -2,24 +2,45 @@ import React, { useState, useEffect } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useTheme } from "../../hooks/useTheme";
 
-const NAV_ITEMS = [
-  { path: "/",            label: "Home",         code: "HOM", icon: "⌂" },
-  { path: "/pulse",       label: "Pulse",        code: "PUL", icon: "⚡" },
-  { path: "/macro",       label: "Macro",        code: "MAC", icon: "📊" },
-  { path: "/markets",     label: "Markets",      code: "MKT", icon: "📈" },
-  { path: "/adani-intel", label: "Adani Intel",  code: "ADA", icon: "⬡" },
-  { path: "/geo-map",     label: "Geo Map",      code: "GEO", icon: "🌍" },
-  { path: "/commodities", label: "Commodities",  code: "COM", icon: "🛢" },
-  { path: "/risk-radar",  label: "Risk Radar",   code: "RSK", icon: "🎯" },
-  { path: "/alerts",      label: "Alerts",       code: "ALT", icon: "🔔" },
-  { path: "/backtest",    label: "Backtest",     code: "BKT", icon: "🔬" },
+const NAV_GROUPS = [
+  {
+    title: "CORE",
+    items: [
+      { path: "/",            label: "Command Center", code: "CMD", icon: "⌂" },
+      { path: "/markets",     label: "Markets",        code: "MKT", icon: "📈" },
+      { path: "/events",      label: "Events",         code: "EVT", icon: "⚡" },
+    ]
+  },
+  {
+    title: "ANALYSIS",
+    items: [
+      { path: "/transmission",label: "Transmission",   code: "TRX", icon: "⇄" },
+      { path: "/exposure",    label: "Exposure",       code: "EXP", icon: "🎯" },
+      { path: "/macro",       label: "Macro & RBI",    code: "MAC", icon: "📊" },
+      { path: "/geo-map",     label: "Global Risk",    code: "GEO", icon: "🌍" },
+      { path: "/anomalies",   label: "Anomalies",      code: "ANM", icon: "▲" },
+    ]
+  },
+  {
+    title: "INTELLIGENCE",
+    items: [
+      { path: "/investigate", label: "Investigation",  code: "INV", icon: "⌕" },
+      { path: "/evidence",    label: "Evidence",       code: "EVD", icon: "📁" },
+      { path: "/alerts",      label: "Alerts",         code: "ALT", icon: "🔔" },
+    ]
+  },
+  {
+    title: "RESEARCH",
+    items: [
+      { path: "/backtest",    label: "Backtester",     code: "BKT", icon: "🔬" },
+    ]
+  }
 ];
 
 export default function Sidebar({ collapsed, setCollapsed }) {
   const location = useLocation();
   const { toggleTheme, isDark } = useTheme();
 
-  // Keyboard shortcut: press [ to toggle sidebar
   useEffect(() => {
     const handler = (e) => {
       if (e.key === "[" && !e.target.matches("input,textarea")) {
@@ -33,11 +54,9 @@ export default function Sidebar({ collapsed, setCollapsed }) {
   return (
     <aside
       style={{
-        width: collapsed ? 64 : 210,
-        transition: "width 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+        width: collapsed ? 52 : 196,
+        transition: "width 0.12s cubic-bezier(0.4, 0, 0.2, 1)",
         background: "var(--nav)",
-        backdropFilter: "blur(14px)",
-        WebkitBackdropFilter: "blur(14px)",
         borderRight: "1px solid var(--border-default)",
         height: "100vh",
         position: "sticky",
@@ -49,41 +68,49 @@ export default function Sidebar({ collapsed, setCollapsed }) {
         userSelect: "none",
       }}
     >
-      {/* ── SIDEBAR TOP: BRAND / LOGO ── */}
+      {/* ── TOP: INSTITUTIONAL BRAND IDENTIFIER ── */}
       <div
         style={{
-          height: 54,
+          height: 40,
           display: "flex",
           alignItems: "center",
-          padding: "0 14px",
-          gap: 12,
+          padding: "0 10px",
+          gap: 8,
           borderBottom: "1px solid var(--border-default)",
+          background: "#07090d",
         }}
       >
-        <img
-          src="/logo.png"
-          alt="India Macro Terminal"
+        <div
           onClick={() => setCollapsed(!collapsed)}
-          title="Toggle Sidebar"
+          title="Toggle Navigation [ [ ]"
           style={{
-            width: 32,
-            height: 32,
-            borderRadius: 7,
-            objectFit: "cover",
+            width: 24,
+            height: 24,
+            borderRadius: 2,
+            background: "#0f1520",
+            border: "1px solid #1f2937",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 10.5,
+            color: "var(--accent-teal)",
             cursor: "pointer",
             flexShrink: 0,
-            boxShadow: "0 0 10px rgba(0, 229, 255, 0.35)",
-            border: "1px solid rgba(0, 229, 255, 0.4)",
+            fontFamily: "var(--mono)",
+            fontWeight: 800,
+            letterSpacing: "0.05em",
           }}
-        />
+        >
+          IN
+        </div>
 
         {!collapsed && (
           <div style={{ overflow: "hidden", whiteSpace: "nowrap" }}>
-            <div style={{ color: "var(--text-primary)", fontSize: 13, fontWeight: 800, fontFamily: "var(--font-sans)", letterSpacing: "0.04em", lineHeight: 1.2 }}>
-              MACRO TERMINAL
+            <div style={{ color: "var(--text-primary)", fontSize: 11, fontWeight: 700, fontFamily: "var(--mono)", letterSpacing: "0.06em", lineHeight: 1.1 }}>
+              INDIA INTEL
             </div>
-            <div style={{ color: "var(--text-muted)", fontSize: 10, fontFamily: "var(--font-sans)", fontWeight: 500, letterSpacing: "0.02em", marginTop: 1 }}>
-              India Capital Markets
+            <div style={{ color: "var(--text-muted)", fontSize: 8.5, fontFamily: "var(--mono)", letterSpacing: "0.03em" }}>
+              TERMINAL v4.2
             </div>
           </div>
         )}
@@ -93,145 +120,129 @@ export default function Sidebar({ collapsed, setCollapsed }) {
       <div
         style={{
           flex: 1,
-          padding: "10px 8px",
+          padding: "6px 4px",
           display: "flex",
           flexDirection: "column",
-          gap: 4,
+          gap: 2,
           overflowY: "auto",
         }}
       >
-        <div
-          style={{
-            fontSize: 9,
-            fontWeight: 700,
-            fontFamily: "var(--font-sans)",
-            color: "var(--text-micro)",
-            letterSpacing: "0.08em",
-            textTransform: "uppercase",
-            padding: collapsed ? "4px 0" : "4px 10px",
-            textAlign: collapsed ? "center" : "left",
-          }}
-        >
-          {collapsed ? "•••" : "TERMINAL VIEWS"}
-        </div>
+        {NAV_GROUPS.map((group, gIdx) => (
+          <div key={group.title} style={{ marginBottom: 6 }}>
+            {!collapsed ? (
+              <div
+                style={{
+                  fontSize: 8.5,
+                  fontWeight: 700,
+                  fontFamily: "var(--mono)",
+                  color: "var(--text-micro)",
+                  letterSpacing: "0.09em",
+                  textTransform: "uppercase",
+                  padding: "6px 8px 3px 8px",
+                }}
+              >
+                {group.title}
+              </div>
+            ) : gIdx > 0 ? (
+              <div style={{ height: 1, background: "var(--border-subtle)", margin: "4px 8px" }} />
+            ) : null}
 
-        {NAV_ITEMS.map((item) => {
-          const isActive = location.pathname === item.path;
-          return (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              title={collapsed ? item.label : undefined}
-              style={{
-                textDecoration: "none",
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                padding: collapsed ? "9px 0" : "8px 12px",
-                justifyContent: collapsed ? "center" : "flex-start",
-                borderRadius: 6,
-                background: isActive ? "rgba(0, 229, 255, 0.09)" : "transparent",
-                color: isActive ? "var(--text-primary)" : "var(--text-muted)",
-                borderLeft: isActive ? "3px solid var(--accent-teal)" : "3px solid transparent",
-                transition: "all 0.15s ease",
-              }}
-              className="hover:bg-white/5"
-            >
-              <span style={{ fontSize: 14, width: 20, textAlign: "center", flexShrink: 0 }}>
-                {item.icon}
-              </span>
+            {group.items.map((item) => {
+              const isActive = location.pathname === item.path;
+              return (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  title={collapsed ? `${item.label} [${item.code}]` : undefined}
+                  style={{
+                    textDecoration: "none",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: collapsed ? "7px 0" : "5px 8px",
+                    justifyContent: collapsed ? "center" : "flex-start",
+                    borderRadius: 2,
+                    background: isActive ? "#111722" : "transparent",
+                    color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
+                    borderLeft: isActive ? "2px solid var(--accent-teal)" : "2px solid transparent",
+                    transition: "background 0.1s ease",
+                  }}
+                  className="hover:bg-[#0e131d]"
+                >
+                  <span style={{ fontSize: 12, width: 18, textAlign: "center", flexShrink: 0, opacity: isActive ? 1 : 0.75 }}>
+                    {item.icon}
+                  </span>
 
-              {!collapsed && (
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
-                  <span style={{ fontSize: 11.5, fontFamily: "var(--font-sans)", fontWeight: isActive ? 700 : 500, letterSpacing: "0.02em" }}>
-                    {item.label}
-                  </span>
-                  <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-micro)", fontWeight: 600 }}>
-                    {item.code}
-                  </span>
-                </div>
-              )}
-            </NavLink>
-          );
-        })}
+                  {!collapsed && (
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", overflow: "hidden" }}>
+                      <span style={{ fontSize: 11, fontFamily: "var(--sans)", fontWeight: isActive ? 600 : 450, letterSpacing: "0.01em", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" }}>
+                        {item.label}
+                      </span>
+                      <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: isActive ? "var(--accent-teal)" : "var(--text-micro)", fontWeight: 600, marginLeft: 4 }}>
+                        {item.code}
+                      </span>
+                    </div>
+                  )}
+                </NavLink>
+              );
+            })}
+          </div>
+        ))}
       </div>
 
-      {/* ── SIDEBAR FOOTER: COLLAPSE & THEME ── */}
+      {/* ── FOOTER: SYSTEM TELEMETRY & CONTROLS ── */}
       <div
         style={{
           borderTop: "1px solid var(--border-default)",
-          padding: "8px",
+          padding: "6px 8px",
           display: "flex",
           flexDirection: "column",
-          gap: 6,
+          gap: 4,
+          background: "#07090d",
         }}
       >
         <button
-          onClick={toggleTheme}
-          style={{
-            border: "1px solid var(--border-default)",
-            background: "var(--bg-card)",
-            borderRadius: 6,
-            padding: "6px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: collapsed ? "center" : "flex-start",
-            gap: 8,
-            cursor: "pointer",
-            color: "var(--text-primary)",
-            width: "100%",
-          }}
-          className="card-hover"
-        >
-          <span style={{ fontSize: 13 }}>{isDark ? "🌙" : "☀️"}</span>
-          {!collapsed && (
-            <span style={{ fontSize: 10, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-secondary)" }}>
-              {isDark ? "DARK MODE" : "LIGHT MODE"}
-            </span>
-          )}
-        </button>
-
-        <button
           onClick={() => setCollapsed(!collapsed)}
           style={{
-            border: "none",
-            background: "transparent",
-            padding: "6px",
+            border: "1px solid var(--border-default)",
+            background: "#0c1018",
+            borderRadius: 2,
+            padding: "4px 6px",
             display: "flex",
             alignItems: "center",
-            justifyContent: collapsed ? "center" : "flex-start",
-            gap: 8,
+            justifyContent: collapsed ? "center" : "space-between",
             cursor: "pointer",
             color: "var(--text-muted)",
             width: "100%",
-            fontSize: 11,
+            fontSize: 9.5,
             fontFamily: "var(--mono)",
           }}
-          title="Toggle sidebar  [  ]"
+          title="Toggle sidebar [ [ ]"
         >
           <span>{collapsed ? "⇥" : "⇤"}</span>
           {!collapsed && (
-            <span style={{ display: "flex", justifyContent: "space-between", width: "100%", alignItems: "center" }}>
-              <span>COLLAPSE RAIL</span>
-              <span style={{ fontSize: 9, opacity: 0.45, fontFamily: "var(--mono)", letterSpacing: "0.04em" }}>[ ]</span>
-            </span>
+            <>
+              <span>COLLAPSE</span>
+              <span style={{ fontSize: 8.5, color: "var(--text-micro)" }}>[ ]</span>
+            </>
           )}
         </button>
 
-        {/* Version stamp */}
         {!collapsed && (
           <div
             style={{
-              textAlign: "center",
-              paddingTop: 4,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              padding: "2px 2px 0 2px",
               color: "var(--text-micro)",
-              fontSize: 9,
+              fontSize: 8,
               fontFamily: "var(--mono)",
-              letterSpacing: "0.06em",
-              opacity: 0.55,
+              letterSpacing: "0.04em",
             }}
           >
-            IMT v2.0 · IN
+            <span>FEED: FAST-POLL</span>
+            <span style={{ color: "var(--accent-green)" }}>● 5s</span>
           </div>
         )}
       </div>

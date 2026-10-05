@@ -1,19 +1,25 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { lazy, Suspense } from "react";
 
 // Eager load — always needed
 import Home from "./pages/Home";
 
 // Lazy load — only when navigated to
-const Pulse       = lazy(() => import("./pages/Pulse"));
-const Macro       = lazy(() => import("./pages/Macro"));
-const Markets     = lazy(() => import("./pages/Markets"));
-const GeoMap      = lazy(() => import("./pages/GeoMap"));
-const Commodities = lazy(() => import("./pages/Commodities"));
-const RiskRadar   = lazy(() => import("./pages/RiskRadar"));
-const AdaniIntel  = lazy(() => import("./pages/AdaniIntel"));
-const Alerts      = lazy(() => import("./pages/Alerts"));
-const Backtest    = lazy(() => import("./pages/Backtest"));
+const Pulse        = lazy(() => import("./pages/Pulse"));
+const Events       = lazy(() => import("./pages/Events"));
+const Macro        = lazy(() => import("./pages/Macro"));
+const Markets      = lazy(() => import("./pages/Markets"));
+const GeoMap       = lazy(() => import("./pages/GeoMap"));
+const Commodities  = lazy(() => import("./pages/Commodities"));
+const Exposure     = lazy(() => import("./pages/Exposure"));
+const RiskRadar    = lazy(() => import("./pages/RiskRadar"));
+const AdaniIntel   = lazy(() => import("./pages/AdaniIntel"));
+const Anomalies    = lazy(() => import("./pages/Anomalies"));
+const Alerts       = lazy(() => import("./pages/Alerts"));
+const Backtest     = lazy(() => import("./pages/Backtest"));
+const Transmission = lazy(() => import("./pages/Transmission"));
+const Investigate  = lazy(() => import("./pages/Investigate"));
+const Evidence     = lazy(() => import("./pages/Evidence"));
 
 /** Animated loading skeleton while lazy chunks hydrate */
 function PageLoader() {
@@ -63,16 +69,32 @@ export default function App() {
     <BrowserRouter>
       <Suspense fallback={<PageLoader />}>
         <Routes>
+          {/* CORE */}
           <Route path="/"             element={<Home />} />
-          <Route path="/pulse"        element={<Pulse />} />
-          <Route path="/macro"        element={<Macro />} />
           <Route path="/markets"      element={<Markets />} />
+          <Route path="/events"       element={<Events />} />
+          <Route path="/pulse"        element={<Events />} />
+
+          {/* ANALYSIS */}
+          <Route path="/transmission" element={<Transmission />} />
+          <Route path="/exposure"     element={<Exposure />} />
+          <Route path="/commodities"  element={<Exposure />} />
+          <Route path="/macro"        element={<Macro />} />
           <Route path="/geo-map"      element={<GeoMap />} />
-          <Route path="/commodities"  element={<Commodities />} />
-          <Route path="/risk-radar"   element={<RiskRadar />} />
-          <Route path="/adani-intel"  element={<AdaniIntel />} />
+          <Route path="/anomalies"    element={<Anomalies />} />
+          <Route path="/adani-intel"  element={<Anomalies />} />
+
+          {/* INTELLIGENCE */}
+          <Route path="/investigate"  element={<Investigate />} />
+          <Route path="/evidence"     element={<Evidence />} />
           <Route path="/alerts"       element={<Alerts />} />
+          <Route path="/risk-radar"   element={<RiskRadar />} />
+
+          {/* RESEARCH */}
           <Route path="/backtest"     element={<Backtest />} />
+
+          {/* FALLBACK */}
+          <Route path="*"             element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

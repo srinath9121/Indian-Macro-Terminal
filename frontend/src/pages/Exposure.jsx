@@ -1,0 +1,147 @@
+import React, { useState } from "react";
+import Layout from "../components/layout/Layout";
+
+const EXPOSURE_VULNERABILITY = [
+  { commodity: "Crude Oil (Brent / Urals)", importShare: "87.4%", annualBill: "$138.2 Bn", priceSpot: "$85.12/bbl", shockThreshold: ">$90/bbl", sensitivity: "+$10/bbl adds 45 bps to CPI & 0.4% to CAD", status: "HIGH VULNERABILITY", tone: "red", sectors: "OMCs, Aviation, Paints, Chemicals" },
+  { commodity: "Coking Coal (Aus / Russian)", importShare: "82.1%", annualBill: "$19.4 Bn", priceSpot: "$264/t", shockThreshold: ">$300/t", sensitivity: "+$50/t compresses domestic primary steel EBITDA margin by 180 bps", status: "ELEVATED", tone: "amber", sectors: "Primary Steel (TATASTEEL, JSWSTEEL)" },
+  { commodity: "Liquefied Natural Gas (LNG)", importShare: "48.2%", annualBill: "$14.8 Bn", priceSpot: "$13.40/MMBtu", shockThreshold: ">$16/MMBtu", sensitivity: "APM gas allocation deficit forces open market spot LNG blending at +60% tariff", status: "ELEVATED", tone: "amber", sectors: "City Gas Distribution (ATGL, IGL, MGL), Fertilizers" },
+  { commodity: "Edible Oils (Palm & Soy)", importShare: "58.0%", annualBill: "$16.2 Bn", priceSpot: "$980/t", shockThreshold: ">$1,100/t", sensitivity: "Direct food basket CPI transmission within 30-45 day lag", status: "MODERATE", tone: "green", sectors: "FMCG, Edible Oil Refiners (AWL, PATANJALI)" },
+  { commodity: "Active Pharma Ingredients (API)", importShare: "68.5%", annualBill: "$4.8 Bn", priceSpot: "Index 108.4", shockThreshold: ">120.0", sensitivity: "China port chokepoints impact generic formulation margins", status: "MODERATE", tone: "green", sectors: "Pharma Formulations (SUNPHARMA, DRREDDY)" },
+  { commodity: "Gold & Bullion", importShare: "92.0%", annualBill: "$45.6 Bn", priceSpot: "₹76,240/10g", shockThreshold: ">₹80,000/10g", sensitivity: "Sovereign trade deficit widening offset by customs duty revisions", status: "WATCH", tone: "amber", sectors: "Jewellery Retail (TITAN, KALYAN)" },
+];
+
+const SECTOR_SENSITIVITY_MATRIX = [
+  { sector: "Oil Marketing (OMCs)", oilBeta: -0.84, fxBeta: -0.62, rateBeta: -0.15, netExposure: "CRITICAL NEGATIVE", diagnostic: "Retail price freeze leaves refining crack spread compression as direct earnings drag." },
+  { sector: "Aviation & Airlines", oilBeta: -0.78, fxBeta: -0.71, rateBeta: -0.42, netExposure: "HIGH NEGATIVE", diagnostic: "ATF constitutes 38-42% of total operational cost; USD dollar leases compound FX depreciation." },
+  { sector: "Paints & Adhesives", oilBeta: -0.65, fxBeta: -0.40, rateBeta: -0.20, netExposure: "HIGH NEGATIVE", diagnostic: "Monomer and solvent feedstock derived directly from crude distillation fractions." },
+  { sector: "Primary Metals & Steel", oilBeta: +0.22, fxBeta: +0.35, rateBeta: -0.55, netExposure: "MODERATE POSITIVE", diagnostic: "Export realization gains from weak INR partially offset imported coking coal costs." },
+  { sector: "IT Services", oilBeta: -0.05, fxBeta: +0.72, rateBeta: -0.48, netExposure: "NET BENEFICIARY", diagnostic: "100 bps USD/INR depreciation expands EBIT margin by 25-32 bps post-hedging." },
+  { sector: "Pharmaceuticals", oilBeta: -0.12, fxBeta: +0.55, rateBeta: -0.10, netExposure: "NET BENEFICIARY", diagnostic: "US generic sales realization expands in rupee terms; offsets imported API cost surges." },
+];
+
+export default function Exposure() {
+  return (
+    <Layout>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        
+        {/* HEADER */}
+        <div
+          style={{
+            background: "#0d1117",
+            border: "1px solid var(--border-default)",
+            borderRadius: 2,
+            padding: "8px 12px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <div>
+            <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em" }}>
+              INDIA SOVEREIGN & SECTORAL EXPOSURE DESK
+            </div>
+            <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2 }}>
+              Quantified vulnerability to global commodity price dislocations, currency pass-through, and supply chain dependencies.
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 6 }}>
+            <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-red)", background: "#1a0f12", border: "1px solid #3b1820", padding: "2px 6px", borderRadius: 2, fontWeight: 700 }}>
+              CRUDE PASS-THROUGH: ACTIVE
+            </span>
+            <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#0c1520", border: "1px solid #1a2c42", padding: "2px 6px", borderRadius: 2, fontWeight: 700 }}>
+              NET IMPORT BILL: $234 Bn
+            </span>
+          </div>
+        </div>
+
+        {/* FACTOR 1: COMMODITY IMPORT VULNERABILITY TABLE */}
+        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span>India Commodity Import Vulnerability & Pass-Through</span>
+            <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>6 KEY COMMODITIES</span>
+          </div>
+
+          <div style={{ overflowX: "auto" }}>
+            <table className="terminal-table">
+              <thead>
+                <tr>
+                  <th>Commodity</th>
+                  <th style={{ textAlign: "right" }}>Import Dep %</th>
+                  <th style={{ textAlign: "right" }}>Annual Outflow</th>
+                  <th style={{ textAlign: "right" }}>Current Spot</th>
+                  <th style={{ textAlign: "right" }}>Shock Threshold</th>
+                  <th>Sensitivity / Macro Transmission</th>
+                  <th>Impacted Sectors</th>
+                  <th style={{ textAlign: "right" }}>Vulnerability</th>
+                </tr>
+              </thead>
+              <tbody>
+                {EXPOSURE_VULNERABILITY.map((c) => (
+                  <tr key={c.commodity}>
+                    <td style={{ fontWeight: 700, color: "var(--text-primary)" }}>{c.commodity}</td>
+                    <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>{c.importShare}</td>
+                    <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>{c.annualBill}</td>
+                    <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>{c.priceSpot}</td>
+                    <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--accent-amber)" }}>{c.shockThreshold}</td>
+                    <td style={{ fontSize: 9.5, color: "var(--text-muted)", maxWidth: 280 }}>{c.sensitivity}</td>
+                    <td style={{ fontSize: 9, color: "var(--text-secondary)" }}>{c.sectors}</td>
+                    <td style={{ textAlign: "right" }}>
+                      <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: c.tone === "red" ? "var(--accent-red)" : c.tone === "amber" ? "var(--accent-amber)" : "var(--accent-green)" }}>
+                        {c.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* FACTOR 2: SECTORAL BETA & SENSITIVITY MATRIX */}
+        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span>Indian Sectoral Elasticity Matrix (Oil, FX, Rate Betas)</span>
+            <span style={{ fontSize: 8.5, color: "var(--text-muted)" }}>HISTORICAL COVARIANCE 3Y</span>
+          </div>
+
+          <div style={{ overflowX: "auto" }}>
+            <table className="terminal-table">
+              <thead>
+                <tr>
+                  <th>NSE Sector Group</th>
+                  <th style={{ textAlign: "right" }}>Crude Oil Beta (β)</th>
+                  <th style={{ textAlign: "right" }}>USD/INR Beta (β)</th>
+                  <th style={{ textAlign: "right" }}>10Y Yield Beta (β)</th>
+                  <th>Net Regime Exposure</th>
+                  <th>Analytical Diagnostic</th>
+                </tr>
+              </thead>
+              <tbody>
+                {SECTOR_SENSITIVITY_MATRIX.map((s) => (
+                  <tr key={s.sector}>
+                    <td style={{ fontWeight: 700, color: "var(--text-primary)" }}>{s.sector}</td>
+                    <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 600, color: s.oilBeta < 0 ? "var(--accent-red)" : "var(--accent-green)" }}>
+                      {s.oilBeta > 0 ? "+" : ""}{s.oilBeta.toFixed(2)}
+                    </td>
+                    <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 600, color: s.fxBeta < 0 ? "var(--accent-red)" : "var(--accent-green)" }}>
+                      {s.fxBeta > 0 ? "+" : ""}{s.fxBeta.toFixed(2)}
+                    </td>
+                    <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 600, color: s.rateBeta < 0 ? "var(--accent-red)" : "var(--accent-green)" }}>
+                      {s.rateBeta > 0 ? "+" : ""}{s.rateBeta.toFixed(2)}
+                    </td>
+                    <td style={{ fontFamily: "var(--mono)", fontSize: 9, fontWeight: 700, color: s.netExposure.includes("CRITICAL") || s.netExposure.includes("HIGH") ? "var(--accent-red)" : s.netExposure.includes("BENEFICIARY") ? "var(--accent-green)" : "var(--accent-amber)" }}>
+                      {s.netExposure}
+                    </td>
+                    <td style={{ fontSize: 9.5, color: "var(--text-muted)" }}>{s.diagnostic}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </Layout>
+  );
+}

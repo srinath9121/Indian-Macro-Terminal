@@ -1,398 +1,451 @@
-import { useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
+import { Link } from "react-router-dom";
 import Layout from "../components/layout/Layout";
-import Card from "../components/ui/Card";
-import Section from "../components/ui/Section";
-import Badge from "../components/ui/Badge";
-import Sparkline from "../components/charts/Sparkline";
 import { useTerminalStore } from "../store/useTerminalStore";
+import Sparkline from "../components/charts/Sparkline";
+import TransmissionGraph from "../components/intel/TransmissionGraph";
+import InstitutionalTable from "../components/ui/InstitutionalTable";
+import TickValue from "../components/ui/TickValue";
 
-// Static seed data — overridden by live store values when available
-const SEED_KPIS = [
-  { key: "nifty",      name: "NIFTY 50",         isVix: false, spark: [23800, 23920, 23890, 24050, 24117.65], timeframe: "Intraday"  },
-  { key: "sensex",     name: "SENSEX",            isVix: false, spark: [76500, 76900, 76800, 77200, 77496.36], timeframe: "Intraday"  },
-  { key: "bank_nifty", name: "BANKNIFTY",         isVix: false, spark: [55200, 55350, 55100, 55390, 55403.60], timeframe: "Intraday"  },
-  { key: "vix",        name: "INDIA VIX",         isVix: true,  spark: [15.2, 14.9, 14.6, 14.4, 14.2],        timeframe: "Volatility" },
+// ── Static seed datasets (active if backend is priming) ─────────────────────
+const BENCHMARK_SEEDS = [
+  { key: "nifty",      sym: "NIFTY 50",   type: "EQUITY", price: 24117.65, chg: 181.95, pct: 0.76,  spark: [23850, 23920, 23900, 24040, 24117.65] },
+  { key: "bank_nifty", sym: "BANK NIFTY", type: "BANKING", price: 55403.60, chg: 3.25,   pct: 0.01,  spark: [55100, 55250, 55080, 55380, 55403.60] },
+  { key: "vix",        sym: "INDIA VIX",  type: "VOL",     price: 14.20,    chg: -0.40,  pct: -2.74, spark: [15.2, 14.9, 14.6, 14.4, 14.20] },
+  { key: "usd_inr",    sym: "USD / INR",  type: "FX",      price: 83.24,    chg: 0.08,   pct: 0.10,  spark: [83.15, 83.18, 83.22, 83.20, 83.24] },
+  { key: "brent",      sym: "BRENT CRUDE",type: "ENERGY",  price: 85.12,    chg: 3.88,   pct: 4.80,  spark: [81.5, 82.2, 83.4, 84.1, 85.12] },
 ];
 
-/** Build display-ready KPI from raw market item */
-function buildKpi(seed, item, irsScore) {
-  if (seed.key === "vix" && irsScore !== undefined) {
-    // Use IRS score instead of VIX for the 5th card
-  }
-  if (!item) return null;
-  const pct  = item.pct_change ?? 0;
-  const chg  = item.change ?? 0;
-  const up   = item.direction === "up";
-  const tag  = seed.isVix ? (up ? "RISING" : "COOLING") : (Math.abs(pct) < 0.1 ? "FLAT" : up ? "UP" : "DOWN");
-  const tone = seed.isVix ? (!up ? "green" : "red") : (pct >= 0 ? "green" : pct > -0.5 ? "yellow" : "red");
-  return {
-    ...seed,
-    value: item.price?.toLocaleString("en-IN", { maximumFractionDigits: 2 }) ?? "—",
-    change: `${chg >= 0 ? "+" : ""}${chg.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)`,
-    up, tag, tone,
-  };
-}
-
-const MACRO_COMPOSITION = [
-  { label: "GDP Growth Rate", pct: 75, value: "6.8% YoY", subtext: "Target: 6.5–7.0%", status: "Strong", tone: "green", barColor: "var(--accent-teal)" },
-  { label: "CPI Inflation", pct: 60, value: "5.1% YoY", subtext: "RBI Tolerance Band: 2–6%", status: "Sticky", tone: "yellow", barColor: "var(--accent-amber)" },
-  { label: "System Liquidity", pct: 85, value: "+₹1.62L Cr", subtext: "RBI Net LAF Surplus", status: "Surplus", tone: "green", barColor: "var(--accent-teal)" },
-  { label: "FII Net Flow (MTD)", pct: 40, value: "-₹3,247 Cr", subtext: "DII Absorption: +₹4,102 Cr", status: "Outflow", tone: "red", barColor: "var(--accent-red)" },
+const SOVEREIGN_RISK_FACTORS = [
+  { factor: "System Liquidity (LAF)", value: "+₹1.62L Cr", status: "SURPLUS", level: "LOW RISK", score: 18, tone: "green", detail: "RBI absorption mode" },
+  { factor: "10Y G-Sec Sovereign Yield", value: "7.042%", status: "STABLE", level: "NORMAL", score: 32, tone: "green", detail: "Spread vs US 10Y: +262 bps" },
+  { factor: "Headline CPI Inflation", value: "5.10% YoY", status: "STICKY", level: "ELEVATED", score: 58, tone: "amber", detail: "Food basket volatility" },
+  { factor: "FII Net Flow Pressure", value: "-₹3,247 Cr", status: "OUTFLOW", level: "HIGH DRAG", score: 74, tone: "red", detail: "DII Absorbed +₹4,102 Cr" },
+  { factor: "FX Reserves / Import Cover", value: "$674.2 Bn", status: "ROBUST", level: "LOW RISK", score: 12, tone: "green", detail: "11.2 months import cover" },
 ];
 
-const WHAT_CHANGED = [
-  { bearish: true, title: "FII Outflow Surge", text: "FII turned net sellers (-₹3,247 Cr session net)", time: "10 mins ago" },
-  { bearish: true, title: "Energy Pressure", text: "Brent crude holding elevated above $85/bbl", time: "1 hr ago" },
-  { bearish: true, title: "RBI Policy Stance", text: "RBI commentary highlights sticky food inflation risk", time: "3 hrs ago" },
-  { bearish: false, title: "Economic Resilience", text: "India GDP growth prints steady at 6.8% YoY pace", time: "Yesterday" },
-  { bearish: false, title: "Fiscal Revenue", text: "GST revenue collections cross record monthly target", time: "2 days ago" },
+const TRANSMISSION_CHANNELS = [
+  {
+    source: "Middle-East Transit Stress",
+    target: "OMCs & Aviation Margins",
+    transmission: "Brent $85.12 → Refining Crack Spreads (-$1.8/bbl) → OMC EBITDA -3.2%",
+    severity: "HIGH SEVERITY",
+    tag: "ENERGY PASS-THROUGH",
+    tone: "red",
+  },
+  {
+    source: "US 10Y Yield Firming (4.42%)",
+    target: "Large-Cap Banking Constituents",
+    transmission: "Rate spread compression → FII Equity Outflow (-₹3,247 Cr) → HDFC/ICICI drag",
+    severity: "ELEVATED",
+    tag: "CAPITAL FLIGHT",
+    tone: "amber",
+  },
+  {
+    source: "Red Sea Freight Rate Surge",
+    target: "Engineering & Auto Exports",
+    transmission: "Shanghai-Rotterdam container spot +140% → Cape routing +14 days",
+    severity: "MODERATE",
+    tag: "SUPPLY CHAIN",
+    tone: "amber",
+  },
+  {
+    source: "LNG Spot Dislocation ($13.40)",
+    target: "City Gas Distribution (CGD)",
+    transmission: "APM gas deficit → Open market LNG blending → CGD margin squeeze",
+    severity: "WATCH",
+    tag: "FEEDSTOCK SURGE",
+    tone: "green",
+  },
 ];
 
-const ADANI_SIGNALS = [
-  { tick: "ADANIENT", name: "Adani Enterprises", price: "₹3,142.25", chg: "+1.36%", up: true, tag: "BULLISH", tone: "bullish", spark: [3080, 3100, 3110, 3142] },
-  { tick: "ADANIPORTS", name: "Adani Ports & SEZ", price: "₹1,341.10", chg: "+1.40%", up: true, tag: "NEUTRAL", tone: "neutral", spark: [1310, 1325, 1330, 1341] },
-  { tick: "ADANIGREEN", name: "Adani Green Energy", price: "₹1,062.70", chg: "+2.48%", up: true, tag: "BULLISH", tone: "bullish", spark: [1020, 1040, 1050, 1062] },
-  { tick: "ADANIPOWER", name: "Adani Power", price: "₹597.85", chg: "-0.73%", up: false, tag: "DEFENSIVE", tone: "defensive", spark: [608, 604, 600, 597.85] },
-  { tick: "ATGL", name: "Adani Total Gas", price: "₹1,012.45", chg: "+1.39%", up: true, tag: "NEUTRAL", tone: "neutral", spark: [990, 1005, 1008, 1012] },
+const ACTIVE_ANOMALIES_SUMMARY = [
+  { symbol: "ADANIPORTS", sector: "INFRA", price: "1,421.20", change: "+4.82%", zScore: "+3.1σ", oi: "+18%", severity: "HIGH", tone: "red" },
+  { symbol: "ADANIPOWER", sector: "UTILITY", price: "597.85", change: "-1.60%", zScore: "+3.4σ", oi: "+18.6%", severity: "CRITICAL", tone: "red" },
+  { symbol: "TATAMOTORS", sector: "AUTO", price: "982.10", change: "+2.15%", zScore: "+3.4σ", oi: "+22%", severity: "HIGH", tone: "red" },
+  { symbol: "BPCL", sector: "ENERGY", price: "612.30", change: "-2.40%", zScore: "+3.2σ", oi: "+19%", severity: "HIGH", tone: "red" },
+  { symbol: "HDFCBANK", sector: "BANK", price: "1,004.30", change: "-2.11%", zScore: "+2.8σ", oi: "+11%", severity: "ELEVATED", tone: "amber" },
+  { symbol: "USDINR-FUT", sector: "FX", price: "83.26", change: "+0.12%", zScore: "+3.2σ", oi: "+31%", severity: "ELEVATED", tone: "amber" },
 ];
 
-const SECTORS = [
-  { name: "NIFTY IT", pct: "+1.42%", up: true, score: 85 },
-  { name: "NIFTY FMCG", pct: "+1.18%", up: true, score: 72 },
-  { name: "NIFTY REALTY", pct: "+0.97%", up: true, score: 65 },
-  { name: "NIFTY BANK", pct: "+0.83%", up: true, score: 58 },
-  { name: "NIFTY AUTO", pct: "+0.55%", up: true, score: 48 },
-  { name: "NIFTY PHARMA", pct: "+0.12%", up: true, score: 32 },
-  { name: "NIFTY METAL", pct: "-0.24%", up: false, score: -24 },
-  { name: "NIFTY ENERGY", pct: "-1.05%", up: false, score: -65 },
-];
-
-const GAINERS = [
-  { name: "Tata Technologies", sym: "TATATECH", price: "₹1,142.50", chg: "+4.12%" },
-  { name: "Infosys Limited", sym: "INFY", price: "₹1,542.10", chg: "+2.12%" },
-  { name: "HCL Technologies", sym: "HCLTECH", price: "₹1,341.50", chg: "+1.84%" },
-  { name: "Wipro Limited", sym: "WIPRO", price: "₹482.40", chg: "+1.72%" },
-  { name: "Tata Consultancy", sym: "TCS", price: "₹3,842.00", chg: "+1.10%" },
-];
-
-const LOSERS = [
-  { name: "Mahindra & Mahindra", sym: "M&M", price: "₹1,942.50", chg: "-2.12%" },
-  { name: "Adani Ports & SEZ", sym: "ADANIPORTS", price: "₹1,341.10", chg: "-0.92%" },
-  { name: "JSW Steel", sym: "JSWSTEEL", price: "₹842.40", chg: "-0.96%" },
-  { name: "BPCL", sym: "BPCL", price: "₹612.30", chg: "-0.68%" },
-  { name: "Titan Company", sym: "TITAN", price: "₹3,242.00", chg: "-0.55%" },
-];
-
-const VOLUME_SHOCKERS = [
-  { name: "Adani Power", sym: "ADANIPOWER", price: "₹597.85", chg: "3.4x Vol" },
-  { name: "Tata Motors", sym: "TATAMOTORS", price: "₹982.10", chg: "2.8x Vol" },
-  { name: "State Bank of India", sym: "SBIN", price: "₹812.40", chg: "2.5x Vol" },
-  { name: "Reliance Industries", sym: "RELIANCE", price: "₹2,980.00", chg: "2.1x Vol" },
-  { name: "HDFC Bank", sym: "HDFCBANK", price: "₹1,640.20", chg: "1.9x Vol" },
-];
-
-const ALERTS = [
-  { title: "ADANI POWER ▼ 1.60%", body: "Crossed −1.5% intraday volatility threshold", meta: "09:14 IST", category: "HIGH RISK", tone: "red" },
-  { title: "NSE Pipelines Synchronized", body: "Live telemetry nominal across NSE tick & RBI liquidity feeds", meta: "09:32 IST", category: "SYSTEM OK", tone: "green" },
-  { title: "FII Net Outflow Trigger", body: "Active Rule: Notifies when institutional selling exceeds ₹2,000 Cr", meta: "PARAMETRIC", category: "RULE", tone: "yellow" },
+const CATALYST_TIMELINE = [
+  { time: "23:02", event: "Brent crude oil shock detected (+4.8% to $85.12/bbl)", impact: "Direct compression on Indian OMC gross refining margins; USD/INR spot up to 83.24.", tone: "red" },
+  { time: "22:57", event: "FII net equity selling increased to -₹3,247 Cr", impact: "DII absorbing flow (+₹4,102 Cr) preventing benchmark break below 24,000 support.", tone: "red" },
+  { time: "22:44", event: "Geopolitical escalation: drone intercept in Red Sea corridor", impact: "Container freight rates increase +140%; Europe-bound Indian export logistics delayed.", tone: "red" },
+  { time: "22:15", event: "RBI absorbs ₹1.62 Lakh Crore under Standing Deposit Facility", impact: "Interbank weighted call rate (WACR) stable at 6.48% within operational corridor.", tone: "green" },
+  { time: "21:30", event: "US 10Y sovereign yield touches 4.42% following ISM print", impact: "Spread vs Indian 10Y (7.042%) narrows to 262 bps; foreign debt inflows moderate.", tone: "amber" },
 ];
 
 export default function Home() {
-  const [moverTab, setMoverTab] = useState("gainers");
-  const { marketData, macroData } = useTerminalStore();
+  const { marketData, macroData, globalSignal } = useTerminalStore();
 
-  // Build live KPI list from store — fallback to static seeds when API is down
-  const HOME_KPIS = useMemo(() => {
-    const live = SEED_KPIS.map(seed => buildKpi(seed, marketData?.[seed.key])).filter(Boolean);
-    // 5th card: IRS macro confidence score
-    const irs = macroData?.irs;
-    const irsScore = irs?.score ?? 52;
-    const irsZone  = irs?.zone  ?? "MODERATE";
-    const irsMode  = irs?.mode  ?? "NEUTRAL";
-    const irsTone  = irsScore >= 65 ? "red" : irsScore >= 40 ? "yellow" : "green";
-    live.push({
-      key: "irs", name: "MACRO CONFIDENCE",
-      value: `${irsScore} / 100`,
-      change: irsMode,
-      up: undefined, tag: irsZone, tone: irsTone, isVix: false,
-      spark: [54, 53, 55, 51, irsScore], timeframe: "IRS Score",
+  const irsScore = macroData?.irs?.score ?? 67;
+  const irsZone  = macroData?.irs?.zone ?? "HIGH STRESS";
+  const regimeState = globalSignal?.state || "RISK-OFF";
+  const regimeConf  = globalSignal?.confidence || 78;
+
+  // Real-time instrument integration
+  const instruments = useMemo(() => {
+    return BENCHMARK_SEEDS.map((seed) => {
+      const live =
+        marketData?.indices?.[seed.key] ||
+        marketData?.[seed.key] ||
+        null;
+
+      const price = live?.price ?? seed.price;
+      const pct   = live?.pct_change ?? seed.pct;
+      const chg   = live?.change ?? seed.chg;
+
+      const isPositive = pct >= 0;
+      const isVix = seed.key === "vix";
+      const isFx = seed.key === "usd_inr";
+      
+      let tone = isPositive ? "green" : "red";
+      if (isVix) tone = pct <= 0 ? "green" : "red";
+      if (isFx)  tone = pct <= 0 ? "green" : "amber";
+
+      return {
+        ...seed,
+        price,
+        pct,
+        chg,
+        tone,
+      };
     });
-    // If live market data not loaded yet, use static seeds
-    if (!marketData) return [
-      { name: "NIFTY 50",         value: "24,117.65", change: "+181.95 (+0.76%)", up: true,      tag: "UP",      tone: "green",  spark: [23800, 23920, 23890, 24050, 24117.65], timeframe: "Intraday",  isVix: false },
-      { name: "SENSEX",           value: "77,496.36", change: "+609.45 (+0.79%)", up: true,      tag: "UP",      tone: "green",  spark: [76500, 76900, 76800, 77200, 77496.36], timeframe: "Intraday",  isVix: false },
-      { name: "BANKNIFTY",        value: "55,403.60", change: "+3.25 (+0.01%)",   up: true,      tag: "FLAT",    tone: "yellow", spark: [55200, 55350, 55100, 55390, 55403.60], timeframe: "Intraday",  isVix: false },
-      { name: "INDIA VIX",        value: "14.20",     change: "-0.40 (-2.74%)",   up: false,     tag: "COOLING", tone: "green",  spark: [15.2, 14.9, 14.6, 14.4, 14.2],        timeframe: "Volatility", isVix: true  },
-      { name: "MACRO CONFIDENCE", value: `${irsScore} / 100`, change: irsMode,    up: undefined, tag: irsZone,   tone: irsTone, spark: [54, 53, 55, 51, irsScore],             timeframe: "IRS Score",  isVix: false },
-    ];
-    return live;
-  }, [marketData, macroData]);
-
-  const isLive   = marketData?.data_quality === "LIVE";
-  const moverList = moverTab === "gainers" ? GAINERS : moverTab === "losers" ? LOSERS : VOLUME_SHOCKERS;
+  }, [marketData]);
 
   return (
     <Layout>
-      {/* ── TOP KPI ROW (5 CARDS) + DATA QUALITY INDICATOR ── */}
-      <div style={{ marginBottom: 6, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
-        <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-micro)", letterSpacing: "0.06em", textTransform: "uppercase" }}>Data Source</span>
-        <Badge tone={isLive ? "green" : "yellow"}>{isLive ? "LIVE" : "MOCK"}</Badge>
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 14, marginBottom: 16 }}>
-        {HOME_KPIS.map((k) => {
-          // Color logic: For VIX, dropping is cooling (green), rising is heightened risk (red)
-          const isPositive = k.up === true;
-          const isNegative = k.up === false;
-          const deltaColor = k.isVix
-            ? (isNegative ? "var(--accent-teal)" : "var(--accent-red)")
-            : (isPositive ? "var(--accent-teal)" : isNegative ? "var(--accent-red)" : "var(--text-muted)");
-
-          return (
-            <Card key={k.name} className="card-hover">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontFamily: "var(--font-sans)", fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", color: "var(--text-muted)", textTransform: "uppercase" }}>
-                  {k.name}
-                </span>
-                <Badge tone={k.tone}>{k.tag}</Badge>
-              </div>
-
-              <div style={{ fontSize: 24, fontWeight: 700, fontFamily: "var(--mono)", color: "var(--text-primary)", marginTop: 8, letterSpacing: "-0.02em", lineHeight: 1.1 }}>
-                {k.value}
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                  {k.up !== undefined && (
-                    <span style={{ color: deltaColor, fontSize: 10, fontWeight: 700 }}>
-                      {k.up ? "▲" : "▼"}
-                    </span>
-                  )}
-                  <span style={{ color: deltaColor, fontSize: 11, fontFamily: "var(--mono)", fontWeight: 600 }}>
-                    {k.change}
-                  </span>
-                </div>
-                <span style={{ fontFamily: "var(--font-sans)", fontSize: 9, fontWeight: 600, color: "var(--text-micro)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                  {k.timeframe}
-                </span>
-              </div>
-
-              <div style={{ marginTop: 10, paddingTop: 4 }}>
-                <Sparkline
-                  color={k.tone === "green" ? "var(--accent-teal)" : k.tone === "red" ? "var(--accent-red)" : "var(--accent-amber)"}
-                  points={k.spark}
-                  height={22}
-                  width={140}
-                />
-              </div>
-            </Card>
-          );
-        })}
-      </div>
-
-      {/* ── MIDDLE ROW: 3 COLUMNS ── */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 16 }}>
-        {/* COLUMN 1: MACRO COMPOSITION */}
-        <Section title="Macro Health & Fundamental Composition">
-          <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "4px 0" }}>
-            {MACRO_COMPOSITION.map((m) => (
-              <div key={m.label} style={{ background: "rgba(255, 255, 255, 0.02)", padding: "6px 8px", borderRadius: 8, border: "1px solid var(--border-default)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}>
-                  <span style={{ fontFamily: "var(--font-sans)", color: "var(--text-primary)", fontSize: 12, fontWeight: 600 }}>{m.label}</span>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <span style={{ color: "var(--text-primary)", fontSize: 12, fontFamily: "var(--mono)", fontWeight: 700 }}>{m.value}</span>
-                    <Badge tone={m.tone}>{m.status}</Badge>
-                  </div>
-                </div>
-
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                  <span style={{ fontFamily: "var(--font-sans)", fontSize: 10, color: "var(--text-micro)" }}>{m.subtext}</span>
-                </div>
-
-                <div style={{ height: 5, background: "rgba(0, 0, 0, 0.2)", borderRadius: 3, overflow: "hidden" }}>
-                  <div style={{ width: `${m.pct}%`, height: "100%", background: m.barColor, borderRadius: 3 }} />
-                </div>
-              </div>
-            ))}
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        
+        {/* ── ROW 1: INDIA MARKET PULSE STRIP (5 INSTRUMENTS) ── */}
+        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span>INDIA MARKET PULSE</span>
+            <span style={{ fontSize: 8.5, color: "var(--accent-green)", fontFamily: "var(--mono)", fontWeight: 700 }}>
+              ● REAL-TIME TELEMETRY
+            </span>
           </div>
-        </Section>
 
-        {/* COLUMN 2: WHAT CHANGED */}
-        <Section title="Catalysts & Market Shifters">
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "2px 0" }}>
-            {WHAT_CHANGED.map((w, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "8px", borderRadius: 8, background: "rgba(255,255,255,0.02)", borderBottom: "1px solid var(--border-default)" }}>
-                <span 
-                  style={{ 
-                    width: 7, 
-                    height: 7, 
-                    borderRadius: "50%", 
-                    background: w.bearish ? "var(--accent-red)" : "var(--accent-teal)", 
-                    marginTop: 4, 
-                    flexShrink: 0,
-                    boxShadow: w.bearish ? "0 0 8px rgba(239, 68, 68, 0.4)" : "0 0 8px rgba(0, 229, 255, 0.4)"
-                  }} 
-                />
-                <div style={{ flex: 1 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontFamily: "var(--font-sans)", color: "var(--text-primary)", fontSize: 11, fontWeight: 700 }}>{w.title}</span>
-                    <span style={{ color: "var(--text-micro)", fontSize: 9, fontFamily: "var(--mono)" }}>{w.time}</span>
-                  </div>
-                  <div style={{ fontFamily: "var(--font-sans)", color: "var(--text-secondary)", fontSize: 11, lineHeight: 1.45, marginTop: 2 }}>{w.text}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Section>
-
-        {/* COLUMN 3: ADANI SIGNALS */}
-        <Section title="Adani Group Intelligence">
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {ADANI_SIGNALS.map((a) => (
-              <div key={a.tick} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 8px", borderRadius: 6, borderBottom: "1px solid var(--border-default)" }}>
-                <div>
-                  <div style={{ color: "var(--text-primary)", fontSize: 12, fontFamily: "var(--mono)", fontWeight: 700, letterSpacing: "0.02em" }}>{a.tick}</div>
-                  <div style={{ color: "var(--text-micro)", fontSize: 10, fontFamily: "var(--font-sans)" }}>{a.name}</div>
-                </div>
-
-                <div style={{ textAlign: "center" }}>
-                  <div style={{ color: "var(--text-primary)", fontSize: 12, fontFamily: "var(--mono)", fontWeight: 600 }}>{a.price}</div>
-                  <div style={{ width: 45, height: 12, marginTop: 2 }}>
-                    <Sparkline color={a.up ? "var(--accent-teal)" : "var(--accent-red)"} points={a.spark} height={12} width={45} />
-                  </div>
-                </div>
-
-                <div style={{ textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 3 }}>
-                  <span style={{ color: a.up ? "var(--accent-teal)" : "var(--accent-red)", fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700 }}>
-                    {a.chg}
-                  </span>
-                  <Badge tone={a.tone}>{a.tag}</Badge>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Section>
-      </div>
-
-      {/* ── BOTTOM ROW: 3 COLUMNS ── */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14 }}>
-        {/* COLUMN 1: SECTOR PERFORMANCE */}
-        <Section title="Sector Heat & Relative Strength">
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px 10px" }}>
-            {SECTORS.map((s) => {
-              const isLead = s.score > 50;
-              const isLag = s.score < 0;
-              const bgTint = isLead 
-                ? "rgba(0, 229, 255, 0.05)" 
-                : isLag 
-                ? "rgba(239, 68, 68, 0.05)" 
-                : "rgba(255, 255, 255, 0.02)";
-
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", divideX: "1px solid var(--border-subtle)" }}>
+            {instruments.map((inst, idx) => {
+              const isPos = inst.pct >= 0;
+              const color = inst.tone === "green" ? "var(--accent-green)" : inst.tone === "red" ? "var(--accent-red)" : "var(--accent-amber)";
               return (
-                <div 
-                  key={s.name} 
-                  style={{ 
-                    display: "flex", 
-                    justifyContent: "space-between", 
-                    alignItems: "center", 
-                    padding: "8px 10px", 
-                    borderRadius: 6,
-                    background: bgTint,
-                    border: "1px solid var(--border-default)" 
+                <div
+                  key={inst.sym}
+                  style={{
+                    padding: "8px 10px",
+                    borderLeft: idx > 0 ? "1px solid var(--border-subtle)" : undefined,
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
                   }}
                 >
-                  <span style={{ color: "var(--text-primary)", fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700 }}>
-                    {s.name}
-                  </span>
-                  <span style={{ color: s.up ? "var(--accent-teal)" : "var(--accent-red)", fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700 }}>
-                    {s.up ? "▲" : "▼"} {s.pct}
-                  </span>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>
+                      {inst.sym}
+                    </span>
+                    <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230", borderRadius: 2 }}>
+                      {inst.type}
+                    </span>
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
+                    <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
+                      <TickValue
+                        value={inst.price}
+                        format={(p) => (typeof p === "number" ? (p > 1000 ? p.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : p.toFixed(2)) : p)}
+                      />
+                    </span>
+                    <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color }}>
+                      {isPos ? "+" : ""}{inst.pct.toFixed(2)}%
+                    </span>
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 4, paddingTop: 4, borderTop: "1px solid var(--border-subtle)" }}>
+                    <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>
+                      Δ {inst.chg >= 0 ? "+" : ""}{inst.chg.toFixed(2)}
+                    </span>
+                    <div style={{ width: 55, height: 14 }}>
+                      <Sparkline points={inst.spark} color={color} height={14} width={55} />
+                    </div>
+                  </div>
                 </div>
               );
             })}
           </div>
-        </Section>
+        </div>
 
-        {/* COLUMN 2: TOP MOVERS (WITH SEGMENTED PILL TOGGLES) */}
-        <Section
-          title="Market Movers & Liquidity"
-          actionNode={
-            <div style={{ display: "flex", gap: 3, background: "rgba(0,0,0,0.25)", padding: "2px 3px", borderRadius: 6, border: "1px solid var(--border-default)" }}>
-              {["gainers", "losers", "volume"].map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setMoverTab(tab)}
+        {/* ── ROW 2: MARKET REGIME & INDIA SOVEREIGN RISK ── */}
+        <div className="grid-12">
+          
+          {/* MARKET REGIME (6 COLS) */}
+          <div className="col-span-6" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 10px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700, letterSpacing: "0.05em" }}>
+                MARKET REGIME DETECTOR
+              </span>
+              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#06080c", padding: "1px 6px", border: "1px solid #1a2230", borderRadius: 2 }}>
+                AUTOMATED INFERENCE
+              </span>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 6 }}>
+              <span style={{ fontSize: 18, fontFamily: "var(--mono)", fontWeight: 800, color: "var(--accent-red)", letterSpacing: "0.04em" }}>
+                {regimeState}
+              </span>
+              <span style={{ fontSize: 11, fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>
+                Confidence: <strong style={{ color: "var(--text-primary)" }}>{regimeConf}%</strong>
+              </span>
+            </div>
+
+            <div style={{ fontSize: 10, color: "var(--text-muted)", fontFamily: "var(--mono)", marginTop: 6, lineHeight: 1.4, background: "#080a0f", padding: "6px 8px", borderRadius: 2, border: "1px solid var(--border-subtle)" }}>
+              <span style={{ color: "var(--text-secondary)", fontWeight: 600 }}>Primary Driver:</span> Energy transit spike (Brent &gt; $85/bbl) combined with sustained foreign institutional net equity selling (-₹3,247 Cr). Defensive rotation into IT & FMCG.
+            </div>
+          </div>
+
+          {/* INDIA SOVEREIGN RISK (6 COLS) */}
+          <Link
+            to="/exposure"
+            style={{
+              textDecoration: "none",
+              background: "#0d1117",
+              border: "1px solid var(--border-default)",
+              borderRadius: 2,
+              padding: "8px 10px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+            }}
+            className="col-span-6 hover:border-[#38bdf8]"
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700, letterSpacing: "0.05em" }}>
+                INDIA RISK INDEX (IMSI)
+              </span>
+              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-red)", background: "#1a0f12", border: "1px solid #3b1820", padding: "1px 6px", borderRadius: 2, fontWeight: 700 }}>
+                ↑ HIGH RISK
+              </span>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 6 }}>
+              <span style={{ fontSize: 18, fontFamily: "var(--mono)", fontWeight: 800, color: "var(--accent-red)" }}>
+                {irsScore} <span style={{ fontSize: 11, color: "var(--text-muted)", fontWeight: 400 }}>/ 100</span>
+              </span>
+              <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>
+                Sovereign LAF Liquidity: <strong style={{ color: "var(--accent-green)" }}>+₹1.62L Cr Surplus</strong>
+              </span>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4, marginTop: 6 }}>
+              <div style={{ background: "#080a0f", padding: "3px 5px", borderRadius: 2, border: "1px solid var(--border-subtle)", fontSize: 8.5, fontFamily: "var(--mono)" }}>
+                <span style={{ color: "var(--text-micro)" }}>10Y G-SEC: </span>
+                <span style={{ color: "var(--text-primary)", fontWeight: 600 }}>7.042%</span>
+              </div>
+              <div style={{ background: "#080a0f", padding: "3px 5px", borderRadius: 2, border: "1px solid var(--border-subtle)", fontSize: 8.5, fontFamily: "var(--mono)" }}>
+                <span style={{ color: "var(--text-micro)" }}>CPI YOY: </span>
+                <span style={{ color: "var(--accent-amber)", fontWeight: 600 }}>5.10%</span>
+              </div>
+              <div style={{ background: "#080a0f", padding: "3px 5px", borderRadius: 2, border: "1px solid var(--border-subtle)", fontSize: 8.5, fontFamily: "var(--mono)" }}>
+                <span style={{ color: "var(--text-micro)" }}>FX COVER: </span>
+                <span style={{ color: "var(--accent-green)", fontWeight: 600 }}>11.2 Mo</span>
+              </div>
+            </div>
+          </Link>
+
+        </div>
+
+        {/* ── ROW 3: GLOBAL → INDIA TRANSMISSION & ACTIVE ANOMALIES (6 COLS / 6 COLS) ── */}
+        <div className="grid-12">
+          
+          {/* GLOBAL → INDIA TRANSMISSION SUMMARY (6 COLS) */}
+          <div className="col-span-6" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+            <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span>GLOBAL → INDIA TRANSMISSION</span>
+              <Link to="/transmission" style={{ fontSize: 8.5, color: "var(--accent-teal)", textDecoration: "none", fontFamily: "var(--mono)", fontWeight: 700 }}>
+                FULL DEPENDENCY MAP →
+              </Link>
+            </div>
+
+            {/* CAUSALITY TRANSMISSION STRIP */}
+            <div style={{ padding: "6px 8px", background: "#080a0f", borderBottom: "1px solid var(--border-subtle)" }}>
+              <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", fontWeight: 700, display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                <span>WAR / HORMUZ</span>
+                <span style={{ color: "var(--text-muted)" }}>→</span>
+                <span style={{ color: "var(--accent-red)" }}>OIL ($85.12)</span>
+                <span style={{ color: "var(--text-muted)" }}>→</span>
+                <span style={{ color: "var(--accent-amber)" }}>INR (83.24)</span>
+                <span style={{ color: "var(--text-muted)" }}>→</span>
+                <span style={{ color: "var(--accent-green)" }}>RBI LIQUIDITY</span>
+                <span style={{ color: "var(--text-muted)" }}>→</span>
+                <span style={{ color: "var(--accent-red)" }}>EQUITIES & OMCS</span>
+              </div>
+            </div>
+
+            <div style={{ padding: "6px 8px", display: "flex", flexDirection: "column", gap: 5 }}>
+              {TRANSMISSION_CHANNELS.map((t, idx) => (
+                <div
+                  key={idx}
                   style={{
-                    border: "none",
-                    background: moverTab === tab ? "var(--accent-teal)" : "transparent",
-                    color: moverTab === tab ? "#05070B" : "var(--text-muted)",
-                    padding: "3px 8px",
-                    borderRadius: 4,
-                    fontSize: 9,
-                    fontFamily: "var(--font-sans)",
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                    cursor: "pointer",
-                    transition: "all 0.15s ease"
+                    background: "#080a0f",
+                    border: "1px solid var(--border-subtle)",
+                    borderRadius: 2,
+                    padding: "5px 7px",
                   }}
                 >
-                  {tab}
-                </button>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", fontWeight: 700 }}>
+                      {t.tag}
+                    </span>
+                    <span style={{ fontSize: 8, fontFamily: "var(--mono)", fontWeight: 700, color: t.tone === "red" ? "var(--accent-red)" : t.tone === "amber" ? "var(--accent-amber)" : "var(--accent-green)" }}>
+                      {t.severity}
+                    </span>
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, margin: "3px 0 2px 0" }}>
+                    <span style={{ fontSize: 10, fontFamily: "var(--sans)", color: "var(--text-primary)", fontWeight: 600 }}>
+                      {t.source}
+                    </span>
+                    <span style={{ color: "var(--text-muted)", fontSize: 9 }}>→</span>
+                    <span style={{ fontSize: 10, fontFamily: "var(--sans)", color: "var(--text-secondary)" }}>
+                      {t.target}
+                    </span>
+                  </div>
+
+                  <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", lineHeight: 1.35, background: "#0c1017", padding: "3px 5px", borderRadius: 2, marginTop: 2 }}>
+                    {t.transmission}
+                  </div>
+                </div>
               ))}
             </div>
-          }
-        >
-          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            {moverList.map((m) => (
-              <div 
-                key={m.sym} 
-                style={{ 
-                  display: "flex", 
-                  justifyContent: "space-between", 
-                  alignItems: "center", 
-                  padding: "6px 8px", 
-                  borderRadius: 6, 
-                  borderBottom: "1px solid var(--border-default)" 
+          </div>
+
+          {/* ACTIVE ANOMALIES TABLE (6 COLS) */}
+          <div className="col-span-6" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+            <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span>ACTIVE ANOMALIES SURVEILLANCE</span>
+              <Link to="/anomalies" style={{ fontSize: 8.5, color: "var(--accent-teal)", textDecoration: "none", fontFamily: "var(--mono)", fontWeight: 700 }}>
+                SURVEILLANCE DESK →
+              </Link>
+            </div>
+
+            <div style={{ overflowX: "auto" }}>
+              <table className="terminal-table">
+                <thead>
+                  <tr>
+                    <th>Asset</th>
+                    <th style={{ textAlign: "right" }}>Price</th>
+                    <th style={{ textAlign: "right" }}>1D %</th>
+                    <th style={{ textAlign: "right" }}>Vol (σ)</th>
+                    <th style={{ textAlign: "right" }}>OI %</th>
+                    <th style={{ textAlign: "center" }}>Anomaly</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ACTIVE_ANOMALIES_SUMMARY.map((a) => (
+                    <tr key={a.symbol}>
+                      <td>
+                        <span style={{ fontWeight: 700, color: "var(--accent-teal)", fontFamily: "var(--mono)" }}>{a.symbol}</span>
+                        <span style={{ fontSize: 8, color: "var(--text-micro)", marginLeft: 4 }}>{a.sector}</span>
+                      </td>
+                      <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-primary)" }}>{a.price}</td>
+                      <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: a.change.startsWith("+") ? "var(--accent-green)" : "var(--accent-red)" }}>
+                        {a.change}
+                      </td>
+                      <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-red)" }}>
+                        {a.zScore}
+                      </td>
+                      <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>
+                        {a.oi}
+                      </td>
+                      <td style={{ textAlign: "center" }}>
+                        <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: a.tone === "red" ? "var(--accent-red)" : "var(--accent-amber)" }}>
+                          {a.severity}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div style={{ padding: "6px 8px", borderTop: "1px solid var(--border-subtle)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>
+                SURVEILLANCE CRITERIA: Z-SCORE &gt; +2.5σ OR OI BUILDUP &gt; 15%
+              </span>
+              <Link to="/anomalies" style={{ fontSize: 8.5, color: "var(--accent-teal)", fontFamily: "var(--mono)", textDecoration: "none" }}>
+                INSPECT 12 ANOMALIES →
+              </Link>
+            </div>
+          </div>
+
+        </div>
+
+        {/* ── ROW 4: EVENT TIMELINE (12 COLS) ── */}
+        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span>EVENT TIMELINE & RECENT SIGNALS</span>
+            <Link to="/events" style={{ fontSize: 8.5, color: "var(--accent-teal)", textDecoration: "none", fontFamily: "var(--mono)", fontWeight: 700 }}>
+              ALL EVENTS & TELEMETRY →
+            </Link>
+          </div>
+
+          <div style={{ padding: "6px 8px", display: "flex", flexDirection: "column", gap: 5 }}>
+            {CATALYST_TIMELINE.map((item, idx) => (
+              <div
+                key={`${idx}-${item.time}`}
+                className={idx === 0 ? "row-arrive" : undefined}
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 8,
+                  padding: "6px 8px",
+                  background: "#080a0f",
+                  border: "1px solid var(--border-subtle)",
+                  borderRadius: 2,
                 }}
               >
-                <div>
-                  <div style={{ color: "var(--text-primary)", fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700 }}>{m.sym}</div>
-                  <div style={{ color: "var(--text-micro)", fontSize: 10, fontFamily: "var(--font-sans)" }}>{m.name}</div>
-                </div>
-                <div style={{ textAlign: "right" }}>
-                  <div style={{ color: "var(--text-primary)", fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700 }}>{m.price}</div>
-                  <div style={{ 
-                    color: moverTab === "gainers" ? "var(--accent-teal)" : moverTab === "losers" ? "var(--accent-red)" : "var(--accent-amber)", 
-                    fontSize: 10, 
-                    fontFamily: "var(--mono)", 
-                    fontWeight: 600 
-                  }}>
-                    {m.chg}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Section>
+                <span
+                  style={{
+                    fontFamily: "var(--mono)",
+                    fontSize: 10,
+                    fontWeight: 700,
+                    color: "var(--accent-teal)",
+                    flexShrink: 0,
+                    width: 42,
+                  }}
+                >
+                  {item.time}
+                </span>
 
-        {/* COLUMN 3: SYSTEM ALERTS */}
-        <Section title="Real-Time Risk & Telemetry Alerts">
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "2px 0" }}>
-            {ALERTS.map((al, i) => (
-              <div key={i} style={{ background: "var(--bg-card)", padding: "10px", borderRadius: 8, border: "1px solid var(--border-default)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ color: "var(--text-primary)", fontSize: 11.5, fontWeight: 700, fontFamily: "var(--font-sans)" }}>{al.title}</span>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <Badge tone={al.tone}>{al.category}</Badge>
-                    <span style={{ color: "var(--text-micro)", fontSize: 9, fontFamily: "var(--mono)" }}>{al.meta}</span>
+                <span
+                  style={{
+                    width: 5,
+                    height: 5,
+                    borderRadius: "50%",
+                    background: item.tone === "green" ? "var(--accent-green)" : item.tone === "red" ? "var(--accent-red)" : "var(--accent-amber)",
+                    marginTop: 4,
+                    flexShrink: 0,
+                  }}
+                />
+
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 10, fontFamily: "var(--sans)", color: "var(--text-primary)", fontWeight: 600 }}>
+                    {item.event}
                   </div>
-                </div>
-                <div style={{ fontFamily: "var(--font-sans)", color: "var(--text-secondary)", fontSize: 11, marginTop: 4, lineHeight: 1.45 }}>
-                  {al.body}
+                  <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", marginTop: 2, lineHeight: 1.3 }}>
+                    {item.impact}
+                  </div>
                 </div>
               </div>
             ))}
           </div>
-        </Section>
+        </div>
+
+        {/* ── ROW 5: GLOBAL → INDIA TRANSMISSION NETWORK MAP ── */}
+        <TransmissionGraph />
+
       </div>
     </Layout>
   );

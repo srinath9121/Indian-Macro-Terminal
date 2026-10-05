@@ -90,16 +90,15 @@ const MainGlobe = ({ gtiValue = 50, countryScores = {}, arcsData = [], onCountry
     globeEl.current.pointOfView({ lat: 22, lng: 78, altitude: 2.1 }, 1200);
     const controls = globeEl.current.controls();
     if (controls) {
-      controls.autoRotate = true;
-      controls.autoRotateSpeed = 0.4;
+      controls.autoRotate = false; // globe moves only on user input or focus change
       controls.enableDamping = true;
       controls.dampingFactor = 0.08;
     }
 
     const canvas = globeEl.current.renderer()?.domElement;
     if (canvas) {
-      const pause = () => { if (controls) controls.autoRotate = false; };
-      const resume = () => { if (controls && !isHovering.current) controls.autoRotate = true; };
+      const pause = () => {};
+      const resume = () => {};
       canvas.addEventListener('mousedown', pause);
       canvas.addEventListener('mouseup', resume);
       canvas.addEventListener('touchstart', pause, { passive: true });
@@ -164,7 +163,7 @@ const MainGlobe = ({ gtiValue = 50, countryScores = {}, arcsData = [], onCountry
           setHoverD(d);
           isHovering.current = !!d;
           if (globeEl.current) {
-            globeEl.current.controls().autoRotate = !d;
+            globeEl.current.controls().autoRotate = false;
           }
         }}
         onPolygonClick={d => {

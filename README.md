@@ -15,7 +15,15 @@
 
 The **India Macro Terminal** bridges the gap between macroeconomic indicators (GDP forecasts, CPI inflation, RBI liquidity, FII/DII institutional flows), global geopolitical risk events (GDELT 2.0 / Goldstein conflict severity scores), and real-time Indian capital market movements (NSE indices & equities). 
 
-Designed with an institutional **Dark Terminal** and **Light Glass** aesthetic, it offers latency-optimized telemetry, high-density analytical dashboards, and interactive 3D risk visualization tailored for analysts, hedge funds, and market participants.
+The terminal is built as an institutional intelligence workstation—modeled after Bloomberg, intelligence-analyst command centers, and scientific instrumentation. It emphasizes high information density, tabular data surfaces, compact telemetry, and transmission dependency graphs over decorative SaaS cards.
+
+---
+
+### Visual Philosophy & Design Directives
+* **Think**: Bloomberg + intelligence analyst workstation + scientific instrument + modern editorial data visualization
+* **Not**: Linear + Stripe + ChatGPT + neon cyberpunk
+* **Core Rule**: *If removing a visual element doesn't reduce the user's ability to understand or decide something, question whether it belongs.*
+* **Avoid**: Generic AI dashboards, SaaS landing pages, rounded floating cards, glassmorphism, neumorphism, neon cyberpunk, purple-blue gradients, glowing borders, oversized marketing typography, excessive whitespace, decorative 3D objects, spinning objects, particle backgrounds, emoji UI, sparkle icons, and conversational chatbot bubbles.
 
 ---
 

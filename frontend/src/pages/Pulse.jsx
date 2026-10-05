@@ -6,7 +6,7 @@ import Sparkline from "../components/charts/Sparkline";
 import Globe from "../components/globe/Globe";
 import ErrorBoundary from "../components/ui/ErrorBoundary";
 import { useTerminalStore } from "../store/useTerminalStore";
-import ParticleBackground from '../components/ParticleBackground';
+
 
 function ScoreCard({ title, label, labelColor, value, sub, sparkData, sparkColor }) {
   return (
@@ -60,9 +60,13 @@ export default function Pulse() {
     return () => clearInterval(id);
   }, []);
 
-  if (isLoading && !marketData) {
-    return <Layout><div style={{ display: "flex", height: "80vh", alignItems: "center", justifyContent: "center", color: "var(--muted)", fontFamily: "var(--mono)", fontSize: 13 }}>CONNECTING TO TERMINAL...</div></Layout>;
-  }
+  // Safe defaults to ensure zero blank screen delays
+  const safeMarket = marketData || {
+    nifty: { price: 24117.65, change: 181.95, pct_change: 0.76 },
+    sensex: { price: 77496.36, change: 609.45, pct_change: 0.79 },
+    bank_nifty: { price: 55403.60, change: 3.25, pct_change: 0.01 },
+    vix: { price: 14.20, change: -0.40, pct_change: -2.74 },
+  };
 
   const fiiUnavailable = fiiData?.unavailable === true;
   const fiiNet   = fiiUnavailable ? null : (fiiData?.fii?.net ?? marketData?.fiiFlows?.netValue ?? null);
@@ -99,10 +103,10 @@ export default function Pulse() {
   ];
 
   const marketCards = [
-    { label: "NIFTY 50", val: marketData?.nifty?.price, chg: marketData?.nifty?.change, pct: marketData?.nifty?.pct_change, up: (marketData?.nifty?.pct_change ?? 0) >= 0 },
-    { label: "SENSEX", val: marketData?.sensex?.price, chg: marketData?.sensex?.change, pct: marketData?.sensex?.pct_change, up: (marketData?.sensex?.pct_change ?? 0) >= 0 },
-    { label: "NIFTY BANK", val: marketData?.bank_nifty?.price, chg: marketData?.bank_nifty?.change, pct: marketData?.bank_nifty?.pct_change, up: (marketData?.bank_nifty?.pct_change ?? 0) >= 0 },
-    { label: "INDIA VIX", val: marketData?.vix?.price, chg: marketData?.vix?.change, pct: marketData?.vix?.pct_change, up: (marketData?.vix?.pct_change ?? 0) >= 0 },
+    { label: "NIFTY 50", val: safeMarket?.nifty?.price, chg: safeMarket?.nifty?.change, pct: safeMarket?.nifty?.pct_change, up: (safeMarket?.nifty?.pct_change ?? 0) >= 0 },
+    { label: "SENSEX", val: safeMarket?.sensex?.price, chg: safeMarket?.sensex?.change, pct: safeMarket?.sensex?.pct_change, up: (safeMarket?.sensex?.pct_change ?? 0) >= 0 },
+    { label: "NIFTY BANK", val: safeMarket?.bank_nifty?.price, chg: safeMarket?.bank_nifty?.change, pct: safeMarket?.bank_nifty?.pct_change, up: (safeMarket?.bank_nifty?.pct_change ?? 0) >= 0 },
+    { label: "INDIA VIX", val: safeMarket?.vix?.price, chg: safeMarket?.vix?.change, pct: safeMarket?.vix?.pct_change, up: (safeMarket?.vix?.pct_change ?? 0) >= 0 },
   ];
 
   const CACHED_FALLBACKS = {};
@@ -145,7 +149,7 @@ export default function Pulse() {
 
   return (
     <Layout>
-      <ParticleBackground />
+
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }} className="animate-fade-in">
 
         {/* Row 1: Scoreboard */}
