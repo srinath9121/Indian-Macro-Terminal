@@ -260,6 +260,21 @@ export default function Commodities() {
                 </div>
               ))}
             </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8, paddingTop: 6, borderTop: "1px solid #141c28" }}>
+              <a
+                href="/transmission"
+                style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", textDecoration: "none", fontWeight: 700 }}
+              >
+                VIEW TRANSMISSION CHAIN GRAPH →
+              </a>
+              <a
+                href={`/investigate?q=How does ${encodeURIComponent(selectedCommodity.name)} move impact Indian economic sectors?`}
+                style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-amber)", textDecoration: "none", fontWeight: 700, marginLeft: 8 }}
+              >
+                INVESTIGATE WITH AI INVESTIGATOR ▸
+              </a>
+            </div>
           </div>
         )}
 

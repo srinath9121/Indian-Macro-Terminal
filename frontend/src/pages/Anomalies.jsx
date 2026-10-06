@@ -58,38 +58,58 @@ const COLUMNS = [
 export default function Anomalies() {
   const [activeTab, setActiveTab] = useState("cross_asset");
   const [liveScan, setLiveScan] = useState([]);
+  const [baselinesMap, setBaselinesMap] = useState({});
 
   useEffect(() => {
-    async function loadAnomalies() {
+    async function loadData() {
       try {
-        const res = await fetchApi("/anomalies/scan");
-        if (res?.anomalies?.length > 0) {
-          setLiveScan(res.anomalies);
+        const [anomRes, baseRes] = await Promise.all([
+          fetchApi("/anomalies/scan"),
+          fetchApi("/baselines/all"),
+        ]);
+        if (anomRes?.anomalies?.length > 0) {
+          setLiveScan(anomRes.anomalies);
+        }
+        if (baseRes?.baselines) {
+          const map = {};
+          baseRes.baselines.forEach((b) => {
+            map[b.symbol] = b;
+          });
+          setBaselinesMap(map);
         }
       } catch (e) {
-        console.error("Anomaly scan error:", e);
+        console.error("Anomaly scan / baseline load error:", e);
       }
     }
-    loadAnomalies();
-    const id = setInterval(loadAnomalies, 60000);
+    loadData();
+    const id = setInterval(loadData, 60000);
     return () => clearInterval(id);
   }, []);
 
   const mergedCrossAsset = React.useMemo(() => {
-    if (!liveScan.length) return CROSS_ASSET_DATA;
     return CROSS_ASSET_DATA.map((seed) => {
       const live = liveScan.find((a) => a.symbol === seed.symbol);
-      if (!live) return seed;
+      const base = baselinesMap[seed.symbol];
+      const fundamentals = base ? {
+        pe: base.pe_ratio,
+        pb: base.pb_ratio,
+        debt_equity: base.debt_to_equity,
+        roe: base.roe_pct,
+        roce: base.roce_pct,
+      } : null;
+
+      if (!live) return { ...seed, fundamentals };
       return {
         ...seed,
         price: live.price ?? seed.price,
         pctChange: live.pct_change ?? seed.pctChange,
         volumeZ: live.deviations?.volume_z ?? seed.volumeZ,
         severity: live.severity ?? seed.severity,
-        diagnostic: `${live.action === "INVESTIGATE" ? "[INVESTIGATE] " : ""}${live.triggers?.join(" · ") || seed.diagnostic}`
+        diagnostic: `${live.action === "INVESTIGATE" ? "[INVESTIGATE] " : ""}${live.triggers?.join(" · ") || seed.diagnostic}`,
+        fundamentals,
       };
     });
-  }, [liveScan]);
+  }, [liveScan, baselinesMap]);
 
   const tableData =
     activeTab === "cross_asset"

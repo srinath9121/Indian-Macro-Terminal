@@ -102,6 +102,11 @@ function ProbabilityScale({ p }) {
 // ── Sections ──────────────────────────────────────────────────────────────────
 function CaseHeader({ c, runNote, onRun }) {
   const [q, setQ] = useState(c.question);
+
+  useEffect(() => {
+    if (c.question) setQ(c.question);
+  }, [c.question]);
+
   return (
     <section style={{ background: C.panel, border: "1px solid var(--border-default)", borderRadius: 2 }}>
       <div className="panel-header">
@@ -121,6 +126,7 @@ function CaseHeader({ c, runNote, onRun }) {
               id="inv-question"
               value={q}
               onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") onRun(q); }}
               spellCheck={false}
               style={{
                 flex: 1, minWidth: 0, background: C.inset, border: "1px solid #243041", borderRadius: 2,
@@ -129,7 +135,7 @@ function CaseHeader({ c, runNote, onRun }) {
             />
             <button
               id="inv-run"
-              onClick={onRun}
+              onClick={() => onRun(q)}
               style={{
                 background: "#141c28", border: "1px solid #2b374a", color: "var(--text-secondary)", borderRadius: 2,
                 fontFamily: "var(--mono)", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.06em", padding: "0 12px", cursor: "pointer",
@@ -371,6 +377,7 @@ export default function Investigate() {
         setCaseData((prev) => ({
           ...prev,
           title: res.case_title || prev.title,
+          question: q,
           assessment: {
             ...prev.assessment,
             verdict: `${res.risk} — ${res.confidence}`,
@@ -396,6 +403,14 @@ export default function Investigate() {
       setRunning(false);
     }
   };
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const query = params.get("q") || params.get("query");
+    if (query) {
+      onRun(query);
+    }
+  }, []);
 
   const c = caseData;
 

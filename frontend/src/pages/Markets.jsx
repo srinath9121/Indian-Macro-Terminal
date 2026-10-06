@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Layout from "../components/layout/Layout";
 import Sparkline from "../components/charts/Sparkline";
 import InstitutionalTable from "../components/ui/InstitutionalTable";
 import { useTerminalStore } from "../store/useTerminalStore";
+import { fetchApi } from "../services/api";
 
 const MOCK_INDICES = [
   { label: "NIFTY 50",       price: 24117.65, chg: 181.95, pct: 0.76,  spark: [23800, 23920, 23890, 24050, 24117.65] },
@@ -39,6 +40,20 @@ const MARKETS_TABLE_COLS = [
   { key: "timestamp", label: "TIMESTAMP",   type: "source",   align: "right" },
 ];
 
+const FO_TABLE_COLS = [
+  { key: "symbol",          label: "DERIVATIVE",     type: "ticker" },
+  { key: "underlying",      label: "SEGMENT",        align: "left" },
+  { key: "spot",            label: "SPOT (₹)",       type: "price",  align: "right" },
+  { key: "futures_price",   label: "FUTURES (₹)",    type: "price",  align: "right" },
+  { key: "basis_pts",       label: "BASIS (PTS)",    align: "right" },
+  { key: "basis_pct",       label: "BASIS (%)",      align: "right" },
+  { key: "oi_change_pct",   label: "Δ OI (%)",       type: "oiChange", align: "right" },
+  { key: "buildup",         label: "BUILDUP STATE",  align: "center" },
+  { key: "pcr",             label: "PCR",            align: "right" },
+  { key: "iv",              label: "IV (%)",         align: "right" },
+  { key: "delivery_pct",    label: "DELIV %",        align: "right" },
+];
+
 const SECTORS_LIST = [
   { label: "NIFTY IT",     val: "+1.42%", up: true,  flow: "+₹480 Cr" },
   { label: "NIFTY FMCG",   val: "+1.18%", up: true,  flow: "+₹210 Cr" },
@@ -49,8 +64,55 @@ const SECTORS_LIST = [
   { label: "NIFTY ENERGY", val: "-1.05%", up: false, flow: "-₹540 Cr" },
 ];
 
+const SEED_FO_POSITIONING = [
+  { symbol: "NIFTY-FUT", name: "Nifty 50 Futures", underlying: "INDEX", spot: 24117.65, futures_price: 24135.00, basis_pts: 17.35, basis_pct: 0.07, oi_change_pct: 14.20, price_change_pct: 0.76, buildup: "LONG_BUILDUP", pcr: 1.22, iv: 13.8, delivery_pct: 0.0, hedging_context: "Institutional long additions; basis premium indicates positive sentiment." },
+  { symbol: "BANKNIFTY-FUT", name: "Bank Nifty Futures", underlying: "INDEX", spot: 55403.60, futures_price: 55420.00, basis_pts: 16.40, basis_pct: 0.03, oi_change_pct: 24.50, price_change_pct: 0.01, buildup: "LONG_BUILDUP", pcr: 0.74, iv: 16.2, delivery_pct: 0.0, hedging_context: "Heavy call writing ceiling at 55,500 with surging OI; resistance active." },
+  { symbol: "HDFCBANK", name: "HDFC Bank", underlying: "BANKING", spot: 1004.30, futures_price: 1002.80, basis_pts: -1.50, basis_pct: -0.15, oi_change_pct: 11.00, price_change_pct: -2.11, buildup: "SHORT_BUILDUP", pcr: 0.72, iv: 18.5, delivery_pct: 62.8, hedging_context: "Fresh short additions accompanied by high cash delivery selling (62.8%)." },
+  { symbol: "TATAMOTORS", name: "Tata Motors", underlying: "AUTO", spot: 982.10, futures_price: 985.40, basis_pts: 3.30, basis_pct: 0.34, oi_change_pct: 22.00, price_change_pct: 2.15, buildup: "LONG_BUILDUP", pcr: 1.34, iv: 22.1, delivery_pct: 68.2, hedging_context: "Aggressive domestic delivery accumulation (68.2%) supported by long futures buildup." },
+  { symbol: "ADANIPORTS", name: "Adani Ports & SEZ", underlying: "INFRA", spot: 1421.20, futures_price: 1426.50, basis_pts: 5.30, basis_pct: 0.37, oi_change_pct: 18.00, price_change_pct: 4.82, buildup: "LONG_BUILDUP", pcr: 1.18, iv: 29.4, delivery_pct: 54.2, hedging_context: "Unusual call accumulation and bulk block absorption at delivery support." },
+  { symbol: "BPCL", name: "Bharat Petroleum", underlying: "ENERGY", spot: 612.30, futures_price: 609.80, basis_pts: -2.50, basis_pct: -0.41, oi_change_pct: 19.00, price_change_pct: -2.40, buildup: "SHORT_BUILDUP", pcr: 0.58, iv: 24.8, delivery_pct: 28.5, hedging_context: "Crack spread compression triggers short buildup; futures trading at discount." },
+  { symbol: "RELIANCE", name: "Reliance Industries", underlying: "ENERGY", spot: 1532.10, futures_price: 1534.80, basis_pts: 2.70, basis_pct: 0.18, oi_change_pct: -4.20, price_change_pct: -0.82, buildup: "LONG_UNWINDING", pcr: 0.85, iv: 17.2, delivery_pct: 48.0, hedging_context: "Mild long unwinding on muted crude pass-through; positioning within historical mean." },
+  { symbol: "TCS", name: "Tata Consultancy", underlying: "IT", spot: 3842.00, futures_price: 3848.50, basis_pts: 6.50, basis_pct: 0.17, oi_change_pct: -6.50, price_change_pct: 1.10, buildup: "SHORT_COVERING", pcr: 1.08, iv: 16.0, delivery_pct: 52.4, hedging_context: "Short covering rally driven by USD/INR weakness; previous derivative shorts covering." },
+];
+
 export default function Markets() {
   const { marketData } = useTerminalStore();
+  const [activeTab, setActiveTab] = useState("multi_asset"); // 'multi_asset' | 'fo_positioning' | 'delivery'
+  const [foData, setFoData] = useState(SEED_FO_POSITIONING);
+  const [buildupSummary, setBuildupSummary] = useState(null);
+
+  useEffect(() => {
+    async function loadFOPositioning() {
+      try {
+        const res = await fetchApi("/fo/positioning");
+        if (res?.positioning?.length > 0) {
+          const mapped = res.positioning.map((item) => ({
+            symbol: item.symbol,
+            name: item.name,
+            underlying: item.underlying,
+            spot: item.spot,
+            futures_price: item.futures_price,
+            basis_pts: item.basis?.basis_points ?? 0,
+            basis_pct: item.basis?.basis_pct ?? 0,
+            oi_change_pct: item.oi_change_pct,
+            price_change_pct: item.price_change_pct,
+            buildup: item.positioning?.classification ?? "NEUTRAL",
+            pcr: item.pcr,
+            iv: item.iv,
+            delivery_pct: item.delivery_pct,
+            hedging_context: item.hedging_disclaimer || item.positioning?.hedging_disclaimer,
+          }));
+          setFoData(mapped);
+          if (res.summary?.buildup_breakdown) {
+            setBuildupSummary(res.summary.buildup_breakdown);
+          }
+        }
+      } catch (e) {
+        console.error("F&O fetch failed:", e);
+      }
+    }
+    loadFOPositioning();
+  }, []);
 
   const indices = MOCK_INDICES.map((seed) => {
     const live = marketData?.indices?.[seed.label.toLowerCase().replace(" ", "_")] || marketData?.[seed.label.toLowerCase()];
@@ -111,16 +173,244 @@ export default function Markets() {
           })}
         </div>
 
-        {/* ── CORE OPERATIONAL SURFACE: INSTITUTIONAL MULTI-ASSET TABLE ── */}
-        <InstitutionalTable
-          title="NSE MULTI-ASSET CAPITAL MARKETS & DERIVATIVES MATRIX"
-          subtitle="TICK-BY-TICK EXECUTION & STATISTICAL VOLATILITY DISPERSION"
-          data={MULTI_ASSET_DATA}
-          columns={MARKETS_TABLE_COLS}
-          defaultSortKey="volumeZ"
-          defaultSortDir="desc"
-          searchable={true}
-        />
+        {/* ── WORKSPACE TAB CONTROL & DATA QUALITY BADGE ── */}
+        <div
+          style={{
+            background: "#0d1117",
+            border: "1px solid var(--border-default)",
+            borderRadius: 2,
+            padding: "6px 10px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <span style={{ fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em", marginRight: 8 }}>
+              MARKET MICROSTRUCTURE DESK
+            </span>
+            {[
+              { id: "multi_asset", label: "MULTI-ASSET CASH MATRIX" },
+              { id: "fo_positioning", label: "F&O POSITIONING & BUILDUP" },
+              { id: "delivery", label: "CASH DELIVERY INTEL" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                style={{
+                  background: activeTab === tab.id ? "#131b28" : "#080a0f",
+                  border: activeTab === tab.id ? "1px solid var(--accent-teal)" : "1px solid var(--border-default)",
+                  color: activeTab === tab.id ? "var(--text-primary)" : "var(--text-muted)",
+                  padding: "4px 8px",
+                  borderRadius: 2,
+                  fontSize: 9,
+                  fontFamily: "var(--mono)",
+                  fontWeight: 650,
+                  cursor: "pointer",
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 8.5, fontFamily: "var(--mono)" }}>
+            <span style={{ color: "var(--accent-green)", background: "#0c1a17", border: "1px solid #14352b", padding: "2px 6px", borderRadius: 2, fontWeight: 700 }}>
+              ● 15M DELAYED / EOD NSE FEED
+            </span>
+            <span style={{ color: "var(--text-muted)" }}>F&O RULES v2.4</span>
+          </div>
+        </div>
+
+        {/* ── INSTITUTIONAL SAFEGUARD DISCLAIMER FOR F&O ── */}
+        {activeTab === "fo_positioning" && (
+          <div
+            style={{
+              background: "#0b121c",
+              border: "1px solid #1d3350",
+              borderRadius: 2,
+              padding: "6px 10px",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              fontSize: 9,
+              fontFamily: "var(--mono)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--accent-teal)" }}>
+              <span style={{ fontWeight: 800 }}>[METHODOLOGY GUARDRAIL]</span>
+              <span style={{ color: "var(--text-secondary)" }}>
+                OI expansion represents open contract count, NOT unilateral directional conviction. Institutional portfolio hedging, synthetic cash-futures arbitrage, and covered writing frequently account for up to 65% of recorded OI.
+              </span>
+            </div>
+            {buildupSummary && (
+              <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                <span style={{ color: "var(--accent-green)" }}>LONG BUILD: {buildupSummary.LONG_BUILDUP || 0}</span>
+                <span style={{ color: "var(--accent-red)" }}>SHORT BUILD: {buildupSummary.SHORT_BUILDUP || 0}</span>
+                <span style={{ color: "var(--accent-teal)" }}>COVERING: {buildupSummary.SHORT_COVERING || 0}</span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── CONDITIONAL SURFACE 1: CASH MULTI-ASSET MATRIX ── */}
+        {activeTab === "multi_asset" && (
+          <InstitutionalTable
+            title="NSE MULTI-ASSET CAPITAL MARKETS & DERIVATIVES MATRIX"
+            subtitle="TICK-BY-TICK EXECUTION & STATISTICAL VOLATILITY DISPERSION"
+            data={MULTI_ASSET_DATA}
+            columns={MARKETS_TABLE_COLS}
+            defaultSortKey="volumeZ"
+            defaultSortDir="desc"
+            searchable={true}
+          />
+        )}
+
+        {/* ── CONDITIONAL SURFACE 2: F&O POSITIONING & BUILDUP ── */}
+        {activeTab === "fo_positioning" && (
+          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+            <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span>NSE F&O POSITIONING, BASIS & OI DISPERSION</span>
+                <span style={{ fontSize: 8.5, color: "var(--text-micro)" }}>SPOT VS FUTURES · 4-QUADRANT MATRIX</span>
+              </div>
+              <span style={{ fontSize: 8, background: "#080b10", border: "1px solid var(--border-subtle)", padding: "1px 5px", borderRadius: 2, color: "var(--accent-teal)", fontFamily: "var(--mono)" }}>
+                {foData.length} ACTIVE CONTRACTS
+              </span>
+            </div>
+
+            <div style={{ overflowX: "auto" }}>
+              <table className="terminal-table" style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr>
+                    <th style={{ textAlign: "left" }}>CONTRACT</th>
+                    <th style={{ textAlign: "left" }}>SEGMENT</th>
+                    <th style={{ textAlign: "right" }}>SPOT (₹)</th>
+                    <th style={{ textAlign: "right" }}>FUTURES (₹)</th>
+                    <th style={{ textAlign: "right" }}>BASIS (PTS)</th>
+                    <th style={{ textAlign: "right" }}>BASIS (%)</th>
+                    <th style={{ textAlign: "right" }}>Δ OI (%)</th>
+                    <th style={{ textAlign: "center" }}>BUILDUP STATE</th>
+                    <th style={{ textAlign: "right" }}>PCR</th>
+                    <th style={{ textAlign: "right" }}>IV (%)</th>
+                    <th style={{ textAlign: "right" }}>DELIVERY %</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {foData.map((row) => {
+                    const isPremium = row.basis_pts >= 0;
+                    const buildupColors = {
+                      LONG_BUILDUP: { bg: "#0d2818", text: "var(--accent-green)", border: "#1b4d2e" },
+                      SHORT_BUILDUP: { bg: "#2d0f17", text: "var(--accent-red)", border: "#541924" },
+                      SHORT_COVERING: { bg: "#0a2540", text: "var(--accent-teal)", border: "#17446e" },
+                      LONG_UNWINDING: { bg: "#2b1e0f", text: "var(--accent-amber)", border: "#523614" },
+                      NEUTRAL: { bg: "#111827", text: "#94a3b8", border: "#1f2937" },
+                    };
+                    const bStyle = buildupColors[row.buildup] || buildupColors.NEUTRAL;
+
+                    return (
+                      <tr key={row.symbol}>
+                        <td>
+                          <div style={{ fontWeight: 700, color: "var(--accent-teal)", fontFamily: "var(--mono)" }}>{row.symbol}</div>
+                          <div style={{ fontSize: 8, color: "var(--text-micro)" }}>{row.name}</div>
+                        </td>
+                        <td style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>{row.underlying}</td>
+                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 600, color: "var(--text-primary)" }}>
+                          ₹{Number(row.spot).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
+                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 600, color: "var(--text-primary)" }}>
+                          ₹{Number(row.futures_price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
+                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: isPremium ? "var(--accent-green)" : "var(--accent-red)" }}>
+                          {isPremium ? "+" : ""}{Number(row.basis_pts).toFixed(2)}
+                        </td>
+                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: isPremium ? "var(--accent-green)" : "var(--accent-red)" }}>
+                          {isPremium ? "+" : ""}{Number(row.basis_pct).toFixed(2)}%
+                        </td>
+                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: row.oi_change_pct >= 0 ? "var(--accent-green)" : "var(--accent-red)" }}>
+                          {row.oi_change_pct >= 0 ? "+" : ""}{Number(row.oi_change_pct).toFixed(1)}%
+                        </td>
+                        <td style={{ textAlign: "center" }}>
+                          <span
+                            style={{
+                              fontSize: 8,
+                              fontFamily: "var(--mono)",
+                              fontWeight: 700,
+                              background: bStyle.bg,
+                              color: bStyle.text,
+                              border: `1px solid ${bStyle.border}`,
+                              padding: "2px 6px",
+                              borderRadius: 2,
+                            }}
+                          >
+                            {row.buildup.replace("_", " ")}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: row.pcr >= 1 ? "var(--accent-green)" : "var(--accent-amber)" }}>
+                          {row.pcr}
+                        </td>
+                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>
+                          {row.iv}%
+                        </td>
+                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: row.delivery_pct >= 50 ? 700 : 500, color: row.delivery_pct >= 50 ? "var(--accent-green)" : "var(--text-secondary)" }}>
+                          {row.delivery_pct}%
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div style={{ padding: "6px 10px", borderTop: "1px solid var(--border-subtle)", background: "#080a0e", fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", display: "flex", justifyContent: "space-between" }}>
+              <span>CLASSIFICATION MATRIX: PRICE ▲ + OI ▲ = LONG BUILDUP · PRICE ▼ + OI ▲ = SHORT BUILDUP · PRICE ▲ + OI ▼ = SHORT COVERING · PRICE ▼ + OI ▼ = LONG UNWINDING</span>
+              <span>DELAY: 15 MIN EOD/SESSIONAL SNAPSHOT</span>
+            </div>
+          </div>
+        )}
+
+        {/* ── CONDITIONAL SURFACE 3: CASH DELIVERY CONVICTION ── */}
+        {activeTab === "delivery" && (
+          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+            <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span>CASH MARKET DELIVERY ABSORPTION & INSTITUTIONAL CONVICTION</span>
+              <span style={{ fontSize: 8.5, color: "var(--accent-green)", fontFamily: "var(--mono)", fontWeight: 700 }}>
+                ● HIGH-CONVICTION FILTERS (&gt;50% DELIVERY)
+              </span>
+            </div>
+
+            <div style={{ padding: "8px 10px", display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+              {MULTI_ASSET_DATA.filter((d) => d.deliveryPct >= 50).map((d) => (
+                <div key={d.symbol} style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span style={{ fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)", fontSize: 11 }}>{d.symbol}</span>
+                    <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-green)", background: "#0c1a17", border: "1px solid #14352b", padding: "1px 5px", borderRadius: 2 }}>
+                      DELIV: {d.deliveryPct}%
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 9, color: "var(--text-muted)", marginTop: 2 }}>{d.name} · {d.sector}</div>
+                  
+                  <div style={{ marginTop: 6, display: "flex", justifyContent: "space-between", fontSize: 9.5, fontFamily: "var(--mono)" }}>
+                    <span style={{ color: "var(--text-secondary)" }}>Traded: <strong style={{ color: "var(--text-primary)" }}>{d.tradedQty}</strong></span>
+                    <span style={{ color: "var(--text-secondary)" }}>Absorbed: <strong style={{ color: "var(--accent-green)" }}>{d.deliveryQty}</strong></span>
+                  </div>
+
+                  <div style={{ height: 3, background: "#15202b", marginTop: 5, borderRadius: 1, overflow: "hidden" }}>
+                    <div style={{ width: `${d.deliveryPct}%`, height: "100%", background: "var(--accent-green)" }} />
+                  </div>
+
+                  <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginTop: 6, lineHeight: 1.35, background: "#0d131d", padding: "4px 6px", borderRadius: 2 }}>
+                    {d.diagnostic}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ padding: "6px 10px", borderTop: "1px solid var(--border-subtle)", background: "#080a0e", fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>
+              RULE: Delivery percentage &gt; 50% on above-average volume represents institutional accumulation/distribution rather than speculative intraday churn.
+            </div>
+          </div>
+        )}
 
         {/* ── LOWER ANALYTICAL GRIDS: FLOWS & SECTOR BREADTH ── */}
         <div className="grid-12">

@@ -760,6 +760,31 @@ async def api_investigator_query(q: str = "Why is India risk increasing today?")
     market_data = GLOBAL_STATE.get("market", {})
     return investigator_engine.investigate(query=q, market_state=market_data)
 
+# ─────────────────────────────────────────────────────
+# F&O POSITIONING & DELIVERY INTELLIGENCE (Phase 6)
+# ─────────────────────────────────────────────────────
+from src.fo_engine import fo_engine
+from src.baseline_store import baseline_store
+
+@app.get("/api/fo/positioning")
+async def api_fo_positioning():
+    """Returns derivatives microstructure positioning: Long/Short Buildup, PCR, IV, basis, delivery %."""
+    return fo_engine.get_positioning_overview()
+
+@app.get("/api/baselines/all")
+async def api_baselines_all():
+    """Returns persistent 252-day statistical & fundamental baselines (Phase 4)."""
+    return {"baselines": baseline_store.get_all_baselines(), "count": len(baseline_store.get_all_baselines())}
+
+@app.get("/api/baselines/{symbol}")
+async def api_baseline_symbol(symbol: str):
+    """Returns persistent distribution baseline for a specific symbol."""
+    data = baseline_store.get_baseline(symbol)
+    if not data:
+        return {"error": f"Baseline for {symbol} not found", "found": False}
+    return {"baseline": data, "found": True}
+
+
 
 @app.get("/api/sentiment")
 @limiter.limit("30/minute")

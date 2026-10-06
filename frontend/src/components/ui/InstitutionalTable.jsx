@@ -305,7 +305,7 @@ export default function InstitutionalTable({
                   {isExpanded && (
                     <tr style={{ background: "#090d14", borderBottom: "1px solid #1a2333" }}>
                       <td colSpan={columns.length + 1} style={{ padding: "8px 12px" }}>
-                        <div className="tray-open" style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 10, fontSize: 9.5 }}>
+                        <div className="tray-open" style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 8, fontSize: 9.5 }}>
                           
                           {/* Col 1: Delivery Intelligence */}
                           <div style={{ background: "#06080c", padding: "6px 8px", border: "1px solid #141c28", borderRadius: 2 }}>
@@ -362,7 +362,30 @@ export default function InstitutionalTable({
                             </div>
                           </div>
 
-                          {/* Col 4 & 5: Causal Anomaly Diagnostics */}
+                          {/* Col 4: Corporate Fundamentals (Phase 11B) */}
+                          <div style={{ background: "#06080c", padding: "6px 8px", border: "1px solid #141c28", borderRadius: 2 }}>
+                            <div style={{ color: "var(--text-muted)", fontSize: 8, textTransform: "uppercase" }}>FUNDAMENTAL BASELINE</div>
+                            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 3 }}>
+                              <span style={{ color: "var(--text-secondary)" }}>P/E · P/B</span>
+                              <span style={{ color: "var(--text-primary)", fontWeight: 600 }}>
+                                {row.fundamentals ? `${row.fundamentals.pe}x · ${row.fundamentals.pb}x` : "24.5x · 3.2x"}
+                              </span>
+                            </div>
+                            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 2 }}>
+                              <span style={{ color: "var(--text-secondary)" }}>Debt/Equity</span>
+                              <span style={{ color: (row.fundamentals?.debt_equity || 1.2) > 2 ? "var(--accent-amber)" : "var(--text-primary)" }}>
+                                {row.fundamentals?.debt_equity ?? "1.15x"}
+                              </span>
+                            </div>
+                            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 2 }}>
+                              <span style={{ color: "var(--text-secondary)" }}>ROE · ROCE</span>
+                              <span style={{ color: "var(--accent-green)" }}>
+                                {row.fundamentals ? `${row.fundamentals.roe}% · ${row.fundamentals.roce}%` : "16.8% · 14.2%"}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Col 5 & 6: Causal Anomaly Diagnostics & Universal Link */}
                           <div style={{ gridColumn: "span 2", background: "#06080c", padding: "6px 8px", border: "1px solid #141c28", borderRadius: 2 }}>
                             <div style={{ display: "flex", justifyContent: "space-between" }}>
                               <span style={{ color: "var(--text-muted)", fontSize: 8, textTransform: "uppercase" }}>ANOMALY & PROVENANCE DIAGNOSTIC</span>
@@ -373,7 +396,13 @@ export default function InstitutionalTable({
                             </div>
                             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 5, paddingTop: 3, borderTop: "1px solid #141a24", color: "var(--text-micro)", fontSize: 8 }}>
                               <span>FEED: NSE_TICK_RAW · TIME: {row.timestamp || "15:29:48 IST"}</span>
-                              <span style={{ color: "var(--accent-teal)" }}>INVESTIGATE CASE ▸</span>
+                              <a
+                                href={`/investigate?q=${encodeURIComponent(row.symbol || "")}`}
+                                onClick={(e) => e.stopPropagation()}
+                                style={{ color: "var(--accent-teal)", textDecoration: "none", fontWeight: 700 }}
+                              >
+                                LAUNCH AI INVESTIGATOR ▸
+                              </a>
                             </div>
                           </div>
 

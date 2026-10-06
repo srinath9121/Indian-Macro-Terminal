@@ -13,6 +13,8 @@ from src.reaction_engine import reaction_engine
 from src.anomaly_engine import anomaly_engine
 from src.evidence_engine import evidence_engine
 from src.investigator_engine import investigator_engine
+from src.fo_engine import fo_engine
+from src.baseline_store import baseline_store
 
 
 def test_transmission_engine():
@@ -132,3 +134,49 @@ def test_investigator_engine():
     # Evidence must contain formal citation IDs
     assert len(brief["evidence"]) > 0
     assert any(e["id"].startswith("EV-") for e in brief["evidence"])
+
+
+def test_fo_engine():
+    """Validates F&O positioning classification, basis, and institutional disclaimers."""
+    overview = fo_engine.get_positioning_overview()
+    assert "contracts" in overview
+    assert "summary" in overview
+    assert len(overview["contracts"]) >= 5
+    
+    # Check 4-quadrant buildup logic on known test case
+    buildup_res = fo_engine.classify_positioning(price_change=2.5, oi_change=15.0)
+    assert buildup_res["code"] == "LONG_BUILDUP"
+    assert "hedging_disclaimer" in buildup_res
+
+    short_res = fo_engine.classify_positioning(price_change=-2.0, oi_change=12.0)
+    assert short_res["code"] == "SHORT_BUILDUP"
+
+    # Spot vs Futures basis calculation via evaluate_item
+    item_eval = fo_engine.evaluate_item({
+        "symbol": "TEST-FUT",
+        "name": "Test Futures",
+        "spot": 24000.0,
+        "futures_price": 24024.0,
+        "price_change_pct": 1.0,
+        "oi_change_pct": 5.0,
+        "delivery_pct": 0.0
+    })
+    assert item_eval["basis"] == 24.0
+    assert item_eval["basis_pct"] == 0.1
+    assert item_eval["basis_status"] == "PREMIUM"
+
+
+def test_baseline_store():
+    """Validates local SQLite persistence of 252-day distribution baselines & fundamentals."""
+    baselines = baseline_store.get_all_baselines()
+    assert len(baselines) >= 10
+    
+    adani_base = baseline_store.get_baseline("ADANIPORTS")
+    assert adani_base is not None
+    assert adani_base["symbol"] == "ADANIPORTS"
+    assert adani_base["window_days"] == 252
+    assert "sigma_return" in adani_base
+    assert "pe_ratio" in adani_base
+    assert "debt_to_equity" in adani_base
+    assert "roe_pct" in adani_base
+
