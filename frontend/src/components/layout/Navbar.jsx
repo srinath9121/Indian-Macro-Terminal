@@ -7,7 +7,7 @@ const fmtIdx = (v) => Number(v).toLocaleString("en-IN", { maximumFractionDigits:
 const fmt2 = (v) => Number(v).toFixed(2);
 
 const PAGE_NAMES = {
-  "/": "SOVEREIGN COMMAND CENTER",
+  "/": "HOME",
   "/markets": "MULTI-ASSET MARKETS & SECTORS",
   "/events": "CATALYST & GEOPOLITICAL EVENTS",
   "/pulse": "CATALYST & GEOPOLITICAL EVENTS",

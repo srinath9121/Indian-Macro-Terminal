@@ -6,7 +6,7 @@ const NAV_GROUPS = [
   {
     title: "PRIMARY DOMAINS",
     items: [
-      { path: "/",            label: "Command Center", code: "CMD", icon: "⌂" },
+      { path: "/",            label: "Home",           code: "HOM", icon: "⌂" },
       { path: "/markets",     label: "Markets",        code: "MKT", icon: "📈" },
       { path: "/macro",       label: "Macro & RBI",    code: "MAC", icon: "📊" },
       { path: "/geo-map",     label: "Global Risk",    code: "GEO", icon: "🌍" },

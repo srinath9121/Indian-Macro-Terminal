@@ -1,12 +1,19 @@
 """
 GDELT 2.0 Data Pipeline — Geopolitical Tension Index for India
-Fetches events, computes per-country tension scores, and calculates India GTI.
-Uses httpx for async HTTP. No API key required.
+Hardened with Phase 1 resilience:
+  - 429/5xx/timeout detection with Retry-After honoring
+  - Circuit-breaker backoff to prevent hammering upstream
+  - Persistent restart-safe JSON snapshot storage (data/gdelt_snapshot.json)
+  - Explicit freshness labeling (LIVE / RECENT / STALE / ERROR)
+  - Preservation of original event timestamps (never represents stale as live)
 """
 
 import logging
 import asyncio
-from datetime import datetime
+import os
+import json
+import time
+from datetime import datetime, timezone
 import pytz
 import httpx
 import random
@@ -14,7 +21,8 @@ import random
 IST = pytz.timezone('Asia/Kolkata')
 logger = logging.getLogger(__name__)
 
-# India impact mappings — static for now
+SNAPSHOT_PATH = os.path.join(os.path.dirname(__file__), "../data/gdelt_snapshot.json")
+
 INDIA_IMPACT_MAP = {
     'PK': 'Regional security risk. Defence sector impact.',
     'PAK': 'Regional security risk. Defence sector impact.',
@@ -36,7 +44,6 @@ INDIA_IMPACT_MAP = {
     'OMN': 'Strait of Hormuz adjacency. Oil transit risk.',
 }
 
-# Relevance weights for GTI computation
 WEIGHT_MAP = {
     'IN': 1.0, 'IND': 1.0,
     'PK': 0.7, 'PAK': 0.7,
@@ -52,21 +59,81 @@ WEIGHT_MAP = {
 
 
 class GDELTFetcher:
-    """Fetches GDELT 2.0 data and computes India Geopolitical Tension Index."""
+    """Fetches GDELT 2.0 data and computes India Geopolitical Tension Index with circuit breaker and snapshot persistence."""
 
-    def __init__(self):
+    def __init__(self, snapshot_path: str = SNAPSHOT_PATH):
         self._client = None
+        self.snapshot_path = snapshot_path
+        self._circuit_open_until = 0
+        self._consecutive_failures = 0
+        self._last_freshness = "RECENT"
+        self._last_status_message = "Operational"
+        self._load_snapshot_metadata()
 
     def _get_client(self):
         if self._client is None or self._client.is_closed:
-            self._client = httpx.AsyncClient(timeout=15.0)
+            self._client = httpx.AsyncClient(timeout=10.0)
         return self._client
 
-    async def fetch_events(self, max_records=25):
-        """Fetch India-related events from GDELT 2.0 Doc API.
+    def _load_snapshot_metadata(self):
+        if not os.path.exists(self.snapshot_path):
+            return
+        try:
+            with open(self.snapshot_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                ts = data.get("snapshot_timestamp")
+                if ts:
+                    age_hours = (time.time() - data.get("epoch", time.time())) / 3600
+                    self._last_freshness = "STALE" if age_hours > 6 else "RECENT"
+        except Exception as e:
+            logger.warning(f"Failed to read GDELT snapshot metadata: {e}")
 
-        Returns list of: {title, url, domain, date, country, tone}
-        """
+    def save_snapshot(self, events: list, geo_scores: dict):
+        """Persists the last successful GDELT response to disk."""
+        try:
+            os.makedirs(os.path.dirname(self.snapshot_path), exist_ok=True)
+            payload = {
+                "snapshot_timestamp": datetime.now(timezone.utc).isoformat(),
+                "epoch": time.time(),
+                "events_count": len(events),
+                "events": events,
+                "geo_scores": geo_scores
+            }
+            with open(self.snapshot_path, "w", encoding="utf-8") as f:
+                json.dump(payload, f, indent=2)
+            logger.info(f"GDELT: Saved {len(events)} events to snapshot at {self.snapshot_path}")
+        except Exception as e:
+            logger.error(f"Failed to save GDELT snapshot: {e}")
+
+    def load_snapshot(self) -> dict:
+        """Loads persistent snapshot if available."""
+        if not os.path.exists(self.snapshot_path):
+            return {"events": [], "geo_scores": {}, "freshness": "UNAVAILABLE", "is_fallback": True}
+        try:
+            with open(self.snapshot_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                age_hours = (time.time() - data.get("epoch", 0)) / 3600
+                freshness = "RECENT" if age_hours <= 6 else "STALE"
+                return {
+                    "events": data.get("events", []),
+                    "geo_scores": data.get("geo_scores", {}),
+                    "freshness": freshness,
+                    "snapshot_timestamp": data.get("snapshot_timestamp"),
+                    "is_fallback": True
+                }
+        except Exception as e:
+            logger.error(f"Failed to load GDELT snapshot: {e}")
+            return {"events": [], "geo_scores": {}, "freshness": "UNAVAILABLE", "is_fallback": True}
+
+    async def fetch_events(self, max_records=25):
+        """Fetch India-related events with 429/circuit-breaker resilience."""
+        # 1. Circuit breaker check
+        now = time.time()
+        if now < self._circuit_open_until:
+            wait_rem = int(self._circuit_open_until - now)
+            logger.info(f"GDELT: Circuit breaker active ({wait_rem}s remaining). Using snapshot cache.")
+            return []
+
         url = "http://api.gdeltproject.org/api/v2/doc/doc"
         params = {
             'query': 'India',
@@ -79,6 +146,27 @@ class GDELTFetcher:
             try:
                 client = self._get_client()
                 resp = await client.get(url, params=params)
+
+                # Explicit Rate-Limit Detection (429)
+                if resp.status_code == 429:
+                    retry_after = resp.headers.get("Retry-After")
+                    cooloff = int(retry_after) if (retry_after and retry_after.isdigit()) else 60
+                    self._circuit_open_until = time.time() + cooloff
+                    self._consecutive_failures += 1
+                    self._last_freshness = "ERROR"
+                    self._last_status_message = f"Rate limited (HTTP 429). Circuit open for {cooloff}s."
+                    logger.warning(f"GDELT 429 hit. Pausing requests for {cooloff}s.")
+                    return []
+
+                # Server errors (5xx)
+                if 500 <= resp.status_code < 600:
+                    self._consecutive_failures += 1
+                    logger.warning(f"GDELT server error HTTP {resp.status_code}")
+                    if attempt < 2:
+                        await asyncio.sleep(2 * (attempt + 1))
+                        continue
+                    return []
+
                 resp.raise_for_status()
                 data = resp.json()
 
@@ -101,24 +189,32 @@ class GDELTFetcher:
                         'tone': float(tone_val),
                     })
 
-                logger.info(f"GDELT: fetched {len(events)} events")
+                self._consecutive_failures = 0
+                self._last_freshness = "LIVE"
+                self._last_status_message = "Operational"
+                logger.info(f"GDELT: Successfully fetched {len(events)} live events")
                 return events
 
-            except Exception as e:
-                logger.warning(f"GDELT fetch_events attempt {attempt+1} failed: {e}")
+            except (httpx.TimeoutException, httpx.ConnectError) as e:
+                logger.warning(f"GDELT connection/timeout attempt {attempt+1}: {e}")
+                self._consecutive_failures += 1
                 if attempt < 2:
-                    wait_time = 5 * (2 ** attempt) + random.uniform(0, 2)
-                    await asyncio.sleep(wait_time)
+                    await asyncio.sleep(2 * (attempt + 1))
+            except Exception as e:
+                logger.warning(f"GDELT fetch_events unexpected error: {e}")
+                self._consecutive_failures += 1
+                break
 
-        logger.error("GDELT fetch_events failed after 3 attempts")
+        # If all retries failed, trigger short cooldown
+        self._circuit_open_until = time.time() + 30
+        self._last_freshness = "ERROR"
         return []
 
     async def fetch_geo_scores(self):
-        """Fetch per-country tension scores from GDELT 2.0.
+        """Fetch per-country tension scores with backoff."""
+        if time.time() < self._circuit_open_until:
+            return {}
 
-        Returns dict: {'country_code': score_0_to_100, ...}
-        """
-        # GDELT GEO API for geographic summary
         url = "http://api.gdeltproject.org/api/v2/geo/geo"
         params = {
             'query': 'conflict OR tension OR military OR sanctions',
@@ -126,90 +222,62 @@ class GDELTFetcher:
             'mode': 'PointData',
         }
 
-        for attempt in range(3):
-            try:
-                client = self._get_client()
-                resp = await client.get(url, params=params)
-                resp.raise_for_status()
-                data = resp.json()
+        try:
+            client = self._get_client()
+            resp = await client.get(url, params=params)
+            if resp.status_code == 429:
+                self._circuit_open_until = time.time() + 60
+                return {}
+            resp.raise_for_status()
+            data = resp.json()
 
-                country_tones = {}
-                country_counts = {}
+            country_tones = {}
+            country_counts = {}
 
-                features = data.get('features', [])
-                for feat in features:
-                    props = feat.get('properties', {})
-                    country = props.get('countrycode', '')
-                    tone = props.get('tone', 0)
+            features = data.get('features', [])
+            for feat in features:
+                props = feat.get('properties', {})
+                country = props.get('countrycode', '')
+                tone = props.get('tone', 0)
+                if isinstance(tone, str):
+                    try:
+                        tone = float(tone.split(',')[0])
+                    except (ValueError, IndexError):
+                        tone = 0.0
 
-                    if isinstance(tone, str):
-                        try:
-                            tone = float(tone)
-                        except ValueError:
-                            tone = 0.0
+                if country:
+                    country_tones.setdefault(country, []).append(float(tone))
+                    country_counts[country] = country_counts.get(country, 0) + 1
 
-                    if country:
-                        if country not in country_tones:
-                            country_tones[country] = 0
-                            country_counts[country] = 0
-                        country_tones[country] += float(tone)
-                        country_counts[country] += 1
+            geo_scores = {}
+            for country, tones in country_tones.items():
+                avg_tone = sum(tones) / len(tones)
+                tension = max(0, min(100, ((-avg_tone + 10) / 20) * 100))
+                geo_scores[country] = round(tension, 1)
 
-                # Convert to 0-100 scores (negative tone = higher stress)
-                scores = {}
-                for code, total_tone in country_tones.items():
-                    count = country_counts[code]
-                    avg_tone = total_tone / count if count > 0 else 0
-                    # Tone ranges roughly -10 to +10 in GDELT
-                    # Convert: -10 → 100 (max stress), +10 → 0 (no stress)
-                    stress = max(0, min(100, (5 - avg_tone) * 10))
-                    scores[code] = round(stress, 1)
+            return geo_scores
 
-                logger.info(f"GDELT: geo scores for {len(scores)} countries")
-                return scores
-
-            except Exception as e:
-                logger.warning(f"GDELT fetch_geo_scores attempt {attempt+1} failed: {e}")
-                if attempt < 2:
-                    wait_time = 5 * (2 ** attempt) + random.uniform(0, 2)
-                    await asyncio.sleep(wait_time)
-
-        logger.error("GDELT fetch_geo_scores failed after 3 attempts")
-        return {}
+        except Exception as e:
+            logger.warning(f"GDELT fetch_geo_scores failed: {e}")
+            return {}
 
     def compute_india_gti(self, events, geo_scores):
-        """Compute India Geopolitical Tension Index.
-
-        Formula:
-          - Events mentioning India directly → weight 1.0
-          - Events from Pakistan/China → weight 0.7
-          - Events from oil-route countries (Iran/Saudi/Yemen/Oman) → weight 0.7
-          - Events from USA/EU affecting INR/markets → weight 0.5
-          
-        Each event has a tone score. Negative tone = stress.
-        GTI = weighted average of stress scores × relevance weights.
-        Clamped between 0 and 100.
-        """
+        """Compute India Geopolitical Tension Index."""
         if not events and not geo_scores:
-            return 50.0  # Default neutral
+            return 50.0
 
         weighted_stress_sum = 0.0
         weight_sum = 0.0
 
-        # Factor in events
         for evt in events:
             country = evt.get('country', '')
             tone = evt.get('tone', 0)
-            
-            # Convert tone to stress: negative tone → high stress
-            stress = max(0, -tone) / 10 * 100  # Normalize: -10 → 100
+            stress = max(0, -tone) / 10 * 100
             stress = min(100, stress)
-
             weight = WEIGHT_MAP.get(country, 0.3)
             weighted_stress_sum += stress * weight
             weight_sum += weight
 
-        # Factor in geo_scores for key countries
         key_countries = ['IN', 'IND', 'PK', 'PAK', 'CN', 'CHN', 'IR', 'IRN',
                          'US', 'USA', 'SA', 'SAU', 'RU', 'RUS']
         for code in key_countries:
@@ -223,71 +291,48 @@ class GDELTFetcher:
             return 50.0
 
         gti = weighted_stress_sum / weight_sum
-        gti = max(0, min(100, gti))
-        return round(gti, 1)
+        return round(max(0, min(100, gti)), 1)
 
     def get_india_impact(self, country_code):
-        """Returns a static India-specific market impact string for key countries."""
-        return INDIA_IMPACT_MAP.get(
-            country_code,
-            'Monitor for indirect macro spillover.'
-        )
-
-    def get_fallback_news(self):
-        """Returns curated high-fidelity macro headlines for UI stability."""
-        return [
-            {
-                "title": "RBI MPC Meeting: Inflation target at 4% remains primary focus.",
-                "domain": "RBI.org.in", "url": "#", "seendate": datetime.now(IST).strftime("%Y%m%dT%H%M%S"),
-                "sourcecountry": "IN", "tone": 1.5, "bias": "neutral"
-            },
-            {
-                "title": "India's FX Reserves hit record high of $650B+ as FII inflows steady.",
-                "domain": "EconomicTimes", "url": "#", "seendate": datetime.now(IST).strftime("%Y%m%dT%H%M%S"),
-                "sourcecountry": "IN", "tone": 2.5, "bias": "bullish"
-            },
-            {
-                "title": "Global Crude volatility managed via strategic petroleum reserves; Brent near $85.",
-                "domain": "Reuters", "url": "#", "seendate": datetime.now(IST).strftime("%Y%m%dT%H%M%S"),
-                "sourcecountry": "USA", "tone": -0.5, "bias": "bearish"
-            },
-            {
-                "title": "Nifty IT Index shows resilience amid US tech earnings divergence.",
-                "domain": "Moneycontrol", "url": "#", "seendate": datetime.now(IST).strftime("%Y%m%dT%H%M%S"),
-                "sourcecountry": "IN", "tone": 1.0, "bias": "bullish"
-            },
-            {
-                "title": "GST Collections for trailing month exceed Budget estimates by 12%.",
-                "domain": "PIB India", "url": "#", "seendate": datetime.now(IST).strftime("%Y%m%dT%H%M%S"),
-                "sourcecountry": "IN", "tone": 3.0, "bias": "bullish"
-            }
-        ]
+        return INDIA_IMPACT_MAP.get(country_code, 'Monitor for indirect macro spillover.')
 
     async def fetch_events_with_fallback(self, max_records=25):
-        """Fetches live events, but falls back to curated items if empty."""
+        """
+        Fetches live events. If upstream fails or rate-limits,
+        seamlessly reuses the persistent local snapshot.
+        Never fabricates new events; retains historical timestamps and marks freshness.
+        """
         events = await self.fetch_events(max_records)
-        if not events:
-            logger.info("GDELT: Live events empty. Injecting curated fallbacks.")
-            raw_fallbacks = self.get_fallback_news()
-            # Map them into same format
-            events = []
-            for f in raw_fallbacks:
-                events.append({
-                    'headline': f['title'],
-                    'title': f['title'],
-                    'source': f['domain'],
-                    'url': f['url'],
-                    'date': f['seendate'],
-                    'domain': f['domain'],
-                    'bias': f['bias']
-                })
-        else:
-            # Map live events to have 'headline' and 'bias' (simple tone mapping)
+        geo_scores = {}
+
+        if events:
+            # Live success: fetch geo scores and update disk snapshot
+            geo_scores = await self.fetch_geo_scores()
+            self.save_snapshot(events, geo_scores)
             for e in events:
                 e['headline'] = e['title']
                 e['bias'] = 'bullish' if e['tone'] > 1 else ('bearish' if e['tone'] < -1 else 'neutral')
                 e['source'] = e['domain']
-        return events
+                e['freshness'] = "LIVE"
+            return events
 
-# Export singleton
+        # Upstream failed / throttled: load persistent snapshot
+        logger.info("GDELT: Upstream degraded. Reusing persistent local snapshot.")
+        snapshot = self.load_snapshot()
+        snap_events = snapshot.get("events", [])
+
+        if snap_events:
+            for e in snap_events:
+                e['headline'] = e.get('title', '')
+                e['bias'] = 'bullish' if e.get('tone', 0) > 1 else ('bearish' if e.get('tone', 0) < -1 else 'neutral')
+                e['source'] = e.get('domain', '')
+                e['freshness'] = snapshot.get("freshness", "RECENT")
+                e['is_snapshot'] = True
+            return snap_events
+
+        # Fallback to empty if even snapshot does not exist
+        return []
+
+
+# Global singleton
 gdelt_fetcher = GDELTFetcher()

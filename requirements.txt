@@ -13,7 +13,7 @@ httpx
 pydantic
 nse
 websockets
-PyPDF2
+pypdf
 slowapi
 joblib
 scikit-learn

@@ -95,6 +95,31 @@ def test_api_endpoints():
     assert "evidence" in inv_data
     print(f"[PASS] /api/investigator/query -> Brief generated ({inv_data['risk']})")
 
+    # 12. Phase 2: Historical Intelligence Endpoints
+    res_hist_ctx = client.get("/api/historical/context/ADANIPORTS")
+    assert res_hist_ctx.status_code == 200
+    ctx_data = res_hist_ctx.json()
+    assert "asset" in ctx_data
+    assert "historical_context" in ctx_data
+    assert "terminal_display" in ctx_data
+    print(f"[PASS] /api/historical/context/ADANIPORTS -> 200 OK")
+
+    res_hist_rel = client.get("/api/historical/relationships?asset_a=BPCL&asset_b=BRENT")
+    assert res_hist_rel.status_code == 200
+    assert "relationships" in res_hist_rel.json()
+    print(f"[PASS] /api/historical/relationships -> 200 OK")
+
+    res_hist_stats = client.get("/api/historical/stats")
+    assert res_hist_stats.status_code == 200
+    stats_data = res_hist_stats.json()
+    assert "observation_count" in stats_data
+    print(f"[PASS] /api/historical/stats -> {stats_data['observation_count']} observations")
+
+    res_hist_comp = client.post("/api/historical/compute", json={"assets": ["ADANIPORTS"], "full_rebuild": False})
+    assert res_hist_comp.status_code == 200
+    assert res_hist_comp.json().get("success") is True
+    print("[PASS] /api/historical/compute -> 200 OK")
+
 if __name__ == "__main__":
     test_api_endpoints()
 

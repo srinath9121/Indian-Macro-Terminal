@@ -54,10 +54,12 @@ class AnomalyEngine:
         volume: float,
         market_return: float = 0.0,
         sector_return: float = 0.0,
-        news_count: int = 2
+        news_count: int = 2,
+        historical_snapshot: Optional[Any] = None
     ) -> Dict[str, Any]:
         """
-        Computes multi-dimensional statistical z-scores for a single asset.
+        Computes multi-dimensional statistical z-scores for a single asset,
+        enriched with Phase 2 historical intelligence context.
         """
         profile = self.profiles.get(symbol, {
             "sector": "DIVERSIFIED",
@@ -98,6 +100,65 @@ class AnomalyEngine:
         )
         composite_score = round(min(100.0, composite_metric * 25.0), 1)
 
+        # Phase 2: Historical intelligence context extraction
+        hist_context: Dict[str, Any] = {
+            "has_historical_features": False,
+            "return_percentile": None,
+            "sigma_20": None,
+            "sigma_60": None,
+            "sigma_252": None,
+            "volatility_regime": "BASELINE",
+            "market_sensitivity_regime": "BASELINE",
+            "beta_20": None,
+            "beta_252": None,
+            "corr_20": None,
+            "narrative": "Standard baseline profile active."
+        }
+
+        # Ingest snapshot if passed or query from historical store
+        snap = historical_snapshot
+        if snap is None:
+            try:
+                from src.historical_engine import historical_engine
+                snap = historical_engine.get_historical_snapshot(symbol)
+            except Exception:
+                snap = None
+
+        if snap is not None:
+            # Handle dataclass or dict
+            get_val = lambda key: getattr(snap, key, None) if not isinstance(snap, dict) else snap.get(key)
+            hist_context["has_historical_features"] = True
+            hist_context["return_percentile"] = get_val("return_percentile")
+            hist_context["sigma_20"] = get_val("sigma_20")
+            hist_context["sigma_60"] = get_val("sigma_60")
+            hist_context["sigma_252"] = get_val("sigma_252")
+            hist_context["beta_20"] = get_val("beta_20")
+            hist_context["beta_60"] = get_val("beta_60")
+            hist_context["beta_252"] = get_val("beta_252")
+            hist_context["corr_20"] = get_val("correlation_20")
+            hist_context["corr_252"] = get_val("correlation_252")
+            hist_context["ewma_return"] = get_val("ewma_return")
+            hist_context["ewma_volatility"] = get_val("ewma_volatility")
+            hist_context["narrative"] = get_val("historical_context") or "Measured point-in-time historical features."
+
+            # Classify regimes
+            s20 = hist_context["sigma_20"]
+            s252 = hist_context["sigma_252"]
+            if s20 is not None and s252 is not None and s252 > 0:
+                ratio = s20 / s252
+                if ratio >= 1.25:
+                    hist_context["volatility_regime"] = "ELEVATED"
+                elif ratio <= 0.75:
+                    hist_context["volatility_regime"] = "COMPRESSED"
+
+            b20 = hist_context["beta_20"]
+            b252 = hist_context["beta_252"]
+            if b20 is not None and b252 is not None:
+                if b20 > b252 + 0.25:
+                    hist_context["market_sensitivity_regime"] = "ELEVATED"
+                elif b20 < b252 - 0.25:
+                    hist_context["market_sensitivity_regime"] = "SOFTENED"
+
         # Severity determination
         max_z = max(abs(price_z), abs(vol_z), abs(market_rel_z))
         if max_z >= 3.5 or composite_score >= 70:
@@ -125,6 +186,21 @@ class AnomalyEngine:
         if news_z >= 2.0:
             triggers.append(f"News intensity spike: {news_z:+.1f}σ")
 
+        # Historical context triggers
+        if hist_context.get("return_percentile") is not None:
+            rp = hist_context["return_percentile"]
+            if rp >= 95.0 or rp <= 5.0:
+                triggers.append(f"Historical percentile extreme: {rp:.1f}th percentile move")
+        if hist_context.get("volatility_regime") == "ELEVATED":
+            s20_v = hist_context['sigma_20']
+            s252_v = hist_context['sigma_252']
+            if s20_v is not None and s252_v is not None:
+                triggers.append(f"Elevated volatility regime: σ20 ({s20_v*100:.1f}%) > σ252 ({s252_v*100:.1f}%)")
+        if hist_context.get("market_sensitivity_regime") == "ELEVATED":
+            b20_v = hist_context['beta_20']
+            b252_v = hist_context['beta_252']
+            triggers.append(f"Market sensitivity dislocation: β20 ({b20_v:.2f}) vs β252 ({b252_v:.2f})")
+
         return {
             "symbol": symbol,
             "sector": profile["sector"],
@@ -141,6 +217,7 @@ class AnomalyEngine:
             "severity": severity,
             "action": action,
             "triggers": triggers if triggers else ["Within standard statistical bounds"],
+            "historical_context": hist_context,
             "timestamp": datetime.now(timezone.utc).isoformat()
         }
 

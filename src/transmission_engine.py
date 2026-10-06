@@ -483,6 +483,84 @@ class TransmissionEngine:
             "timestamp": datetime.now(timezone.utc).isoformat()
         }
 
+    # ── PHASE 2: HISTORICAL RELATIONSHIP INTELLIGENCE ────────────────────────
+
+    def get_market_observed_relationship(
+        self,
+        asset_a: str,
+        asset_b: str
+    ) -> Dict[str, Any]:
+        """
+        Retrieves measured historical correlation and beta between two assets.
+        Preserves strict statistical interpretation:
+          Status: 'MARKET-OBSERVED RELATIONSHIP'
+          Never claims causality without econometric/event validation.
+        """
+        clean_a = asset_a.upper().replace(".NS", "").replace("-FUT", "").strip()
+        clean_b = asset_b.upper().replace(".NS", "").replace("-FUT", "").strip()
+
+        try:
+            from src.baseline_store import baseline_store
+            # Query stored pairwise relationships
+            corr_rows = baseline_store.get_pairwise_relationships(clean_a, clean_b, metric="CORRELATION")
+            beta_rows = baseline_store.get_pairwise_relationships(clean_a, clean_b, metric="BETA")
+
+            # Extract by window
+            corrs = {r["window"]: r["value"] for r in corr_rows}
+            betas = {r["window"]: r["value"] for r in beta_rows}
+
+            # If not in store, attempt dynamic computation via historical_engine
+            if not corrs and not betas:
+                from src.historical_engine import historical_engine
+                pair_df = historical_engine.compute_pairwise_metrics(clean_a, clean_b)
+                if not pair_df.empty:
+                    last_r = pair_df.iloc[-1]
+                    for w in [20, 60, 252]:
+                        c_val = last_r.get(f"corr_{w}")
+                        b_val = last_r.get(f"beta_{w}")
+                        if c_val is not None and not (isinstance(c_val, float) and math.isnan(c_val)):
+                            corrs[w] = float(c_val)
+                        if b_val is not None and not (isinstance(b_val, float) and math.isnan(b_val)):
+                            betas[w] = float(b_val)
+
+            c20 = corrs.get(20)
+            c60 = corrs.get(60)
+            c252 = corrs.get(252)
+            b20 = betas.get(20)
+            b60 = betas.get(60)
+            b252 = betas.get(252)
+
+            has_data = any(v is not None for v in [c20, c60, c252, b20, b60, b252])
+
+            return {
+                "asset_a": clean_a,
+                "asset_b": clean_b,
+                "relationship_status": "MARKET-OBSERVED RELATIONSHIP" if has_data else "INSUFFICIENT_HISTORICAL_DATA",
+                "correlations": {
+                    "corr_20": c20,
+                    "corr_60": c60,
+                    "corr_252": c252
+                },
+                "betas": {
+                    "beta_20": b20,
+                    "beta_60": b60,
+                    "beta_252": b252
+                },
+                "statistical_nature": "Linear statistical association. Does not independently establish economic transmission causality.",
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }
+        except Exception as e:
+            logger.warning(f"Failed to fetch market observed relationship {clean_a} <-> {clean_b}: {e}")
+            return {
+                "asset_a": clean_a,
+                "asset_b": clean_b,
+                "relationship_status": "UNAVAILABLE",
+                "correlations": {},
+                "betas": {},
+                "reason": str(e)
+            }
+
 
 # Global singleton
 transmission_engine = TransmissionEngine()
+

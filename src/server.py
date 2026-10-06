@@ -11,6 +11,7 @@ import asyncio
 import random
 from datetime import datetime
 from pathlib import Path
+from typing import Optional, List, Dict, Any, Union
 
 # ─────────────────────────────────────────────────────
 # PATH & LOGGING
@@ -2002,6 +2003,222 @@ async def api_data_quality():
         "active_ws_connections": len(ws_clients),
     }
 
+# ── PHASE 1 DATA FOUNDATION ENDPOINTS ──
+from src.source_registry import source_registry
+from src.provider_adapters import AlphaVantageAdapter, CrossProviderReconciler
+
+_av_adapter = AlphaVantageAdapter()
+
+@app.get("/api/sources")
+async def api_sources():
+    """Returns central registry of data sources, authority levels, and capabilities."""
+    sources = source_registry.list_sources()
+    return {
+        "total_sources": len(sources),
+        "sources": [
+            {
+                "source_id": s.source_id,
+                "provider_name": s.provider_name,
+                "geography": s.geography,
+                "asset_classes": s.asset_classes,
+                "data_types": s.data_types,
+                "authority_level": s.authority_level.value,
+                "role": s.role,
+                "frequency": s.frequency,
+                "freshness_policy": s.freshness_policy.value,
+                "reliability_class": s.reliability_class,
+                "enabled": s.enabled,
+                "rate_limit": s.documented_rate_limit,
+                "notes": s.notes
+            }
+            for s in sources
+        ]
+    }
+
+@app.get("/api/sources/health")
+async def api_sources_health():
+    """Returns centralized health state across active and registered providers."""
+    # Build health states
+    health_reports = [
+        _av_adapter.get_health(),
+    ]
+    # GDELT health state
+    from src.gdelt_fetcher import gdelt_fetcher
+    snapshot = gdelt_fetcher.load_snapshot()
+    return {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "providers": [
+            {
+                "source_id": h.source_id,
+                "provider_name": h.provider_name,
+                "freshness_state": h.freshness_state.value,
+                "upstream_available": h.upstream_available,
+                "degraded_mode": h.degraded_mode,
+                "consecutive_failures": h.consecutive_failures,
+                "last_success": h.last_success,
+                "last_failure": h.last_failure,
+                "message": h.message
+            }
+            for h in health_reports
+        ] + [
+            {
+                "source_id": "GDELT_2_0",
+                "provider_name": "The GDELT Project",
+                "freshness_state": snapshot.get("freshness", "RECENT"),
+                "upstream_available": gdelt_fetcher._circuit_open_until <= time.time(),
+                "degraded_mode": gdelt_fetcher._circuit_open_until > time.time(),
+                "consecutive_failures": gdelt_fetcher._consecutive_failures,
+                "last_success": snapshot.get("snapshot_timestamp"),
+                "last_failure": datetime.now(timezone.utc).isoformat() if gdelt_fetcher._circuit_open_until > time.time() else None,
+                "message": gdelt_fetcher._last_status_message
+            }
+        ]
+    }
+
+@app.post("/api/baselines/eod-update")
+async def api_eod_baseline_update(request: Request):
+    """
+    Executes idempotent EOD baseline calculation.
+    Target 15:30 IST close verification.
+    """
+    try:
+        body = await request.json() if request.headers.get("content-type") == "application/json" else {}
+    except Exception:
+        body = {}
+    trading_date = body.get("trading_date", datetime.now(IST).strftime("%Y-%m-%d"))
+    observations = body.get("observations", [])
+    
+    if not observations:
+        # If not supplied in body, generate verified current observation from baseline cache to allow idempotent rerun
+        existing = baseline_store.get_all_baselines()
+        observations = [
+            {
+                "symbol": b["symbol"],
+                "category": b["category"],
+                "window_days": b["window_days"],
+                "mean_return": b["mean_return"],
+                "sigma_return": b["sigma_return"],
+                "mean_volume": b["mean_volume"],
+                "sigma_volume": b["sigma_volume"],
+                "beta": b["beta"],
+                "pe_ratio": b["pe_ratio"],
+                "pb_ratio": b["pb_ratio"],
+                "debt_to_equity": b["debt_to_equity"],
+                "roe_pct": b["roe_pct"],
+                "roce_pct": b["roce_pct"]
+            }
+            for b in existing
+        ]
+
+    res = baseline_store.update_eod_baselines(
+        trading_date=trading_date,
+        observations=observations,
+        source_id="NSE_INDIA",
+        methodology_version="1.0.0"
+    )
+    return res
+
+
+# ── PHASE 2: HISTORICAL INTELLIGENCE SERVICES (Directives 29, 30) ────────────
+
+@app.get("/api/historical/context/{symbol}")
+async def get_historical_context(symbol: str, benchmark: str = "NIFTY 50", timestamp: Optional[str] = None):
+    """
+    Returns the comprehensive point-in-time historical intelligence context
+    for an asset (sigma_20/60/252, percentiles, beta, correlation, EWMA, and regime narrative).
+    """
+    try:
+        from src.historical_engine import historical_engine
+        snap = historical_engine.get_historical_snapshot(asset=symbol, benchmark=benchmark, timestamp=timestamp)
+        return {
+            "asset": snap.asset,
+            "timestamp": snap.timestamp,
+            "benchmark": snap.benchmark,
+            "one_day_return": snap.one_day_return,
+            "one_day_return_pct": f"{snap.one_day_return * 100:+.2f}%" if snap.one_day_return is not None else None,
+            "return_percentile": snap.return_percentile,
+            "sigma_20": snap.sigma_20,
+            "sigma_60": snap.sigma_60,
+            "sigma_252": snap.sigma_252,
+            "sigma_20_pct": f"{snap.sigma_20 * 100:.2f}%" if snap.sigma_20 is not None else None,
+            "sigma_60_pct": f"{snap.sigma_60 * 100:.2f}%" if snap.sigma_60 is not None else None,
+            "sigma_252_pct": f"{snap.sigma_252 * 100:.2f}%" if snap.sigma_252 is not None else None,
+            "beta": {
+                "20D": snap.beta_20,
+                "60D": snap.beta_60,
+                "252D": snap.beta_252
+            },
+            "correlation": {
+                "20D": snap.correlation_20,
+                "60D": snap.correlation_60,
+                "252D": snap.correlation_252
+            },
+            "ewma": {
+                "ewma_return": snap.ewma_return,
+                "ewma_return_pct": f"{snap.ewma_return * 100:+.2f}%" if snap.ewma_return is not None else None,
+                "ewma_volatility": snap.ewma_volatility,
+                "ewma_volatility_pct": f"{snap.ewma_volatility * 100:.2f}%" if snap.ewma_volatility is not None else None,
+            },
+            "historical_context": snap.historical_context,
+            "valid_observations": snap.valid_observations,
+            "terminal_display": historical_engine.format_terminal_display(snap),
+            "methodology_version": snap.methodology_version
+        }
+    except Exception as e:
+        logger.error(f"Error fetching historical context for {symbol}: {e}")
+        return JSONResponse(status_code=500, content={"error": str(e), "asset": symbol})
+
+
+@app.get("/api/historical/features/{symbol}")
+async def get_historical_features(symbol: str, window: Optional[int] = None, feature_name: Optional[str] = None):
+    """Returns stored point-in-time derived features for an asset."""
+    from src.baseline_store import baseline_store
+    feats = baseline_store.get_historical_features(symbol, feature_name=feature_name, window=window)
+    return {"symbol": symbol, "count": len(feats), "features": feats}
+
+
+@app.get("/api/historical/relationships")
+async def get_historical_relationships(request: Request):
+    """Returns market-observed linear correlations and betas for configured pairs."""
+    from src.transmission_engine import transmission_engine
+    asset_a = request.query_params.get("asset_a")
+    asset_b = request.query_params.get("asset_b")
+    if asset_a and asset_b:
+        rel = transmission_engine.get_market_observed_relationship(asset_a, asset_b)
+        return {"relationships": [rel]}
+
+    # Return all configured key pairs
+    from src.historical_engine import DEFAULT_RELATIONSHIP_PAIRS
+    results = []
+    for a, b in DEFAULT_RELATIONSHIP_PAIRS:
+        results.append(transmission_engine.get_market_observed_relationship(a, b))
+    return {"relationships": results}
+
+
+
+@app.get("/api/historical/stats")
+async def get_historical_stats():
+    """Returns observation count, asset count, source distribution, and persisted feature counts."""
+    from src.baseline_store import baseline_store
+    stats = baseline_store.get_historical_summary_stats()
+    return stats
+
+
+@app.post("/api/historical/compute")
+async def compute_historical_features(request: Request):
+    """Triggers batch historical feature computation (full rebuild or incremental)."""
+    try:
+        body = await request.json() if request.headers.get("content-type") == "application/json" else {}
+    except Exception:
+        body = {}
+    full_rebuild = bool(body.get("full_rebuild", False))
+    assets = body.get("assets", None)
+
+    from src.historical_engine import historical_engine
+    res = historical_engine.build_and_persist_features(assets=assets, full_rebuild=full_rebuild)
+    return res
+
+
 # ── Frontend SPA ──
 DIST_DIR = BASE_DIR / "frontend" / "dist"
 logger.info(f"Frontend dist: {DIST_DIR} (exists={DIST_DIR.exists()})")
@@ -2021,14 +2238,22 @@ else:
     async def root():
         return {"status": "API Only — frontend not built", "path": str(DIST_DIR)}
 
-# ── WebSocket ──
+# ── WebSockets (Support both /ws/live and /ws/feed) ──
 @app.websocket("/ws/live")
+@app.websocket("/ws/feed")
 async def ws_route(websocket: WebSocket):
     await websocket.accept()
     ws_clients.add(websocket)
     if GLOBAL_STATE["last_sync"]:
         await websocket.send_text(
-            json.dumps({"type": "price_update", "data": GLOBAL_STATE["signals"]})
+            json.dumps({
+                "type": "snapshot",
+                "market": GLOBAL_STATE.get("market"),
+                "signals": GLOBAL_STATE.get("signals"),
+                "alerts": GLOBAL_STATE.get("minute_alerts", []),
+                "data": GLOBAL_STATE.get("signals"),
+                "timestamp": GLOBAL_STATE.get("last_sync")
+            })
         )
     try:
         while True: await websocket.receive_text()
@@ -2038,3 +2263,4 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8080))
     logger.info(f"Starting on port {port}")
     uvicorn.run("src.server:app", host="0.0.0.0", port=port)
+

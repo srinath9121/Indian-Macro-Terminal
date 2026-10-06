@@ -155,6 +155,55 @@ def build_dataset(period="2y"):
     return featured
 
 
+def extract_phase2_ml_features(
+    returns: pd.Series,
+    benchmark_returns: Optional[pd.Series] = None
+) -> pd.DataFrame:
+    """
+    Exposes Phase 2 historical intelligence features deterministically for ML models (Directive 22).
+      - sigma_20, sigma_60, sigma_252
+      - return_percentile_252
+      - ewma_return_20, ewma_volatility_20
+      - beta_20, beta_60, beta_252 (if benchmark provided)
+      - corr_20, corr_60, corr_252 (if benchmark provided)
+    """
+    from src.historical_engine import (
+        compute_rolling_volatility,
+        compute_point_in_time_percentile,
+        compute_ewma_features,
+        compute_rolling_beta,
+        compute_rolling_correlation
+    )
+
+    feat_df = pd.DataFrame(index=returns.index)
+    feat_df["return_1d"] = returns
+
+    # Multi-horizon Volatilities
+    vols = compute_rolling_volatility(returns, windows=[20, 60, 252])
+    for k, v in vols.items():
+        feat_df[k] = v
+
+    # Empirical Percentiles
+    feat_df["return_percentile_252"] = compute_point_in_time_percentile(returns, window=252, min_periods=20)
+
+    # EWMA features
+    ewma_r, ewma_v = compute_ewma_features(returns, span=20)
+    feat_df["ewma_return_20"] = ewma_r
+    feat_df["ewma_volatility_20"] = ewma_v
+
+    # Rolling beta & correlation if benchmark provided
+    if benchmark_returns is not None:
+        betas = compute_rolling_beta(returns, benchmark_returns, windows=[20, 60, 252])
+        corrs = compute_rolling_correlation(returns, benchmark_returns, windows=[20, 60, 252])
+        for k, v in betas.items():
+            feat_df[k] = v
+        for k, v in corrs.items():
+            feat_df[k] = v
+
+    return feat_df
+
+
+
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     df = build_dataset()

@@ -187,6 +187,36 @@ class ReactionEngine:
 
         return results
 
+    def get_pre_event_historical_context(
+        self,
+        asset: str,
+        event_date: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """
+        Exposes point-in-time pre-event regime (volatility, beta, correlation)
+        without future leakage (Directive 21).
+        """
+        try:
+            from src.historical_engine import historical_engine
+            snap = historical_engine.get_historical_snapshot(asset, timestamp=event_date)
+            return {
+                "asset": snap.asset,
+                "timestamp": snap.timestamp,
+                "sigma_20": snap.sigma_20,
+                "sigma_60": snap.sigma_60,
+                "sigma_252": snap.sigma_252,
+                "pre_event_beta_20": snap.beta_20,
+                "pre_event_beta_252": snap.beta_252,
+                "pre_event_correlation_20": snap.correlation_20,
+                "return_percentile": snap.return_percentile,
+                "historical_regime": snap.historical_context,
+                "available": True
+            }
+        except Exception as e:
+            logger.warning(f"Could not load pre-event context for {asset}: {e}")
+            return {"asset": asset, "available": False, "reason": str(e)}
+
 
 # Global singleton
 reaction_engine = ReactionEngine()
+

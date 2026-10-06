@@ -2,7 +2,12 @@ import requests
 import re
 import datetime
 import io
-import PyPDF2
+try:
+    import pypdf
+    PdfReader = pypdf.PdfReader
+except ImportError:
+    import PyPDF2
+    PdfReader = PyPDF2.PdfReader
 from bs4 import BeautifulSoup
 import logging
 import pytz
@@ -36,7 +41,7 @@ class MacroFetcher:
                 resp = requests.get(url, headers=self.headers, timeout=10)
                 if resp.status_code == 200 and resp.headers.get('Content-Type') == 'application/pdf':
                     with io.BytesIO(resp.content) as f:
-                        reader = PyPDF2.PdfReader(f)
+                        reader = PdfReader(f)
                         text = ""
                         for page in reader.pages:
                             text += page.extract_text()
