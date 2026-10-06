@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Layout from "../components/layout/Layout";
 import InstitutionalTable from "../components/ui/InstitutionalTable";
 import { useTerminalStore } from "../store/useTerminalStore";
+import { fetchApi } from "../services/api";
 
 const TABS = [
   { id: "cross_asset", label: "CROSS-ASSET ANOMALY MATRIX", count: 12 },
@@ -56,10 +57,43 @@ const COLUMNS = [
 
 export default function Anomalies() {
   const [activeTab, setActiveTab] = useState("cross_asset");
+  const [liveScan, setLiveScan] = useState([]);
+
+  useEffect(() => {
+    async function loadAnomalies() {
+      try {
+        const res = await fetchApi("/anomalies/scan");
+        if (res?.anomalies?.length > 0) {
+          setLiveScan(res.anomalies);
+        }
+      } catch (e) {
+        console.error("Anomaly scan error:", e);
+      }
+    }
+    loadAnomalies();
+    const id = setInterval(loadAnomalies, 60000);
+    return () => clearInterval(id);
+  }, []);
+
+  const mergedCrossAsset = React.useMemo(() => {
+    if (!liveScan.length) return CROSS_ASSET_DATA;
+    return CROSS_ASSET_DATA.map((seed) => {
+      const live = liveScan.find((a) => a.symbol === seed.symbol);
+      if (!live) return seed;
+      return {
+        ...seed,
+        price: live.price ?? seed.price,
+        pctChange: live.pct_change ?? seed.pctChange,
+        volumeZ: live.deviations?.volume_z ?? seed.volumeZ,
+        severity: live.severity ?? seed.severity,
+        diagnostic: `${live.action === "INVESTIGATE" ? "[INVESTIGATE] " : ""}${live.triggers?.join(" · ") || seed.diagnostic}`
+      };
+    });
+  }, [liveScan]);
 
   const tableData =
     activeTab === "cross_asset"
-      ? CROSS_ASSET_DATA
+      ? mergedCrossAsset
       : activeTab === "conglomerates"
       ? CONGLOMERATE_DATA
       : DERIVATIVES_DATA;

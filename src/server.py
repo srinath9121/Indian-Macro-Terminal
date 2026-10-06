@@ -696,6 +696,71 @@ async def api_fuel_prices(request: Request):
     set_cached("fuel_prices", res, 86400)
     return res
 
+# ─────────────────────────────────────────────────────
+# INTELLIGENCE ARCHITECTURE ROUTES
+# ─────────────────────────────────────────────────────
+from src.transmission_engine import transmission_engine
+from src.reaction_engine import reaction_engine
+from src.anomaly_engine import anomaly_engine
+from src.evidence_engine import evidence_engine
+from src.investigator_engine import investigator_engine
+
+@app.get("/api/transmission/chains")
+async def api_transmission_chains():
+    """Returns all multi-chain graph models for Global -> India Transmission."""
+    return {"chains": transmission_engine.get_all_chains(), "count": len(transmission_engine.get_all_chains())}
+
+@app.get("/api/transmission/live")
+async def api_transmission_live():
+    """Evaluates live market conditions against the transmission graph."""
+    market_data = GLOBAL_STATE.get("market", {})
+    irs_score = GLOBAL_STATE.get("signals", {}).get("irs", 50.0)
+    return transmission_engine.evaluate_live_transmission(market_data, global_risk_score=irs_score)
+
+@app.get("/api/reactions/live")
+async def api_reactions_live():
+    """Returns Event -> Market Reaction divergence analyses."""
+    market_data = GLOBAL_STATE.get("market", {})
+    return {"reports": reaction_engine.evaluate_live_market_reactions(market_data)}
+
+@app.get("/api/anomalies/scan")
+async def api_anomalies_scan():
+    """Returns generalized multi-asset statistical anomaly scan rankings."""
+    market_data = GLOBAL_STATE.get("market", {})
+    results = anomaly_engine.scan_monitored_universe(market_data)
+    return {"anomalies": results, "count": len(results), "timestamp": datetime.now(IST).isoformat()}
+
+@app.get("/api/anomalies/asset/{symbol}")
+async def api_anomaly_asset(symbol: str):
+    """Detailed anomaly breakdown for a single symbol."""
+    sym = symbol.upper().replace(".NS", "")
+    adani_prices = GLOBAL_STATE.get("adani_prices", {})
+    price = 1000.0
+    pct = 0.0
+    if sym in adani_prices:
+        price = adani_prices[sym].get("price", price)
+        pct = adani_prices[sym].get("pct", pct)
+    mkt = GLOBAL_STATE.get("market", {})
+    nifty_ret = mkt.get("NIFTY", {}).get("pChange", 0.0) if isinstance(mkt.get("NIFTY"), dict) else 0.0
+    return anomaly_engine.evaluate_asset(sym, price=price, pct_change=pct, volume=1.5e7, market_return=nifty_ret)
+
+@app.get("/api/evidence/all")
+async def api_evidence_all():
+    """Returns all verified evidence records with provenance tags."""
+    return {"evidence": evidence_engine.get_all_evidence(), "count": len(evidence_engine.get_all_evidence())}
+
+@app.get("/api/evidence/search")
+async def api_evidence_search(q: str = "", category: str = "", tag: str = ""):
+    """RAG Evidence retrieval by query string, category or tag."""
+    return {"results": evidence_engine.search_evidence(query=q, category=category, tag=tag)}
+
+@app.get("/api/investigator/query")
+async def api_investigator_query(q: str = "Why is India risk increasing today?"):
+    """Analyst workstation 12-step structured investigation brief."""
+    market_data = GLOBAL_STATE.get("market", {})
+    return investigator_engine.investigate(query=q, market_state=market_data)
+
+
 @app.get("/api/sentiment")
 @limiter.limit("30/minute")
 async def api_sentiment(request: Request, text: str):

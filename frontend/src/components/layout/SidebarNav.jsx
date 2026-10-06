@@ -4,34 +4,25 @@ import { useTheme } from "../../hooks/useTheme";
 
 const NAV_GROUPS = [
   {
-    title: "CORE",
+    title: "PRIMARY DOMAINS",
     items: [
       { path: "/",            label: "Command Center", code: "CMD", icon: "⌂" },
       { path: "/markets",     label: "Markets",        code: "MKT", icon: "📈" },
-      { path: "/events",      label: "Events",         code: "EVT", icon: "⚡" },
-    ]
-  },
-  {
-    title: "ANALYSIS",
-    items: [
-      { path: "/transmission",label: "Transmission",   code: "TRX", icon: "⇄" },
-      { path: "/exposure",    label: "Exposure",       code: "EXP", icon: "🎯" },
       { path: "/macro",       label: "Macro & RBI",    code: "MAC", icon: "📊" },
       { path: "/geo-map",     label: "Global Risk",    code: "GEO", icon: "🌍" },
+      { path: "/commodities", label: "Commodities",    code: "COM", icon: "🛢" },
+      { path: "/transmission",label: "Transmission",   code: "TRX", icon: "⇄" },
       { path: "/anomalies",   label: "Anomalies",      code: "ANM", icon: "▲" },
+      { path: "/investigate", label: "AI Investigator",code: "INV", icon: "⌕" },
     ]
   },
   {
-    title: "INTELLIGENCE",
+    title: "ANALYTICAL TOOLS",
     items: [
-      { path: "/investigate", label: "Investigation",  code: "INV", icon: "⌕" },
-      { path: "/evidence",    label: "Evidence",       code: "EVD", icon: "📁" },
-      { path: "/alerts",      label: "Alerts",         code: "ALT", icon: "🔔" },
-    ]
-  },
-  {
-    title: "RESEARCH",
-    items: [
+      { path: "/exposure",    label: "Exposure Desk",  code: "EXP", icon: "🎯" },
+      { path: "/events",      label: "Catalyst Feed",  code: "EVT", icon: "⚡" },
+      { path: "/evidence",    label: "Evidence Vault", code: "EVD", icon: "📁" },
+      { path: "/alerts",      label: "Live Alerts",    code: "ALT", icon: "🔔" },
       { path: "/backtest",    label: "Backtester",     code: "BKT", icon: "🔬" },
     ]
   }

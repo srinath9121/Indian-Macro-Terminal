@@ -78,7 +78,7 @@ export default function App() {
           {/* ANALYSIS */}
           <Route path="/transmission" element={<Transmission />} />
           <Route path="/exposure"     element={<Exposure />} />
-          <Route path="/commodities"  element={<Exposure />} />
+          <Route path="/commodities"  element={<Commodities />} />
           <Route path="/macro"        element={<Macro />} />
           <Route path="/geo-map"      element={<GeoMap />} />
           <Route path="/anomalies"    element={<Anomalies />} />

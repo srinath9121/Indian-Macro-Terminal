@@ -1,20 +1,100 @@
-import asyncio
+import sys
+import os
+from pathlib import Path
+
+# Add project root to sys.path
+BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
 import json
 import logging
-from src.server import fetch_composite_signals
+from starlette.testclient import TestClient
+from src.server import app
 
 logging.basicConfig(level=logging.INFO)
 
-async def test():
-    print("\n[DIAGNOSTIC] Running fetch_composite_signals()...")
-    try:
-        from src.server import fetch_composite_signals
-        data = await fetch_composite_signals()
-        print(f"\n[SUCCESS] Response:\n{json.dumps(data, indent=2)}")
-    except Exception as e:
-        print(f"\n[CRASH] {e}")
-        import traceback
-        traceback.print_exc()
+def test_api_endpoints():
+    client = TestClient(app)
+    
+    # 1. Health check
+    res_health = client.get("/health")
+    assert res_health.status_code == 200, f"Health check failed: {res_health.status_code}"
+    health_data = res_health.json()
+    assert health_data.get("status") == "ok"
+    print("[PASS] /health -> 200 OK")
+
+    # 2. Market status
+    res_status = client.get("/api/market-status")
+    assert res_status.status_code == 200
+    status_data = res_status.json()
+    assert "status" in status_data
+    assert "is_open" in status_data
+    print(f"[PASS] /api/market-status -> {status_data['status']}")
+
+    # 3. Market indices
+    res_indices = client.get("/api/indices")
+    assert res_indices.status_code == 200
+    assert "data" in res_indices.json()
+    print("[PASS] /api/indices -> 200 OK")
+
+    # 4. Commodities
+    res_comm = client.get("/api/commodities")
+    assert res_comm.status_code == 200
+    assert "commodities" in res_comm.json()
+    print("[PASS] /api/commodities -> 200 OK")
+
+    # 5. IRS
+    res_irs = client.get("/api/india-risk-score")
+    assert res_irs.status_code == 200
+    assert "irs" in res_irs.json()
+    print("[PASS] /api/india-risk-score -> 200 OK")
+
+    # 6. Alerts
+    res_alerts = client.get("/api/alerts")
+    assert res_alerts.status_code == 200
+    assert "alerts" in res_alerts.json()
+    print("[PASS] /api/alerts -> 200 OK")
+
+    # 7. Transmission Chains & Live Evaluation
+    res_tx = client.get("/api/transmission/chains")
+    assert res_tx.status_code == 200
+    assert res_tx.json().get("count", 0) >= 3
+    print(f"[PASS] /api/transmission/chains -> {res_tx.json()['count']} chains loaded")
+
+    res_tx_live = client.get("/api/transmission/live")
+    assert res_tx_live.status_code == 200
+    assert "overall_transmission_risk" in res_tx_live.json()
+    print("[PASS] /api/transmission/live -> 200 OK")
+
+    # 8. Reaction Divergence
+    res_rx = client.get("/api/reactions/live")
+    assert res_rx.status_code == 200
+    assert "reports" in res_rx.json()
+    print("[PASS] /api/reactions/live -> 200 OK")
+
+    # 9. Anomaly Scan
+    res_anom = client.get("/api/anomalies/scan")
+    assert res_anom.status_code == 200
+    assert "anomalies" in res_anom.json()
+    print(f"[PASS] /api/anomalies/scan -> {res_anom.json()['count']} assets evaluated")
+
+    # 10. Evidence Repository
+    res_ev = client.get("/api/evidence/all")
+    assert res_ev.status_code == 200
+    assert res_ev.json().get("count", 0) >= 5
+    print(f"[PASS] /api/evidence/all -> {res_ev.json()['count']} verified records")
+
+    # 11. AI Investigator Brief
+    res_inv = client.get("/api/investigator/query?q=Why+is+India+risk+increasing+today%3F")
+    assert res_inv.status_code == 200
+    inv_data = res_inv.json()
+    assert "assessment" in inv_data
+    assert "risk" in inv_data
+    assert "confidence" in inv_data
+    assert "evidence" in inv_data
+    print(f"[PASS] /api/investigator/query -> Brief generated ({inv_data['risk']})")
 
 if __name__ == "__main__":
-    asyncio.run(test())
+    test_api_endpoints()
+

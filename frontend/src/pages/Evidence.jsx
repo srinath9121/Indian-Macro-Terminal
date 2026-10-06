@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Layout from "../components/layout/Layout";
 import { Link } from "react-router-dom";
+import { fetchApi } from "../services/api";
 
 const EVIDENCE_VAULT = [
   { id: "EV-101", title: "AIS Chokepoint Telemetry · Strait of Hormuz", category: "MARITIME", adm: "A1", source: "Kpler / MarineTraffic Satellite Feed", date: "2026-10-05 21:40 UTC", verified: "VERIFIED", tone: "green", cases: "CASE-2026-0881", summary: "VLCC tanker transit speeds decreased by 4.2 knots in the eastbound shipping lane; 3 vessels turned back into Gulf of Oman." },
@@ -13,10 +14,39 @@ const EVIDENCE_VAULT = [
 ];
 
 export default function Evidence() {
+  const [evidenceList, setEvidenceList] = useState(EVIDENCE_VAULT);
   const [selectedEv, setSelectedEv] = useState(EVIDENCE_VAULT[0]);
   const [searchTerm, setSearchTerm] = useState("");
 
-  const filtered = EVIDENCE_VAULT.filter((e) =>
+  useEffect(() => {
+    async function loadLiveEvidence() {
+      try {
+        const res = await fetchApi("/evidence/all");
+        if (res?.evidence?.length > 0) {
+          const mapped = res.evidence.map((e) => ({
+            id: e.id,
+            title: e.title,
+            category: e.category,
+            adm: e.admissibility || "A1",
+            source: e.source,
+            date: e.timestamp,
+            verified: e.verified ? "VERIFIED" : "UNCONFIRMED",
+            tone: e.verified ? "green" : "amber",
+            cases: e.case_tags?.join(", ") || "GENERAL",
+            summary: e.observation,
+            provenance_type: e.provenance_type || "OBSERVED"
+          }));
+          setEvidenceList(mapped);
+          setSelectedEv(mapped[0]);
+        }
+      } catch (err) {
+        console.error("Evidence load error:", err);
+      }
+    }
+    loadLiveEvidence();
+  }, []);
+
+  const filtered = evidenceList.filter((e) =>
     e.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
     e.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
     e.source.toLowerCase().includes(searchTerm.toLowerCase())

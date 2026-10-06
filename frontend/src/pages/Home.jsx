@@ -14,6 +14,7 @@ const BENCHMARK_SEEDS = [
   { key: "vix",        sym: "INDIA VIX",  type: "VOL",     price: 14.20,    chg: -0.40,  pct: -2.74, spark: [15.2, 14.9, 14.6, 14.4, 14.20] },
   { key: "usd_inr",    sym: "USD / INR",  type: "FX",      price: 83.24,    chg: 0.08,   pct: 0.10,  spark: [83.15, 83.18, 83.22, 83.20, 83.24] },
   { key: "brent",      sym: "BRENT CRUDE",type: "ENERGY",  price: 85.12,    chg: 3.88,   pct: 4.80,  spark: [81.5, 82.2, 83.4, 84.1, 85.12] },
+  { key: "gold",       sym: "GOLD (10g)", type: "BULLION", price: 76240.0,  chg: 865.0,  pct: 1.15,  spark: [74800, 75200, 75600, 75900, 76240] },
 ];
 
 const SOVEREIGN_RISK_FACTORS = [
@@ -127,7 +128,7 @@ export default function Home() {
             </span>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", divideX: "1px solid var(--border-subtle)" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", divideX: "1px solid var(--border-subtle)" }}>
             {instruments.map((inst, idx) => {
               const isPos = inst.pct >= 0;
               const color = inst.tone === "green" ? "var(--accent-green)" : inst.tone === "red" ? "var(--accent-red)" : "var(--accent-amber)";
