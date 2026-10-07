@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
 import Layout from "../components/layout/Layout";
 import InstitutionalTable from "../components/ui/InstitutionalTable";
-import { useTerminalStore } from "../store/useTerminalStore";
 import { fetchApi } from "../services/api";
 
 const TABS = [
-  { id: "cross_asset", label: "CROSS-ASSET ANOMALY MATRIX", count: 12 },
-  { id: "conglomerates", label: "COMPANY & CONGLOMERATE SURVEILLANCE (ADANI GROUP)", count: 7 },
+  { id: "cross_asset", label: "GENERALIZED ANOMALY MATRIX", count: 12 },
+  { id: "clusters", label: "MACRO TRANSMISSION CLUSTERS", count: 4 },
+  { id: "conglomerates", label: "CONGLOMERATE SURVEILLANCE (ADANI GROUP)", count: 7 },
   { id: "derivatives", label: "DERIVATIVES & OI VOLATILITY BURSTS", count: 5 },
 ];
 
@@ -51,14 +51,19 @@ const COLUMNS = [
   { key: "volumeZ",   label: "VOL (σ)",     type: "zScore",   align: "right" },
   { key: "oiChange",  label: "OI (%)",      type: "oiChange", align: "right" },
   { key: "deliveryPct", label: "DELIV %",   align: "right" },
-  { key: "severity",  label: "ANOMALY",     type: "severity", align: "center" },
+  { key: "category",  label: "CATEGORY",    align: "left" },
+  { key: "severity",  label: "SEVERITY",    type: "severity", align: "center" },
   { key: "timestamp", label: "TIMESTAMP",   type: "source",   align: "right" },
 ];
 
 export default function Anomalies() {
   const [activeTab, setActiveTab] = useState("cross_asset");
   const [liveScan, setLiveScan] = useState([]);
+  const [clusters, setClusters] = useState([]);
+  const [diagnostics, setDiagnostics] = useState(null);
   const [baselinesMap, setBaselinesMap] = useState({});
+  const [selectedInspector, setSelectedInspector] = useState(null);
+  const [inspectorLoading, setInspectorLoading] = useState(false);
 
   useEffect(() => {
     async function loadData() {
@@ -69,6 +74,12 @@ export default function Anomalies() {
         ]);
         if (anomRes?.anomalies?.length > 0) {
           setLiveScan(anomRes.anomalies);
+        }
+        if (anomRes?.clusters) {
+          setClusters(anomRes.clusters);
+        }
+        if (anomRes?.diagnostics) {
+          setDiagnostics(anomRes.diagnostics);
         }
         if (baseRes?.baselines) {
           const map = {};
@@ -86,6 +97,18 @@ export default function Anomalies() {
     return () => clearInterval(id);
   }, []);
 
+  const handleInspect = async (symbol) => {
+    setInspectorLoading(true);
+    try {
+      const data = await fetchApi(`/anomalies/inspector/${encodeURIComponent(symbol)}`);
+      setSelectedInspector(data);
+    } catch (e) {
+      console.error("Inspector fetch error:", e);
+    } finally {
+      setInspectorLoading(false);
+    }
+  };
+
   const mergedCrossAsset = React.useMemo(() => {
     return CROSS_ASSET_DATA.map((seed) => {
       const live = liveScan.find((a) => a.symbol === seed.symbol);
@@ -98,14 +121,20 @@ export default function Anomalies() {
         roce: base.roce_pct,
       } : null;
 
-      if (!live) return { ...seed, fundamentals };
+      if (!live) return { ...seed, category: "STANDARD_BOUNDS", fundamentals };
       return {
         ...seed,
         price: live.price ?? seed.price,
         pctChange: live.pct_change ?? seed.pctChange,
         volumeZ: live.deviations?.volume_z ?? seed.volumeZ,
         severity: live.severity ?? seed.severity,
+        category: live.anomaly_category || "MULTI_DIMENSIONAL",
         diagnostic: `${live.action === "INVESTIGATE" ? "[INVESTIGATE] " : ""}${live.triggers?.join(" · ") || seed.diagnostic}`,
+        confirming: live.confirming_signals || [],
+        contradicting: live.contradicting_signals || [],
+        unavailable: live.unavailable_signals || [],
+        lifecycle: live.lifecycle || null,
+        clusterId: live.cluster_id || null,
         fundamentals,
       };
     });
@@ -118,7 +147,7 @@ export default function Anomalies() {
       ? CONGLOMERATE_DATA
       : DERIVATIVES_DATA;
 
-  const currentTabObj = TABS.find((t) => t.id === activeTab);
+  const currentTabObj = TABS.find((t) => t.id === activeTab) || TABS[0];
 
   return (
     <Layout>
@@ -138,10 +167,10 @@ export default function Anomalies() {
         >
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em" }}>
-              ANOMALY SURVEILLANCE DESK
+              GENERALIZED ANOMALY SURVEILLANCE DESK
             </span>
             <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-red)", background: "#1a0f12", border: "1px solid #3b1820", padding: "2px 6px", borderRadius: 2, fontWeight: 700 }}>
-              4 ACTIVE SHOCKS
+              PHASE 6 MULTI-DIMENSIONAL ACTIVE
             </span>
           </div>
 
@@ -163,55 +192,220 @@ export default function Anomalies() {
                   letterSpacing: "0.03em",
                 }}
               >
-                {tab.label} <span style={{ color: activeTab === tab.id ? "var(--accent-teal)" : "var(--text-micro)" }}>({tab.count})</span>
+                {tab.label}
               </button>
             ))}
           </div>
         </div>
 
-        {/* STATISTICAL METRICS SUMMARY STRIP */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(4, 1fr)",
-            gap: 6,
-          }}
-        >
+        {/* ALERT DENSITY & MULTIPLE-TESTING SURVEILLANCE STRIP (Directive 22 & 23) */}
+        <div className="anomalies-strip-grid">
           <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 8px" }}>
-            <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>STATISTICAL CRITICAL THRESHOLD</div>
-            <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-red)", marginTop: 2 }}>
-              &gt; 3.0σ Burst <span style={{ fontSize: 9, color: "var(--text-muted)", fontWeight: 400 }}>| 4 Assets</span>
+            <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>ANOMALY BASE RATE (SURVEILLANCE DENSITY)</div>
+            <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: diagnostics?.alert_density_status === "DILUTED" ? "var(--accent-red)" : "var(--accent-teal)", marginTop: 2 }}>
+              {diagnostics?.base_rate_pct ?? "25.0"}% Base Rate <span style={{ fontSize: 9, color: "var(--text-muted)", fontWeight: 400 }}>| {diagnostics?.alert_density_status || "HEALTHY"}</span>
             </div>
           </div>
           <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 8px" }}>
-            <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>CONGLOMERATE CROSS-HOLDING BIAS</div>
+            <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>MULTIPLE-TESTING CORRECTION (FDR / BONFERRONI)</div>
             <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-amber)", marginTop: 2 }}>
-              ELEVATED SPREAD <span style={{ fontSize: 9, color: "var(--text-muted)", fontWeight: 400 }}>| Adani Power/Ports</span>
+              α_eff = {diagnostics?.effective_alpha ?? "0.004167"} <span style={{ fontSize: 9, color: "var(--text-muted)", fontWeight: 400 }}>| Guard Active</span>
             </div>
           </div>
           <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 8px" }}>
-            <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>SYSTEMIC DERIVATIVE CEILING</div>
-            <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)", marginTop: 2 }}>
-              55,500 Strike <span style={{ fontSize: 9, color: "var(--text-muted)", fontWeight: 400 }}>| 28.5L OI</span>
-            </div>
-          </div>
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 8px" }}>
-            <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>SURVEILLANCE ENGINE FREQUENCY</div>
+            <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>CROSS-ASSET CANDIDATE CLUSTERS</div>
             <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)", marginTop: 2 }}>
-              LIVE TICK STREAM <span style={{ fontSize: 9, color: "var(--accent-green)", fontWeight: 400 }}>● 5s Push</span>
+              {clusters.length} Active <span style={{ fontSize: 9, color: "var(--text-muted)", fontWeight: 400 }}>| Non-Causal</span>
+            </div>
+          </div>
+          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 8px" }}>
+            <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>RESEARCH WORKSTATION POLICY</div>
+            <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", marginTop: 2 }}>
+              INVESTIGATE LEADS <span style={{ fontSize: 9, color: "var(--accent-red)", fontWeight: 700 }}>● NO BUY/SELL</span>
             </div>
           </div>
         </div>
 
-        {/* PRIMARY ANOMALY TABLE */}
-        <InstitutionalTable
-          title={currentTabObj.label}
-          subtitle="STATISTICAL Z-SCORE & VOLATILITY CONVERGENCE"
-          data={tableData}
-          columns={COLUMNS}
-          defaultSortKey="volumeZ"
-          defaultSortDir="desc"
-        />
+        {/* TAB 2: MACRO TRANSMISSION CLUSTERS VIEW */}
+        {activeTab === "clusters" ? (
+          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: 12 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, borderBottom: "1px solid var(--border-subtle)", paddingBottom: 6 }}>
+              <span style={{ fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
+                ACTIVE MACRO TRANSMISSION ANOMALY CLUSTERS (DIRECTIVE 20)
+              </span>
+              <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
+                Grouped candidate dislocations for research · Non-causal empirical co-occurrence
+              </span>
+            </div>
+            <div className="anomalies-clusters-grid">
+              {clusters.map((c) => (
+                <div key={c.cluster_id} style={{ background: "#06080c", border: "1px solid var(--border-default)", borderRadius: 2, padding: 10 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span style={{ fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
+                      {c.cluster_name}
+                    </span>
+                    <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: c.severity === "CRITICAL" ? "var(--accent-red)" : "var(--accent-amber)", border: `1px solid ${c.severity === "CRITICAL" ? "#541924" : "#4a3512"}`, padding: "1px 5px" }}>
+                      {c.severity}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 9.5, color: "var(--text-secondary)", marginTop: 4, lineHeight: 1.4 }}>
+                    {c.cluster_rationale}
+                  </div>
+                  <div style={{ marginTop: 8, display: "flex", gap: 6, alignItems: "center" }}>
+                    <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>CONSTITUENTS:</span>
+                    {c.member_symbols?.map((s) => (
+                      <span key={s} onClick={() => handleInspect(s)} style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#131b28", padding: "1px 6px", borderRadius: 1, cursor: "pointer", border: "1px solid #1a293d" }}>
+                        {s} ↗
+                      </span>
+                    ))}
+                  </div>
+                  <div style={{ marginTop: 6, display: "flex", justifyContent: "space-between", fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>
+                    <span>DRIVER: {c.primary_driver}</span>
+                    <span>STATE: {c.evidence_state}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          /* PRIMARY ANOMALY TABLE */
+          <div style={{ position: "relative" }}>
+            <InstitutionalTable
+              title={currentTabObj.label}
+              subtitle="GENERALIZED MULTI-DIMENSIONAL SURVEILLANCE"
+              data={tableData}
+              columns={COLUMNS}
+              defaultSortKey="volumeZ"
+              defaultSortDir="desc"
+              onRowSelect={(row) => handleInspect(row.symbol)}
+            />
+          </div>
+        )}
+
+        {/* TRUST / 'WHY?' INSPECTOR DRAWER / MODAL (Directives 29 & 30) */}
+        {selectedInspector && (
+          <div
+            style={{
+              background: "#080b10",
+              border: "1px solid var(--accent-teal)",
+              borderRadius: 2,
+              padding: 12,
+              marginTop: 4,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-subtle)", paddingBottom: 8 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
+                  TRUST / "WHY?" PROVENANCE INSPECTOR: {selectedInspector.symbol}
+                </span>
+                <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", background: "#111822", padding: "2px 6px", border: "1px solid #1b2838" }}>
+                  SECTOR: {selectedInspector.sector}
+                </span>
+                <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: selectedInspector.severity === "CRITICAL" ? "var(--accent-red)" : "var(--accent-amber)", background: "#1c1214", padding: "2px 6px", border: "1px solid #4a1c22", fontWeight: 700 }}>
+                  {selectedInspector.severity} · {selectedInspector.action}
+                </span>
+              </div>
+              <button
+                onClick={() => setSelectedInspector(null)}
+                style={{
+                  background: "#1c1417",
+                  border: "1px solid #4a1c22",
+                  color: "var(--accent-red)",
+                  fontSize: 10,
+                  fontFamily: "var(--mono)",
+                  padding: "2px 8px",
+                  cursor: "pointer",
+                }}
+              >
+                ✕ CLOSE
+              </button>
+            </div>
+
+            {/* SYNTHESIS DIAGNOSTIC */}
+            <div style={{ background: "#0d131c", border: "1px solid #182638", padding: "6px 10px", margin: "8px 0", fontSize: 10, fontFamily: "var(--mono)", color: "var(--text-primary)" }}>
+              <span style={{ color: "var(--accent-teal)", fontWeight: 700 }}>SURVEILLANCE SYNTHESIS: </span>
+              {selectedInspector.diagnostic_summary}
+            </div>
+
+            {/* CONFIRMING / CONTRADICTING / UNAVAILABLE SIGNAL CHIPS */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, marginBottom: 8 }}>
+              <div style={{ background: "#060a0f", border: "1px solid #1a2a1f", padding: 6, borderRadius: 2 }}>
+                <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-green)", fontWeight: 700 }}>CONFIRMING SIGNALS ({selectedInspector.confirming_signals?.length || 0})</div>
+                <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
+                  {selectedInspector.confirming_signals?.length ? (
+                    selectedInspector.confirming_signals.map((s) => (
+                      <span key={s} style={{ fontSize: 8, fontFamily: "var(--mono)", background: "#0c1f14", color: "var(--accent-green)", border: "1px solid #1c472a", padding: "1px 5px" }}>
+                        ✓ {s}
+                      </span>
+                    ))
+                  ) : (
+                    <span style={{ fontSize: 8, color: "var(--text-muted)" }}>None</span>
+                  )}
+                </div>
+              </div>
+              <div style={{ background: "#060a0f", border: "1px solid #3d2b12", padding: 6, borderRadius: 2 }}>
+                <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-amber)", fontWeight: 700 }}>CONTRADICTING SIGNALS ({selectedInspector.contradicting_signals?.length || 0})</div>
+                <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
+                  {selectedInspector.contradicting_signals?.length ? (
+                    selectedInspector.contradicting_signals.map((s) => (
+                      <span key={s} style={{ fontSize: 8, fontFamily: "var(--mono)", background: "#241808", color: "var(--accent-amber)", border: "1px solid #543912", padding: "1px 5px" }}>
+                        ⚡ {s}
+                      </span>
+                    ))
+                  ) : (
+                    <span style={{ fontSize: 8, color: "var(--text-muted)" }}>None</span>
+                  )}
+                </div>
+              </div>
+              <div style={{ background: "#060a0f", border: "1px solid #252830", padding: 6, borderRadius: 2 }}>
+                <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>UNAVAILABLE DIMENSIONS ({selectedInspector.unavailable_signals?.length || 0})</div>
+                <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
+                  {selectedInspector.unavailable_signals?.length ? (
+                    selectedInspector.unavailable_signals.map((s) => (
+                      <span key={s} style={{ fontSize: 8, fontFamily: "var(--mono)", background: "#11141a", color: "var(--text-muted)", border: "1px solid #2a2f3d", padding: "1px 5px" }}>
+                        ? {s}
+                      </span>
+                    ))
+                  ) : (
+                    <span style={{ fontSize: 8, color: "var(--text-muted)" }}>All Available</span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* COMPONENT DIMENSIONS GRID */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
+              {selectedInspector.evidence_dimensions && Object.entries(selectedInspector.evidence_dimensions).map(([k, d]) => (
+                <div key={k} style={{ background: "#0a0e14", border: "1px solid var(--border-default)", padding: 6, borderRadius: 2 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-secondary)" }}>
+                      {d.dimension_name}
+                    </span>
+                    <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: d.status === "TRIGGERED" ? "var(--accent-red)" : (d.status === "CONTRADICTING" ? "var(--accent-amber)" : "var(--text-muted)"), background: "#0f1622", padding: "1px 4px", border: "1px solid #1a2538" }}>
+                      {d.status}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 9, color: "var(--text-primary)", marginTop: 3 }}>
+                    {d.details}
+                  </div>
+                  <div style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 3 }}>
+                    METHOD: {d.methodology}
+                  </div>
+                  <div style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", marginTop: 2 }}>
+                    STATE: {d.evidence_state}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* LIFECYCLE & PERSISTENCE FOOTER */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, paddingTop: 6, borderTop: "1px solid var(--border-subtle)", fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
+              <span>LIFECYCLE: {selectedInspector.lifecycle?.is_persistent ? "PERSISTENT DISLOCATION" : "EPISODIC"} ({selectedInspector.lifecycle?.duration_sessions || 1} sessions · {selectedInspector.lifecycle?.occurrence_count || 1} events)</span>
+              <span style={{ color: "var(--accent-amber)" }}>{selectedInspector.non_causal_disclaimer}</span>
+            </div>
+
+          </div>
+        )}
 
       </div>
     </Layout>

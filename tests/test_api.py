@@ -120,6 +120,73 @@ def test_api_endpoints():
     assert res_hist_comp.json().get("success") is True
     print("[PASS] /api/historical/compute -> 200 OK")
 
+    # 13. Unified Terminal Routes
+    res_mkt = client.get("/api/market")
+    assert res_mkt.status_code == 200
+    assert "nifty" in res_mkt.json()
+    assert "fii_flows" in res_mkt.json()
+    print("[PASS] /api/market -> 200 OK")
+
+    res_mac = client.get("/api/macro")
+    assert res_mac.status_code == 200
+    assert "gdp" in res_mac.json()
+    assert "inflation" in res_mac.json()
+    assert "fx_crosses" in res_mac.json()
+    print("[PASS] /api/macro -> 200 OK")
+
+    res_ada = client.get("/api/adani")
+    assert res_ada.status_code == 200
+    assert "stocks" in res_ada.json()
+    print("[PASS] /api/adani -> 200 OK")
+
+    res_mkt_idx = client.get("/api/market/indices")
+    assert res_mkt_idx.status_code == 200
+    assert "data" in res_mkt_idx.json()
+    print("[PASS] /api/market/indices -> 200 OK")
+
+    res_fii = client.get("/api/fii-history")
+    assert res_fii.status_code == 200
+    assert "fii" in res_fii.json()
+    assert "provenance" in res_fii.json()
+    print("[PASS] /api/fii-history -> 200 OK")
+
+    res_evt = client.get("/api/events")
+    assert res_evt.status_code == 200
+    assert "events" in res_evt.json()
+    print("[PASS] /api/events -> 200 OK")
+
+    # Phase 2.1 Historical Intelligence Deep Dive Endpoints
+    res_tail = client.get("/api/historical/tail/BPCL")
+    assert res_tail.status_code == 200
+    tail_json = res_tail.json()
+    assert "classification" in tail_json
+    assert "empirical_cdf" in tail_json
+    print("[PASS] /api/historical/tail/BPCL -> 200 OK")
+
+    res_stab = client.get("/api/historical/stability?asset_a=BPCL&asset_b=BRENT")
+    stab_json = res_stab.json()
+    assert "beta_stability" in stab_json
+    assert "correlation_stability" in stab_json
+    print("[PASS] /api/historical/stability -> 200 OK")
+
+    res_cond = client.get("/api/historical/conditional?conditioning_asset=BRENT&target_asset=BPCL&condition_type=UPPER_TAIL")
+    assert res_cond.status_code == 200
+    cond_json = res_cond.json()
+    assert "status" in cond_json
+    print(f"[PASS] /api/historical/conditional -> {cond_json.get('status')}")
+
+    res_ana = client.get("/api/historical/analogues/BRENT?k=3")
+    assert res_ana.status_code == 200
+    ana_json = res_ana.json()
+    assert "analogues" in ana_json
+    print(f"[PASS] /api/historical/analogues/BRENT -> count={ana_json.get('count')}")
+
+    res_reg = client.get("/api/historical/regimes/BPCL")
+    assert res_reg.status_code == 200
+    reg_json = res_reg.json()
+    assert "shifts" in reg_json
+    print("[PASS] /api/historical/regimes/BPCL -> 200 OK")
+
 if __name__ == "__main__":
     test_api_endpoints()
 

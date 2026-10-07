@@ -43,10 +43,10 @@ function LiveClock() {
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, []);
-  return <span style={{ color: "var(--text-secondary)", fontSize: 10.5, fontFamily: "var(--mono)", letterSpacing: "0.04em" }}>{time}</span>;
+  return <span className="navbar-clock" style={{ color: "var(--text-secondary)", fontSize: 10.5, fontFamily: "var(--mono)", letterSpacing: "0.04em" }}>{time}</span>;
 }
 
-export default function Navbar() {
+export default function Navbar({ onToggleMobileNav = null }) {
   const location  = useLocation();
   const pageTitle  = PAGE_NAMES[location.pathname] || "SYSTEM TERMINAL";
   const lastUpdated = useTerminalStore((s) => s.lastUpdated);
@@ -77,7 +77,30 @@ export default function Navbar() {
       }}
     >
       {/* ── LEFT: BREADCRUMB & SESSION STATUS ── */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 260 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: "auto", flexShrink: 0 }}>
+        {/* Mobile menu trigger */}
+        <button
+          onClick={onToggleMobileNav}
+          className="mobile-nav-btn"
+          aria-label="Open Navigation Menu"
+          style={{
+            background: "#0c1018",
+            border: "1px solid var(--border-default)",
+            color: "var(--accent-teal)",
+            fontFamily: "var(--mono)",
+            fontSize: 10,
+            padding: "2px 6px",
+            borderRadius: 2,
+            cursor: "pointer",
+            display: "none",
+            alignItems: "center",
+            gap: 4,
+          }}
+        >
+          <span>☰</span>
+          <span style={{ fontSize: 9, fontWeight: 700 }}>NAV</span>
+        </button>
+
         <div style={{ display: "flex", alignItems: "center", gap: 5, padding: "2px 5px", background: "#06080c", border: "1px solid #1a2230", borderRadius: 2 }}>
           <span style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--accent-green)" }} />
           <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)", letterSpacing: "0.05em" }}>NSE LIVE</span>
@@ -91,7 +114,7 @@ export default function Navbar() {
       </div>
 
       {/* ── CENTER: COMPACT STREAMING TICKER STRIP ── */}
-      <div style={{ display: "flex", alignItems: "center", gap: 14, overflow: "hidden" }}>
+      <div className="navbar-ticker-strip" style={{ display: "flex", alignItems: "center", gap: 14, overflowX: "auto", scrollbarWidth: "none" }}>
         {nifty && (
           <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "var(--mono)", fontSize: 10 }}>
             <span style={{ color: "var(--text-muted)", fontWeight: 600 }}>NIFTY</span>
@@ -163,7 +186,7 @@ export default function Navbar() {
         <LiveClock />
 
         {lastUpdated && (
-          <span style={{ color: "var(--text-micro)", fontSize: 8.5, fontFamily: "var(--mono)" }}>
+          <span className="navbar-sync-timestamp" style={{ color: "var(--text-micro)", fontSize: 8.5, fontFamily: "var(--mono)" }}>
             SYNC {new Date(lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}
           </span>
         )}

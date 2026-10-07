@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { Link } from "react-router-dom";
 
 /**
  * InstitutionalTable
@@ -396,13 +397,13 @@ export default function InstitutionalTable({
                             </div>
                             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 5, paddingTop: 3, borderTop: "1px solid #141a24", color: "var(--text-micro)", fontSize: 8 }}>
                               <span>FEED: NSE_TICK_RAW · TIME: {row.timestamp || "15:29:48 IST"}</span>
-                              <a
-                                href={`/investigate?q=${encodeURIComponent(row.symbol || "")}`}
+                              <Link
+                                to={`/investigate?q=${encodeURIComponent(row.symbol || "")}`}
                                 onClick={(e) => e.stopPropagation()}
                                 style={{ color: "var(--accent-teal)", textDecoration: "none", fontWeight: 700 }}
                               >
                                 LAUNCH AI INVESTIGATOR ▸
-                              </a>
+                              </Link>
                             </div>
                           </div>
 

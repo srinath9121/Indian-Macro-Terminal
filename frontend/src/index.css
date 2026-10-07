@@ -122,6 +122,8 @@
 html, body, #root {
   margin: 0;
   min-height: 100vh;
+  max-width: 100vw;
+  overflow-x: hidden;
   background-color: #080a0e;
   background-image: none;
   color: var(--text-primary);
@@ -381,27 +383,358 @@ html, body, #root {
   background: #111722;
 }
 
-/* ── Card & Glass Utilities ────────────────────────── */
+/* ── Institutional Terminal Panels & Cards ─────────────── */
 .card-hover {
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03), 0 0 0 1px rgba(255, 255, 255, 0.8) inset;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.6) 100%);
-  border-radius: 12px;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  border-radius: 2px;
+  transition: border-color var(--dur-instant) ease;
 }
 
 .card-hover:hover {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.75) 100%) !important;
-  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(255, 255, 255, 1) inset;
-  transform: translateY(-2px);
+  border-color: #2b374a;
+  background: var(--bg-card-hover);
 }
 
 .glass-panel {
-  background: linear-gradient(180deg, var(--bg-card) 0%, rgba(255, 255, 255, 0.4) 100%);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--bg-card);
   border: 1px solid var(--border-default);
-  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.03), 0 0 0 1px rgba(255, 255, 255, 0.7) inset;
-  border-radius: 12px;
+  border-radius: 2px;
 }
+
+/* ═══════════════════════════════════════════════════════
+   RESPONSIVE HARDENING & MOBILE VIEWPORT SYSTEM
+   ═══════════════════════════════════════════════════════ */
+
+/* Mobile Off-Canvas Sidebar */
+@media (max-width: 768px) {
+  .sidebar-nav {
+    position: fixed !important;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    height: 100vh !important;
+    z-index: 999 !important;
+    width: 220px !important;
+    transform: translateX(-100%);
+    box-shadow: none;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  }
+  .sidebar-nav.mobile-open {
+    transform: translateX(0) !important;
+    box-shadow: 4px 0 28px rgba(0, 0, 0, 0.85) !important;
+  }
+  .mobile-nav-btn {
+    display: inline-flex !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .navbar-ticker-strip {
+    display: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .navbar-sync-timestamp,
+  .navbar-clock {
+    display: none !important;
+  }
+}
+
+/* 12-Column Grid Responsive Collapse */
+@media (max-width: 900px) {
+  .grid-12 {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+  .grid-12 > [class*="col-span-"] {
+    width: 100% !important;
+    grid-column: span 12 / span 12 !important;
+  }
+}
+
+/* Macro KPIs Grid */
+.macro-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+  margin-bottom: 16px;
+}
+@media (max-width: 1024px) {
+  .macro-kpi-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .macro-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 420px) {
+  .macro-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Macro Rows Grid */
+.macro-row-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+@media (max-width: 1024px) {
+  .macro-row-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Home Pulse Strip */
+.home-pulse-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+@media (max-width: 1024px) {
+  .home-pulse-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .home-pulse-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Markets Benchmarks */
+.markets-benchmarks-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+@media (max-width: 1024px) {
+  .markets-benchmarks-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .markets-benchmarks-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 400px) {
+  .markets-benchmarks-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Markets Derivatives & Sector Breakdown */
+.markets-derivatives-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+@media (max-width: 900px) {
+  .markets-derivatives-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Alerts 3-column Workspace */
+.alerts-main-grid {
+  display: grid;
+  grid-template-columns: 250px 1fr 300px;
+  gap: 14px;
+}
+@media (max-width: 1024px) {
+  .alerts-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.alerts-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+@media (max-width: 768px) {
+  .alerts-summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .alerts-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Risk Radar Gauges */
+.risk-radar-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 900px) {
+  .risk-radar-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Events Workspace */
+.events-workspace-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px;
+}
+@media (max-width: 900px) {
+  .events-workspace-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Exposure Metrics Strip */
+.exposure-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+@media (max-width: 1024px) {
+  .exposure-metrics-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .exposure-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 400px) {
+  .exposure-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.exposure-split-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 8px;
+}
+@media (max-width: 900px) {
+  .exposure-split-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Anomalies Matrix */
+.anomalies-strip-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+@media (max-width: 1024px) {
+  .anomalies-strip-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .anomalies-strip-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.anomalies-clusters-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 900px) {
+  .anomalies-clusters-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Investigate Workspace */
+.investigate-header-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: 8px 10px;
+}
+@media (max-width: 900px) {
+  .investigate-header-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.investigate-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 0;
+  align-self: center;
+  border-left: 1px solid var(--border-subtle);
+}
+@media (max-width: 900px) {
+  .investigate-metrics-row {
+    grid-template-columns: repeat(2, 1fr);
+    border-left: none;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 8px;
+    margin-top: 8px;
+  }
+}
+@media (max-width: 480px) {
+  .investigate-metrics-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Expandable Tray in Institutional Table */
+@media (max-width: 768px) {
+  .tray-open {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+@media (max-width: 480px) {
+  .tray-open {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* GeoMap Responsive Stack */
+@media (max-width: 768px) {
+  .geomap-container {
+    height: auto !important;
+    display: flex;
+    flex-direction: column;
+  }
+  .geomap-globe-wrap {
+    height: 48vh !important;
+    position: relative !important;
+  }
+  .geomap-overlay-left,
+  .geomap-overlay-right {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    width: 100% !important;
+    margin-top: 8px;
+  }
+}
+
+/* Tables and horizontal scrolls */
+.terminal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+
+.overflow-x-auto,
+.table-scroll-container {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+

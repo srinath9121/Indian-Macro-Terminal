@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, Link, useLocation } from "react-router-dom";
 import { useTheme } from "../../hooks/useTheme";
 
 const NAV_GROUPS = [
@@ -28,7 +28,7 @@ const NAV_GROUPS = [
   }
 ];
 
-export default function Sidebar({ collapsed, setCollapsed }) {
+export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, onMobileClose = null }) {
   const location = useLocation();
   const { toggleTheme, isDark } = useTheme();
 
@@ -43,69 +43,118 @@ export default function Sidebar({ collapsed, setCollapsed }) {
   }, [setCollapsed]);
 
   return (
-    <aside
-      style={{
-        width: collapsed ? 52 : 196,
-        transition: "width 0.12s cubic-bezier(0.4, 0, 0.2, 1)",
-        background: "var(--nav)",
-        borderRight: "1px solid var(--border-default)",
-        height: "100vh",
-        position: "sticky",
-        top: 0,
-        zIndex: 110,
-        display: "flex",
-        flexDirection: "column",
-        flexShrink: 0,
-        userSelect: "none",
-      }}
-    >
-      {/* ── TOP: INSTITUTIONAL BRAND IDENTIFIER ── */}
-      <div
+    <>
+      {/* ── MOBILE BACKDROP ── */}
+      {mobileOpen && (
+        <div
+          onClick={onMobileClose}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0, 0, 0, 0.75)",
+            backdropFilter: "blur(4px)",
+            zIndex: 998,
+          }}
+        />
+      )}
+
+      <aside
+        className={`sidebar-nav ${mobileOpen ? "mobile-open" : ""}`}
         style={{
-          height: 40,
+          width: collapsed ? 52 : 196,
+          transition: "width 0.12s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s ease",
+          background: "var(--nav)",
+          borderRight: "1px solid var(--border-default)",
+          height: "100vh",
+          position: "sticky",
+          top: 0,
+          zIndex: mobileOpen ? 999 : 110,
           display: "flex",
-          alignItems: "center",
-          padding: "0 10px",
-          gap: 8,
-          borderBottom: "1px solid var(--border-default)",
-          background: "#07090d",
+          flexDirection: "column",
+          flexShrink: 0,
+          userSelect: "none",
         }}
       >
+        {/* ── TOP: INSTITUTIONAL BRAND IDENTIFIER (CLICKABLE LOGO → HOME) ── */}
         <div
-          onClick={() => setCollapsed(!collapsed)}
-          title="Toggle Navigation [ [ ]"
           style={{
-            width: 24,
-            height: 24,
-            borderRadius: 2,
-            background: "#0f1520",
-            border: "1px solid #1f2937",
+            height: 40,
             display: "flex",
             alignItems: "center",
-            justifyContent: "center",
-            fontSize: 10.5,
-            color: "var(--accent-teal)",
-            cursor: "pointer",
-            flexShrink: 0,
-            fontFamily: "var(--mono)",
-            fontWeight: 800,
-            letterSpacing: "0.05em",
+            justifyContent: "space-between",
+            padding: "0 10px",
+            borderBottom: "1px solid var(--border-default)",
+            background: "#07090d",
           }}
         >
-          IN
-        </div>
+          <Link
+            to="/"
+            onClick={() => { if (onMobileClose) onMobileClose(); }}
+            title="Return to Home Terminal [ / ]"
+            aria-label="Return to Home Terminal"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              textDecoration: "none",
+              overflow: "hidden",
+              flex: 1,
+            }}
+          >
+            <div
+              style={{
+                width: 24,
+                height: 24,
+                borderRadius: 2,
+                background: "#0f1520",
+                border: "1px solid #1f2937",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 10.5,
+                color: "var(--accent-teal)",
+                cursor: "pointer",
+                flexShrink: 0,
+                fontFamily: "var(--mono)",
+                fontWeight: 800,
+                letterSpacing: "0.05em",
+              }}
+            >
+              IN
+            </div>
 
-        {!collapsed && (
-          <div style={{ overflow: "hidden", whiteSpace: "nowrap" }}>
-            <div style={{ color: "var(--text-primary)", fontSize: 11, fontWeight: 700, fontFamily: "var(--mono)", letterSpacing: "0.06em", lineHeight: 1.1 }}>
-              INDIA INTEL
-            </div>
-            <div style={{ color: "var(--text-muted)", fontSize: 8.5, fontFamily: "var(--mono)", letterSpacing: "0.03em" }}>
-              TERMINAL v4.2
-            </div>
-          </div>
-        )}
-      </div>
+            {!collapsed && (
+              <div style={{ overflow: "hidden", whiteSpace: "nowrap" }}>
+                <div style={{ color: "var(--text-primary)", fontSize: 11, fontWeight: 700, fontFamily: "var(--mono)", letterSpacing: "0.06em", lineHeight: 1.1 }}>
+                  INDIA INTEL
+                </div>
+                <div style={{ color: "var(--text-muted)", fontSize: 8.5, fontFamily: "var(--mono)", letterSpacing: "0.03em" }}>
+                  TERMINAL v4.2
+                </div>
+              </div>
+            )}
+          </Link>
+
+          {/* Close button on mobile or collapse indicator */}
+          {mobileOpen && (
+            <button
+              onClick={onMobileClose}
+              aria-label="Close navigation menu"
+              style={{
+                background: "transparent",
+                border: "none",
+                color: "var(--text-muted)",
+                fontSize: 12,
+                cursor: "pointer",
+                fontFamily: "var(--mono)",
+                padding: "2px 4px",
+              }}
+              title="Close menu"
+            >
+              ✕
+            </button>
+          )}
+        </div>
 
       {/* ── NAVIGATION LIST ── */}
       <div
@@ -144,6 +193,7 @@ export default function Sidebar({ collapsed, setCollapsed }) {
                 <NavLink
                   key={item.path}
                   to={item.path}
+                  onClick={() => { if (onMobileClose) onMobileClose(); }}
                   title={collapsed ? `${item.label} [${item.code}]` : undefined}
                   style={{
                     textDecoration: "none",
@@ -238,5 +288,6 @@ export default function Sidebar({ collapsed, setCollapsed }) {
         )}
       </div>
     </aside>
+    </>
   );
 }

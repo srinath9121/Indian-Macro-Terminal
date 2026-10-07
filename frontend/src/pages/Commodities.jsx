@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import Layout from "../components/layout/Layout";
 import Badge from "../components/ui/Badge";
 import { fetchApi } from "../services/api";
@@ -165,28 +166,51 @@ export default function Commodities() {
   const [activeCategory, setActiveCategory] = useState("ALL");
   const [commodities, setCommodities] = useState(COMMODITY_SEEDS);
   const [selectedId, setSelectedId] = useState("brent");
+  const [baskets, setBaskets] = useState([]);
+  const [spreads, setSpreads] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
 
   useEffect(() => {
     async function load() {
-      const data = await fetchApi("/commodities");
-      if (data?.commodities?.length > 0) {
-        // Merge backend live data with rich seed metadata
-        const merged = COMMODITY_SEEDS.map((seed) => {
-          const live = data.commodities.find((c) => c.id === seed.id || c.name?.toLowerCase().includes(seed.id));
-          if (!live) return seed;
-          return {
-            ...seed,
-            inr_price: live.inr_price ?? seed.inr_price,
-            inr_change: live.inr_change ?? seed.inr_change,
-            pct_change: live.pct_change ?? seed.pct_change,
-            direction: live.direction ?? (live.pct_change >= 0 ? "up" : "down"),
-            rsi14: live.rsi14 ?? seed.rsi14,
-            sparkline: live.sparkline?.length > 0 ? live.sparkline : seed.sparkline,
-          };
-        });
-        setCommodities(merged);
-        setLastUpdated(data.timestamp);
+      try {
+        const [data, basketData, spreadData] = await Promise.all([
+          fetchApi("/commodities"),
+          fetchApi("/commodities/baskets").catch(() => null),
+          fetchApi("/commodities/spreads").catch(() => null)
+        ]);
+
+        if (basketData?.baskets) setBaskets(basketData.baskets);
+        if (spreadData) setSpreads(spreadData);
+
+        if (data?.commodities?.length > 0) {
+          // Merge backend live data with rich seed metadata
+          const merged = COMMODITY_SEEDS.map((seed) => {
+            const live = data.commodities.find((c) => c.id === seed.id || c.name?.toLowerCase().includes(seed.id));
+            if (!live) return seed;
+            return {
+              ...seed,
+              usd_price: live.usd_price != null && live.usd_price > 0 ? live.usd_price : seed.usd_price,
+              usd_unit: live.usd_unit || "USD",
+              inr_price: live.inr_price != null && live.inr_price > 0 ? live.inr_price : seed.inr_price,
+              inr_unadjusted: live.inr_unadjusted,
+              inr_change: live.inr_change ?? seed.inr_change,
+              pct_change: live.pct_change ?? seed.pct_change,
+              direction: live.direction ?? (live.pct_change >= 0 ? "up" : "down"),
+              duty_note: live.duty_note || seed.duty_note,
+              conversion_formula: live.conversion_formula,
+              historical_intelligence: live.historical_intelligence,
+              data_health: live.data_health,
+              rsi14: live.rsi14 ?? seed.rsi14,
+              status: live.status ?? "LIVE",
+              freshness: live.data_health?.freshness || (live.status === "UNAVAILABLE" ? "OFFLINE" : (live.freshness ?? seed.freshness)),
+              sparkline: live.sparkline?.length > 0 ? live.sparkline : seed.sparkline,
+            };
+          });
+          setCommodities(merged);
+          setLastUpdated(data.timestamp);
+        }
+      } catch (e) {
+        console.warn("Commodities fetch failed", e);
       }
     }
     load();
@@ -261,20 +285,76 @@ export default function Commodities() {
               ))}
             </div>
 
+            {/* PHASE 3: RESEARCH INTELLIGENCE SUBSTRATE STRIP */}
+            {selectedCommodity.historical_intelligence && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 10, paddingTop: 8, borderTop: "1px solid #141c28", fontSize: 9, fontFamily: "var(--mono)" }}>
+                <div>
+                  <span style={{ color: "var(--text-muted)" }}>NATIVE BENCHMARK: </span>
+                  <span style={{ color: "var(--text-primary)", fontWeight: 700 }}>${selectedCommodity.usd_price} {selectedCommodity.usd_unit}</span>
+                </div>
+                <div>
+                  <span style={{ color: "var(--text-muted)" }}>DUTY / GST: </span>
+                  <span style={{ color: "var(--accent-amber)" }}>{selectedCommodity.duty_note}</span>
+                </div>
+                <div>
+                  <span style={{ color: "var(--text-muted)" }}>EMPIRICAL TAIL: </span>
+                  <span style={{ color: selectedCommodity.historical_intelligence.is_shock ? "var(--accent-red)" : "var(--accent-teal)", fontWeight: 700 }}>
+                    {selectedCommodity.historical_intelligence.tail_state} ({selectedCommodity.historical_intelligence.return_percentile?.toFixed(0)}th pct)
+                  </span>
+                </div>
+                <div>
+                  <span style={{ color: "var(--text-muted)" }}>VOL REGIME: </span>
+                  <span style={{ color: "var(--text-primary)" }}>
+                    {selectedCommodity.historical_intelligence.volatility_regime} (σ20: {selectedCommodity.historical_intelligence.sigma_20_pct})
+                  </span>
+                </div>
+                <div>
+                  <span style={{ color: "var(--text-muted)" }}>PROVENANCE: </span>
+                  <span style={{ color: "var(--text-secondary)" }}>
+                    {selectedCommodity.data_health?.source || "YAHOO_FINANCE_EOD"} · {selectedCommodity.data_health?.quality || "VERIFIED"}
+                  </span>
+                </div>
+              </div>
+            )}
+
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8, paddingTop: 6, borderTop: "1px solid #141c28" }}>
-              <a
-                href="/transmission"
+              <Link
+                to="/transmission"
                 style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", textDecoration: "none", fontWeight: 700 }}
               >
                 VIEW TRANSMISSION CHAIN GRAPH →
-              </a>
-              <a
-                href={`/investigate?q=How does ${encodeURIComponent(selectedCommodity.name)} move impact Indian economic sectors?`}
+              </Link>
+              <Link
+                to={`/investigate?q=How does ${encodeURIComponent(selectedCommodity.name)} move impact Indian economic sectors?`}
                 style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-amber)", textDecoration: "none", fontWeight: 700, marginLeft: 8 }}
               >
                 INVESTIGATE WITH AI INVESTIGATOR ▸
-              </a>
+              </Link>
             </div>
+          </div>
+        )}
+
+        {/* PHASE 3: THEMATIC BASKETS & SPREADS BAR */}
+        {(baskets.length > 0 || spreads) && (
+          <div style={{ background: "#0a0e14", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 12px", display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 9.5, fontFamily: "var(--mono)" }}>
+            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+              <span style={{ color: "var(--text-muted)", fontWeight: 700 }}>THEMATIC BASKETS:</span>
+              {baskets.map((b) => (
+                <span key={b.basket_id} style={{ background: "#06090e", border: "1px solid #1a2230", padding: "2px 6px", borderRadius: 2, color: b.average_1d_return >= 0 ? "var(--accent-teal)" : "var(--accent-red)" }}>
+                  {b.basket_name}: {b.average_1d_return >= 0 ? "+" : ""}{b.average_1d_return}% [{b.regime.replace("_VOLATILITY", "")}]
+                </span>
+              ))}
+            </div>
+            {spreads && (
+              <div style={{ display: "flex", gap: 10, color: "var(--text-secondary)" }}>
+                {spreads.brent_wti_spread_usd != null && (
+                  <span>BRENT-WTI SPREAD: <strong style={{ color: "var(--text-primary)" }}>${spreads.brent_wti_spread_usd}/bbl</strong></span>
+                )}
+                {spreads.gold_silver_ratio != null && (
+                  <span>GOLD/SILVER RATIO: <strong style={{ color: "var(--text-primary)" }}>{spreads.gold_silver_ratio}</strong></span>
+                )}
+              </div>
+            )}
           </div>
         )}
 

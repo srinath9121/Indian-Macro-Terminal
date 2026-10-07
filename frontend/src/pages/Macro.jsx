@@ -65,11 +65,51 @@ export default function Macro() {
   const { macroData } = useTerminalStore();
   const CALENDAR = buildCalendar();
 
+  const kpis = [
+    { name: "GDP GROWTH (YoY)", value: macroData?.gdp?.value ? `${macroData.gdp.value}%` : "7.8%", change: "Official EOD", up: true, sub: macroData?.gdp?.period || "Q1 FY25", tone: "green", spark: [6.1, 6.3, 6.8, 7.2, 7.8] },
+    { name: "CPI INFLATION", value: macroData?.inflation?.value ? `${macroData.inflation.value}%` : "3.65%", change: "Within Target", up: false, sub: "Target 4.0%", tone: "green", spark: [5.1, 4.8, 4.2, 3.8, 3.65] },
+    { name: "RBI REPO RATE", value: macroData?.repo_rate?.value ? `${macroData.repo_rate.value.toFixed(2)}%` : "6.50%", change: "0.0%", up: undefined, sub: "MPC Official", tone: "yellow", spark: [6.5, 6.5, 6.5, 6.5, 6.5] },
+    { name: "BRENT CRUDE", value: macroData?.brent_crude?.price ? `$${macroData.brent_crude.price.toFixed(2)}` : "$78.50", change: `${(macroData?.brent_crude?.pct_change ?? -0.5) >= 0 ? "+" : ""}${(macroData?.brent_crude?.pct_change ?? -0.5).toFixed(2)}%`, up: (macroData?.brent_crude?.pct_change ?? -0.5) <= 0, sub: "$/barrel", tone: (macroData?.brent_crude?.pct_change ?? 0) <= 0 ? "green" : "red", spark: [82.0, 80.5, 79.2, 78.8, 78.5] },
+    { name: "USD / INR", value: macroData?.usd_inr?.price ? `₹${macroData.usd_inr.price.toFixed(2)}` : "₹88.50", change: `${(macroData?.usd_inr?.pct_change ?? 0) >= 0 ? "+" : ""}${(macroData?.usd_inr?.pct_change ?? 0).toFixed(2)}%`, up: (macroData?.usd_inr?.pct_change ?? 0) <= 0, sub: "RBI Spot Ref", tone: "blue", spark: [87.8, 88.0, 88.2, 88.4, 88.5] },
+  ];
+
+  const crosses = macroData?.fx_crosses || {};
+  const liveFxPairs = [
+    {
+      pair: "USD / INR",
+      value: crosses["USD/INR"]?.price ? crosses["USD/INR"].price.toFixed(2) : (macroData?.usd_inr?.price ? macroData.usd_inr.price.toFixed(2) : "88.50"),
+      chg: `${(crosses["USD/INR"]?.pChange ?? macroData?.usd_inr?.pct_change ?? 0) >= 0 ? "+" : ""}${(crosses["USD/INR"]?.pChange ?? macroData?.usd_inr?.pct_change ?? 0)?.toFixed(2)}%`,
+      up: (crosses["USD/INR"]?.pChange ?? macroData?.usd_inr?.pct_change ?? 0) <= 0,
+      rangePos: 78, low52: "83.10", high52: "89.20"
+    },
+    {
+      pair: "EUR / INR",
+      value: crosses["EUR/INR"]?.price ? crosses["EUR/INR"].price.toFixed(2) : "108.37",
+      chg: `${(crosses["EUR/INR"]?.pChange ?? 0) >= 0 ? "+" : ""}${(crosses["EUR/INR"]?.pChange ?? 0)?.toFixed(2)}%`,
+      up: (crosses["EUR/INR"]?.pChange ?? 0) <= 0,
+      rangePos: 55, low52: "89.50", high52: "110.20"
+    },
+    {
+      pair: "GBP / INR",
+      value: crosses["GBP/INR"]?.price ? crosses["GBP/INR"].price.toFixed(2) : "128.13",
+      chg: `${(crosses["GBP/INR"]?.pChange ?? 0) >= 0 ? "+" : ""}${(crosses["GBP/INR"]?.pChange ?? 0)?.toFixed(2)}%`,
+      up: (crosses["GBP/INR"]?.pChange ?? 0) <= 0,
+      rangePos: 62, low52: "104.20", high52: "130.40"
+    },
+    {
+      pair: "JPY / INR (100)",
+      value: crosses["JPY/INR"]?.price ? (crosses["JPY/INR"].price * 100).toFixed(2) : "61.16",
+      chg: `${(crosses["JPY/INR"]?.pChange ?? 0) >= 0 ? "+" : ""}${(crosses["JPY/INR"]?.pChange ?? 0)?.toFixed(2)}%`,
+      up: (crosses["JPY/INR"]?.pChange ?? 0) <= 0,
+      rangePos: 35, low52: "53.20", high52: "64.80"
+    },
+  ];
+
   return (
     <Layout>
       {/* ── TOP KPI ROW (5 CARDS) ── */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 14, marginBottom: 16 }}>
-        {KPIS.map((k) => (
+      <div className="macro-kpi-grid">
+        {kpis.map((k) => (
           <Card key={k.name} className="card-hover">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
               <div className="type-label" style={{ fontSize: 9, color: "var(--text-muted)" }}>{k.name}</div>
@@ -96,7 +136,7 @@ export default function Macro() {
       </div>
 
       {/* ── MIDDLE ROW: 3 COLUMNS ── */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 16 }}>
+      <div className="macro-row-grid" style={{ marginBottom: 16 }}>
         {/* COLUMN 1: G-SEC YIELDS */}
         <Section title="SOVEREIGN BOND YIELDS">
           {YIELDS.map((y) => (
@@ -118,7 +158,7 @@ export default function Macro() {
 
         {/* COLUMN 2: FOREIGN EXCHANGE */}
         <Section title="FOREIGN EXCHANGE (INR)">
-          {FX_PAIRS.map((fx) => (
+          {liveFxPairs.map((fx) => (
             <div key={fx.pair} style={{ padding: "8px 0", borderBottom: "1px solid var(--border-default)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span style={{ color: "var(--text-primary)", fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700 }}>{fx.pair}</span>
@@ -177,7 +217,7 @@ export default function Macro() {
       </div>
 
       {/* ── BOTTOM ROW: 3 COLUMNS ── */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14 }}>
+      <div className="macro-row-grid">
         {/* COLUMN 1: EXTERNAL MACRO DRIVERS */}
         <Section title="GLOBAL SPILLOVER DRIVERS">
           {MACRO_DRIVERS.map((d) => (

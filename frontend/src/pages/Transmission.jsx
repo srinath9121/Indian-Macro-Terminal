@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import Layout from "../components/layout/Layout";
 import TransmissionGraph from "../components/intel/TransmissionGraph";
+import ScenarioDesk from "../components/intel/ScenarioDesk";
+import IndiaTransmissionDesk from "../components/intel/IndiaTransmissionDesk";
 import { fetchApi } from "../services/api";
 
 const EXPOSURE_VULNERABILITY = [
@@ -22,7 +24,7 @@ const SECTOR_SENSITIVITY_MATRIX = [
 ];
 
 export default function Transmission() {
-  const [activeTab, setActiveTab] = useState("graph");
+  const [activeTab, setActiveTab] = useState("india_desk");
   const [liveReactions, setLiveReactions] = useState([]);
   const [liveChains, setLiveChains] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -85,6 +87,8 @@ export default function Transmission() {
         {/* WORKSPACE NAVIGATION TABS */}
         <div style={{ display: "flex", gap: 6, borderBottom: "1px solid var(--border-default)", paddingBottom: 6 }}>
           {[
+            { id: "india_desk", label: "INDIA TRANSMISSION DESK", code: "ITX-09", badge: "CANONICAL ENGINE" },
+            { id: "scenario", label: "MACRO SCENARIO & SHOCK PROPAGATION DESK", code: "SCN-04", badge: "SIMULATOR" },
             { id: "graph", label: "TRANSMISSION DEPENDENCY GRAPH", code: "TRX-01" },
             { id: "exposure", label: "SOVEREIGN & SECTOR EXPOSURE MATRIX", code: "EXP-02" },
             { id: "reactions", label: "EVENT → MARKET REACTION DIVERGENCE", code: "DIV-03", badge: liveReactions.length > 0 ? "LIVE" : null },
@@ -109,7 +113,7 @@ export default function Transmission() {
             >
               <span>{tab.label}</span>
               {tab.badge && (
-                <span style={{ background: "var(--accent-red)", color: "#fff", fontSize: 8, padding: "1px 4px", borderRadius: 2 }}>
+                <span style={{ background: activeTab === tab.id ? "#04070c" : "var(--accent-red)", color: activeTab === tab.id ? "var(--accent-teal)" : "#fff", fontSize: 8, padding: "1px 4px", borderRadius: 2 }}>
                   {tab.badge}
                 </span>
               )}
@@ -117,7 +121,17 @@ export default function Transmission() {
           ))}
         </div>
 
-        {/* TAB 1: GRAPH VIEW */}
+        {/* TAB 0: CANONICAL INDIA TRANSMISSION DESK (Phase 9) */}
+        {activeTab === "india_desk" && (
+          <IndiaTransmissionDesk />
+        )}
+
+        {/* TAB 1: SCENARIO PROPAGATION DESK (Phase 7) */}
+        {activeTab === "scenario" && (
+          <ScenarioDesk />
+        )}
+
+        {/* TAB 2: GRAPH VIEW */}
         {activeTab === "graph" && (
           <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
             <TransmissionGraph />

@@ -158,7 +158,7 @@ class SourceRegistry:
                 SourceCapability("FX_DAILY", "FX", "DAILY_EXCHANGE_RATE", "DAILY", "20_YEARS", "FREE_TIER", True),
                 SourceCapability("GLOBAL_QUOTE", "EQUITIES", "REALTIME_SNAPSHOT", "REALTIME", "CURRENT", "FREE_TIER", True),
             ],
-            notes="API Key TOXK8BYXY7LZS15F provided. Strictly respects daily rate-limit budget."
+            notes="Alpha Vantage API adapter configured via ALPHA_VANTAGE_API_KEY. Strictly respects rate-limit budget."
         ))
 
         # 4. GDELT Project 2.0

@@ -50,48 +50,29 @@ class NSESessionManager:
         except Exception as e:
             logger.warning(f"NSE API fetch failed for {url}: {e}")
         return None
-
 _nse_session = NSESessionManager()
 
-# ── Scrapers ──────────────────────────────────────────────────────────────────
-
 def fetch_indices() -> Dict:
-    """Fetches real-time NSE indices from the official API."""
+    """Fetches real-time NSE indices from the official API with robust yfinance fallback."""
     data = _nse_session.get_data("https://www.nseindia.com/api/allIndices")
-    mock = {
-        "nifty":     {"price": 24117.65, "change": 181.95,  "pct_change": 0.76,  "direction": "up"},
-        "sensex":    {"price": 77496.36, "change": 609.45,  "pct_change": 0.79,  "direction": "up"},
-        "bank_nifty":{"price": 55403.60, "change": 3.25,    "pct_change": 0.01,  "direction": "up"},
-        "vix":       {"price": 14.20,    "change": -0.40,   "pct_change": -2.74, "direction": "down"},
-        "usd_inr":   {"price": 83.24,    "change": 0.15,    "pct_change": 0.18,  "direction": "up"},
-        "brent":     {"price": 85.12,    "change": -0.45,   "pct_change": -0.53, "direction": "down"},
-    }
+    results = {}
 
-    if not data:
-        # Fallback to yfinance if NSE is down
-        results = _fetch_indices_yfinance_fallback()
-    else:
-        results = {}
+    if data and "data" in data:
         for item in data.get('data', []):
             idx = item.get('index')
             if idx == "NIFTY 50":
-                results["nifty"] = {"price": item['last'], "change": item['variation'], "pct_change": item['percentChange'], "direction": "up" if item['variation'] >= 0 else "down"}
+                results["nifty"] = {"price": float(item['last']), "change": float(item['variation']), "pct_change": float(item['percentChange']), "direction": "up" if item['variation'] >= 0 else "down", "status": "LIVE"}
             elif idx == "NIFTY BANK":
-                results["bank_nifty"] = {"price": item['last'], "change": item['variation'], "pct_change": item['percentChange'], "direction": "up" if item['variation'] >= 0 else "down"}
+                results["bank_nifty"] = {"price": float(item['last']), "change": float(item['variation']), "pct_change": float(item['percentChange']), "direction": "up" if item['variation'] >= 0 else "down", "status": "LIVE"}
             elif idx == "INDIA VIX":
-                results["vix"] = {"price": item['last'], "change": item['variation'], "pct_change": item['percentChange'], "direction": "up" if item['variation'] >= 0 else "down"}
+                results["vix"] = {"price": float(item['last']), "change": float(item['variation']), "pct_change": float(item['percentChange']), "direction": "up" if item['variation'] >= 0 else "down", "status": "LIVE"}
 
-        # Sensex, USD, Brent are better from yfinance
-        yf_data = _fetch_indices_yfinance_fallback()
-        results["sensex"] = yf_data.get("sensex", mock["sensex"])
-        results["usd_inr"] = yf_data.get("usd_inr", mock["usd_inr"])
-        results["brent"] = yf_data.get("brent", mock["brent"])
+    # Supplement/fallback via resilient yfinance
+    yf_data = _fetch_indices_yfinance_fallback()
+    for k, v in yf_data.items():
+        if k not in results or results[k].get("price", 0) == 0:
+            results[k] = v
 
-    # Ensure all keys exist
-    for k in mock:
-        if k not in results or not results[k] or results[k].get("price", 0) == 0:
-            results[k] = mock[k]
-    
     return results
 
 def fetch_fii_derivatives() -> Dict:
@@ -99,42 +80,78 @@ def fetch_fii_derivatives() -> Dict:
     return _nse_session.get_data("https://www.nseindia.com/api/fiiDerivativeStatistics")
 
 def _fetch_indices_yfinance_fallback() -> Dict:
-    tickers = {"sensex": "^BSESN", "usd_inr": "USDINR=X", "brent": "BZ=F", "nifty": "^NSEI", "vix": "^INDIAVIX"}
+    tickers = {
+        "nifty": "^NSEI",
+        "sensex": "^BSESN",
+        "bank_nifty": "^NSEBANK",
+        "vix": "^INDIAVIX",
+        "usd_inr": "USDINR=X",
+        "brent": "BZ=F",
+    }
     res = {}
-    try:
-        for key, sym in tickers.items():
-            tick = yf.Ticker(sym)
-            hist = tick.history(period="2d")
-            if not hist.empty and len(hist) >= 2:
-                curr, prev = hist['Close'].iloc[-1], hist['Close'].iloc[-2]
+    for key, sym in tickers.items():
+        try:
+            hist = yf.Ticker(sym).history(period="5d")
+            if not hist.empty and len(hist) >= 1:
+                curr = float(hist['Close'].iloc[-1])
+                prev = float(hist['Close'].iloc[-2]) if len(hist) >= 2 else curr
+                ch = curr - prev
+                pct = round((ch / prev) * 100, 2) if prev > 0 else 0.0
                 res[key] = {
                     "price": round(curr, 2),
-                    "change": round(curr - prev, 2),
-                    "pct_change": round((curr - prev)/prev * 100, 2),
-                    "direction": "up" if curr >= prev else "down"
+                    "change": round(ch, 2),
+                    "pct_change": pct,
+                    "direction": "up" if ch >= 0 else "down",
+                    "status": "EOD",
+                    "provenance": "Yahoo Finance (EOD History)"
                 }
-    except: pass
+        except Exception as e:
+            logger.warning(f"yfinance fallback failed for {sym}: {e}")
     return res
 
 def fetch_fii_dii() -> Dict:
-    """Fetches latest institutional activity from moneycontrol or NSE."""
+    """Fetches official institutional activity from NSE fiidiiTradeReact."""
     try:
-        resp = requests.get(
-            "https://www.moneycontrol.com/stocks/marketstats/fii_dii_activity/data.json",
-            headers={"User-Agent": "Mozilla/5.0"}, timeout=5
-        )
-        if resp.status_code == 200:
-            data = resp.json()
-            f_buy = float(data.get('fii_buy', 0) or 0)
-            f_sell = float(data.get('fii_sell', 0) or 0)
-            d_buy = float(data.get('dii_buy', 0) or 0)
-            d_sell = float(data.get('dii_sell', 0) or 0)
-            return {
-                "fii": {"net_value": f_buy - f_sell, "trend": "inflow" if (f_buy - f_sell) > 0 else "outflow", "streak_days": 1},
-                "dii": {"net_value": d_buy - d_sell, "trend": "inflow" if (d_buy - d_sell) > 0 else "outflow", "streak_days": 1},
-            }
-    except: pass
-    return {"fii": {"net_value": -3247.0, "trend": "outflow", "streak_days": 3}, "dii": {"net_value": 4102.0, "trend": "inflow", "streak_days": 5}}
+        data = _nse_session.get_data("https://www.nseindia.com/api/fiidiiTradeReact")
+        if data and isinstance(data, list):
+            fii_res, dii_res = {}, {}
+            for item in data:
+                cat = item.get("category", "")
+                if "FII" in cat or "FPI" in cat:
+                    net_val = float(item.get("netValue", 0))
+                    fii_res = {
+                        "buy_value": float(item.get("buyValue", 0)),
+                        "sell_value": float(item.get("sellValue", 0)),
+                        "net_value": net_val,
+                        "date": item.get("date", ""),
+                        "trend": "inflow" if net_val >= 0 else "outflow",
+                        "streak_days": 1,
+                        "provenance": "NSE Official Daily EOD",
+                        "unavailable": False
+                    }
+                elif "DII" in cat:
+                    net_val = float(item.get("netValue", 0))
+                    dii_res = {
+                        "buy_value": float(item.get("buyValue", 0)),
+                        "sell_value": float(item.get("sellValue", 0)),
+                        "net_value": net_val,
+                        "date": item.get("date", ""),
+                        "trend": "inflow" if net_val >= 0 else "outflow",
+                        "streak_days": 1,
+                        "provenance": "NSE Official Daily EOD",
+                        "unavailable": False
+                    }
+            if fii_res or dii_res:
+                return {"fii": fii_res, "dii": dii_res, "unavailable": False}
+    except Exception as e:
+        logger.warning(f"NSE FII/DII fetch failed: {e}")
+
+    # Return honest unavailable response, NEVER silent synthetic mock
+    return {
+        "fii": {"net_value": 0.0, "trend": "neutral", "streak_days": 0, "unavailable": True, "provenance": "UNAVAILABLE"},
+        "dii": {"net_value": 0.0, "trend": "neutral", "streak_days": 0, "unavailable": True, "provenance": "UNAVAILABLE"},
+        "unavailable": True
+    }
 
 # ── Adani Anomaly Detection Pipeline ────────────────────────────────────────
 

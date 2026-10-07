@@ -143,7 +143,7 @@ export default function Backtest() {
             <div style={{ color: 'var(--text-muted)', fontSize: 10, fontFamily: 'var(--mono)', marginBottom: 12, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
               FORENSIC VALIDATION — MODEL BLOCK D
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <div className="anomalies-clusters-grid">
               {events.map((ev, i) => (
                 <div key={i} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 8, padding: 20, backdropFilter: 'blur(12px)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>

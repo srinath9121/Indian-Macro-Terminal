@@ -128,7 +128,7 @@ export default function Home() {
             </span>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", divideX: "1px solid var(--border-subtle)" }}>
+          <div className="home-pulse-grid" style={{ divideX: "1px solid var(--border-subtle)" }}>
             {instruments.map((inst, idx) => {
               const isPos = inst.pct >= 0;
               const color = inst.tone === "green" ? "var(--accent-green)" : inst.tone === "red" ? "var(--accent-red)" : "var(--accent-amber)";

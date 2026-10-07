@@ -118,7 +118,7 @@ function CaseHeader({ c, runNote, onRun }) {
         <Tag tone={STATUS_TONE[c.status]}>{c.status}</Tag>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 16, padding: "8px 10px" }}>
+      <div className="investigate-header-grid">
         <div style={{ minWidth: 0 }}>
           <Label>Investigation question</Label>
           <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
@@ -154,7 +154,7 @@ function CaseHeader({ c, runNote, onRun }) {
           )}
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, auto)", gap: 0, alignSelf: "center", borderLeft: "1px solid var(--border-subtle)" }}>
+        <div className="investigate-metrics-row">
           {[
             ["CONFIDENCE", `${Math.round(c.assessment.confidence * 100)}%`, estimativeWord(c.assessment.confidence)],
             ["ANALYTIC CONF.", c.assessment.analyticConfidence, "source quality"],

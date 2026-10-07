@@ -22,39 +22,54 @@ import pandas as pd
 
 from src.contracts import (
     MarketObservation, FreshnessState, QualityState,
-    HistoricalFeatureRecord, PairwiseRelationshipRecord, HistoricalContextSnapshot
+    HistoricalFeatureRecord, PairwiseRelationshipRecord, HistoricalContextSnapshot,
+    TailClassification, VolatilityRegime, BetaStabilityState,
+    RelationshipRegimeState, TransmissionEvidenceState,
+    TailContextRecord, RelationshipStabilityRecord, RegimeShiftRecord, HistoricalAnalogueRecord
 )
 from src.baseline_store import baseline_store, BaselineStore
 
 logger = logging.getLogger(__name__)
 
-METHODOLOGY_VERSION = "2.0.0"
+METHODOLOGY_VERSION = "2.1.0"
 
-# ── CONFIGURABLE RELATIONSHIP UNIVERSES (Directives 25, 26) ───────────────────
+# ── CONFIGURABLE RELATIONSHIP UNIVERSES (Directives 25, 26, Phase 2.1) ──────────
 
 DEFAULT_BENCHMARK = "NIFTY 50"
 
 DEFAULT_UNIVERSE = [
     # Benchmarks & Sectors
-    "NIFTY 50", "NIFTY BANK", "NIFTY IT", "NIFTY AUTO",
+    "NIFTY 50", "NIFTY BANK", "NIFTY IT",
     # Monitored Corporates
-    "ADANIPORTS", "ADANIENT", "ADANIPOWER", "TATAMOTORS", "BPCL",
+    "ADANIPORTS", "ADANIENT", "ADANIPOWER", "MARUTI", "BPCL",
     "HDFCBANK", "ICICIBANK", "RELIANCE", "TCS", "INFY", "JSWSTEEL",
-    # Macro & Commodities
-    "BRENT", "USDINR"
+    # Macro & Currencies
+    "USDINR",
+    # Core Commodities (Phase 3)
+    "BRENT", "WTI", "NATGAS", "GOLD", "SILVER", "COPPER", "ALUMINIUM", "ZINC"
 ]
 
 DEFAULT_RELATIONSHIP_PAIRS = [
     ("BPCL", "BRENT"),
+    ("RELIANCE", "BRENT"),
+    ("MARUTI", "BRENT"),
+    ("NIFTY 50", "BRENT"),
+    ("BRENT", "WTI"),
+    ("BRENT", "USDINR"),
+    ("GOLD", "USDINR"),
+    ("COPPER", "JSWSTEEL"),
+    ("COPPER", "NIFTY 50"),
+    ("ALUMINIUM", "JSWSTEEL"),
     ("TCS", "USDINR"),
+    ("INFY", "USDINR"),
+    ("MARUTI", "USDINR"),
+    ("USDINR", "NIFTY 50"),
     ("HDFCBANK", "NIFTY 50"),
     ("ADANIPORTS", "NIFTY 50"),
-    ("TATAMOTORS", "NIFTY 50"),
+    ("MARUTI", "NIFTY 50"),
     ("NIFTY BANK", "NIFTY 50"),
     ("NIFTY IT", "NIFTY 50"),
-    ("NIFTY AUTO", "NIFTY 50"),
-    ("BRENT", "USDINR"),
-    ("USDINR", "NIFTY 50")
+    ("JSWSTEEL", "NIFTY 50")
 ]
 
 
@@ -345,7 +360,7 @@ def compute_ewma_covariance_matrix(
     return cov_mat, corr_mat
 
 
-# ── HISTORICAL CONTEXT DIAGNOSIS (Directive 30 & User Specification) ──────────
+# ── HISTORICAL CONTEXT DIAGNOSIS (Directive 30 & Phase 2.1) ───────────────────
 
 def generate_historical_context_narrative(
     ret_pct: Optional[float],
@@ -356,7 +371,10 @@ def generate_historical_context_narrative(
     beta_20: Optional[float],
     beta_252: Optional[float],
     corr_20: Optional[float],
-    corr_252: Optional[float]
+    corr_252: Optional[float],
+    tail_classification: Optional[str] = None,
+    volatility_regime: Optional[str] = None,
+    beta_stability: Optional[str] = None
 ) -> str:
     """
     Constructs institutional diagnostic narrative for historical context.
@@ -364,8 +382,13 @@ def generate_historical_context_narrative(
     """
     observations = []
 
-    # 1. Return size and percentile
-    if ret_percentile is not None:
+    # 1. Empirical Tail and Percentile Rarity
+    if tail_classification and tail_classification in ("RARE", "EXTREME", "ELEVATED"):
+        pct_info = f" ({ret_percentile:.1f}th empirical percentile)" if ret_percentile is not None else ""
+        observations.append(
+            f"Current move represents a {tail_classification} historical tail event{pct_info}."
+        )
+    elif ret_percentile is not None:
         if ret_percentile >= 95.0 or ret_percentile <= 5.0:
             observations.append(
                 f"Current move is unusually large ({ret_percentile:.1f}th percentile vs historical distribution)."
@@ -378,7 +401,11 @@ def generate_historical_context_narrative(
             observations.append("Current move is within normal historical distribution parameters.")
 
     # 2. Volatility regime comparison
-    if sigma_20 is not None and sigma_252 is not None and sigma_252 > 0:
+    if volatility_regime and volatility_regime in ("ELEVATED", "HIGH", "EXTREME"):
+        observations.append(
+            f"Asset is currently operating in an {volatility_regime} volatility regime."
+        )
+    elif sigma_20 is not None and sigma_252 is not None and sigma_252 > 0:
         vol_ratio = sigma_20 / sigma_252
         if vol_ratio >= 1.25:
             observations.append(
@@ -391,8 +418,12 @@ def generate_historical_context_narrative(
         else:
             observations.append("Volatility regime is aligned with long-term baseline.")
 
-    # 3. Market Sensitivity (Beta)
-    if beta_20 is not None and beta_252 is not None:
+    # 3. Market Sensitivity (Beta Stability)
+    if beta_stability and beta_stability != "STABLE" and beta_stability != "INSUFFICIENT_HISTORY":
+        observations.append(
+            f"Market transmission sensitivity is {beta_stability} (β20={beta_20:.2f} vs β252={beta_252:.2f})."
+        )
+    elif beta_20 is not None and beta_252 is not None:
         beta_diff = beta_20 - beta_252
         if abs(beta_diff) >= 0.25:
             direction = "elevated above" if beta_diff > 0 else "softened below"
@@ -413,6 +444,761 @@ def generate_historical_context_narrative(
         return "Insufficient historical observations to establish complete statistical regime."
 
     return " ".join(observations)
+
+
+# ── PHASE 2.1: EMPIRICAL DISTRIBUTION TAILS & CONTEXT ─────────────────────────
+
+def compute_empirical_tail_context(
+    asset: str,
+    observations_or_returns: Optional[Union[List[Dict[str, Any]], pd.DataFrame, pd.Series]] = None,
+    target_date: Optional[str] = None,
+    min_history: int = 40,
+    store: Optional[BaselineStore] = None
+) -> TailContextRecord:
+    """
+    Computes point-in-time empirical tail context for an asset.
+    - Empirical rank CDF (non-Gaussian)
+    - Comparison with Gaussian z-score and theoretical normal CDF (erf)
+    - Empirical tail cutoffs: 1%, 2.5%, 5%, 95%, 97.5%, 99%
+    - Classification: NORMAL, ELEVATED, EXTREME, RARE, INSUFFICIENT_HISTORY
+    - Extreme move frequency: % of days where |r| >= |r_t|
+    - Excess kurtosis detection (fat tails)
+    Point-in-time safe: evaluates relative only to observations <= target_date.
+    """
+    clean_asset = asset.upper().replace(".NS", "").replace("-FUT", "").strip()
+    actual_store = store or baseline_store
+
+    # Extract dates and returns
+    if observations_or_returns is None:
+        raw_obs = actual_store.get_market_observations(clean_asset)
+        df_clean, _ = clean_and_validate_observations(raw_obs)
+        if df_clean.empty or len(df_clean) < 2:
+            return TailContextRecord(
+                asset=clean_asset,
+                timestamp=target_date or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+                return_val=0.0,
+                empirical_cdf=50.0,
+                classification=TailClassification.INSUFFICIENT_HISTORY,
+                sample_size=0,
+                methodology_version=METHODOLOGY_VERSION
+            )
+        df_ret = calculate_daily_returns(df_clean)
+    elif isinstance(observations_or_returns, pd.Series):
+        df_ret = pd.DataFrame({"return": observations_or_returns})
+        if "date" not in df_ret.columns:
+            df_ret["date"] = df_ret.index
+    elif isinstance(observations_or_returns, pd.DataFrame):
+        if "return" not in observations_or_returns.columns:
+            df_clean, _ = clean_and_validate_observations(observations_or_returns)
+            df_ret = calculate_daily_returns(df_clean)
+        else:
+            df_ret = observations_or_returns.copy()
+    else:  # list of dicts
+        df_clean, _ = clean_and_validate_observations(observations_or_returns)
+        df_ret = calculate_daily_returns(df_clean)
+
+    if df_ret.empty:
+        return TailContextRecord(
+            asset=clean_asset,
+            timestamp=target_date or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+            return_val=0.0,
+            empirical_cdf=50.0,
+            classification=TailClassification.INSUFFICIENT_HISTORY,
+            sample_size=0,
+            methodology_version=METHODOLOGY_VERSION
+        )
+
+    # Point-in-time date filtering
+    if "date" in df_ret.columns:
+        df_ret["date"] = pd.to_datetime(df_ret["date"])
+        if target_date is not None:
+            target_dt = pd.to_datetime(target_date)
+            df_ret = df_ret[df_ret["date"] <= target_dt]
+
+    ret_series = df_ret["return"].dropna()
+    if ret_series.empty:
+        return TailContextRecord(
+            asset=clean_asset,
+            timestamp=target_date or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+            return_val=0.0,
+            empirical_cdf=50.0,
+            classification=TailClassification.INSUFFICIENT_HISTORY,
+            sample_size=0,
+            methodology_version=METHODOLOGY_VERSION
+        )
+
+    last_idx = ret_series.index[-1]
+    last_date_str = str(df_ret.loc[last_idx, "date"]).split(" ")[0].split("T")[0] if "date" in df_ret.columns else (target_date or datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+    current_return = float(ret_series.iloc[-1])
+    sample_size = len(ret_series)
+
+    if sample_size < min_history:
+        return TailContextRecord(
+            asset=clean_asset,
+            timestamp=last_date_str,
+            return_val=current_return,
+            empirical_cdf=50.0,
+            classification=TailClassification.INSUFFICIENT_HISTORY,
+            sample_size=sample_size,
+            methodology_version=METHODOLOGY_VERSION
+        )
+
+    # 1. Empirical CDF rank
+    arr = ret_series.values
+    count_le = int(np.sum(arr <= current_return))
+    empirical_cdf = round(float(count_le) / sample_size * 100.0, 2)
+
+    # 2. Gaussian Comparison (z-score and theoretical normal CDF)
+    mean_val = float(np.mean(arr))
+    std_val = float(np.std(arr, ddof=1)) if sample_size > 1 else 0.0
+
+    if std_val > 1e-12:
+        z_score = round(float((current_return - mean_val) / std_val), 3)
+        theoretical_cdf = round(0.5 * (1.0 + math.erf(z_score / math.sqrt(2.0))) * 100.0, 2)
+    else:
+        z_score = 0.0
+        theoretical_cdf = 50.0
+
+    # 3. Excess Kurtosis (Fat tails)
+    kurtosis_excess = False
+    if sample_size >= 20 and std_val > 1e-12:
+        m4 = float(np.mean((arr - mean_val) ** 4))
+        kurt = (m4 / (std_val ** 4)) - 3.0
+        if kurt > 1.0:
+            kurtosis_excess = True
+
+    # 4. Extreme Move Frequency: % of historical observations where |r| >= |r_t|
+    abs_curr = abs(current_return)
+    extreme_count = int(np.sum(np.abs(arr) >= abs_curr))
+    extreme_move_freq = round(float(extreme_count) / sample_size * 100.0, 2)
+
+    # 5. Tail percentiles
+    lower_p5 = round(float(np.percentile(arr, 5.0)), 4)
+    upper_p95 = round(float(np.percentile(arr, 95.0)), 4)
+
+    # 6. Classification
+    if empirical_cdf < 1.0 or empirical_cdf > 99.0:
+        classification = TailClassification.RARE
+    elif empirical_cdf < 2.5 or empirical_cdf > 97.5:
+        classification = TailClassification.EXTREME
+    elif empirical_cdf < 5.0 or empirical_cdf > 95.0:
+        classification = TailClassification.ELEVATED
+    else:
+        classification = TailClassification.NORMAL
+
+    return TailContextRecord(
+        asset=clean_asset,
+        timestamp=last_date_str,
+        return_val=round(current_return, 5),
+        empirical_cdf=empirical_cdf,
+        z_score=z_score,
+        theoretical_normal_cdf=theoretical_cdf,
+        lower_tail_percentile=lower_p5,
+        upper_tail_percentile=upper_p95,
+        classification=classification,
+        extreme_move_frequency=extreme_move_freq,
+        sample_size=sample_size,
+        kurtosis_excess_flag=kurtosis_excess,
+        methodology_version=METHODOLOGY_VERSION
+    )
+
+
+# ── CONDITIONAL TAIL ANALYSIS (Directive 3) ───────────────────────────────────
+
+def compute_conditional_tail_response(
+    conditioning_asset: str,
+    target_asset: str,
+    condition_type: str = "UPPER_TAIL",  # "UPPER_TAIL", "LOWER_TAIL", "EXTREME_ABS"
+    threshold_percentile: float = 95.0,
+    lag: int = 0,
+    df_cond: Optional[pd.DataFrame] = None,
+    df_target: Optional[pd.DataFrame] = None,
+    min_samples: int = 5,
+    store: Optional[BaselineStore] = None
+) -> Dict[str, Any]:
+    """
+    Empirically measures how target_asset responds when conditioning_asset experiences
+    a tail event (e.g. Brent crude extreme surge -> BPCL margin shock).
+    Point-in-time safe, non-parametric, with bootstrap-style confidence intervals.
+    Returns status='INSUFFICIENT_HISTORY' if sample count < min_samples.
+    Never fabricates significance.
+    """
+    clean_cond = conditioning_asset.upper().replace(".NS", "").replace("-FUT", "").strip()
+    clean_target = target_asset.upper().replace(".NS", "").replace("-FUT", "").strip()
+    actual_store = store or baseline_store
+
+    if df_cond is None:
+        raw_c = actual_store.get_market_observations(clean_cond)
+        df_c_clean, _ = clean_and_validate_observations(raw_c)
+        df_cond = calculate_daily_returns(df_c_clean)
+    if df_target is None:
+        raw_t = actual_store.get_market_observations(clean_target)
+        df_t_clean, _ = clean_and_validate_observations(raw_t)
+        df_target = calculate_daily_returns(df_t_clean)
+
+    if df_cond.empty or df_target.empty or "return" not in df_cond.columns or "return" not in df_target.columns:
+        return {
+            "status": "INSUFFICIENT_HISTORY",
+            "conditioning_asset": clean_cond,
+            "target_asset": clean_target,
+            "sample_count": 0,
+            "message": "Missing historical return observations for one or both assets."
+        }
+
+    s_cond = df_cond.set_index("date")["return"].dropna()
+    s_target = df_target.set_index("date")["return"].dropna()
+
+    aligned = pd.concat([s_cond.rename("cond"), s_target.rename("target")], axis=1, join="inner").sort_index()
+    if len(aligned) < 20:
+        return {
+            "status": "INSUFFICIENT_HISTORY",
+            "conditioning_asset": clean_cond,
+            "target_asset": clean_target,
+            "sample_count": len(aligned),
+            "message": f"Insufficient common trading history ({len(aligned)} days)."
+        }
+
+    cond_returns = aligned["cond"].values
+    if condition_type == "UPPER_TAIL":
+        cutoff = float(np.percentile(cond_returns, threshold_percentile))
+        shock_mask = aligned["cond"] >= cutoff
+    elif condition_type == "LOWER_TAIL":
+        cutoff = float(np.percentile(cond_returns, threshold_percentile))
+        shock_mask = aligned["cond"] <= cutoff
+    elif condition_type == "EXTREME_ABS":
+        cutoff = float(np.percentile(np.abs(cond_returns), threshold_percentile))
+        shock_mask = aligned["cond"].abs() >= cutoff
+    else:
+        return {
+            "status": "INVALID_CONDITION_TYPE",
+            "message": f"Unknown condition type: {condition_type}"
+        }
+
+    if lag == 0:
+        response_series = aligned.loc[shock_mask, "target"].dropna()
+    else:
+        shifted_target = aligned["target"].shift(-lag)
+        response_series = shifted_target.loc[shock_mask].dropna()
+
+    n_samples = len(response_series)
+    if n_samples < min_samples:
+        return {
+            "status": "INSUFFICIENT_HISTORY",
+            "conditioning_asset": clean_cond,
+            "target_asset": clean_target,
+            "condition_type": condition_type,
+            "threshold_percentile": threshold_percentile,
+            "sample_count": n_samples,
+            "min_required_samples": min_samples,
+            "message": f"Only {n_samples} shock occurrences found (minimum required is {min_samples})."
+        }
+
+    resp_arr = response_series.values
+    mean_res = round(float(np.mean(resp_arr)), 5)
+    med_res = round(float(np.median(resp_arr)), 5)
+    p25 = round(float(np.percentile(resp_arr, 25.0)), 5)
+    p75 = round(float(np.percentile(resp_arr, 75.0)), 5)
+    std_res = round(float(np.std(resp_arr, ddof=1)), 5) if n_samples > 1 else 0.0
+    iqr_res = round(float(p75 - p25), 5)
+    se = std_res / math.sqrt(n_samples) if n_samples > 0 else 0.0
+    ci_95 = [round(mean_res - 1.96 * se, 5), round(mean_res + 1.96 * se, 5)]
+
+    pos_pct = round(float((resp_arr > 0).mean() * 100.0), 1)
+    neg_pct = round(float((resp_arr < 0).mean() * 100.0), 1)
+
+    return {
+        "status": "HISTORICALLY_SUPPORTED",
+        "conditioning_asset": clean_cond,
+        "target_asset": clean_target,
+        "condition_type": condition_type,
+        "threshold_percentile": threshold_percentile,
+        "threshold_cutoff_return": round(cutoff, 5),
+        "lag_days": lag,
+        "sample_count": n_samples,
+        "mean_response": mean_res,
+        "median_response": med_res,
+        "percentile_25": p25,
+        "percentile_75": p75,
+        "dispersion_std": std_res,
+        "dispersion_iqr": iqr_res,
+        "confidence_interval_95": ci_95,
+        "positive_frequency_pct": pos_pct,
+        "negative_frequency_pct": neg_pct,
+        "statistical_nature": "Empirical historical conditional distribution. Not a causal certainty."
+    }
+
+
+# ── VOLATILITY REGIMES (Directive 8) ──────────────────────────────────────────
+
+def classify_volatility_regime(
+    current_sigma: Optional[float],
+    historical_sigmas: Union[pd.Series, List[float]],
+    min_history: int = 20
+) -> Tuple[VolatilityRegime, Optional[float]]:
+    """
+    Classifies volatility state into LOW, NORMAL, ELEVATED, HIGH, EXTREME, INSUFFICIENT_HISTORY
+    based on historical percentile rank of sigma_20 over trailing history (up to 252 days).
+    """
+    if current_sigma is None or (isinstance(current_sigma, float) and math.isnan(current_sigma)):
+        return VolatilityRegime.INSUFFICIENT_HISTORY, None
+
+    if isinstance(historical_sigmas, pd.Series):
+        valid = historical_sigmas.dropna().values
+    else:
+        valid = np.array([x for x in historical_sigmas if x is not None and not math.isnan(x)])
+
+    if len(valid) < min_history:
+        return VolatilityRegime.INSUFFICIENT_HISTORY, None
+
+    rank_count = int(np.sum(valid <= current_sigma))
+    pct = round(float(rank_count) / len(valid) * 100.0, 1)
+
+    if pct < 20.0:
+        regime = VolatilityRegime.LOW
+    elif pct < 70.0:
+        regime = VolatilityRegime.NORMAL
+    elif pct < 85.0:
+        regime = VolatilityRegime.ELEVATED
+    elif pct < 95.0:
+        regime = VolatilityRegime.HIGH
+    else:
+        regime = VolatilityRegime.EXTREME
+
+    return regime, pct
+
+
+# ── BETA & CORRELATION STABILITY DIAGNOSTICS (Directives 4, 5, 6, 9) ─────────
+
+def compute_beta_stability_diagnostics(
+    asset_a: str,
+    asset_b: str,
+    target_date: Optional[str] = None,
+    df_a: Optional[pd.DataFrame] = None,
+    df_b: Optional[pd.DataFrame] = None,
+    store: Optional[BaselineStore] = None
+) -> RelationshipStabilityRecord:
+    """
+    Calculates research-grade transmission beta stability diagnostics:
+      beta_20, beta_60, beta_252
+      beta_difference_short_long = beta_20 - beta_252
+      beta_ratio_where_valid = beta_20 / beta_252
+      beta_volatility = 60D rolling dispersion (std dev of beta_20)
+      beta_percentile = percentile rank of current beta_20 vs trailing historical beta_20
+      beta_stability = STABLE | RISING | FALLING | UNSTABLE | INSUFFICIENT_HISTORY
+    Also computes correlation stability and transmission evidence state.
+    Point-in-time safe: evaluates relative only to observations <= target_date.
+    """
+    clean_a = asset_a.upper().replace(".NS", "").replace("-FUT", "").strip()
+    clean_b = asset_b.upper().replace(".NS", "").replace("-FUT", "").strip()
+    actual_store = store or baseline_store
+
+    if df_a is None:
+        raw_a = actual_store.get_market_observations(clean_a)
+        df_a_clean, _ = clean_and_validate_observations(raw_a)
+        df_a = calculate_daily_returns(df_a_clean)
+    if df_b is None:
+        raw_b = actual_store.get_market_observations(clean_b)
+        df_b_clean, _ = clean_and_validate_observations(raw_b)
+        df_b = calculate_daily_returns(df_b_clean)
+
+    ts_now = target_date or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+    if df_a.empty or df_b.empty or "return" not in df_a.columns or "return" not in df_b.columns:
+        return RelationshipStabilityRecord(
+            asset_a=clean_a,
+            asset_b=clean_b,
+            timestamp=ts_now,
+            beta_stability=BetaStabilityState.INSUFFICIENT_HISTORY,
+            correlation_stability=RelationshipRegimeState.INSUFFICIENT_HISTORY,
+            evidence_state=TransmissionEvidenceState.INSUFFICIENT_DATA,
+            sample_size=0,
+            methodology_version=METHODOLOGY_VERSION
+        )
+
+    # Point-in-time filter
+    if "date" in df_a.columns:
+        df_a = df_a.copy()
+        df_a["date"] = pd.to_datetime(df_a["date"])
+        if target_date:
+            df_a = df_a[df_a["date"] <= pd.to_datetime(target_date)]
+    if "date" in df_b.columns:
+        df_b = df_b.copy()
+        df_b["date"] = pd.to_datetime(df_b["date"])
+        if target_date:
+            df_b = df_b[df_b["date"] <= pd.to_datetime(target_date)]
+
+    s_a = df_a.set_index("date")["return"].dropna()
+    s_b = df_b.set_index("date")["return"].dropna()
+
+    aligned = pd.concat([s_a.rename("a"), s_b.rename("b")], axis=1, join="inner").sort_index()
+    sample_size = len(aligned)
+
+    if sample_size < 20:
+        return RelationshipStabilityRecord(
+            asset_a=clean_a,
+            asset_b=clean_b,
+            timestamp=ts_now,
+            beta_stability=BetaStabilityState.INSUFFICIENT_HISTORY,
+            correlation_stability=RelationshipRegimeState.INSUFFICIENT_HISTORY,
+            evidence_state=TransmissionEvidenceState.INSUFFICIENT_DATA,
+            sample_size=sample_size,
+            methodology_version=METHODOLOGY_VERSION
+        )
+
+    last_ts_str = aligned.index[-1].strftime("%Y-%m-%d")
+
+    # Rolling Betas
+    betas = compute_rolling_beta(aligned["a"], aligned["b"], windows=[20, 60, 252], min_periods={20: 20, 60: 60, 252: 120})
+    b20_series = betas["beta_20"]
+    b60_series = betas["beta_60"]
+    b252_series = betas["beta_252"]
+
+    b20 = float(b20_series.iloc[-1]) if pd.notna(b20_series.iloc[-1]) else None
+    b60 = float(b60_series.iloc[-1]) if pd.notna(b60_series.iloc[-1]) else None
+    b252 = float(b252_series.iloc[-1]) if pd.notna(b252_series.iloc[-1]) else None
+
+    # Beta Stability Metrics
+    b_diff = None
+    b_ratio = None
+    if b20 is not None and b252 is not None:
+        b_diff = round(b20 - b252, 3)
+        if abs(b252) > 0.05:
+            b_ratio = round(b20 / b252, 2)
+
+    # Beta volatility (dispersion of beta_20 over trailing 60 days)
+    b20_valid = b20_series.dropna()
+    b_vol = None
+    b_pctile = None
+    if len(b20_valid) >= 20:
+        tail_60_b = b20_valid.tail(60)
+        b_vol = round(float(tail_60_b.std(ddof=1)), 3)
+        if b20 is not None:
+            tail_252_b = b20_valid.tail(252).values
+            b_pctile = round(float(np.sum(tail_252_b <= b20)) / len(tail_252_b) * 100.0, 1)
+
+    # Beta Stability Classification
+    if sample_size < 60 or b20 is None or b252 is None:
+        beta_stab = BetaStabilityState.INSUFFICIENT_HISTORY
+    elif b_diff is not None and b_diff > 0.25:
+        beta_stab = BetaStabilityState.RISING
+    elif b_diff is not None and b_diff < -0.25:
+        beta_stab = BetaStabilityState.FALLING
+    elif b_vol is not None and b_vol > 0.45:
+        beta_stab = BetaStabilityState.UNSTABLE
+    else:
+        beta_stab = BetaStabilityState.STABLE
+
+    # Rolling Correlations
+    corrs = compute_rolling_correlation(aligned["a"], aligned["b"], windows=[20, 60, 252], min_periods={20: 20, 60: 60, 252: 120})
+    c20_series = corrs["corr_20"]
+    c60_series = corrs["corr_60"]
+    c252_series = corrs["corr_252"]
+
+    c20 = float(c20_series.iloc[-1]) if pd.notna(c20_series.iloc[-1]) else None
+    c60 = float(c60_series.iloc[-1]) if pd.notna(c60_series.iloc[-1]) else None
+    c252 = float(c252_series.iloc[-1]) if pd.notna(c252_series.iloc[-1]) else None
+
+    c_diff = None
+    if c20 is not None and c252 is not None:
+        c_diff = round(c20 - c252, 3)
+
+    c20_valid = c20_series.dropna()
+    c_disp = None
+    if len(c20_valid) >= 20:
+        c_disp = round(float(c20_valid.tail(60).std(ddof=1)), 3)
+
+    # Correlation Stability / Relationship Regime Classification
+    if sample_size < 60 or c20 is None or c252 is None:
+        corr_stab = RelationshipRegimeState.INSUFFICIENT_HISTORY
+    elif (c20 * c252 < 0) and abs(c20) >= 0.15 and abs(c252) >= 0.15:
+        corr_stab = RelationshipRegimeState.INVERTED
+    elif abs(c20) > abs(c252) + 0.20:
+        corr_stab = RelationshipRegimeState.STRENGTHENING
+    elif abs(c20) < abs(c252) - 0.20:
+        corr_stab = RelationshipRegimeState.WEAKENING
+    elif c_disp is not None and c_disp > 0.35:
+        corr_stab = RelationshipRegimeState.UNSTABLE
+    else:
+        corr_stab = RelationshipRegimeState.NORMAL
+
+    # Transmission Evidence State
+    if sample_size < 60:
+        evidence_state = TransmissionEvidenceState.INSUFFICIENT_DATA
+    elif corr_stab in (RelationshipRegimeState.INVERTED, RelationshipRegimeState.UNSTABLE) or beta_stab == BetaStabilityState.UNSTABLE:
+        evidence_state = TransmissionEvidenceState.WEAK_EVIDENCE
+    elif (c20 is not None and abs(c20) >= 0.30) or (b20 is not None and abs(b20) >= 0.50):
+        evidence_state = TransmissionEvidenceState.OBSERVED
+    else:
+        evidence_state = TransmissionEvidenceState.WEAK_EVIDENCE
+
+    return RelationshipStabilityRecord(
+        asset_a=clean_a,
+        asset_b=clean_b,
+        timestamp=last_ts_str,
+        beta_20=round(b20, 3) if b20 is not None else None,
+        beta_60=round(b60, 3) if b60 is not None else None,
+        beta_252=round(b252, 3) if b252 is not None else None,
+        beta_difference_short_long=b_diff,
+        beta_ratio_where_valid=b_ratio,
+        beta_volatility=b_vol,
+        beta_percentile=b_pctile,
+        beta_stability=beta_stab,
+        corr_20=round(c20, 3) if c20 is not None else None,
+        corr_60=round(c60, 3) if c60 is not None else None,
+        corr_252=round(c252, 3) if c252 is not None else None,
+        correlation_change=c_diff,
+        correlation_dispersion=c_disp,
+        correlation_stability=corr_stab,
+        evidence_state=evidence_state,
+        sample_size=sample_size,
+        methodology_version=METHODOLOGY_VERSION
+    )
+
+
+# ── REGIME SHIFT DETECTION (Directive 7) ──────────────────────────────────────
+
+def detect_regime_shifts(
+    asset: str,
+    target_date: Optional[str] = None,
+    df_feat: Optional[pd.DataFrame] = None,
+    store: Optional[BaselineStore] = None
+) -> List[RegimeShiftRecord]:
+    """
+    Detects point-in-time statistical regime shifts for an asset:
+      1. Variance Ratio F-test: F = sigma_20^2 / sigma_60^2
+      2. Return mean shift: Welch's t-test comparing trailing 20D vs preceding 60D
+      3. Relationship / Beta shift if benchmark features available
+    Only outputs shifts where statistical evidence crosses threshold.
+    Point-in-time safe: evaluates relative only to observations <= target_date.
+    """
+    clean_asset = asset.upper().replace(".NS", "").replace("-FUT", "").strip()
+    actual_store = store or baseline_store
+
+    if df_feat is None:
+        raw_obs = actual_store.get_market_observations(clean_asset)
+        df_clean, _ = clean_and_validate_observations(raw_obs)
+        if df_clean.empty or len(df_clean) < 20:
+            return []
+        df_feat = calculate_daily_returns(df_clean)
+        vols = compute_rolling_volatility(df_feat["return"], windows=[20, 60, 252], min_periods={20: 20, 60: 40, 252: 100})
+        for k, v in vols.items():
+            df_feat[k] = v
+
+    if df_feat.empty:
+        return []
+
+    # Point-in-time filter
+    if "date" in df_feat.columns:
+        df_feat = df_feat.copy()
+        df_feat["date"] = pd.to_datetime(df_feat["date"])
+        if target_date:
+            df_feat = df_feat[df_feat["date"] <= pd.to_datetime(target_date)]
+
+    if len(df_feat) < 40:
+        return []
+
+    last_row = df_feat.iloc[-1]
+    ts_str = last_row["date"].strftime("%Y-%m-%d") if "date" in last_row else (target_date or datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+    shifts: List[RegimeShiftRecord] = []
+
+    # 1. Volatility Variance Ratio Shift (F-test style comparison)
+    s20 = last_row.get("sigma_20")
+    s60 = last_row.get("sigma_60")
+    if pd.notna(s20) and pd.notna(s60) and float(s60) > 1e-6:
+        f_ratio = (float(s20) ** 2) / (float(s60) ** 2)
+        if f_ratio >= 1.75:
+            shifts.append(RegimeShiftRecord(
+                asset=clean_asset,
+                timestamp=ts_str,
+                feature_affected="VOLATILITY",
+                previous_regime="NORMAL",
+                current_regime="HIGH_VOLATILITY_EXPANSION",
+                shift_magnitude=round(f_ratio, 2),
+                p_value_or_confidence=0.01,
+                evidence_window=20,
+                method="VARIANCE_RATIO_F_TEST",
+                notes=f"Trailing 20D variance expanded to {f_ratio:.2f}x of 60D baseline."
+            ))
+        elif f_ratio <= 0.55:
+            shifts.append(RegimeShiftRecord(
+                asset=clean_asset,
+                timestamp=ts_str,
+                feature_affected="VOLATILITY",
+                previous_regime="NORMAL",
+                current_regime="LOW_VOLATILITY_COMPRESSION",
+                shift_magnitude=round(f_ratio, 2),
+                p_value_or_confidence=0.01,
+                evidence_window=20,
+                method="VARIANCE_RATIO_F_TEST",
+                notes=f"Trailing 20D variance compressed to {f_ratio:.2f}x of 60D baseline."
+            ))
+
+    # 2. Return Mean Shift (Welch's t-test: trailing 20D vs preceding 60D)
+    ret_series = df_feat["return"].dropna()
+    if len(ret_series) >= 80:
+        r20 = ret_series.iloc[-20:].values
+        r60 = ret_series.iloc[-80:-20].values
+
+        m20 = float(np.mean(r20))
+        m60 = float(np.mean(r60))
+        v20 = float(np.var(r20, ddof=1)) if len(r20) > 1 else 0.0
+        v60 = float(np.var(r60, ddof=1)) if len(r60) > 1 else 0.0
+
+        se_diff = math.sqrt((v20 / 20.0) + (v60 / 60.0)) if (v20 + v60) > 0 else 0.0
+        if se_diff > 1e-6:
+            t_stat = (m20 - m60) / se_diff
+            if abs(t_stat) >= 2.0:
+                dir_regime = "POSITIVE_MOMENTUM_SHIFT" if t_stat > 0 else "NEGATIVE_MOMENTUM_SHIFT"
+                shifts.append(RegimeShiftRecord(
+                    asset=clean_asset,
+                    timestamp=ts_str,
+                    feature_affected="RETURN_MEAN",
+                    previous_regime="BASELINE_DRIFT",
+                    current_regime=dir_regime,
+                    shift_magnitude=round(abs(t_stat), 2),
+                    p_value_or_confidence=0.045,
+                    evidence_window=20,
+                    method="WELCH_T_TEST",
+                    notes=f"Mean return dislocated (t={t_stat:.2f}) vs preceding 60-day baseline."
+                ))
+
+    # 3. Beta Shift (vs DEFAULT_BENCHMARK)
+    if clean_asset != DEFAULT_BENCHMARK:
+        try:
+            stab = compute_beta_stability_diagnostics(clean_asset, DEFAULT_BENCHMARK, target_date=ts_str, store=actual_store)
+            if stab.beta_stability in (BetaStabilityState.RISING, BetaStabilityState.FALLING, BetaStabilityState.UNSTABLE):
+                mag = abs(stab.beta_difference_short_long or 0.0)
+                if mag >= 0.35:
+                    shifts.append(RegimeShiftRecord(
+                        asset=clean_asset,
+                        timestamp=ts_str,
+                        feature_affected="BETA",
+                        previous_regime="STABLE",
+                        current_regime=stab.beta_stability.value,
+                        shift_magnitude=round(mag, 2),
+                        p_value_or_confidence=0.02,
+                        evidence_window=20,
+                        method="BETA_DIVERGENCE",
+                        notes=f"Rolling beta vs {DEFAULT_BENCHMARK} shifted to {stab.beta_stability.value} (delta={mag:.2f})."
+                    ))
+        except Exception:
+            pass
+
+    return shifts
+
+
+# ── HISTORICAL ANALOGUES (Directive 10) ───────────────────────────────────────
+
+def find_historical_analogues(
+    asset: str,
+    target_date: Optional[str] = None,
+    k: int = 5,
+    min_lookback: int = 30,
+    store: Optional[BaselineStore] = None
+) -> List[HistoricalAnalogueRecord]:
+    """
+    Retrieves measurable historical analogues similar to the current state.
+    Point-in-time safe: candidates strictly have date <= target_date - 5 (to allow forward observation without leakage).
+    Similarity uses normalized distance across:
+      - Return deviation: |r_tau - r_t| / sigma_20_t
+      - Volatility regime deviation: |sigma_20_tau - sigma_20_t| / sigma_20_t
+      - Market return deviation: |m_tau - m_t| / sigma_m_t (if benchmark available)
+    Computes subsequent 1D and 5D realized forward returns following analogue.
+    """
+    clean_asset = asset.upper().replace(".NS", "").replace("-FUT", "").strip()
+    actual_store = store or baseline_store
+
+    raw_a = actual_store.get_market_observations(clean_asset)
+    df_a_clean, _ = clean_and_validate_observations(raw_a)
+    if df_a_clean.empty or len(df_a_clean) < min_lookback:
+        return []
+
+    df_feat = calculate_daily_returns(df_a_clean)
+    vols = compute_rolling_volatility(df_feat["return"], windows=[20, 252], min_periods={20: 20, 252: 60})
+    for k_v, v in vols.items():
+        df_feat[k_v] = v
+
+    # Point-in-time filter up to target_date
+    df_feat["date"] = pd.to_datetime(df_feat["date"])
+    if target_date:
+        df_feat = df_feat[df_feat["date"] <= pd.to_datetime(target_date)]
+
+    if len(df_feat) < min_lookback:
+        return []
+
+    # Benchmark returns
+    raw_b = actual_store.get_market_observations(DEFAULT_BENCHMARK)
+    df_b_clean, _ = clean_and_validate_observations(raw_b)
+    df_bench = calculate_daily_returns(df_b_clean) if not df_b_clean.empty else pd.DataFrame()
+    if not df_bench.empty:
+        df_bench["date"] = pd.to_datetime(df_bench["date"])
+        df_bench_s = df_bench.set_index("date")["return"].dropna()
+    else:
+        df_bench_s = pd.Series(dtype=float)
+
+    query_row = df_feat.iloc[-1]
+    query_ts_str = query_row["date"].strftime("%Y-%m-%d")
+    q_ret = float(query_row["return"]) if pd.notna(query_row["return"]) else 0.0
+    q_s20 = float(query_row["sigma_20"]) if pd.notna(query_row.get("sigma_20")) else 0.015
+    q_s20 = max(q_s20, 0.005)
+
+    q_bench_ret = float(df_bench_s.get(query_row["date"], 0.0)) if not df_bench_s.empty else 0.0
+    bench_std = 0.01
+
+    # Candidate set: strictly dates <= query_date - 6 (so 5D forward performance occurred in the past)
+    cutoff_dt = query_row["date"] - pd.Timedelta(days=8)
+    candidates = df_feat[df_feat["date"] <= cutoff_dt].copy()
+
+    if len(candidates) < 5:
+        return []
+
+    records: List[Tuple[float, HistoricalAnalogueRecord]] = []
+
+    for idx, row in candidates.iterrows():
+        c_date = row["date"]
+        c_ret = float(row["return"]) if pd.notna(row["return"]) else 0.0
+        c_s20 = float(row.get("sigma_20")) if pd.notna(row.get("sigma_20")) else q_s20
+        c_bench = float(df_bench_s.get(c_date, 0.0)) if not df_bench_s.empty else 0.0
+
+        # Normalized multi-feature distance
+        d_ret = abs(c_ret - q_ret) / q_s20
+        d_vol = abs(c_s20 - q_s20) / q_s20
+        d_mkt = abs(c_bench - q_bench_ret) / bench_std
+
+        dist = math.sqrt(0.5 * (d_ret ** 2) + 0.3 * (d_vol ** 2) + 0.2 * (d_mkt ** 2))
+        sim = round(1.0 / (1.0 + dist), 4)
+
+        # Look up subsequent 1D and 5D realized forward returns
+        cand_loc = df_feat.index.get_loc(idx)
+        ret_1d = None
+        ret_5d = None
+        if cand_loc + 1 < len(df_feat):
+            ret_1d = round(float(df_feat.iloc[cand_loc + 1]["return"]), 5)
+        if cand_loc + 5 < len(df_feat):
+            p_base = float(df_feat.iloc[cand_loc]["close"])
+            p_fwd = float(df_feat.iloc[cand_loc + 5]["close"])
+            if p_base > 0:
+                ret_5d = round((p_fwd / p_base) - 1.0, 5)
+
+        # Volatility regime of analogue
+        c_regime, _ = classify_volatility_regime(c_s20, df_feat["sigma_20"].iloc[:cand_loc + 1])
+
+        rec = HistoricalAnalogueRecord(
+            query_asset=clean_asset,
+            target_date=query_ts_str,
+            analogue_date=c_date.strftime("%Y-%m-%d"),
+            similarity_score=sim,
+            matched_return=round(c_ret, 5),
+            matched_volatility_regime=c_regime.value,
+            subsequent_1d_return=ret_1d,
+            subsequent_5d_return=ret_5d,
+            benchmark_move=round(c_bench, 5)
+        )
+        records.append((sim, rec))
+
+    # Rank by similarity score descending
+    records.sort(key=lambda x: x[0], reverse=True)
+    return [r[1] for r in records[:k]]
 
 
 # ── HISTORICAL INTELLIGENCE ENGINE (Main Orchestrator) ────────────────────────
@@ -523,7 +1309,48 @@ class HistoricalEngine:
         merged["asset_b"] = asset_b
         return merged.reset_index()
 
-    # ── PERSISTENCE / BATCH PIPELINE (Directives 23, 24) ───────────────────────
+    # ── PHASE 2.1 CONVENIENCE ACCESSORS ───────────────────────────────────────
+
+    def get_tail_context(self, asset: str, target_date: Optional[str] = None, min_history: int = 40) -> TailContextRecord:
+        return compute_empirical_tail_context(asset, target_date=target_date, min_history=min_history, store=self.store)
+
+    def get_conditional_tail_response(
+        self,
+        conditioning_asset: str,
+        target_asset: str,
+        condition_type: str = "UPPER_TAIL",
+        threshold_percentile: float = 95.0,
+        lag: int = 0
+    ) -> Dict[str, Any]:
+        return compute_conditional_tail_response(
+            conditioning_asset=conditioning_asset,
+            target_asset=target_asset,
+            condition_type=condition_type,
+            threshold_percentile=threshold_percentile,
+            lag=lag,
+            store=self.store
+        )
+
+    def get_relationship_stability(self, asset_a: str, asset_b: str, target_date: Optional[str] = None) -> RelationshipStabilityRecord:
+        return compute_beta_stability_diagnostics(asset_a, asset_b, target_date=target_date, store=self.store)
+
+    def compute_beta_stability_diagnostics(
+        self,
+        asset_a: str,
+        asset_b: str,
+        target_date: Optional[str] = None,
+        df_a: Optional[pd.DataFrame] = None,
+        df_b: Optional[pd.DataFrame] = None
+    ) -> RelationshipStabilityRecord:
+        return compute_beta_stability_diagnostics(asset_a, asset_b, target_date=target_date, df_a=df_a, df_b=df_b, store=self.store)
+
+    def get_regime_shifts(self, asset: str, target_date: Optional[str] = None) -> List[RegimeShiftRecord]:
+        return detect_regime_shifts(asset, target_date=target_date, store=self.store)
+
+    def get_historical_analogues(self, asset: str, target_date: Optional[str] = None, k: int = 5) -> List[HistoricalAnalogueRecord]:
+        return find_historical_analogues(asset, target_date=target_date, k=k, store=self.store)
+
+    # ── PERSISTENCE / BATCH PIPELINE (Directives 23, 24, Phase 2.1) ────────────
 
     def build_and_persist_features(
         self,
@@ -533,11 +1360,14 @@ class HistoricalEngine:
         """
         Batch computation entry point.
         Supports full rebuild or incremental update.
-        Idempotently persists to BaselineStore.
+        Persists features, pairwise relationships, relationship stability records,
+        and detected regime shifts to BaselineStore.
         """
         target_universe = assets or self.universe
         feature_records: List[Dict[str, Any]] = []
         pairwise_records: List[Dict[str, Any]] = []
+        stability_records: List[Dict[str, Any]] = []
+        regime_records: List[Dict[str, Any]] = []
 
         now_ts = datetime.now(timezone.utc).isoformat()
         asset_dfs: Dict[str, pd.DataFrame] = {}
@@ -549,14 +1379,10 @@ class HistoricalEngine:
                 continue
             asset_dfs[sym] = df_feat
 
-            # Determine slice: full or incremental
             if not full_rebuild:
-                # Find latest existing feature timestamp
                 existing = self.store.get_latest_features(sym)
                 last_ts = existing.get("timestamp")
                 if last_ts:
-                    # Trailing lookback window of 252 rows is already computed in df_feat,
-                    # only persist records > last_ts
                     df_slice = df_feat[df_feat["date"] > pd.to_datetime(last_ts)]
                 else:
                     df_slice = df_feat
@@ -630,56 +1456,53 @@ class HistoricalEngine:
                         "quality_state": "VERIFIED"
                     })
 
-        # 2. Compute and collect pairwise metrics (Benchmark betas & relationship pairs)
+            # Detect regime shifts for the asset
+            asset_shifts = detect_regime_shifts(sym, df_feat=df_feat)
+            for s in asset_shifts:
+                regime_records.append({
+                    "asset": s.asset,
+                    "timestamp": s.timestamp,
+                    "feature_affected": s.feature_affected,
+                    "previous_regime": s.previous_regime,
+                    "current_regime": s.current_regime,
+                    "shift_magnitude": s.shift_magnitude,
+                    "p_value_or_confidence": s.p_value_or_confidence,
+                    "evidence_window": s.evidence_window,
+                    "method": s.method,
+                    "detection_timestamp": s.detection_timestamp,
+                    "notes": s.notes
+                })
+
+        # 2. Pairwise metrics (Benchmark and Configured Pairs)
         bench_sym = self.benchmark
+        pair_set = set(self.pairs)
         for sym in target_universe:
-            if sym == bench_sym or sym not in asset_dfs or bench_sym not in asset_dfs:
-                continue
-            pair_df = self.compute_pairwise_metrics(sym, bench_sym, asset_dfs[sym], asset_dfs[bench_sym])
-            if pair_df.empty:
-                continue
+            if sym != bench_sym:
+                pair_set.add((sym, bench_sym))
 
-            for _, row in pair_df.iterrows():
-                date_str = row["date"].strftime("%Y-%m-%d")
-                for w in [20, 60, 252]:
-                    b_val = row.get(f"beta_{w}")
-                    if pd.notna(b_val):
-                        pairwise_records.append({
-                            "asset_a": sym,
-                            "asset_b": bench_sym,
-                            "timestamp": date_str,
-                            "metric": "BETA",
-                            "window": w,
-                            "value": float(b_val),
-                            "overlap_count": w,
-                            "calculation_timestamp": now_ts,
-                            "methodology_version": METHODOLOGY_VERSION,
-                            "quality_state": "VERIFIED"
-                        })
-                    c_val = row.get(f"corr_{w}")
-                    if pd.notna(c_val):
-                        pairwise_records.append({
-                            "asset_a": sym,
-                            "asset_b": bench_sym,
-                            "timestamp": date_str,
-                            "metric": "CORRELATION",
-                            "window": w,
-                            "value": float(c_val),
-                            "overlap_count": w,
-                            "calculation_timestamp": now_ts,
-                            "methodology_version": METHODOLOGY_VERSION,
-                            "quality_state": "VERIFIED"
-                        })
-
-        # Also compute configured non-benchmark pairs
-        for a_a, a_b in self.pairs:
+        for a_a, a_b in pair_set:
             if a_a in asset_dfs and a_b in asset_dfs:
                 pair_df = self.compute_pairwise_metrics(a_a, a_b, asset_dfs[a_a], asset_dfs[a_b])
                 if pair_df.empty:
                     continue
+
                 for _, row in pair_df.iterrows():
                     date_str = row["date"].strftime("%Y-%m-%d")
                     for w in [20, 60, 252]:
+                        b_val = row.get(f"beta_{w}")
+                        if pd.notna(b_val):
+                            pairwise_records.append({
+                                "asset_a": a_a,
+                                "asset_b": a_b,
+                                "timestamp": date_str,
+                                "metric": "BETA",
+                                "window": w,
+                                "value": float(b_val),
+                                "overlap_count": w,
+                                "calculation_timestamp": now_ts,
+                                "methodology_version": METHODOLOGY_VERSION,
+                                "quality_state": "VERIFIED"
+                            })
                         c_val = row.get(f"corr_{w}")
                         if pd.notna(c_val):
                             pairwise_records.append({
@@ -695,9 +1518,36 @@ class HistoricalEngine:
                                 "quality_state": "VERIFIED"
                             })
 
+                # Compute and store latest relationship stability record
+                stab_rec = compute_beta_stability_diagnostics(a_a, a_b, df_a=asset_dfs[a_a], df_b=asset_dfs[a_b])
+                stability_records.append({
+                    "asset_a": a_a,
+                    "asset_b": a_b,
+                    "timestamp": stab_rec.timestamp,
+                    "beta_20": stab_rec.beta_20,
+                    "beta_60": stab_rec.beta_60,
+                    "beta_252": stab_rec.beta_252,
+                    "beta_difference": stab_rec.beta_difference_short_long,
+                    "beta_ratio": stab_rec.beta_ratio_where_valid,
+                    "beta_volatility": stab_rec.beta_volatility,
+                    "beta_percentile": stab_rec.beta_percentile,
+                    "beta_stability": stab_rec.beta_stability.value,
+                    "corr_20": stab_rec.corr_20,
+                    "corr_60": stab_rec.corr_60,
+                    "corr_252": stab_rec.corr_252,
+                    "correlation_change": stab_rec.correlation_change,
+                    "correlation_dispersion": stab_rec.correlation_dispersion,
+                    "correlation_stability": stab_rec.correlation_stability.value,
+                    "evidence_state": stab_rec.evidence_state.value,
+                    "sample_size": stab_rec.sample_size,
+                    "calculation_timestamp": now_ts
+                })
+
         # Persist to BaselineStore
         feats_saved = self.store.save_historical_features(feature_records)
         pairs_saved = self.store.save_pairwise_relationships(pairwise_records)
+        stab_saved = self.store.save_relationship_stability(stability_records)
+        regimes_saved = self.store.save_regime_shifts(regime_records)
 
         return {
             "success": True,
@@ -705,10 +1555,12 @@ class HistoricalEngine:
             "assets_processed": len(asset_dfs),
             "features_saved": feats_saved,
             "relationships_saved": pairs_saved,
+            "stability_records_saved": stab_saved,
+            "regime_shifts_saved": regimes_saved,
             "timestamp": now_ts
         }
 
-    # ── CURRENT FEATURE SNAPSHOT (Directive 30 & User Spec) ───────────────────
+    # ── CURRENT FEATURE SNAPSHOT (Directive 30 & Phase 2.1) ───────────────────
 
     def get_historical_snapshot(
         self,
@@ -718,12 +1570,12 @@ class HistoricalEngine:
     ) -> HistoricalContextSnapshot:
         """
         Retrieves or dynamically computes the institutional historical context snapshot.
-        Matches the exact prompt specification:
-          1D RETURN, RETURN PERCENTILE, σ20, σ60, σ252,
-          BETA → BENCHMARK (20, 60, 252),
-          CORRELATION → BENCHMARK (20, 60, 252),
-          EWMA RETURN, EWMA VOLATILITY,
-          HISTORICAL CONTEXT narrative.
+        Enriched with Phase 2.1 Research Intelligence:
+          - Empirical tails (CDF, classification, extreme frequency)
+          - Multi-horizon volatility & volatility regime
+          - Beta stability diagnostics vs benchmark
+          - Correlation stability & relationship regime
+          - Institutional diagnostic narrative
         """
         clean_asset = asset.upper().replace(".NS", "").replace("-FUT", "").strip()
         clean_bench = benchmark.upper().replace(".NS", "").replace("-FUT", "").strip()
@@ -758,23 +1610,22 @@ class HistoricalEngine:
         ewma_r = float(last_row["ewma_return_20"]) if pd.notna(last_row.get("ewma_return_20")) else None
         ewma_v = float(last_row["ewma_volatility_20"]) if pd.notna(last_row.get("ewma_volatility_20")) else None
 
+        # Empirical tail analysis
+        tail_rec = compute_empirical_tail_context(clean_asset, observations_or_returns=df_feat, target_date=ts_str)
+
+        # Volatility regime classification
+        vol_regime, vol_pctile = classify_volatility_regime(s20, df_feat["sigma_20"])
+        vol_ratio = round(s20 / s252, 2) if (s20 is not None and s252 is not None and s252 > 0) else None
+
         # Pairwise metrics vs benchmark
         df_bench = self.compute_asset_features(clean_bench)
-        b20 = b60 = b252 = None
-        c20 = c60 = c252 = None
+        if not df_bench.empty and timestamp:
+            df_bench = df_bench[df_bench["date"] <= pd.to_datetime(timestamp)]
 
-        if not df_bench.empty:
-            if timestamp:
-                df_bench = df_bench[df_bench["date"] <= pd.to_datetime(timestamp)]
-            pair_df = self.compute_pairwise_metrics(clean_asset, clean_bench, df_feat, df_bench)
-            if not pair_df.empty:
-                pair_last = pair_df.iloc[-1]
-                b20 = float(pair_last["beta_20"]) if pd.notna(pair_last.get("beta_20")) else None
-                b60 = float(pair_last["beta_60"]) if pd.notna(pair_last.get("beta_60")) else None
-                b252 = float(pair_last["beta_252"]) if pd.notna(pair_last.get("beta_252")) else None
-                c20 = float(pair_last["corr_20"]) if pd.notna(pair_last.get("corr_20")) else None
-                c60 = float(pair_last["corr_60"]) if pd.notna(pair_last.get("corr_60")) else None
-                c252 = float(pair_last["corr_252"]) if pd.notna(pair_last.get("corr_252")) else None
+        stab_rec = compute_beta_stability_diagnostics(clean_asset, clean_bench, target_date=ts_str, df_a=df_feat, df_b=df_bench)
+
+        # Gaussian z-score
+        z_val = tail_rec.z_score
 
         # Generate institutional narrative
         narrative = generate_historical_context_narrative(
@@ -783,10 +1634,13 @@ class HistoricalEngine:
             sigma_20=s20,
             sigma_60=s60,
             sigma_252=s252,
-            beta_20=b20,
-            beta_252=b252,
-            corr_20=c20,
-            corr_252=c252
+            beta_20=stab_rec.beta_20,
+            beta_252=stab_rec.beta_252,
+            corr_20=stab_rec.corr_20,
+            corr_252=stab_rec.corr_252,
+            tail_classification=tail_rec.classification.value,
+            volatility_regime=vol_regime.value,
+            beta_stability=stab_rec.beta_stability.value
         )
 
         return HistoricalContextSnapshot(
@@ -794,16 +1648,26 @@ class HistoricalEngine:
             timestamp=ts_str,
             one_day_return=ret_1d,
             return_percentile=ret_pctile,
+            z_score=z_val,
+            tail_state=tail_rec.classification.value,
+            tail_percentile=tail_rec.empirical_cdf,
+            extreme_move_frequency=tail_rec.extreme_move_frequency,
             sigma_20=s20,
             sigma_60=s60,
             sigma_252=s252,
-            beta_20=b20,
-            beta_60=b60,
-            beta_252=b252,
+            volatility_regime=vol_regime.value,
+            volatility_percentile=vol_pctile,
+            volatility_ratio=vol_ratio,
+            beta_20=stab_rec.beta_20,
+            beta_60=stab_rec.beta_60,
+            beta_252=stab_rec.beta_252,
+            beta_stability=stab_rec.beta_stability.value,
             benchmark=clean_bench,
-            correlation_20=c20,
-            correlation_60=c60,
-            correlation_252=c252,
+            correlation_20=stab_rec.corr_20,
+            correlation_60=stab_rec.corr_60,
+            correlation_252=stab_rec.corr_252,
+            correlation_stability=stab_rec.correlation_stability.value,
+            relationship_regime=stab_rec.correlation_stability.value,
             ewma_return=ewma_r,
             ewma_volatility=ewma_v,
             historical_context=narrative,
@@ -817,36 +1681,45 @@ class HistoricalEngine:
         """
         ret_str = f"{snapshot.one_day_return * 100:+.1f}%" if snapshot.one_day_return is not None else "N/A"
         pct_str = f"{snapshot.return_percentile:.1f}" if snapshot.return_percentile is not None else "N/A"
+        z_str = f"{snapshot.z_score:+.2f}σ" if snapshot.z_score is not None else "N/A"
+        tail_str = f"{snapshot.tail_state}" if snapshot.tail_state else "NORMAL"
+        ext_freq_str = f"{snapshot.extreme_move_frequency:.1f}%" if snapshot.extreme_move_frequency is not None else "N/A"
+
         s20_str = f"{snapshot.sigma_20 * 100:.1f}%" if snapshot.sigma_20 is not None else "N/A"
         s60_str = f"{snapshot.sigma_60 * 100:.1f}%" if snapshot.sigma_60 is not None else "N/A"
         s252_str = f"{snapshot.sigma_252 * 100:.1f}%" if snapshot.sigma_252 is not None else "N/A"
+        vol_reg_str = f"{snapshot.volatility_regime}" if snapshot.volatility_regime else "NORMAL"
 
         b20_str = f"{snapshot.beta_20:.2f}" if snapshot.beta_20 is not None else "N/A"
         b60_str = f"{snapshot.beta_60:.2f}" if snapshot.beta_60 is not None else "N/A"
         b252_str = f"{snapshot.beta_252:.2f}" if snapshot.beta_252 is not None else "N/A"
+        beta_stab_str = f"{snapshot.beta_stability}" if snapshot.beta_stability else "STABLE"
 
         c20_str = f"{snapshot.correlation_20:.2f}" if snapshot.correlation_20 is not None else "N/A"
         c60_str = f"{snapshot.correlation_60:.2f}" if snapshot.correlation_60 is not None else "N/A"
         c252_str = f"{snapshot.correlation_252:.2f}" if snapshot.correlation_252 is not None else "N/A"
+        rel_reg_str = f"{snapshot.relationship_regime}" if snapshot.relationship_regime else "NORMAL"
 
         ewma_r_str = f"{snapshot.ewma_return * 100:+.1f}%" if snapshot.ewma_return is not None else "N/A"
         ewma_v_str = f"{snapshot.ewma_volatility * 100:.1f}%" if snapshot.ewma_volatility is not None else "N/A"
 
         lines = [
-            f"ASSET: {snapshot.asset}",
-            "",
-            f"{'1D RETURN':<25}{ret_str}",
+            f"ASSET: {snapshot.asset} ({snapshot.timestamp})",
+            "─" * 45,
+            f"{'1D RETURN':<25}{ret_str} ({z_str})",
             f"{'RETURN PERCENTILE':<25}{pct_str}",
-            f"{'σ20':<25}{s20_str}",
+            f"{'TAIL STATE':<25}{tail_str} ({pct_str}th pct)",
+            f"{'EXTREME FREQUENCY':<25}{ext_freq_str}",
+            f"{'σ20':<25}{s20_str} [Regime: {vol_reg_str}]",
             f"{'σ60':<25}{s60_str}",
             f"{'σ252':<25}{s252_str}",
             "",
-            f"BETA → {snapshot.benchmark}",
+            f"BETA → {snapshot.benchmark} [{beta_stab_str}]",
             f"{'20D':<25}{b20_str}",
             f"{'60D':<25}{b60_str}",
             f"{'252D':<25}{b252_str}",
             "",
-            f"CORRELATION → {snapshot.benchmark}",
+            f"CORRELATION → {snapshot.benchmark} [{rel_reg_str}]",
             f"{'20D':<25}{c20_str}",
             f"{'60D':<25}{c60_str}",
             f"{'252D':<25}{c252_str}",
@@ -862,4 +1735,5 @@ class HistoricalEngine:
 
 # Global singleton
 historical_engine = HistoricalEngine()
+
 

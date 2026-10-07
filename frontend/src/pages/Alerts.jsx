@@ -115,7 +115,7 @@ export default function Alerts() {
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }} className="animate-fade-in">
 
         {/* Stats Row (Section 4.8 counter badge logic) */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
+        <div className="alerts-summary-grid">
           {[
             { label: "HIGH PRIORITY", val: high,   color: high > 0 ? "red" : "grey" },
             { label: "MEDIUM PRIORITY", val: medium, color: medium > 0 ? "yellow" : "grey" },
@@ -136,7 +136,7 @@ export default function Alerts() {
         </div>
 
         {/* Main Content */}
-        <div style={{ display: "grid", gridTemplateColumns: "250px 1fr 300px", gap: 14 }}>
+        <div className="alerts-main-grid">
           
           <Section title="FILTER">
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>

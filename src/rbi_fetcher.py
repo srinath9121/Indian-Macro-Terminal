@@ -44,8 +44,9 @@ class RBIFetcher:
 
     def fetch_cpi_inflation(self):
         """Fetches latest CPI headline inflation from data.gov.in open API."""
-        # Using the public key from the Build Guide
-        api_key = "579b464db66ec23bdd000001cdd3946e44ce4aab825770792309"
+        api_key = os.environ.get("DATA_GOV_IN_API_KEY", "")
+        if not api_key:
+            return {"value": self.fallback_cpi, "is_live": False, "source": "Official EOD Baseline (API Key Unset)"}
         url = f"https://api.data.gov.in/resource/3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69?api-key={api_key}&format=json"
         
         try:

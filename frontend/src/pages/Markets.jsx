@@ -76,10 +76,11 @@ const SEED_FO_POSITIONING = [
 ];
 
 export default function Markets() {
-  const { marketData } = useTerminalStore();
+  const { marketData, adaniStocks } = useTerminalStore();
   const [activeTab, setActiveTab] = useState("multi_asset"); // 'multi_asset' | 'fo_positioning' | 'delivery'
   const [foData, setFoData] = useState(SEED_FO_POSITIONING);
   const [buildupSummary, setBuildupSummary] = useState(null);
+  const [participantData, setParticipantData] = useState(null);
 
   useEffect(() => {
     async function loadFOPositioning() {
@@ -92,20 +93,30 @@ export default function Markets() {
             underlying: item.underlying,
             spot: item.spot,
             futures_price: item.futures_price,
-            basis_pts: item.basis?.basis_points ?? 0,
-            basis_pct: item.basis?.basis_pct ?? 0,
+            basis_pts: item.basis ?? 0,
+            basis_pct: item.basis_pct ?? 0,
             oi_change_pct: item.oi_change_pct,
             price_change_pct: item.price_change_pct,
-            buildup: item.positioning?.classification ?? "NEUTRAL",
-            pcr: item.pcr,
-            iv: item.iv,
+            buildup: item.positioning?.code ?? item.positioning_state ?? "NEUTRAL",
+            confirmation_state: item.confirmation_state ?? "CONFIRMED",
+            is_contradicted: item.is_contradicted ?? false,
+            pcr: item.oi_pcr ?? item.pcr ?? 1.0,
+            volume_pcr: item.volume_pcr ?? 1.0,
+            iv: item.iv ?? 15.0,
             delivery_pct: item.delivery_pct,
-            hedging_context: item.hedging_disclaimer || item.positioning?.hedging_disclaimer,
+            delivery_grade: item.delivery_grade,
+            hedging_context: item.evidence_rationale || item.hedging_disclaimer || item.hedging_context,
+            freshness: item.freshness || "EOD"
           }));
           setFoData(mapped);
           if (res.summary?.buildup_breakdown) {
             setBuildupSummary(res.summary.buildup_breakdown);
           }
+        }
+
+        const pRes = await fetchApi("/fo/participants");
+        if (pRes?.participants?.length > 0) {
+          setParticipantData(pRes);
         }
       } catch (e) {
         console.error("F&O fetch failed:", e);
@@ -115,7 +126,11 @@ export default function Markets() {
   }, []);
 
   const indices = MOCK_INDICES.map((seed) => {
-    const live = marketData?.indices?.[seed.label.toLowerCase().replace(" ", "_")] || marketData?.[seed.label.toLowerCase()];
+    let live = null;
+    if (seed.label === "NIFTY 50") live = marketData?.nifty;
+    else if (seed.label === "SENSEX") live = marketData?.sensex;
+    else if (seed.label === "BANK NIFTY") live = marketData?.bank_nifty;
+    else if (seed.label === "INDIA VIX") live = marketData?.vix;
     return {
       ...seed,
       price: live?.price ?? seed.price,
@@ -124,12 +139,24 @@ export default function Markets() {
     };
   });
 
+  const multiAssetTableData = MULTI_ASSET_DATA.map((row) => {
+    const liveAdani = adaniStocks?.find(s => s.symbol === row.symbol);
+    if (liveAdani) {
+      return {
+        ...row,
+        price: liveAdani.price ?? row.price,
+        pctChange: liveAdani.pct_change ?? row.pctChange,
+      };
+    }
+    return row;
+  });
+
   return (
     <Layout>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         
         {/* ── TOP BAR: 5 BENCHMARK INDICES ── */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6 }}>
+        <div className="markets-benchmarks-grid">
           {indices.map((idx) => {
             const isVix = idx.label === "INDIA VIX";
             const isUp = isVix ? idx.pct <= 0 : idx.pct >= 0;
@@ -216,7 +243,7 @@ export default function Markets() {
 
           <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 8.5, fontFamily: "var(--mono)" }}>
             <span style={{ color: "var(--accent-green)", background: "#0c1a17", border: "1px solid #14352b", padding: "2px 6px", borderRadius: 2, fontWeight: 700 }}>
-              ● 15M DELAYED / EOD NSE FEED
+              ● {marketData?.data_quality === "LIVE" ? "LIVE REAL-TIME FEED" : "15M DELAYED / EOD NSE FEED"}
             </span>
             <span style={{ color: "var(--text-muted)" }}>F&O RULES v2.4</span>
           </div>
@@ -258,7 +285,7 @@ export default function Markets() {
           <InstitutionalTable
             title="NSE MULTI-ASSET CAPITAL MARKETS & DERIVATIVES MATRIX"
             subtitle="TICK-BY-TICK EXECUTION & STATISTICAL VOLATILITY DISPERSION"
-            data={MULTI_ASSET_DATA}
+            data={multiAssetTableData}
             columns={MARKETS_TABLE_COLS}
             defaultSortKey="volumeZ"
             defaultSortDir="desc"
@@ -362,9 +389,44 @@ export default function Markets() {
               </table>
             </div>
 
-            <div style={{ padding: "6px 10px", borderTop: "1px solid var(--border-subtle)", background: "#080a0e", fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", display: "flex", justifyContent: "space-between" }}>
-              <span>CLASSIFICATION MATRIX: PRICE ▲ + OI ▲ = LONG BUILDUP · PRICE ▼ + OI ▲ = SHORT BUILDUP · PRICE ▲ + OI ▼ = SHORT COVERING · PRICE ▼ + OI ▼ = LONG UNWINDING</span>
-              <span>DELAY: 15 MIN EOD/SESSIONAL SNAPSHOT</span>
+            <div style={{ padding: "8px 10px", borderTop: "1px solid var(--border-subtle)", background: "#05070a" }}>
+              {participantData && (
+                <div style={{ marginBottom: 8, padding: "6px 8px", background: "#090d14", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                    <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
+                      EXCHANGE PARTICIPANT OPEN INTEREST (OFFICIAL DISCLOSURES · {participantData.trading_date})
+                    </span>
+                    <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>
+                      FII · DII · PRO · CLIENT (SOURCE: {participantData.source_id})
+                    </span>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, fontSize: 8.5, fontFamily: "var(--mono)" }}>
+                    {participantData.participants.map((p) => {
+                      const netIdx = p.net_index_future_oi ?? (p.future_index_long - p.future_index_short);
+                      const isBull = netIdx >= 0;
+                      return (
+                        <div key={p.participant_category} style={{ background: "#0d1117", padding: "4px 6px", border: "1px solid var(--border-subtle)" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-muted)" }}>
+                            <strong>{p.participant_category}</strong>
+                            <span style={{ color: isBull ? "var(--accent-green)" : "var(--accent-red)", fontWeight: 700 }}>
+                              {isBull ? "+" : ""}{Number(netIdx).toLocaleString("en-IN")}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 7.5, color: "var(--text-micro)", marginTop: 2, display: "flex", justifyContent: "space-between" }}>
+                            <span>L: {Number(p.future_index_long).toLocaleString("en-IN")}</span>
+                            <span>S: {Number(p.future_index_short).toLocaleString("en-IN")}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", display: "flex", justifyContent: "space-between" }}>
+                <span>CLASSIFICATION: PRICE ▲ + OI ▲ = LONG BUILDUP · PRICE ▼ + OI ▲ = SHORT BUILDUP · PRICE ▲ + OI ▼ = SHORT COVERING · PRICE ▼ + OI ▼ = LONG UNWINDING</span>
+                <span>DATA HEALTH: EOD SETTLEMENT · STRICT NON-DIRECTIONAL INTERPRETATION</span>
+              </div>
             </div>
           </div>
         )}
@@ -379,7 +441,7 @@ export default function Markets() {
               </span>
             </div>
 
-            <div style={{ padding: "8px 10px", display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+            <div className="markets-derivatives-grid" style={{ padding: "8px 10px" }}>
               {MULTI_ASSET_DATA.filter((d) => d.deliveryPct >= 50).map((d) => (
                 <div key={d.symbol} style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>

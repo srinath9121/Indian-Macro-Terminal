@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <rect width="32" height="32" rx="4" fill="#080a0e" stroke="#1b222f" stroke-width="1.5"/>
+  <text x="13" y="21" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'JetBrains Mono', monospace" font-size="13" font-weight="800" fill="#0ea5e9" text-anchor="middle" letter-spacing="-0.5">IN</text>
+  <circle cx="24" cy="10" r="2.5" fill="#10b981"/>
+</svg>

@@ -76,7 +76,7 @@ class AlphaVantageAdapter(BaseProviderAdapter):
     def __init__(self, api_key: Optional[str] = None):
         super().__init__(source_id="ALPHA_VANTAGE", provider_name="Alpha Vantage Inc.")
         # Key fallback: Env var first, then provided key
-        self.api_key = api_key or os.environ.get("ALPHA_VANTAGE_API_KEY", "TOXK8BYXY7LZS15F")
+        self.api_key = api_key or os.environ.get("ALPHA_VANTAGE_API_KEY", "")
         self.base_url = "https://www.alphavantage.co/query"
 
     def validate(self, obs: MarketObservation) -> QualityState:

@@ -20,6 +20,7 @@ const Backtest     = lazy(() => import("./pages/Backtest"));
 const Transmission = lazy(() => import("./pages/Transmission"));
 const Investigate  = lazy(() => import("./pages/Investigate"));
 const Evidence     = lazy(() => import("./pages/Evidence"));
+const NotFound     = lazy(() => import("./pages/NotFound"));
 
 /** Animated loading skeleton while lazy chunks hydrate */
 function PageLoader() {
@@ -94,7 +95,7 @@ export default function App() {
           <Route path="/backtest"     element={<Backtest />} />
 
           {/* FALLBACK */}
-          <Route path="*"             element={<Navigate to="/" replace />} />
+          <Route path="*"             element={<NotFound />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

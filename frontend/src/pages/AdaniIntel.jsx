@@ -101,13 +101,13 @@ export default function AdaniIntel() {
         </div>
 
         {/* Adani Grid */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14 }}>
+        <div className="markets-derivatives-grid">
           {adaniStocks.map((stock) => (
             <AdaniStockCard key={stock.symbol} stock={stock} isStale={isStale} />
           ))}
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 14 }}>
+        <div className="exposure-split-grid">
           
           {/* Section 4.4 Correlation Matrix */}
           <Section title="ADANI GROUP CROSS-CORRELATION MATRIX">
@@ -175,7 +175,7 @@ export default function AdaniIntel() {
 
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: 14 }}>
+        <div className="exposure-split-grid">
           
           {/* Section 4.4 Court/regulatory feed */}
           <Section title="COURT & REGULATORY ACTION FEED">

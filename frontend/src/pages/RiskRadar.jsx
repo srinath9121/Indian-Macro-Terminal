@@ -45,7 +45,7 @@ export default function RiskRadar() {
     <Layout>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }} className="animate-fade-in">
         
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr 1fr", gap: 14 }}>
+        <div className="risk-radar-grid">
           
           <Section title="OVERALL RISK SCORE">
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14, padding: "20px 0" }}>
@@ -107,7 +107,7 @@ export default function RiskRadar() {
 
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr 1fr", gap: 14 }}>
+        <div className="risk-radar-grid">
            
            {/* Section 4.7 Risk Drivers yesterday delta arrows */}
            <Section title="RISK DRIVERS">

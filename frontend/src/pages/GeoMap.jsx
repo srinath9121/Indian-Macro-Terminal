@@ -105,10 +105,10 @@ export default function GeoMap() {
 
   return (
     <Layout noPadding={true}>
-      <div style={{ position: "relative", width: "100%", height: "calc(100vh - 52px)", overflow: "hidden", background: "var(--bg-card)" }}>
+      <div className="geomap-container" style={{ position: "relative", width: "100%", height: "calc(100vh - 52px)", overflow: "hidden", background: "var(--bg-card)" }}>
         
         {/* Globe Container (Full Screen) */}
-        <div style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }}>
+        <div className="geomap-globe-wrap" style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }}>
           <ErrorBoundary fallback={<div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "center", color: "var(--text-muted)", fontFamily: "var(--mono)", fontSize: 11 }}>GLOBE UNAVAILABLE</div>}>
             <MainGlobe
               gtiValue={gti}
@@ -120,7 +120,7 @@ export default function GeoMap() {
         </div>
 
         {/* Overlay: Left Panel */}
-        <div style={{ position: "absolute", top: 20, left: 20, width: 280, display: "flex", flexDirection: "column", gap: 10, zIndex: 10 }}>
+        <div className="geomap-overlay-left" style={{ position: "absolute", top: 20, left: 20, width: 280, display: "flex", flexDirection: "column", gap: 10, zIndex: 10 }}>
           {/* Header */}
           <div style={{ background: "rgba(15, 23, 42, 0.75)", backdropFilter: "blur(12px)", border: "1px solid var(--border-default)", borderRadius: 6, padding: "12px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
@@ -180,7 +180,7 @@ export default function GeoMap() {
         </div>
 
         {/* Overlay: Right Panel */}
-        <div style={{ position: "absolute", top: 20, right: 20, width: 300, display: "flex", flexDirection: "column", gap: 10, zIndex: 10 }}>
+        <div className="geomap-overlay-right" style={{ position: "absolute", top: 20, right: 20, width: 300, display: "flex", flexDirection: "column", gap: 10, zIndex: 10 }}>
             {/* Impact Signals */}
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {[
