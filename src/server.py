@@ -1246,7 +1246,7 @@ async def api_research_evaluation_detail(evaluation_id: str):
 
 @app.get("/api/research/summary")
 async def api_research_summary():
-    """Returns high-level synthesis of research desk metrics: verdicts, multiple-testing FDR, robust vs fragile counts."""
+    """Returns high-level synthesis of research desk metrics: verdicts, multiple-testing FDR, robust vs fragile counts, and factual verification tallies."""
     summary = research_engine.run_all_evaluations()
     return {
         "total_evaluations": summary.total_evaluations,
@@ -1258,6 +1258,9 @@ async def api_research_summary():
         "regime_dependent_count": summary.regime_dependent_count,
         "fragile_count": summary.fragile_count,
         "insufficient_data_count": summary.insufficient_data_count,
+        "verified_claims_count": summary.verified_claims_count,
+        "partially_verified_claims_count": summary.partially_verified_claims_count,
+        "unverified_claims_count": summary.unverified_claims_count,
         "methodology_version": summary.methodology_version,
         "timestamp": summary.timestamp
     }
