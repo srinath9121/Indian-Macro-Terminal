@@ -9,6 +9,7 @@ import sys
 import logging
 import asyncio
 import random
+import requests
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional, List, Dict, Any, Union

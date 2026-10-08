@@ -23,6 +23,13 @@ const HEALTH_COLORS = {
   UNAVAILABLE: "var(--text-micro)",
 };
 
+function formatReturnVal(val) {
+  if (val === null || val === undefined || typeof val !== "number" || Number.isNaN(val)) {
+    return "UNAVAILABLE";
+  }
+  return `${(val * 100).toFixed(2)}%`;
+}
+
 export default function Home() {
   const navigate = useNavigate();
   const [snapshot, setSnapshot] = useState(null);
@@ -508,13 +515,13 @@ export default function Home() {
                 <div style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
                   <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>OBSERVED RETURN</div>
                   <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-red)", marginTop: 2 }}>
-                    {(dominantStory?.market_reaction?.observed_return * 100)?.toFixed(2)}%
+                    {formatReturnVal(dominantStory?.market_reaction?.observed_return)}
                   </div>
                 </div>
                 <div style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
                   <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>ABNORMAL RETURN (AR)</div>
                   <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-red)", marginTop: 2 }}>
-                    {(dominantStory?.market_reaction?.abnormal_return * 100)?.toFixed(2)}%
+                    {formatReturnVal(dominantStory?.market_reaction?.abnormal_return)}
                   </div>
                 </div>
               </div>

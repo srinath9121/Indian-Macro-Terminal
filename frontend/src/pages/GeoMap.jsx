@@ -88,13 +88,13 @@ export default function GeoMap() {
   const gtiLabel = gdeltData?.gti_label ?? "MODERATE";
   const gtiColor = gti >= 80 ? "var(--accent-red)" : gti >= 60 ? "var(--accent-amber)" : gti >= 35 ? "#60a5fa" : "var(--accent-teal)";
 
-  const regionScores = REGION_DATA.map(region => {
+  const regionScores = REGION_DATA.map((region, idx) => {
     const events = (gdeltData?.events || []).filter(e =>
       region.countries.includes(e.country_code || "")
     );
     const score = events.length > 0
       ? Math.min(100, Math.round(events.reduce((acc, e) => acc + Math.abs(e.goldstein || 0), 0) / events.length * 10))
-      : Math.round(35 + Math.random() * 20);
+      : Math.round(35 + ((region.name.charCodeAt(0) + idx * 7) % 20));
     return { ...region, score };
   });
 

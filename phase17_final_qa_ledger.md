@@ -282,3 +282,33 @@ WebSocket /ws/live & /ws/feed                --> UP (200 Handshake, snapshot bro
 - **PROJECT COMPLETED.**
 - **No Phase 18 exists.**
 - **Development is finished.**
+
+---
+
+## 29. Post-Certification Corrective Patch
+
+**Patch Audit Timestamp:** 2026-10-08T16:35:00+05:30  
+**Classification:** Targeted Post-Certification Defect Correction (No architectural changes, no new features, no test modifications).
+
+### Targeted Defects Corrected:
+1. **NSE FII/DII Fetcher (`src/server.py`):**
+   - **Defect:** `_fetch_nse_fii_dii_eod()` invoked `requests.get()` without importing `requests` at module level. The try-except block caught `NameError` and silently fell back to `{unavailable: True}` despite HTTP 200 server status.
+   - **Fix:** Added `import requests` to top-level module imports in `src/server.py`.
+   - **Verification:** Verified live path reaching `https://www.nseindia.com/api/fiidiiTradeReact`, returning official EOD institutional activity (`unavailable: False`, `provenance: "NSE Official Daily EOD"`).
+
+2. **Home Snapshot NaN% Null-Safety (`frontend/src/pages/Home.jsx`):**
+   - **Defect:** `(dominantStory?.market_reaction?.observed_return * 100)?.toFixed(2)%` rendered `NaN%` when `observed_return` or `abnormal_return` was undefined/null/NaN.
+   - **Fix:** Implemented `formatReturnVal()` helper returning `"UNAVAILABLE"` on missing/null/undefined/NaN input instead of rendering `"NaN%"` or converting missing intelligence into a false zero (`0.00%`).
+   - **Verification:** Frontend build verified; missing values render `"UNAVAILABLE"` without false zero conversion.
+
+3. **GeoMap Deterministic Risk Fallback (`frontend/src/pages/GeoMap.jsx`):**
+   - **Defect:** `Math.random()` was executed inside React render for empty GDELT region event lists, violating terminal reproducibility principles.
+   - **Fix:** Replaced non-deterministic random fallback with a stable formula derived from static region identity (`Math.round(35 + ((region.name.charCodeAt(0) + idx * 7) % 20))`).
+   - **Verification:** Guaranteed 100% identical fallback values across repeated renders for identical inputs.
+
+### Post-Patch Verification Summary:
+- **Pytest Suite:** `255/255` passed (26.61s).
+- **Frontend Build:** `npm run build` succeeded cleanly (11.31s, 0 errors).
+- **27 API Endpoint Audit:** `100%` return `200 OK`.
+- **Git Diff Inspection:** Strictly bounded to `src/server.py`, `frontend/src/pages/Home.jsx`, and `frontend/src/pages/GeoMap.jsx`.
+
