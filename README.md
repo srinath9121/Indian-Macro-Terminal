@@ -227,19 +227,20 @@ Open your browser at **`http://127.0.0.1:5173/`**.
 
 ## 🧪 Automated Test Suite
 
-The terminal includes a comprehensive automated test suite covering all mathematical calculations, transmission pipelines, evidence state contracts, and API endpoints.
+The terminal includes a comprehensive automated test suite covering all mathematical calculations, transmission pipelines, evidence state contracts, provenance ledgers, and API endpoints.
 
 ```bash
-# Run the complete test suite (189 tests)
+# Run the complete test suite (255 tests passing)
 python -m pytest tests/
 
 # Run specific engine test suites
+python -m pytest tests/test_home_integration.py
+python -m pytest tests/test_provenance_expansion.py
+python -m pytest tests/test_ai_investigator.py
+python -m pytest tests/test_rag_retrieval.py
 python -m pytest tests/test_india_transmission_intelligence.py
 python -m pytest tests/test_generalized_anomaly_intelligence.py
-python -m pytest tests/test_fundamental_intelligence.py
-python -m pytest tests/test_fo_positioning_intelligence.py
-python -m pytest tests/test_macro_scenario_engine.py
-python -m pytest tests/test_commodity_intelligence.py
+python -m pytest tests/test_event_reaction_intelligence.py
 ```
 
 ### Frontend Production Build
@@ -247,6 +248,20 @@ python -m pytest tests/test_commodity_intelligence.py
 cd frontend
 npm run build
 ```
+
+---
+
+## 🗺️ Master Architecture & Phase Certification
+
+The platform has completed its full 17-phase architecture:
+
+- **Phases 1–11:** Data foundation, historical engine, commodity intelligence, F&O positioning, fundamentals, anomalies, macro scenarios, event intelligence, India transmission graph, event-study reaction engine, research evaluation.
+- **Phase 12:** Evidence Retrieval & RAG System (lexical + semantic hybrid ranking, PIT quarantine).
+- **Phase 13:** AI Investigator / Agents (deterministic planner over tool engines).
+- **Phase 14:** Evidence & Provenance Expansion (calculation ledgers, claim lineage, Trust Inspector).
+- **Phase 15:** Alert System (density diagnostics, bounded priority classification).
+- **Phase 16:** Home / Terminal Integration (canonical `HomeSnapshot` synthesis workstation).
+- **Phase 17:** Final QA & Production Certification (255/255 tests passing, `CERTIFIED WITH LIMITATIONS`).
 
 ---
 

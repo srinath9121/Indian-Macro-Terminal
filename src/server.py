@@ -1995,6 +1995,7 @@ async def api_investigator_post(request: Request):
 @app.get("/api/investigator/tools")
 async def api_investigator_tools():
     """Returns registry of available deterministic tools and their purposes."""
+    from src.contracts import InvestigationRequest
     tool_names = investigator_engine.tool_registry.get_registered_tool_names()
     return {
         "count": len(tool_names),
