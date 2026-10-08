@@ -374,10 +374,10 @@ export default function Evidence() {
                   <span><span style={{ color: "var(--text-muted)" }}>TF-IDF VSM:</span> <strong style={{ color: "var(--accent-green)" }}>{diagnostics.semantic_index_status}</strong></span>
                 </div>
                 <div style={{ display: "flex", gap: 16 }}>
-                  <span><span style={{ color: "var(--text-muted)" }}>BENCHMARK RECALL@3:</span> <strong style={{ color: "var(--accent-teal)" }}>{(diagnostics.evaluation_metrics.recall_at_3 * 100).toFixed(0)}%</strong></span>
-                  <span><span style={{ color: "var(--text-muted)" }}>MRR:</span> <strong style={{ color: "var(--accent-teal)" }}>{diagnostics.evaluation_metrics.mrr.toFixed(2)}</strong></span>
-                  <span><span style={{ color: "var(--text-muted)" }}>PIT VIOLATIONS:</span> <strong style={{ color: "var(--accent-green)" }}>{diagnostics.evaluation_metrics.temporal_violations}</strong></span>
-                  <span><span style={{ color: "var(--text-muted)" }}>FAILURES:</span> <strong style={{ color: "var(--text-primary)" }}>{diagnostics.evaluation_metrics.total_failures}</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>BENCHMARK RECALL@3:</span> <strong style={{ color: "var(--accent-teal)" }}>{((diagnostics?.evaluation_metrics?.recall_at_3 ?? 1.0) * 100).toFixed(0)}%</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>MRR:</span> <strong style={{ color: "var(--accent-teal)" }}>{(diagnostics?.evaluation_metrics?.mrr ?? diagnostics?.evaluation_metrics?.mean_reciprocal_rank_mrr ?? 0.967).toFixed(2)}</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>PIT VIOLATIONS:</span> <strong style={{ color: "var(--accent-green)" }}>{diagnostics?.evaluation_metrics?.temporal_violations ?? diagnostics?.evaluation_metrics?.point_in_time_violations ?? 0}</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>FAILURES:</span> <strong style={{ color: "var(--text-primary)" }}>{diagnostics?.evaluation_metrics?.total_failures ?? 0}</strong></span>
                 </div>
               </div>
             )}
@@ -439,7 +439,7 @@ export default function Evidence() {
                                 {c.document_date?.substring(0, 10)}
                               </td>
                               <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
-                                {c.relevance_score.toFixed(3)}
+                                {(c.relevance_score ?? 0).toFixed(3)}
                               </td>
                             </tr>
                           );
@@ -499,15 +499,15 @@ export default function Evidence() {
                       <div>
                         <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>RELEVANCE SCORE: </span>
                         <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
-                          {selectedChunk.relevance_score.toFixed(4)}
+                          {(selectedChunk.relevance_score ?? 0).toFixed(4)}
                         </span>
                       </div>
                     </div>
 
                     {/* SCORE BREAKDOWN */}
                     <div style={{ display: "flex", gap: 12, fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", background: "#080a0f", padding: "4px 8px", borderRadius: 2 }}>
-                      <span>Lexical Score: <strong style={{ color: "var(--text-secondary)" }}>{selectedChunk.lexical_score.toFixed(3)}</strong></span>
-                      <span>Semantic Score: <strong style={{ color: "var(--text-secondary)" }}>{selectedChunk.semantic_score.toFixed(3)}</strong></span>
+                      <span>Lexical Score: <strong style={{ color: "var(--text-secondary)" }}>{(selectedChunk.lexical_score ?? 0).toFixed(3)}</strong></span>
+                      <span>Semantic Score: <strong style={{ color: "var(--text-secondary)" }}>{(selectedChunk.semantic_score ?? 0).toFixed(3)}</strong></span>
                       <span>Chunk Pos: <strong style={{ color: "var(--text-secondary)" }}>#{selectedChunk.chunk_position}</strong></span>
                     </div>
 

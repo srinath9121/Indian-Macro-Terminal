@@ -378,9 +378,9 @@ function EvidenceRow({ e, onAudit }) {
       <td style={{ color: "var(--text-muted)" }}>{e.type}</td>
       <td style={{ fontFamily: "var(--sans)", color: "var(--text-secondary)", lineHeight: 1.45 }}>{e.excerpt}</td>
       <td style={{ textAlign: "right" }}>
-        <div style={{ fontVariantNumeric: "tabular-nums" }}>{e.relevance.toFixed(2)}</div>
+        <div style={{ fontVariantNumeric: "tabular-nums" }}>{(e.relevance ?? 0).toFixed(2)}</div>
         <div style={{ height: 2, background: "#141b26", marginTop: 2 }}>
-          <div style={{ height: "100%", width: `${e.relevance * 100}%`, background: "#3f5873" }} />
+          <div style={{ height: "100%", width: `${(e.relevance ?? 0) * 100}%`, background: "#3f5873" }} />
         </div>
       </td>
       <td style={{ textAlign: "center", fontWeight: 700, color: gradeTone }}>{e.grade}</td>
