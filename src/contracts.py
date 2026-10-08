@@ -1514,6 +1514,116 @@ class TransmissionInspectorPayload:
     methodology_version: str = "9.0.0"
 
 
+# ====================================================================
+# PHASE 10: EVENT -> MARKET REACTION INTELLIGENCE CONTRACTS
+# ====================================================================
+
+class MarketOpenState(str, Enum):
+    OPEN = "OPEN"
+    CLOSED = "CLOSED"
+    PRE_MARKET = "PRE_MARKET"
+    AFTER_HOURS = "AFTER_HOURS"
+    WEEKEND = "WEEKEND"
+    HOLIDAY = "HOLIDAY"
+    UNKNOWN = "UNKNOWN"
+
+
+class ReactionWindow(str, Enum):
+    PRE_EVENT = "PRE_EVENT"
+    T_5M = "T+5m"
+    T_15M = "T+15m"
+    T_30M = "T+30m"
+    T_1H = "T+1h"
+    T_1D = "T+1D"
+    T_3D = "T+3D"
+    T_5D = "T+5D"
+
+
+class AbnormalityState(str, Enum):
+    NORMAL = "NORMAL"
+    ELEVATED = "ELEVATED"
+    UNUSUAL = "UNUSUAL"
+    EXTREME = "EXTREME"
+    INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
+
+
+class TransmissionAlignment(str, Enum):
+    ALIGNED = "ALIGNED"
+    PARTIALLY_ALIGNED = "PARTIALLY_ALIGNED"
+    DIVERGENT = "DIVERGENT"
+    INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
+
+
+class ReactionBaselineMethod(str, Enum):
+    HISTORICAL_MEAN = "HISTORICAL_MEAN"
+    BETA_ADJUSTED = "BETA_ADJUSTED"
+    SECTOR_RELATIVE = "SECTOR_RELATIVE"
+    MARKET_RELATIVE = "MARKET_RELATIVE"
+    ZERO_BASELINE = "ZERO_BASELINE"
+    NOT_MEASURED = "NOT_MEASURED"
+
+
+@dataclass
+class CanonicalEventReactionRecord:
+    event_id: str
+    event_timestamp: str
+    event_publication_timestamp: Optional[str] = None
+    first_known_to_market_timestamp: Optional[str] = None
+    market_date: str = ""
+    market_open_closed_state: MarketOpenState = MarketOpenState.UNKNOWN
+    market_observation_timestamp: str = ""
+    asset_id: str = ""
+    asset_type: str = "EQUITY"
+    reaction_window: str = "T+1D"
+    start_timestamp: str = ""
+    end_timestamp: str = ""
+    pre_event_price: Optional[float] = None
+    post_event_price: Optional[float] = None
+    observed_return: Optional[float] = None
+    expected_return: Optional[float] = None
+    abnormal_return: Optional[float] = None
+    cumulative_abnormal_return: Optional[float] = None
+    volatility_context: Optional[float] = None
+    market_relative_return: Optional[float] = None
+    sector_relative_return: Optional[float] = None
+    percentile: Optional[float] = None
+    sample_size: int = 0
+    statistical_method: str = "HISTORICAL_OLS_BASELINE"
+    abnormality_state: AbnormalityState = AbnormalityState.NORMAL
+    alignment_state: TransmissionAlignment = TransmissionAlignment.INSUFFICIENT_DATA
+    evidence_state: str = "CALCULATED"
+    confidence: str = "MODERATE"
+    confounding_event_count: int = 0
+    confounding_event_ids: List[str] = field(default_factory=list)
+    source_identifiers: List[str] = field(default_factory=list)
+    methodology_version: str = "10.0.0"
+    data_frequency: str = "DAILY"
+    causal_disclaimer: str = "Observed reaction reflects statistical deviation around event window; does not establish isolated causal attribution."
+    provenance: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class EventReactionStudyReport:
+    study_id: str
+    event_id: str
+    event_title: str
+    event_taxonomy: str
+    event_timestamp: str
+    market_state_at_event: str
+    market_effective_start: str
+    expected_transmission: Dict[str, Any] = field(default_factory=dict)
+    reactions: List[Dict[str, Any]] = field(default_factory=list)
+    cross_market_context: Dict[str, Any] = field(default_factory=dict)
+    confounding_events: List[Dict[str, Any]] = field(default_factory=list)
+    confounding_event_count: int = 0
+    overall_alignment: TransmissionAlignment = TransmissionAlignment.INSUFFICIENT_DATA
+    overall_abnormality: AbnormalityState = AbnormalityState.NORMAL
+    caveats: List[str] = field(default_factory=list)
+    methodology_version: str = "10.0.0"
+    timestamp: str = ""
+
+
+
 
 
 

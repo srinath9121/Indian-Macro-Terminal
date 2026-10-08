@@ -3,6 +3,7 @@ import Layout from "../components/layout/Layout";
 import TransmissionGraph from "../components/intel/TransmissionGraph";
 import ScenarioDesk from "../components/intel/ScenarioDesk";
 import IndiaTransmissionDesk from "../components/intel/IndiaTransmissionDesk";
+import MarketReactionDesk from "../components/intel/MarketReactionDesk";
 import { fetchApi } from "../services/api";
 
 const EXPOSURE_VULNERABILITY = [
@@ -227,68 +228,9 @@ export default function Transmission() {
           </div>
         )}
 
-        {/* TAB 3: REACTION DIVERGENCE ENGINE */}
+        {/* TAB 5: EVENT -> MARKET REACTION DIVERGENCE DESK (PHASE 10) */}
         {activeTab === "reactions" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {liveReactions.map((report, idx) => (
-              <div key={idx} style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
-                <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span>{report.event_name} · Driver: {report.driver_type} ({report.driver_move_pct > 0 ? "+" : ""}{report.driver_move_pct}%)</span>
-                  <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: report.reaction_divergence_flag ? "var(--accent-red)" : "var(--accent-green)" }}>
-                    {report.reaction_divergence_flag ? "⚠️ REACTION DIVERGENCE DETECTED" : "✓ CONSISTENT WITH HISTORICAL BASELINE"}
-                  </span>
-                </div>
-
-                <div style={{ overflowX: "auto" }}>
-                  <table className="terminal-table">
-                    <thead>
-                      <tr>
-                        <th>Asset / Benchmark</th>
-                        <th style={{ textAlign: "right" }}>Driver Move</th>
-                        <th style={{ textAlign: "right" }}>Expected Reaction</th>
-                        <th style={{ textAlign: "right" }}>Actual Market Move</th>
-                        <th style={{ textAlign: "right" }}>Divergence Delta</th>
-                        <th style={{ textAlign: "right" }}>Z-Score (σ)</th>
-                        <th>Baseline Elasticity Rule</th>
-                        <th style={{ textAlign: "right" }}>Surveillance Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {report.comparisons?.map((comp, cIdx) => (
-                        <tr key={cIdx} style={{ background: comp.is_divergence ? "rgba(244, 63, 94, 0.04)" : "transparent" }}>
-                          <td style={{ fontWeight: 700, color: "var(--text-primary)" }}>{comp.asset}</td>
-                          <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>{comp.driver_move_pct}</td>
-                          <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-muted)" }}>{comp.expected_pct}</td>
-                          <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>{comp.actual_pct}</td>
-                          <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: comp.is_divergence ? "var(--accent-red)" : "var(--text-secondary)" }}>{comp.delta}</td>
-                          <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: comp.is_divergence ? "var(--accent-red)" : "var(--accent-green)" }}>{comp.z_score}</td>
-                          <td style={{ fontSize: 9.5, color: "var(--text-muted)" }}>{comp.baseline_rule}</td>
-                          <td style={{ textAlign: "right" }}>
-                            <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: comp.is_divergence ? "var(--accent-red)" : "var(--text-muted)" }}>
-                              {comp.status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {report.divergences?.length > 0 && (
-                  <div style={{ padding: "8px 12px", background: "#130d12", borderTop: "1px solid #2d131a" }}>
-                    <div style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--accent-red)", fontWeight: 700, marginBottom: 4 }}>
-                      DIVERGENCE INVESTIGATION FLAGS:
-                    </div>
-                    {report.divergences.map((div, dIdx) => (
-                      <div key={dIdx} style={{ fontSize: 9, color: "var(--text-secondary)", marginBottom: 2 }}>
-                        • <strong style={{ color: "var(--text-primary)" }}>{div.asset} [{div.type}]:</strong> {div.detail} <span style={{ color: "var(--accent-teal)" }}>[{div.action_required}]</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+          <MarketReactionDesk />
         )}
 
       </div>

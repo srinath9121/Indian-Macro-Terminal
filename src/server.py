@@ -1143,6 +1143,80 @@ async def api_reactions_live():
     market_data = GLOBAL_STATE.get("market", {})
     return {"reports": reaction_engine.evaluate_live_market_reactions(market_data)}
 
+
+# ─────────────────────────────────────────────────────
+# PHASE 10: EVENT -> MARKET REACTION INTELLIGENCE ENDPOINTS
+# ─────────────────────────────────────────────────────
+
+@app.get("/api/reaction/events/{event_id}")
+async def api_reaction_event_study(
+    event_id: str,
+    assets: Optional[str] = None,
+    windows: Optional[str] = None
+):
+    """
+    Returns full canonical event study for a specified event:
+    time alignment, market open/closed state, observed return, expected return,
+    abnormal return, CAR, cross-market context, confounders, and transmission alignment.
+    """
+    asset_list = [a.strip() for a in assets.split(",")] if assets else None
+    window_list = [w.strip() for w in windows.split(",")] if windows else None
+    study = reaction_engine.run_event_reaction_study(event_id, assets=asset_list, windows=window_list)
+    if study.get("status") == "ERROR":
+        raise HTTPException(status_code=404, detail=study.get("error", "Event not found"))
+    return study
+
+
+@app.get("/api/reaction/assets/{event_id}")
+async def api_reaction_assets(event_id: str):
+    """Returns asset-by-asset reaction records for a specified event."""
+    study = reaction_engine.run_event_reaction_study(event_id)
+    if study.get("status") == "ERROR":
+        raise HTTPException(status_code=404, detail=study.get("error", "Event not found"))
+    return {
+        "event_id": event_id,
+        "event_title": study.get("event_title"),
+        "market_state": study.get("time_alignment", {}).get("market_state"),
+        "reactions": study.get("reactions", []),
+        "count": len(study.get("reactions", [])),
+        "timestamp": study.get("timestamp")
+    }
+
+
+@app.get("/api/reaction/summary/{event_id}")
+async def api_reaction_summary(event_id: str):
+    """Returns high-level synthesis of event reaction: abnormality, alignment, confounder count."""
+    study = reaction_engine.run_event_reaction_study(event_id)
+    if study.get("status") == "ERROR":
+        raise HTTPException(status_code=404, detail=study.get("error", "Event not found"))
+    return {
+        "event_id": event_id,
+        "event_title": study.get("event_title"),
+        "event_taxonomy": study.get("event_taxonomy"),
+        "market_state": study.get("time_alignment", {}).get("market_state"),
+        "overall_abnormality": study.get("overall_abnormality"),
+        "overall_alignment": study.get("overall_alignment"),
+        "confounding_event_count": study.get("confounding_event_count"),
+        "cross_market_context": study.get("cross_market_context"),
+        "caveats": study.get("caveats"),
+        "methodology_version": study.get("methodology_version"),
+        "timestamp": study.get("timestamp")
+    }
+
+
+@app.get("/api/reaction/diagnostics")
+async def api_reaction_diagnostics():
+    """Returns telemetry on the reaction engine, database health, universe coverage, and methodology version."""
+    return reaction_engine.get_reaction_diagnostics()
+
+
+@app.get("/api/reaction/history")
+async def api_reaction_history(taxonomy: Optional[str] = None):
+    """Returns cross-sectional repeated-event aggregations grouped by event taxonomy."""
+    return reaction_engine.get_event_study_history(event_taxonomy=taxonomy)
+
+
+
 @app.get("/api/anomalies/scan")
 async def api_anomalies_scan():
     """Returns generalized multi-asset statistical anomaly scan rankings with cluster links and alert density."""

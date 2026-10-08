@@ -472,6 +472,30 @@ export default function Events() {
                   </div>
                 )}
 
+                {/* PHASE 10 REACTION INTELLIGENCE LINK */}
+                <div style={{ marginTop: 10, marginBottom: 8 }}>
+                  <Link
+                    to="/transmission"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      background: "rgba(56, 189, 248, 0.08)",
+                      border: "1px solid rgba(56, 189, 248, 0.3)",
+                      padding: "6px 10px",
+                      borderRadius: 2,
+                      color: "var(--accent-teal)",
+                      textDecoration: "none",
+                      fontSize: 9.5,
+                      fontFamily: "var(--mono)",
+                      fontWeight: 700
+                    }}
+                  >
+                    <span>ANALYZE MARKET REACTION (PHASE 10 EVENT STUDY)</span>
+                    <span>PROCEED →</span>
+                  </Link>
+                </div>
+
                 {/* UNCERTAINTY & METHODOLOGY DISCLAIMER */}
                 <div style={{ fontSize: 8, color: "var(--text-muted)", fontFamily: "var(--mono)" }}>
                   CLASSIFICATION: Heuristic NLP pattern matching. Does not assert ground-truth field audit.
