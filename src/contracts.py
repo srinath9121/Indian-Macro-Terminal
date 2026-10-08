@@ -1664,6 +1664,8 @@ class FactualVerificationStatus(str, Enum):
     VERIFIED = "VERIFIED"
     PARTIALLY_VERIFIED = "PARTIALLY_VERIFIED"
     UNVERIFIED = "UNVERIFIED"
+    CONTRADICTED = "CONTRADICTED"
+    NOT_MEASURED = "NOT_MEASURED"
 
 
 @dataclass
@@ -1731,6 +1733,492 @@ class ResearchDeskSummary:
     unverified_claims_count: int = 0
     methodology_version: str = "11.0.0"
     timestamp: str = ""
+
+
+# =========================================================================
+# PHASE 12: RAG / EVIDENCE RETRIEVAL CONTRACTS
+# =========================================================================
+
+class DocumentType(str, Enum):
+    GOVERNMENT_RELEASE = "GOVERNMENT_RELEASE"
+    CENTRAL_BANK = "CENTRAL_BANK"
+    EXCHANGE_FILING = "EXCHANGE_FILING"
+    COMPANY_ANNUAL_REPORT = "COMPANY_ANNUAL_REPORT"
+    MACRO_STATISTICAL_RELEASE = "MACRO_STATISTICAL_RELEASE"
+    VERIFIED_EVENT_RECORD = "VERIFIED_EVENT_RECORD"
+    RESEARCH_LEDGER = "RESEARCH_LEDGER"
+    SENSOR_TELEMETRY = "SENSOR_TELEMETRY"
+    OTHER = "OTHER"
+
+
+class RetrievalMode(str, Enum):
+    LEXICAL = "LEXICAL"
+    SEMANTIC = "SEMANTIC"
+    HYBRID = "HYBRID"
+
+
+@dataclass
+class EvidenceChunk:
+    chunk_id: str
+    document_id: str
+    chunk_position: int
+    heading: str
+    text: str
+    token_count: int
+    char_count: int
+    content_hash: str
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class EvidenceDocument:
+    document_id: str
+    title: str
+    source_id: str
+    source_name: str
+    source_type: DocumentType
+    authority_level: SourceAuthority
+    publication_timestamp: str
+    document_date: str
+    retrieval_timestamp: str
+    known_at: str
+    language: str = "en"
+    content: str = ""
+    content_hash: str = ""
+    url_or_reference: Optional[str] = None
+    document_tags: List[str] = field(default_factory=list)
+    entities: List[str] = field(default_factory=list)
+    company_ids: List[str] = field(default_factory=list)
+    sector_ids: List[str] = field(default_factory=list)
+    commodity_ids: List[str] = field(default_factory=list)
+    macro_ids: List[str] = field(default_factory=list)
+    event_ids: List[str] = field(default_factory=list)
+    evidence_state: str = "OBSERVED"
+    data_quality: QualityState = QualityState.VERIFIED
+    factual_verification_status: FactualVerificationStatus = FactualVerificationStatus.PARTIALLY_VERIFIED
+    methodology_version: str = "12.0.0"
+    chunks: List[EvidenceChunk] = field(default_factory=list)
+
+
+@dataclass
+class RetrievalFilter:
+    source_type: Optional[str] = None
+    authority_level: Optional[str] = None
+    company_id: Optional[str] = None
+    sector_id: Optional[str] = None
+    commodity_id: Optional[str] = None
+    macro_id: Optional[str] = None
+    event_id: Optional[str] = None
+    evidence_state: Optional[str] = None
+    date_from: Optional[str] = None
+    date_to: Optional[str] = None
+
+
+@dataclass
+class RetrievalQuery:
+    query: str
+    query_timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    known_at_cutoff: Optional[str] = None
+    top_k: int = 5
+    retrieval_mode: RetrievalMode = RetrievalMode.HYBRID
+    filters: Optional[RetrievalFilter] = None
+
+
+@dataclass
+class RetrievalResultChunk:
+    citation_id: str
+    document_id: str
+    chunk_id: str
+    chunk_position: int
+    title: str
+    source_name: str
+    source_type: DocumentType
+    authority_level: SourceAuthority
+    document_date: str
+    known_at: str
+    heading: str
+    text: str
+    evidence_state: str
+    relevance_score: float
+    lexical_score: float
+    semantic_score: float
+    authority_boost: float
+    component_scores: Dict[str, float] = field(default_factory=dict)
+    provenance_chain: List[str] = field(default_factory=list)
+
+
+@dataclass
+class RetrievalDiagnostics:
+    total_indexed_documents: int = 0
+    total_indexed_chunks: int = 0
+    lexical_index_type: str = "SQLITE_FTS5_AND_TFIDF"
+    semantic_index_type: str = "TFIDF_COSINE_SIMILARITY"
+    point_in_time_enforced: bool = True
+    authority_weight: float = 0.20
+    lexical_weight: float = 0.40
+    semantic_weight: float = 0.40
+    evaluation_metrics: Dict[str, Any] = field(default_factory=dict)
+    known_limitations: List[str] = field(default_factory=list)
+    methodology_version: str = "12.0.0"
+    timestamp: str = ""
+
+
+@dataclass
+class RetrievalResponse:
+    query_id: str
+    query: str
+    retrieval_mode: RetrievalMode
+    ranking_method: str
+    results: List[RetrievalResultChunk] = field(default_factory=list)
+    total_retrieved: int = 0
+    known_at_cutoff: Optional[str] = None
+    diagnostics: Optional[RetrievalDiagnostics] = None
+    timestamp: str = ""
+
+
+# =====================================================================
+# PHASE 13: CANONICAL AI INVESTIGATOR CONTRACTS & EPISTEMIC SCHEMA
+# =====================================================================
+
+class EpistemicState(str, Enum):
+    """
+    Epistemic state classification for assertions in investigation briefs.
+    Distinguishes observed facts from statistical calculations, historical
+    associations, model outputs, inferences, hypotheses, and predictions.
+    """
+    OBSERVED = "OBSERVED"                          # Directly measured raw market/regulatory fact
+    CALCULATED = "CALCULATED"                      # Deterministic mathematical/statistical metric (e.g. z-score, beta)
+    HISTORICALLY_ASSOCIATED = "HISTORICALLY_ASSOCIATED" # Empirical co-movement in historical episodes
+    MODELLED = "MODELLED"                          # Output of structural/transmission/scenario simulation
+    INFERRED = "INFERRED"                          # Deductive/inductive logical connection between facts
+    HYPOTHESIS = "HYPOTHESIS"                      # Unverified plausible explanation under test
+    PREDICTION = "PREDICTION"                      # Forward-looking expectation or forecast
+
+
+class InvestigatorToolName(str, Enum):
+    """Controlled set of permitted deterministic tools for AI investigator."""
+    MARKET_STATE = "MARKET_STATE"
+    HISTORICAL_CONTEXT = "HISTORICAL_CONTEXT"
+    ANOMALY_SCAN = "ANOMALY_SCAN"
+    EVENT_SEARCH = "EVENT_SEARCH"
+    EVENT_REACTION = "EVENT_REACTION"
+    TRANSMISSION_CHAIN = "TRANSMISSION_CHAIN"
+    SCENARIO_ANALYSIS = "SCENARIO_ANALYSIS"
+    FUNDAMENTAL_LOOKUP = "FUNDAMENTAL_LOOKUP"
+    FNO_LOOKUP = "FNO_LOOKUP"
+    RESEARCH_EVALUATION = "RESEARCH_EVALUATION"
+    EVIDENCE_RETRIEVAL = "EVIDENCE_RETRIEVAL"
+    CONTRADICTION_CHECK = "CONTRADICTION_CHECK"
+
+
+class InvestigationStepStatus(str, Enum):
+    """Execution status for an individual investigation step."""
+    SUCCESS = "SUCCESS"
+    DATA_UNAVAILABLE = "DATA_UNAVAILABLE"
+    INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
+    NOT_MEASURED = "NOT_MEASURED"
+    PIT_REJECTED = "PIT_REJECTED"
+    FAILED = "FAILED"
+    SKIPPED = "SKIPPED"
+
+
+@dataclass
+class InvestigationRequest:
+    """Canonical request payload for an analyst investigation."""
+    question: str
+    cutoff_datetime: Optional[str] = None
+    symbols: Optional[List[str]] = None
+    sectors: Optional[List[str]] = None
+    event_id: Optional[str] = None
+    max_steps: int = 8
+    mode: str = "DEEP"
+    user_metadata: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class InvestigationStep:
+    """Audit trace item representing a deterministic tool call and its bounded result."""
+    step_id: str
+    tool_name: str
+    purpose: str
+    arguments: Dict[str, Any] = field(default_factory=dict)
+    status: str = "SUCCESS"
+    result_summary: str = ""
+    errors: Optional[str] = None
+    provenance_references: List[str] = field(default_factory=list)
+    epistemic_state: str = "OBSERVED"
+    execution_time_ms: float = 0.0
+    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+@dataclass
+class ContradictionItem:
+    """Structured record of a counter-hypothesis or conflicting evidence."""
+    claim: str
+    counter: str
+    resolution: str
+    state: str = "UNRESOLVED"   # RECONCILED, PARTIAL, UNRESOLVED
+    refs: List[str] = field(default_factory=list)
+    severity: str = "MEDIUM"    # HIGH, MEDIUM, LOW
+
+
+@dataclass
+class EpistemicStatement:
+    """Explicitly classified statement preserving epistemic pedigree."""
+    statement: str
+    epistemic_state: EpistemicState
+    basis: str
+    refs: List[str] = field(default_factory=list)
+
+
+@dataclass
+class InvestigationReport:
+    """
+    Canonical investigation brief produced by the bounded AI Investigator.
+    Orchestrates deterministic tools, cites retrieved evidence, tracks contradictions,
+    and surfaces yellow debt / epistemic caveats.
+    """
+    question: str
+    answer: str
+    key_findings: List[str] = field(default_factory=list)
+    evidence: List[Dict[str, Any]] = field(default_factory=list)
+    contradictions: List[Dict[str, Any]] = field(default_factory=list)
+    uncertainty: List[str] = field(default_factory=list)
+    epistemic_states: Dict[str, str] = field(default_factory=dict)
+    tool_trace: List[InvestigationStep] = field(default_factory=list)
+    limitations: List[str] = field(default_factory=list)
+    generated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    cutoff_datetime: Optional[str] = None
+    status: str = "ASSESSED"
+    # Institutional terminal workstation presentation fields
+    case_title: str = ""
+    risk: str = ""
+    confidence: str = ""
+    transmission: str = ""
+    exposure: List[Dict[str, Any]] = field(default_factory=list)
+    unknowns: List[str] = field(default_factory=list)
+    top_anomalies: List[Dict[str, Any]] = field(default_factory=list)
+    hypotheses: List[Dict[str, Any]] = field(default_factory=list)
+    steps: List[Dict[str, Any]] = field(default_factory=list)
+    observations: List[Dict[str, Any]] = field(default_factory=list)
+    timeline: List[Dict[str, Any]] = field(default_factory=list)
+    scope: Dict[str, Any] = field(default_factory=dict)
+    retrieval: Dict[str, Any] = field(default_factory=dict)
+    assessment: Dict[str, Any] = field(default_factory=dict)
+
+
+# =====================================================================
+# PHASE 14: EVIDENCE & PROVENANCE EXPANSION CONTRACTS
+# =====================================================================
+
+# Reused existing contracts: SourceAuthority and QualityState
+SourceAuthorityLevel = SourceAuthority
+DataQualityState = QualityState
+
+
+class EvidenceState(str, Enum):
+    """
+    Evidence verification and audit admissibility states.
+    """
+    VERIFIED = "VERIFIED"
+    PARTIALLY_VERIFIED = "PARTIALLY_VERIFIED"
+    OBSERVED = "OBSERVED"
+    CALCULATED = "CALCULATED"
+    MODELLED = "MODELLED"
+    INFERRED = "INFERRED"
+    UNVERIFIED = "UNVERIFIED"
+    UNCONFIRMED = "UNCONFIRMED"
+    NOT_MEASURED = "NOT_MEASURED"
+    INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
+    CONFLICTING_SOURCES = "CONFLICTING_SOURCES"
+    CONTRADICTED = "CONTRADICTED"
+    STALE = "STALE"
+    UNKNOWN = "UNKNOWN"
+    UNAVAILABLE = "UNAVAILABLE"
+    SYNTHETIC_TEST_ONLY = "SYNTHETIC_TEST_ONLY"
+
+
+class EpistemicState(str, Enum):
+    """
+    Epistemic distinction preserving factual vs derived vs predictive assertions:
+    - OBSERVED: Direct factual observation from an authentic primary/secondary feed
+    - CALCULATED: Deterministic algebraic derivation (e.g., beta, z-score, PCR)
+    - HISTORICALLY_ASSOCIATED: Empirical co-movement observed over historical windows
+    - MODELLED: Mathematical simulation or stress-test scenario projection
+    - INFERRED: Logical deduction from interconnected facts
+    - HYPOTHESIS: Plausible candidate explanation subject to corroboration
+    - PREDICTION: Ex-ante forecast of prospective market move
+    """
+    OBSERVED = "OBSERVED"
+    CALCULATED = "CALCULATED"
+    HISTORICALLY_ASSOCIATED = "HISTORICALLY_ASSOCIATED"
+    MODELLED = "MODELLED"
+    INFERRED = "INFERRED"
+    HYPOTHESIS = "HYPOTHESIS"
+    PREDICTION = "PREDICTION"
+
+# Alias for backwards/test compatibility
+EpistemicType = EpistemicState
+
+
+class PITValidationState(str, Enum):
+    """Point-in-Time historical audit validity state."""
+    PIT_VALID = "PIT_VALID"          # Strictly known on or before the inquiry cutoff
+    PIT_REJECTED = "PIT_REJECTED"    # Published after the cutoff (historical leakage)
+    PIT_UNKNOWN = "PIT_UNKNOWN"      # Missing or ambiguous publication timestamp
+
+
+class ConflictResolutionStatus(str, Enum):
+    """Status for conflicting sources or contradictory observations."""
+    NO_CONFLICT = "NO_CONFLICT"
+    UNRESOLVED = "UNRESOLVED"
+    SOURCE_PRIORITY = "SOURCE_PRIORITY"                  # Resolved in favor of higher authority (Primary > Secondary)
+    DATA_QUALITY_EXPLANATION = "DATA_QUALITY_EXPLANATION"# Explained by divergence in feed quality or timing
+    METHODOLOGY_DIFFERENCE = "METHODOLOGY_DIFFERENCE"    # Divergence due to differing formulas or baselines
+    TEMPORAL_DIFFERENCE = "TEMPORAL_DIFFERENCE"          # Divergence due to differing observation times
+    RESOLVED_WITH_EVIDENCE = "RESOLVED_WITH_EVIDENCE"    # Resolved by secondary corroborating evidence
+
+
+class CitationValidationStatus(str, Enum):
+    """Validation grade for a factual claim citation."""
+    CITATION_EXISTS = "CITATION_EXISTS"                  # Document/Chunk ID exists in the vault
+    CITATION_RELEVANT = "CITATION_RELEVANT"              # Document shares entities/topics with claim
+    CITATION_SUPPORTS_CLAIM = "CITATION_SUPPORTS_CLAIM"  # Document direction and values corroborate claim
+    CITATION_INSUFFICIENT = "CITATION_INSUFFICIENT"      # Citation does not substantiate the assertion
+
+
+class ProvenanceCompletenessState(str, Enum):
+    """Diagnostic rating of lineage audit completeness."""
+    FULL = "FULL"              # Source, timestamp, known_at, calculation, inputs, and limitations recorded
+    PARTIAL = "PARTIAL"        # Source and known_at recorded, but intermediate calculation or inputs unverified
+    INCOMPLETE = "INCOMPLETE"  # Missing source, timestamp, or raw facts
+    UNKNOWN = "UNKNOWN"        # Uninspected payload
+
+
+@dataclass
+class CalculationRecord:
+    """
+    Deterministic calculation ledger record preserving mathematical reproducibility.
+    Links derived indicators (beta, z-score, CAR, PCR, elasticity) back to raw input series.
+    """
+    calculation_id: str
+    metric: str
+    formula_or_method: str
+    parameters: Dict[str, Any] = field(default_factory=dict)
+    window: Optional[str] = None
+    sample_size: Optional[int] = None
+    inputs: List[Dict[str, Any]] = field(default_factory=list)
+    missing_data_policy: str = "STRICT_EXCLUSION"
+    output_value: Any = None
+    output_unit: Optional[str] = None
+    methodology_version: str = "14.0.0"
+    calculated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    notes: Optional[str] = None
+
+
+@dataclass
+class ProvenanceConflict:
+    """Structured record of a factual divergence between independent data sources."""
+    conflict_id: str
+    claim_or_metric: str
+    source_a: Dict[str, Any]
+    source_b: Dict[str, Any]
+    value_a: Any
+    value_b: Any
+    authority_a: SourceAuthority
+    authority_b: SourceAuthority
+    resolution_status: ConflictResolutionStatus = ConflictResolutionStatus.UNRESOLVED
+    resolution_rationale: str = ""
+    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+@dataclass
+class CanonicalProvenanceRecord:
+    """
+    Canonical Phase 14 Provenance Record linking claims, calculations, raw data, and sources.
+    Makes analytical assertions inspectable and reproducible.
+    """
+    provenance_id: str
+    evidence_id: str
+    source_id: str
+    provider: str
+    source_name: str
+    claim_id: Optional[str] = None
+    source_url: Optional[str] = None
+    source_timestamp: str = ""
+    retrieval_timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    known_at: str = ""
+    market_timestamp: Optional[str] = None
+    publication_timestamp: Optional[str] = None
+    fiscal_period: Optional[str] = None
+    evidence_state: str = "OBSERVED"
+    epistemic_state: EpistemicState = EpistemicState.OBSERVED
+    data_quality_state: QualityState = QualityState.VERIFIED
+    freshness_state: FreshnessState = FreshnessState.RECENT
+    authority_level: SourceAuthority = SourceAuthority.PRIMARY
+    calculation_id: Optional[str] = None
+    calculation_method: Optional[str] = None
+    calculation_parameters: Dict[str, Any] = field(default_factory=dict)
+    input_references: List[str] = field(default_factory=list)
+    output_value: Optional[Any] = None
+    pit_validation_state: PITValidationState = PITValidationState.PIT_VALID
+    conflict_references: List[str] = field(default_factory=list)
+    conflict_state: ConflictResolutionStatus = ConflictResolutionStatus.NO_CONFLICT
+    confidence_score: Optional[float] = None
+    uncertainty_notes: Optional[str] = None
+    limitations: List[str] = field(default_factory=list)
+    methodology_version: str = "14.0.0"
+    notes: Optional[str] = None
+
+
+@dataclass
+class ClaimLineage:
+    """
+    Complete traversed lineage from an intelligence claim down to raw sources:
+    CLAIM -> CALCULATION -> INPUTS -> RAW FACTS -> SOURCE
+    """
+    claim_id: str
+    statement: str
+    epistemic_state: EpistemicState
+    provenance_id: str
+    evidence_refs: List[str] = field(default_factory=list)
+    calculation: Optional[CalculationRecord] = None
+    raw_facts: List[Dict[str, Any]] = field(default_factory=list)
+    sources: List[Dict[str, Any]] = field(default_factory=list)
+    authority_hierarchy: List[str] = field(default_factory=list)
+    pit_status: PITValidationState = PITValidationState.PIT_VALID
+    conflicts: List[Dict[str, Any]] = field(default_factory=list)
+    citation_status: CitationValidationStatus = CitationValidationStatus.CITATION_SUPPORTS_CLAIM
+    completeness: ProvenanceCompletenessState = ProvenanceCompletenessState.FULL
+    uncertainty: List[str] = field(default_factory=list)
+    limitations: List[str] = field(default_factory=list)
+    methodology_version: str = "14.0.0"
+
+
+@dataclass
+class TrustInspectionReport:
+    """Institutional audit report produced by the Trust / Why Inspector."""
+    target_id: str
+    target_type: str                   # CLAIM, EVIDENCE, CALCULATION, ANOMALY, EVENT
+    claim_statement: str
+    epistemic_state: str
+    source_name: str
+    source_authority: str
+    known_at: str
+    data_status: str
+    calculation_method: Optional[str] = None
+    calculation_inputs: List[Dict[str, Any]] = field(default_factory=list)
+    pit_validation: Dict[str, Any] = field(default_factory=dict)
+    conflicts: List[Dict[str, Any]] = field(default_factory=list)
+    citation_assessment: Dict[str, Any] = field(default_factory=dict)
+    completeness: str = "FULL"
+    uncertainty: List[str] = field(default_factory=list)
+    limitations: List[str] = field(default_factory=list)
+    methodology_version: str = "14.0.0"
+    generated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+
 
 
 

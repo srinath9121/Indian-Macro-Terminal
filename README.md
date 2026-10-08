@@ -7,7 +7,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://python.org/)
 [![Three.js](https://img.shields.io/badge/Three.js-WebGL-000000?logo=three.js&logoColor=white)](https://threejs.org/)
-[![Tests: 154 Passed](https://img.shields.io/badge/Pytest-154%20Passed-10b981?logo=pytest&logoColor=white)](https://pytest.org/)
+[![Tests: 189 Passed](https://img.shields.io/badge/Pytest-189%20Passed-10b981?logo=pytest&logoColor=white)](https://pytest.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
 ---
@@ -83,7 +83,33 @@ Modeled after **Bloomberg terminals, intelligence analyst workstations, and scie
 
 ---
 
-## 🏗️ System Architecture
+## 🗺️ Master Architecture & Development Roadmap
+
+The India Macro Terminal is developed according to a comprehensive **17-Phase Institutional Architecture Roadmap**:
+
+| Phase | Subsystem / Milestone | Engineering Status | Validation / Audit Status | Scope & Focus |
+| :--- | :--- | :---: | :---: | :--- |
+| **Phase 1** | **Data Foundation Hardening** | 🟢 Complete | 🟢 Verified | Provider adapters, raw schemas, database store, health telemetry |
+| **Phase 2** | **Historical Intelligence** | 🟢 Complete | 🟢 Verified | Rolling distributions, z-score baselines, volatility percentiles |
+| **Phase 2.1** | **Historical Intelligence Deep Dive** | 🟢 Complete | 🟢 Verified | Contextual anomaly escalation, pairwise stability metrics |
+| **Phase 3** | **Commodity Intelligence** | 🟢 Complete | 🟢 Verified | Energy & metals import cost transmission, refinery margin models |
+| **Phase 4** | **F&O / Derivative Intelligence** | 🟢 Complete | 🟢 Verified | Futures OI changes, long/short buildups, Put-Call Ratio, basis spreads |
+| **Phase 5** | **Corporate Fundamentals & Balance Sheet** | 🟢 Complete | 🟢 Verified | Point-in-time financial statements, debt maturity profiles, ROCE |
+| **Phase 5.1** | **Corporate Intelligence Verification Audit** | 🟢 Complete | 🟢 Verified | Corporate disclosures audit, factual verification ledger |
+| **Phase 6** | **Generalized Anomaly Intelligence** | 🟢 Complete | 🟢 Verified | Cross-asset statistical dislocations, Bonferroni & FDR guards |
+| **Phase 7** | **Macro Scenario & Stress Testing** | 🟢 Complete | 🟢 Verified | LAF liquidity, sovereign yield curves, shock propagation trees |
+| **Phase 8** | **Global Event Intelligence** | 🟢 Complete | 🟢 Verified | GDELT 2.0 tension indexation, Goldstein conflict severity scores |
+| **Phase 9** | **India Transmission Engine** | 🟢 Complete | 🟢 Verified | Deterministic 7-stage topology, sensitivity matrices, feedback loops |
+| **Phase 10** | **Event → Market Reaction** | 🟢 Complete | 🟢 Verified | Econometric event study engine, zero-alpha models, CAR windows |
+| **Phase 11** | **Risk + Research Evaluation** | 🟢 **Complete** | **Methodology: 🟡<br>Factual: 🟡** | Out-of-sample temporal splits, Benjamini-Hochberg FDR control, research vs execution separation, external source reconciliation |
+| **Phase 12** | **RAG / Evidence Retrieval** | 🟢 **Complete** | **Methodology: 🟢 (Scoped)<br>Factual: 🟡 (Controlled)** | SQLite FTS5 BM25 + TF-IDF vector space, PIT isolation, authority ranking, 33-query benchmark |
+| **Phase 13** | **AI Investigator / Agents** | 🟢 **Complete** | **Methodology: 🟢 (Scoped v1)<br>Factual: 🟡 (Controlled)** | Controlled tool layer (12 deterministic engines), bounded planner (<= 8 steps), contradiction search, epistemic states, causal guard, yellow debt carry-forward |
+| **Phase 14** | **Evidence & Provenance Expansion** | 🟢 **Complete** | **Methodology: 🟢 (Scoped v1)<br>Factual: 🟡 (Controlled)** | Deterministic calculation ledger, claim lineage traversal, PIT temporal validator, source authority hierarchy, conflict arbitration, Trust Inspector drawer |
+| **Phase 15** | **Alerts** | ⏳ **NEXT DEVELOPMENT PHASE** | Pending | Parametric signal triggers, webhook broadcasts, threshold monitors |
+| **Phase 16** | **Home / Terminal Integration** | ⏸️ Planned | Pending | Unified executive workstation view, cross-desk navigation synthesis |
+| **Phase 17** | **Final QA** | ⏸️ Planned | Pending | End-to-end stress tests, penetration testing, performance benchmarks |
+
+> **Current Architecture State**: Phases 1 through 14 engineering layers are completed. In strict adherence to scientific honesty, **Phase 14 Research Validation (🟢)** is validated for the scoped v1 deterministic calculation ledger, claim lineage resolver, Point-in-Time auditor (100% lookahead leakage prevention), and structural citation validator across 20 deterministic benchmark tests, while **External Factual Verification (🟡)** retains its conservative controlled yellow status carrying forward all previously recorded research debts (Phases 1–13). **Phase 15 (Alerts)** is the next planned development phase. Phase 15 has NOT been started.
 
 ```
                                   ┌──────────────────────────────────────────────┐
@@ -204,7 +230,7 @@ Open your browser at **`http://127.0.0.1:5173/`**.
 The terminal includes a comprehensive automated test suite covering all mathematical calculations, transmission pipelines, evidence state contracts, and API endpoints.
 
 ```bash
-# Run the complete test suite (154 tests)
+# Run the complete test suite (189 tests)
 python -m pytest tests/
 
 # Run specific engine test suites

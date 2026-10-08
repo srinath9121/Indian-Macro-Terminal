@@ -87,6 +87,12 @@ class TestRiskAndPerformanceMetrics:
         if rec.effect_size is not None:
             assert rec.confidence_interval is not None
             assert rec.confidence_interval["lower"] < rec.confidence_interval["upper"]
+            # Verify rigorous dispersion tests
+            assert rec.statistical_test == "WELCH_T_TEST_AND_MANN_WHITNEY_U_DISPERSION"
+            assert rec.test_statistic is not None
+            assert rec.p_value is not None
+            assert "mann_whitney_u_p_value" in rec.out_of_sample_metrics
+            assert "levene_variance_test_p_value" in rec.out_of_sample_metrics
 
     def test_insufficient_sample_returns_insufficient_data(self):
         # Evaluate asset with simulated small sample
@@ -107,7 +113,7 @@ class TestMultipleTestingCorrection:
         # Check adjusted p-values are >= raw p-values and <= 1.0
         for e in summary.evaluations:
             if e["p_value"] is not None and e["p_value_adjusted"] is not None:
-                assert e["p_value_adjusted"] >= e["p_value"]
+                assert e["p_value_adjusted"] >= e["p_value"] - 1e-9
                 assert e["p_value_adjusted"] <= 1.0
 
 

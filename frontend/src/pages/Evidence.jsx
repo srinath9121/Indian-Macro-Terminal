@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import Layout from "../components/layout/Layout";
 import { Link } from "react-router-dom";
 import { fetchApi } from "../services/api";
+import TrustInspector from "../components/intel/TrustInspector";
 
 const EVIDENCE_VAULT = [
   { id: "EV-101", title: "AIS Chokepoint Telemetry · Strait of Hormuz", category: "MARITIME", adm: "A1", source: "Kpler / MarineTraffic Satellite Feed", date: "2026-10-05 21:40 UTC", verified: "VERIFIED", tone: "green", cases: "CASE-2026-0881", summary: "VLCC tanker transit speeds decreased by 4.2 knots in the eastbound shipping lane; 3 vessels turned back into Gulf of Oman." },
@@ -14,9 +15,22 @@ const EVIDENCE_VAULT = [
 ];
 
 export default function Evidence() {
+  const [activeTab, setActiveTab] = useState("rag"); // "rag" or "vault"
   const [evidenceList, setEvidenceList] = useState(EVIDENCE_VAULT);
   const [selectedEv, setSelectedEv] = useState(EVIDENCE_VAULT[0]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [inspectTargetId, setInspectTargetId] = useState(null);
+
+  // Phase 12 RAG State
+  const [ragQuery, setRagQuery] = useState("Why did BPCL margins weaken during the crude shock?");
+  const [retrievalMode, setRetrievalMode] = useState("HYBRID");
+  const [authorityFilter, setAuthorityFilter] = useState("ALL");
+  const [cutoffDate, setCutoffDate] = useState("2026-10-06T00:00:00");
+  const [topK, setTopK] = useState(5);
+  const [isSearching, setIsSearching] = useState(false);
+  const [ragResponse, setRagResponse] = useState(null);
+  const [selectedChunk, setSelectedChunk] = useState(null);
+  const [diagnostics, setDiagnostics] = useState(null);
 
   useEffect(() => {
     async function loadLiveEvidence() {
@@ -44,6 +58,54 @@ export default function Evidence() {
       }
     }
     loadLiveEvidence();
+    loadDiagnostics();
+  }, []);
+
+  async function loadDiagnostics() {
+    try {
+      const diag = await fetchApi("/evidence/diagnostics");
+      if (diag) setDiagnostics(diag);
+    } catch (err) {
+      console.warn("Diagnostics fetch failed:", err);
+    }
+  }
+
+  async function handleRetrieve(e) {
+    if (e) e.preventDefault();
+    if (!ragQuery.trim()) return;
+
+    setIsSearching(true);
+    try {
+      const payload = {
+        query: ragQuery,
+        retrieval_mode: retrievalMode,
+        top_k: parseInt(topK),
+        known_at_cutoff: cutoffDate || null,
+        filters: authorityFilter !== "ALL" ? { authority_level: authorityFilter } : null,
+      };
+
+      const res = await fetchApi("/evidence/retrieve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      setRagResponse(res);
+      if (res?.results?.length > 0) {
+        setSelectedChunk(res.results[0]);
+      } else {
+        setSelectedChunk(null);
+      }
+    } catch (err) {
+      console.error("Retrieval failed:", err);
+    } finally {
+      setIsSearching(false);
+    }
+  }
+
+  // Run initial query on mount
+  useEffect(() => {
+    handleRetrieve();
   }, []);
 
   const filtered = evidenceList.filter((e) =>
@@ -56,7 +118,7 @@ export default function Evidence() {
     <Layout>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         
-        {/* HEADER */}
+        {/* HEADER BAR */}
         <div
           style={{
             background: "#0d1117",
@@ -69,31 +131,53 @@ export default function Evidence() {
           }}
         >
           <div>
-            <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em" }}>
-              INTELLIGENCE EVIDENCE REPOSITORY
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em" }}>
+                EVIDENCE INTELLIGENCE & RETRIEVAL DESK
+              </span>
+              <span style={{ fontSize: 9, fontFamily: "var(--mono)", background: "#161b22", border: "1px solid var(--border-subtle)", padding: "2px 6px", borderRadius: 2, color: "var(--accent-teal)" }}>
+                PHASE 12 RAG ACTIVE
+              </span>
             </div>
             <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2 }}>
-              Cryptographically verified primary sources, maritime AIS telemetry, exchange filings, and regulatory data cited in active case files.
+              Point-in-Time calibrated evidence engine with lexical (FTS5 BM25) and semantic (TF-IDF vector space) hybrid candidate ranking.
             </div>
           </div>
 
+          {/* VIEW SWITCHER TABS */}
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-            <input
-              type="text"
-              placeholder="Search Evidence ID or Source..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+            <button
+              onClick={() => setActiveTab("rag")}
               style={{
-                background: "#080a0f",
-                border: "1px solid var(--border-default)",
-                borderRadius: 2,
-                color: "var(--text-primary)",
+                background: activeTab === "rag" ? "#162032" : "#0d1117",
+                border: activeTab === "rag" ? "1px solid var(--accent-teal)" : "1px solid var(--border-default)",
+                color: activeTab === "rag" ? "var(--accent-teal)" : "var(--text-muted)",
                 fontFamily: "var(--mono)",
                 fontSize: 10,
-                padding: "4px 8px",
-                width: 220,
+                fontWeight: 700,
+                padding: "4px 10px",
+                borderRadius: 2,
+                cursor: "pointer",
               }}
-            />
+            >
+              RETRIEVAL WORKBENCH (PHASE 12)
+            </button>
+            <button
+              onClick={() => setActiveTab("vault")}
+              style={{
+                background: activeTab === "vault" ? "#162032" : "#0d1117",
+                border: activeTab === "vault" ? "1px solid var(--accent-teal)" : "1px solid var(--border-default)",
+                color: activeTab === "vault" ? "var(--accent-teal)" : "var(--text-muted)",
+                fontFamily: "var(--mono)",
+                fontSize: 10,
+                fontWeight: 700,
+                padding: "4px 10px",
+                borderRadius: 2,
+                cursor: "pointer",
+              }}
+            >
+              EVIDENCE VAULT (CANONICAL)
+            </button>
             <Link
               to="/investigate"
               style={{
@@ -113,138 +197,551 @@ export default function Evidence() {
           </div>
         </div>
 
-        {/* SPLIT VIEW: EVIDENCE LIST & EVIDENCE INSPECTOR */}
-        <div className="grid-12">
-          
-          {/* EVIDENCE TABLE (7 COLS) */}
-          <div className="col-span-7" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
-            <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span>Verified Evidence Items</span>
-              <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>{filtered.length} RECORDS</span>
-            </div>
-
-            <div style={{ overflowX: "auto" }}>
-              <table className="terminal-table">
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>Category</th>
-                    <th>Evidence Title</th>
-                    <th style={{ textAlign: "center" }}>Admiralty</th>
-                    <th style={{ textAlign: "right" }}>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((e) => {
-                    const isSelected = selectedEv?.id === e.id;
-                    return (
-                      <tr
-                        key={e.id}
-                        onClick={() => setSelectedEv(e)}
-                        style={{
-                          cursor: "pointer",
-                          background: isSelected ? "#121a28" : undefined,
-                        }}
-                      >
-                        <td style={{ fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
-                          {e.id}
-                        </td>
-                        <td style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
-                          {e.category}
-                        </td>
-                        <td style={{ fontWeight: 600, color: "var(--text-primary)" }}>
-                          {e.title}
-                        </td>
-                        <td style={{ textAlign: "center", fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)" }}>
-                          {e.adm}
-                        </td>
-                        <td style={{ textAlign: "right" }}>
-                          <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)" }}>
-                            {e.verified}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* EVIDENCE INSPECTOR TRAY (5 COLS) */}
-          <div className="col-span-5" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, display: "flex", flexDirection: "column" }}>
-            <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span>Evidence Detail Dossier</span>
-              <span style={{ fontFamily: "var(--mono)", color: "var(--accent-teal)", fontWeight: 700 }}>
-                {selectedEv?.id}
-              </span>
-            </div>
-
-            {selectedEv ? (
-              <div style={{ padding: "10px 12px", display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
-                <div>
-                  <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>TITLE & SOURCE</div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)", marginTop: 2 }}>
-                    {selectedEv.title}
-                  </div>
-                  <div style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", marginTop: 2 }}>
-                    Origin: {selectedEv.source}
-                  </div>
+        {/* ======================================================== */}
+        {/* PHASE 12: RAG / EVIDENCE RETRIEVAL WORKBENCH */}
+        {/* ======================================================== */}
+        {activeTab === "rag" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            
+            {/* QUERY CONTROLS BAR */}
+            <form
+              onSubmit={handleRetrieve}
+              style={{
+                background: "#0d1117",
+                border: "1px solid var(--border-default)",
+                borderRadius: 2,
+                padding: "8px 12px",
+                display: "grid",
+                gridTemplateColumns: "1fr auto auto auto auto auto",
+                gap: 8,
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginBottom: 2 }}>
+                  ANALYST QUERY / EVIDENCE PROPOSITION
                 </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, background: "#080a0f", padding: "6px 8px", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
-                  <div>
-                    <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>ADMIRALTY RATING: </span>
-                    <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)" }}>{selectedEv.adm} (Completely Reliable)</span>
-                  </div>
-                  <div>
-                    <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>INGESTION TIMESTAMP: </span>
-                    <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>{selectedEv.date}</span>
-                  </div>
-                </div>
-
-                <div>
-                  <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>EVIDENCE FINDINGS SUMMARY</div>
-                  <div style={{ fontSize: 10.5, color: "var(--text-secondary)", lineHeight: 1.45, background: "#080a0f", padding: "8px 10px", border: "1px solid var(--border-subtle)", borderRadius: 2, marginTop: 4 }}>
-                    {selectedEv.summary}
-                  </div>
-                </div>
-
-                <div>
-                  <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>LINKED INVESTIGATION CASES</div>
-                  <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                    {selectedEv.cases.split(", ").map((cId) => (
-                      <Link
-                        key={cId}
-                        to="/investigate"
-                        style={{
-                          background: "#0d1824",
-                          border: "1px solid var(--accent-teal)",
-                          color: "var(--accent-teal)",
-                          padding: "3px 8px",
-                          borderRadius: 2,
-                          fontSize: 9.5,
-                          fontFamily: "var(--mono)",
-                          fontWeight: 700,
-                          textDecoration: "none",
-                        }}
-                      >
-                        {cId} →
-                      </Link>
-                    ))}
-                  </div>
-                </div>
+                <input
+                  type="text"
+                  value={ragQuery}
+                  onChange={(e) => setRagQuery(e.target.value)}
+                  placeholder="e.g. Why did BPCL margins weaken during the crude shock?"
+                  style={{
+                    width: "100%",
+                    background: "#080a0f",
+                    border: "1px solid var(--border-default)",
+                    borderRadius: 2,
+                    color: "var(--text-primary)",
+                    fontFamily: "var(--mono)",
+                    fontSize: 11,
+                    padding: "5px 8px",
+                  }}
+                />
               </div>
-            ) : (
-              <div style={{ padding: 20, textAlign: "center", color: "var(--text-muted)" }}>
-                Select an evidence record to inspect
+
+              <div>
+                <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginBottom: 2 }}>
+                  RETRIEVAL MODE
+                </div>
+                <select
+                  value={retrievalMode}
+                  onChange={(e) => setRetrievalMode(e.target.value)}
+                  style={{
+                    background: "#080a0f",
+                    border: "1px solid var(--border-default)",
+                    borderRadius: 2,
+                    color: "var(--accent-teal)",
+                    fontFamily: "var(--mono)",
+                    fontSize: 10,
+                    padding: "5px 6px",
+                  }}
+                >
+                  <option value="HYBRID">HYBRID (LEX + TF-IDF)</option>
+                  <option value="LEXICAL">LEXICAL (FTS5 BM25)</option>
+                  <option value="SEMANTIC">TF-IDF (VECTOR SPACE)</option>
+                </select>
+              </div>
+
+              <div>
+                <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginBottom: 2 }}>
+                  AUTHORITY
+                </div>
+                <select
+                  value={authorityFilter}
+                  onChange={(e) => setAuthorityFilter(e.target.value)}
+                  style={{
+                    background: "#080a0f",
+                    border: "1px solid var(--border-default)",
+                    borderRadius: 2,
+                    color: "var(--text-primary)",
+                    fontFamily: "var(--mono)",
+                    fontSize: 10,
+                    padding: "5px 6px",
+                  }}
+                >
+                  <option value="ALL">ALL AUTHORITIES</option>
+                  <option value="PRIMARY">PRIMARY ONLY</option>
+                  <option value="SECONDARY">SECONDARY ONLY</option>
+                </select>
+              </div>
+
+              <div>
+                <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginBottom: 2 }}>
+                  PIT CUTOFF (known_at &le;)
+                </div>
+                <input
+                  type="text"
+                  value={cutoffDate}
+                  onChange={(e) => setCutoffDate(e.target.value)}
+                  placeholder="YYYY-MM-DDTHH:MM:SS"
+                  style={{
+                    background: "#080a0f",
+                    border: "1px solid var(--border-default)",
+                    borderRadius: 2,
+                    color: "var(--text-primary)",
+                    fontFamily: "var(--mono)",
+                    fontSize: 10,
+                    padding: "5px 6px",
+                    width: 140,
+                  }}
+                />
+              </div>
+
+              <div>
+                <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginBottom: 2 }}>
+                  TOP-K
+                </div>
+                <select
+                  value={topK}
+                  onChange={(e) => setTopK(e.target.value)}
+                  style={{
+                    background: "#080a0f",
+                    border: "1px solid var(--border-default)",
+                    borderRadius: 2,
+                    color: "var(--text-primary)",
+                    fontFamily: "var(--mono)",
+                    fontSize: 10,
+                    padding: "5px 6px",
+                  }}
+                >
+                  <option value="3">TOP 3</option>
+                  <option value="5">TOP 5</option>
+                  <option value="10">TOP 10</option>
+                </select>
+              </div>
+
+              <div>
+                <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "transparent", marginBottom: 2 }}>.</div>
+                <button
+                  type="submit"
+                  disabled={isSearching}
+                  style={{
+                    background: isSearching ? "#162032" : "#0f2838",
+                    border: "1px solid var(--accent-teal)",
+                    color: "var(--accent-teal)",
+                    fontFamily: "var(--mono)",
+                    fontSize: 10,
+                    fontWeight: 700,
+                    padding: "5px 12px",
+                    borderRadius: 2,
+                    cursor: isSearching ? "wait" : "pointer",
+                  }}
+                >
+                  {isSearching ? "RETRIEVING..." : "RETRIEVE EVIDENCE"}
+                </button>
+              </div>
+            </form>
+
+            {/* DIAGNOSTIC / BENCHMARK BAR */}
+            {diagnostics && (
+              <div
+                style={{
+                  background: "#0a0e14",
+                  border: "1px solid var(--border-subtle)",
+                  borderRadius: 2,
+                  padding: "6px 12px",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  fontSize: 9.5,
+                  fontFamily: "var(--mono)",
+                }}
+              >
+                <div style={{ display: "flex", gap: 16 }}>
+                  <span><span style={{ color: "var(--text-muted)" }}>DOCS INDEXED:</span> <strong style={{ color: "var(--text-primary)" }}>{diagnostics.total_documents_indexed}</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>CHUNKS INDEXED:</span> <strong style={{ color: "var(--text-primary)" }}>{diagnostics.total_chunks_indexed}</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>FTS5 BM25:</span> <strong style={{ color: "var(--accent-green)" }}>ONLINE</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>TF-IDF VSM:</span> <strong style={{ color: "var(--accent-green)" }}>{diagnostics.semantic_index_status}</strong></span>
+                </div>
+                <div style={{ display: "flex", gap: 16 }}>
+                  <span><span style={{ color: "var(--text-muted)" }}>BENCHMARK RECALL@3:</span> <strong style={{ color: "var(--accent-teal)" }}>{(diagnostics.evaluation_metrics.recall_at_3 * 100).toFixed(0)}%</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>MRR:</span> <strong style={{ color: "var(--accent-teal)" }}>{diagnostics.evaluation_metrics.mrr.toFixed(2)}</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>PIT VIOLATIONS:</span> <strong style={{ color: "var(--accent-green)" }}>{diagnostics.evaluation_metrics.temporal_violations}</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>FAILURES:</span> <strong style={{ color: "var(--text-primary)" }}>{diagnostics.evaluation_metrics.total_failures}</strong></span>
+                </div>
               </div>
             )}
-          </div>
 
-        </div>
+            {/* SPLIT VIEW: RETRIEVED CHUNKS LIST & EVIDENCE PROVENANCE DOSSIER */}
+            <div className="grid-12">
+              
+              {/* RETRIEVED EVIDENCE CHUNKS (7 COLS) */}
+              <div className="col-span-7" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+                <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span>Retrieved Evidence Chunks</span>
+                  <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>
+                    {ragResponse?.results?.length || 0} MATCHES ({ragResponse?.retrieval_method || "READY"})
+                  </span>
+                </div>
+
+                <div style={{ overflowX: "auto" }}>
+                  <table className="terminal-table">
+                    <thead>
+                      <tr>
+                        <th>Citation ID</th>
+                        <th>Authority</th>
+                        <th>Document & Section</th>
+                        <th>Date</th>
+                        <th style={{ textAlign: "right" }}>Relevance Score</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ragResponse?.results && ragResponse.results.length > 0 ? (
+                        ragResponse.results.map((c) => {
+                          const isSelected = selectedChunk?.citation_id === c.citation_id;
+                          const authColor = c.authority_level === "PRIMARY" ? "var(--accent-green)" : "var(--accent-amber, #d29922)";
+                          return (
+                            <tr
+                              key={c.citation_id}
+                              onClick={() => setSelectedChunk(c)}
+                              style={{
+                                cursor: "pointer",
+                                background: isSelected ? "#121a28" : undefined,
+                              }}
+                            >
+                              <td style={{ fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
+                                {c.citation_id}
+                              </td>
+                              <td>
+                                <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: authColor, border: `1px solid ${authColor}`, padding: "1px 4px", borderRadius: 2 }}>
+                                  {c.authority_level}
+                                </span>
+                              </td>
+                              <td style={{ fontWeight: 600, color: "var(--text-primary)" }}>
+                                <div>{c.title || c.document_title}</div>
+                                {c.heading && (
+                                  <div style={{ fontSize: 8.5, color: "var(--text-muted)", fontFamily: "var(--mono)" }}>
+                                    § {c.heading}
+                                  </div>
+                                )}
+                              </td>
+                              <td style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
+                                {c.document_date?.substring(0, 10)}
+                              </td>
+                              <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
+                                {c.relevance_score.toFixed(3)}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      ) : (
+                        <tr>
+                          <td colSpan="5" style={{ padding: 24, textAlign: "center", color: "var(--text-muted)", fontFamily: "var(--mono)", fontSize: 10 }}>
+                            {isSearching ? "Executing lexical and semantic retrieval..." : "NO_RELEVANT_EVIDENCE FOUND FOR THIS QUERY / CUTOFF FILTER."}
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* CHUNK PROVENANCE & CONTEXT DOSSIER (5 COLS) */}
+              <div className="col-span-5" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, display: "flex", flexDirection: "column" }}>
+                <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span>Evidence Provenance & Verification</span>
+                  <span style={{ fontFamily: "var(--mono)", color: "var(--accent-teal)", fontWeight: 700 }}>
+                    {selectedChunk?.citation_id || "NO SELECTION"}
+                  </span>
+                </div>
+
+                {selectedChunk ? (
+                  <div style={{ padding: "10px 12px", display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
+                    <div>
+                      <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>TITLE & SOURCE</div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)", marginTop: 2 }}>
+                        {selectedChunk.title || selectedChunk.document_title}
+                      </div>
+                      <div style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", marginTop: 2 }}>
+                        {selectedChunk.source_name} ({selectedChunk.source_id})
+                      </div>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, background: "#080a0f", padding: "6px 8px", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
+                      <div>
+                        <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>AUTHORITY LEVEL: </span>
+                        <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: selectedChunk.authority_level === "PRIMARY" ? "var(--accent-green)" : "#d29922" }}>
+                          {selectedChunk.authority_level}
+                        </span>
+                      </div>
+                      <div>
+                        <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>EVIDENCE STATE: </span>
+                        <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
+                          {selectedChunk.evidence_state}
+                        </span>
+                      </div>
+                      <div>
+                        <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>POINT-IN-TIME (KNOWN AT): </span>
+                        <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>
+                          {selectedChunk.known_at?.replace("T", " ")}
+                        </span>
+                      </div>
+                      <div>
+                        <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>RELEVANCE SCORE: </span>
+                        <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
+                          {selectedChunk.relevance_score.toFixed(4)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* SCORE BREAKDOWN */}
+                    <div style={{ display: "flex", gap: 12, fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", background: "#080a0f", padding: "4px 8px", borderRadius: 2 }}>
+                      <span>Lexical Score: <strong style={{ color: "var(--text-secondary)" }}>{selectedChunk.lexical_score.toFixed(3)}</strong></span>
+                      <span>Semantic Score: <strong style={{ color: "var(--text-secondary)" }}>{selectedChunk.semantic_score.toFixed(3)}</strong></span>
+                      <span>Chunk Pos: <strong style={{ color: "var(--text-secondary)" }}>#{selectedChunk.chunk_position}</strong></span>
+                    </div>
+
+                    {/* EXTRACTED TEXT EXCERPT */}
+                    <div>
+                      <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
+                        EXCERPT CONTENT ({selectedChunk.chunk_id})
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 10.5,
+                          color: "var(--text-secondary)",
+                          lineHeight: 1.5,
+                          background: "#080a0f",
+                          padding: "8px 10px",
+                          border: "1px solid var(--border-subtle)",
+                          borderRadius: 2,
+                          marginTop: 4,
+                          maxHeight: 180,
+                          overflowY: "auto",
+                          whiteSpace: "pre-wrap",
+                          fontFamily: "var(--mono)",
+                        }}
+                      >
+                        {selectedChunk.text}
+                      </div>
+                    </div>
+
+                    {/* CONTEXT BLOCK READY FOR PHASE 13 */}
+                    <div style={{ marginTop: "auto" }}>
+                      <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
+                        PHASE 13 REASONING CONTEXT PACKET · PHASE 14 AUDIT
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 2, gap: 6 }}>
+                        <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#0d1824", border: "1px solid var(--accent-teal)", padding: "4px 8px", borderRadius: 2, flex: 1 }}>
+                          [{selectedChunk.citation_id}] {selectedChunk.source_name} · {selectedChunk.document_title} (Known: {selectedChunk.known_at?.substring(0, 10)})
+                        </div>
+                        <button
+                          id="btn-inspect-chunk-trust"
+                          onClick={() => setInspectTargetId(selectedChunk.citation_id || selectedChunk.evidence_id || selectedChunk.chunk_id)}
+                          style={{
+                            background: "#16202e",
+                            border: "1px solid var(--accent-teal)",
+                            color: "var(--accent-teal)",
+                            fontFamily: "var(--mono)",
+                            fontSize: 9,
+                            fontWeight: 700,
+                            padding: "4px 8px",
+                            borderRadius: 2,
+                            cursor: "pointer",
+                            whiteSpace: "nowrap"
+                          }}
+                        >
+                          AUDIT (WHY?) →
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ padding: 24, textAlign: "center", color: "var(--text-muted)", fontFamily: "var(--mono)", fontSize: 10 }}>
+                    Select an evidence chunk to inspect provenance and verification trail
+                  </div>
+                )}
+              </div>
+
+            </div>
+          </div>
+        )}
+
+        {/* ======================================================== */}
+        {/* ORIGINAL EVIDENCE VAULT TAB (PHASES 1-11) */}
+        {/* ======================================================== */}
+        {activeTab === "vault" && (
+          <div className="grid-12">
+            
+            {/* EVIDENCE TABLE (7 COLS) */}
+            <div className="col-span-7" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+              <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span>Verified Evidence Items</span>
+                <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>{filtered.length} RECORDS</span>
+              </div>
+
+              <div style={{ overflowX: "auto" }}>
+                <table className="terminal-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Category</th>
+                      <th>Evidence Title</th>
+                      <th style={{ textAlign: "center" }}>Admiralty</th>
+                      <th style={{ textAlign: "right" }}>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((e) => {
+                      const isSelected = selectedEv?.id === e.id;
+                      return (
+                        <tr
+                          key={e.id}
+                          onClick={() => setSelectedEv(e)}
+                          style={{
+                            cursor: "pointer",
+                            background: isSelected ? "#121a28" : undefined,
+                          }}
+                        >
+                          <td style={{ fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
+                            {e.id}
+                          </td>
+                          <td style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
+                            {e.category}
+                          </td>
+                          <td style={{ fontWeight: 600, color: "var(--text-primary)" }}>
+                            {e.title}
+                          </td>
+                          <td style={{ textAlign: "center", fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)" }}>
+                            {e.adm}
+                          </td>
+                          <td style={{ textAlign: "right" }}>
+                            <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)" }}>
+                              {e.verified}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* EVIDENCE INSPECTOR TRAY (5 COLS) */}
+            <div className="col-span-5" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, display: "flex", flexDirection: "column" }}>
+              <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span>Evidence Detail Dossier</span>
+                <span style={{ fontFamily: "var(--mono)", color: "var(--accent-teal)", fontWeight: 700 }}>
+                  {selectedEv?.id}
+                </span>
+              </div>
+
+              {selectedEv ? (
+                <div style={{ padding: "10px 12px", display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
+                  <div>
+                    <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>TITLE & SOURCE</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)", marginTop: 2 }}>
+                      {selectedEv.title}
+                    </div>
+                    <div style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", marginTop: 2 }}>
+                      Origin: {selectedEv.source}
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, background: "#080a0f", padding: "6px 8px", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
+                    <div>
+                      <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>ADMIRALTY RATING: </span>
+                      <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)" }}>{selectedEv.adm} (Completely Reliable)</span>
+                    </div>
+                    <div>
+                      <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>INGESTION TIMESTAMP: </span>
+                      <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>{selectedEv.date}</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>EVIDENCE FINDINGS SUMMARY</div>
+                    <div style={{ fontSize: 10.5, color: "var(--text-secondary)", lineHeight: 1.45, background: "#080a0f", padding: "8px 10px", border: "1px solid var(--border-subtle)", borderRadius: 2, marginTop: 4 }}>
+                      {selectedEv.summary}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>LINKED INVESTIGATION CASES</div>
+                    <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                      {selectedEv.cases.split(", ").map((cId) => (
+                        <Link
+                          key={cId}
+                          to="/investigate"
+                          style={{
+                            background: "#0d1824",
+                            border: "1px solid var(--accent-teal)",
+                            color: "var(--accent-teal)",
+                            padding: "3px 8px",
+                            borderRadius: 2,
+                            fontSize: 9.5,
+                            fontFamily: "var(--mono)",
+                            fontWeight: 700,
+                            textDecoration: "none",
+                          }}
+                        >
+                          {cId} →
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div style={{ marginTop: 8 }}>
+                    <button
+                      id="btn-inspect-vault-trust"
+                      onClick={() => setInspectTargetId(selectedEv.id)}
+                      style={{
+                        width: "100%",
+                        background: "#16202e",
+                        border: "1px solid var(--accent-teal)",
+                        color: "var(--accent-teal)",
+                        fontFamily: "var(--mono)",
+                        fontSize: 9.5,
+                        fontWeight: 700,
+                        padding: "6px 10px",
+                        borderRadius: 2,
+                        cursor: "pointer",
+                      }}
+                    >
+                      AUDIT PROVENANCE & CALCULATION LINEAGE (WHY?) →
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ padding: 20, textAlign: "center", color: "var(--text-muted)" }}>
+                  Select an evidence record to inspect
+                </div>
+              )}
+            </div>
+
+          </div>
+        )}
 
       </div>
+
+      {/* Institutional Phase 14 Trust / Provenance Inspector Drawer */}
+      <TrustInspector
+        targetId={inspectTargetId}
+        onClose={() => setInspectTargetId(null)}
+        cutoff={cutoffDate}
+      />
     </Layout>
   );
 }
+

@@ -1584,14 +1584,410 @@ async def api_evidence_all():
 
 @app.get("/api/evidence/search")
 async def api_evidence_search(q: str = "", category: str = "", tag: str = ""):
-    """RAG Evidence retrieval by query string, category or tag."""
+    """RAG Evidence retrieval by query string, category or tag (backward compatibility)."""
     return {"results": evidence_engine.search_evidence(query=q, category=category, tag=tag)}
 
+# ─────────────────────────────────────────────────────
+# PHASE 12: RAG / EVIDENCE RETRIEVAL ENDPOINTS
+# ─────────────────────────────────────────────────────
+from src.retrieval_engine import evidence_retrieval_engine
+from src.contracts import RetrievalQuery, RetrievalFilter, RetrievalMode
+
+@app.post("/api/evidence/retrieve")
+async def api_evidence_retrieve(payload: Dict[str, Any]):
+    """
+    Phase 12 Canonical RAG Evidence Retrieval.
+    Supports query, point-in-time cutoff, hybrid/lexical/semantic modes, and metadata filters.
+    """
+    filters_dict = payload.get("filters")
+    rf = None
+    if filters_dict and isinstance(filters_dict, dict):
+        rf = RetrievalFilter(
+            source_type=filters_dict.get("source_type"),
+            authority_level=filters_dict.get("authority_level"),
+            company_id=filters_dict.get("company_id"),
+            sector_id=filters_dict.get("sector_id"),
+            commodity_id=filters_dict.get("commodity_id"),
+            macro_id=filters_dict.get("macro_id"),
+            event_id=filters_dict.get("event_id"),
+            evidence_state=filters_dict.get("evidence_state"),
+            date_from=filters_dict.get("date_from"),
+            date_to=filters_dict.get("date_to")
+        )
+
+    mode_str = payload.get("retrieval_mode", "HYBRID").upper()
+    try:
+        rmode = RetrievalMode(mode_str)
+    except Exception:
+        rmode = RetrievalMode.HYBRID
+
+    q_req = RetrievalQuery(
+        query=payload.get("query", ""),
+        known_at_cutoff=payload.get("known_at_cutoff"),
+        top_k=int(payload.get("top_k", 5)),
+        retrieval_mode=rmode,
+        filters=rf
+    )
+
+    resp = evidence_retrieval_engine.retrieve(q_req)
+    # Convert response to serializable dict
+    return {
+        "query_id": resp.query_id,
+        "query": resp.query,
+        "retrieval_mode": resp.retrieval_mode.value,
+        "ranking_method": resp.ranking_method,
+        "total_retrieved": resp.total_retrieved,
+        "known_at_cutoff": resp.known_at_cutoff,
+        "timestamp": resp.timestamp,
+        "results": [
+            {
+                "citation_id": r.citation_id,
+                "document_id": r.document_id,
+                "chunk_id": r.chunk_id,
+                "chunk_position": r.chunk_position,
+                "title": r.title,
+                "source_name": r.source_name,
+                "source_type": r.source_type.value if hasattr(r.source_type, 'value') else str(r.source_type),
+                "authority_level": r.authority_level.value if hasattr(r.authority_level, 'value') else str(r.authority_level),
+                "document_date": r.document_date,
+                "known_at": r.known_at,
+                "heading": r.heading,
+                "text": r.text,
+                "evidence_state": r.evidence_state,
+                "relevance_score": r.relevance_score,
+                "lexical_score": r.lexical_score,
+                "semantic_score": r.semantic_score,
+                "authority_boost": r.authority_boost,
+                "component_scores": r.component_scores,
+                "provenance_chain": r.provenance_chain
+            }
+            for r in resp.results
+        ]
+    }
+
+@app.get("/api/evidence/document/{document_id}")
+async def api_evidence_document_detail(document_id: str):
+    """Returns canonical document metadata, chunks, and factual verification status."""
+    doc = evidence_retrieval_engine.documents.get(document_id)
+    if not doc:
+        return JSONResponse(status_code=404, content={"error": "DOCUMENT_NOT_FOUND", "document_id": document_id})
+    return {
+        "document_id": doc.document_id,
+        "title": doc.title,
+        "source_id": doc.source_id,
+        "source_name": doc.source_name,
+        "source_type": doc.source_type.value if hasattr(doc.source_type, 'value') else str(doc.source_type),
+        "authority_level": doc.authority_level.value if hasattr(doc.authority_level, 'value') else str(doc.authority_level),
+        "publication_timestamp": doc.publication_timestamp,
+        "document_date": doc.document_date,
+        "known_at": doc.known_at,
+        "content_hash": doc.content_hash,
+        "evidence_state": doc.evidence_state,
+        "factual_verification_status": doc.factual_verification_status.value if hasattr(doc.factual_verification_status, 'value') else str(doc.factual_verification_status),
+        "total_chunks": len(doc.chunks),
+        "chunks": [
+            {
+                "chunk_id": c.chunk_id,
+                "chunk_position": c.chunk_position,
+                "heading": c.heading,
+                "text": c.text,
+                "token_count": c.token_count,
+                "content_hash": c.content_hash
+            }
+            for c in doc.chunks
+        ]
+    }
+
+@app.get("/api/evidence/diagnostics")
+async def api_evidence_retrieval_diagnostics():
+    """Returns Phase 12 RAG index status, evaluation metrics, and limits."""
+    d = evidence_retrieval_engine.get_diagnostics()
+    return {
+        "total_indexed_documents": d.total_indexed_documents,
+        "total_indexed_chunks": d.total_indexed_chunks,
+        "lexical_index_type": d.lexical_index_type,
+        "semantic_index_type": d.semantic_index_type,
+        "point_in_time_enforced": d.point_in_time_enforced,
+        "authority_weight": d.authority_weight,
+        "lexical_weight": d.lexical_weight,
+        "semantic_weight": d.semantic_weight,
+        "evaluation_metrics": d.evaluation_metrics,
+        "known_limitations": d.known_limitations,
+        "methodology_version": d.methodology_version,
+        "timestamp": d.timestamp
+    }
+
+
+# ─────────────────────────────────────────────────────
+# PHASE 14: EVIDENCE & PROVENANCE EXPANSION ENDPOINTS
+# ─────────────────────────────────────────────────────
+from src.provenance_engine import provenance_engine
+from src.contracts import PITValidationState
+
+@app.get("/api/evidence/all")
+async def api_evidence_all():
+    """Returns all verified evidence records from Evidence Vault."""
+    evs = evidence_engine.get_all_evidence()
+    return {"evidence": evs, "count": len(evs), "methodology_version": "14.0.0"}
+
+
+@app.get("/api/evidence/provenance/{item_id}")
+async def api_evidence_provenance(item_id: str):
+    """Returns canonical provenance record for an evidence ID or provenance ID."""
+    prov = provenance_engine.get_provenance(item_id)
+    if not prov:
+        raise HTTPException(status_code=404, detail=f"Provenance record for '{item_id}' not found.")
+    comp_state, comp_checks = provenance_engine.diagnose_completeness(prov)
+    return {
+        "provenance_id": prov.provenance_id,
+        "evidence_id": prov.evidence_id,
+        "source_id": prov.source_id,
+        "provider": prov.provider,
+        "source_name": prov.source_name,
+        "source_url": prov.source_url,
+        "source_timestamp": prov.source_timestamp,
+        "retrieval_timestamp": prov.retrieval_timestamp,
+        "known_at": prov.known_at,
+        "market_timestamp": prov.market_timestamp,
+        "publication_timestamp": prov.publication_timestamp,
+        "evidence_state": prov.evidence_state,
+        "epistemic_state": prov.epistemic_state.value if hasattr(prov.epistemic_state, "value") else str(prov.epistemic_state),
+        "data_quality_state": prov.data_quality_state.value if hasattr(prov.data_quality_state, "value") else str(prov.data_quality_state),
+        "freshness_state": prov.freshness_state.value if hasattr(prov.freshness_state, "value") else str(prov.freshness_state),
+        "authority_level": prov.authority_level.value if hasattr(prov.authority_level, "value") else str(prov.authority_level),
+        "source_authority": prov.authority_level.value if hasattr(prov.authority_level, "value") else str(prov.authority_level),
+        "calculation_id": prov.calculation_id,
+        "calculation_method": prov.calculation_method,
+        "calculation_parameters": prov.calculation_parameters,
+        "input_references": prov.input_references,
+        "output_value": prov.output_value,
+        "pit_validation_state": prov.pit_validation_state.value if hasattr(prov.pit_validation_state, "value") else str(prov.pit_validation_state),
+        "conflict_references": prov.conflict_references,
+        "conflict_state": prov.conflict_state.value if hasattr(prov.conflict_state, "value") else str(prov.conflict_state),
+        "confidence_score": prov.confidence_score,
+        "uncertainty_notes": prov.uncertainty_notes,
+        "limitations": prov.limitations,
+        "completeness": comp_state.value,
+        "completeness_checks": comp_checks,
+        "methodology_version": prov.methodology_version,
+        "notes": prov.notes
+    }
+
+
+@app.get("/api/evidence/claim/{claim_id}")
+async def api_evidence_claim(claim_id: str):
+    """Resolves full lineage traversal: CLAIM -> CALCULATION -> INPUTS -> RAW FACTS -> SOURCE."""
+    claim = provenance_engine.get_claim(claim_id)
+    if not claim:
+        raise HTTPException(status_code=404, detail=f"Claim lineage for '{claim_id}' not found.")
+    return {
+        "claim_id": claim.claim_id,
+        "statement": claim.statement,
+        "epistemic_state": claim.epistemic_state.value,
+        "provenance_id": claim.provenance_id,
+        "evidence_refs": claim.evidence_refs,
+        "calculation": {
+            "calculation_id": claim.calculation.calculation_id,
+            "metric": claim.calculation.metric,
+            "formula_or_method": claim.calculation.formula_or_method,
+            "parameters": claim.calculation.parameters,
+            "window": claim.calculation.window,
+            "sample_size": claim.calculation.sample_size,
+            "inputs": claim.calculation.inputs,
+            "output_value": claim.calculation.output_value,
+            "output_unit": claim.calculation.output_unit
+        } if claim.calculation else None,
+        "raw_facts": claim.raw_facts,
+        "sources": claim.sources,
+        "authority_hierarchy": claim.authority_hierarchy,
+        "pit_status": claim.pit_status.value,
+        "conflicts": claim.conflicts,
+        "citation_status": claim.citation_status.value,
+        "completeness": claim.completeness.value,
+        "uncertainty": claim.uncertainty,
+        "limitations": claim.limitations,
+        "methodology_version": claim.methodology_version
+    }
+
+
+@app.get("/api/evidence/calculation/{calc_id}")
+async def api_evidence_calculation(calc_id: str):
+    """Returns mathematical and reproducible calculation ledger record."""
+    calc = provenance_engine.get_calculation(calc_id)
+    if not calc:
+        raise HTTPException(status_code=404, detail=f"Calculation record '{calc_id}' not found.")
+    return {
+        "calculation_id": calc.calculation_id,
+        "metric": calc.metric,
+        "formula_or_method": calc.formula_or_method,
+        "parameters": calc.parameters,
+        "window": calc.window,
+        "sample_size": calc.sample_size,
+        "inputs": calc.inputs,
+        "missing_data_policy": calc.missing_data_policy,
+        "output_value": calc.output_value,
+        "output_unit": calc.output_unit,
+        "calculated_at": calc.calculated_at,
+        "methodology_version": calc.methodology_version,
+        "notes": calc.notes
+    }
+
+
+@app.get("/api/evidence/conflicts")
+async def api_evidence_conflicts():
+    """Returns all recorded source authority conflicts and non-averaged divergences."""
+    conflicts = provenance_engine.list_conflicts()
+    return {
+        "conflicts": [
+            {
+                "conflict_id": c.conflict_id,
+                "claim_or_metric": c.claim_or_metric,
+                "source_a": c.source_a,
+                "source_b": c.source_b,
+                "value_a": str(c.value_a),
+                "value_b": str(c.value_b),
+                "authority_a": c.authority_a.value,
+                "authority_b": c.authority_b.value,
+                "resolution_status": c.resolution_status.value,
+                "resolution_rationale": c.resolution_rationale,
+                "timestamp": c.timestamp
+            }
+            for c in conflicts
+        ],
+        "count": len(conflicts),
+        "methodology_version": "14.0.0"
+    }
+
+
+@app.get("/api/evidence/conflicts/{item_id}")
+async def api_evidence_conflict_detail(item_id: str):
+    """Returns specific conflict record by conflict ID or evidence ID."""
+    conf = provenance_engine.get_conflict(item_id)
+    if not conf:
+        # Check by item reference
+        for c in provenance_engine.list_conflicts():
+            if item_id in c.conflict_id or item_id in str(c.source_a) or item_id in str(c.source_b):
+                conf = c
+                break
+    if not conf:
+        return {"conflict_found": False, "item_id": item_id, "status": "NO_RECORDED_CONFLICT"}
+    return {
+        "conflict_found": True,
+        "conflict_id": conf.conflict_id,
+        "claim_or_metric": conf.claim_or_metric,
+        "source_a": conf.source_a,
+        "source_b": conf.source_b,
+        "value_a": str(conf.value_a),
+        "value_b": str(conf.value_b),
+        "authority_a": conf.authority_a.value,
+        "authority_b": conf.authority_b.value,
+        "resolution_status": conf.resolution_status.value,
+        "resolution_rationale": conf.resolution_rationale,
+        "timestamp": conf.timestamp
+    }
+
+
+@app.get("/api/evidence/trust/{target_id}")
+async def api_evidence_trust_report(target_id: str, cutoff: Optional[str] = None):
+    """Institutional Trust / 'Why This Claim?' Inspector audit breakdown."""
+    rep = provenance_engine.generate_trust_report(target_id, inquiry_cutoff=cutoff)
+    return {
+        "target_id": rep.target_id,
+        "target_type": rep.target_type,
+        "claim_statement": rep.claim_statement,
+        "epistemic_state": rep.epistemic_state,
+        "source_name": rep.source_name,
+        "source_authority": rep.source_authority,
+        "known_at": rep.known_at,
+        "data_status": rep.data_status,
+        "calculation_method": rep.calculation_method,
+        "calculation_inputs": rep.calculation_inputs,
+        "pit_validation": rep.pit_validation,
+        "conflicts": rep.conflicts,
+        "citation_assessment": rep.citation_assessment,
+        "completeness": rep.completeness,
+        "uncertainty": rep.uncertainty,
+        "limitations": rep.limitations,
+        "methodology_version": rep.methodology_version,
+        "generated_at": rep.generated_at
+    }
+
+
+@app.post("/api/evidence/pit/validate")
+async def api_evidence_pit_validate(payload: Dict[str, Any]):
+    """Point-in-Time temporal validation against inquiry cutoff."""
+    target_or_known = payload.get("known_at") or payload.get("evidence_id")
+    cutoff = payload.get("cutoff") or payload.get("cutoff_datetime")
+    status, detail = provenance_engine.validate_pit(target_or_known, cutoff)
+    return {
+        "target_or_known": target_or_known,
+        "cutoff": cutoff,
+        "status": status.value,
+        "pit_state": status.value,
+        "is_admissible": status == PITValidationState.PIT_VALID,
+        "detail": detail,
+        "methodology_version": "14.0.0"
+    }
+
+
 @app.get("/api/investigator/query")
-async def api_investigator_query(q: str = "Why is India risk increasing today?"):
+async def api_investigator_query(
+    q: str = "Why is India risk increasing today?",
+    cutoff: Optional[str] = None,
+    symbols: Optional[str] = None,
+    max_steps: int = 8,
+    mode: str = "DEEP"
+):
     """Analyst workstation 12-step structured investigation brief."""
     market_data = GLOBAL_STATE.get("market", {})
-    return investigator_engine.investigate(query=q, market_state=market_data)
+    sym_list = [s.strip() for s in symbols.split(",")] if symbols else None
+    return investigator_engine.investigate(
+        query=q,
+        market_state=market_data,
+        cutoff_datetime=cutoff,
+        symbols=sym_list,
+        max_steps=max_steps,
+        mode=mode
+    )
+
+
+@app.post("/api/investigator/investigate")
+async def api_investigator_post(request: Request):
+    """Canonical Phase 13 POST investigator endpoint accepting InvestigationRequest."""
+    market_data = GLOBAL_STATE.get("market", {})
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    q = body.get("question", "What matters in Indian markets right now?")
+    cutoff = body.get("cutoff_datetime")
+    symbols = body.get("symbols")
+    max_steps = body.get("max_steps", 8)
+    mode = body.get("mode", "DEEP")
+    return investigator_engine.investigate(
+        query=q,
+        market_state=market_data,
+        cutoff_datetime=cutoff,
+        symbols=symbols,
+        max_steps=max_steps,
+        mode=mode
+    )
+
+
+@app.get("/api/investigator/tools")
+async def api_investigator_tools():
+    """Returns registry of available deterministic tools and their purposes."""
+    tool_names = investigator_engine.tool_registry.get_registered_tool_names()
+    return {
+        "count": len(tool_names),
+        "tools": tool_names,
+        "max_steps": investigator_engine.planner.MAX_STEPS,
+        "policy": "Deterministic engines only. Zero LLM hallucinations.",
+        "yellow_debt_disclosures": len(investigator_engine.run_investigation(
+            InvestigationRequest(question="ping", max_steps=1)
+        ).limitations)
+    }
+
 
 # ─────────────────────────────────────────────────────
 # F&O POSITIONING & DERIVATIVES INTELLIGENCE (Phase 4)

@@ -1,6 +1,8 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useState, useEffect } from "react";
 import Layout from "../components/layout/Layout";
 import { ACTIVE_CASE, CASE_QUEUE, ESTIMATIVE_BANDS, estimativeWord } from "../components/intel/investigationCases";
+import { fetchApi } from "../services/api";
+import TrustInspector from "../components/intel/TrustInspector";
 
 /**
  * Investigation Desk — analyst workstation for AI-assisted investigations.
@@ -247,12 +249,28 @@ function Step({ s, n, last }) {
   );
 }
 
-function ObservationRow({ o }) {
+function ObservationRow({ o, onAudit }) {
   const hit = useHit(o.refs);
   const flagTone = o.flag === "high" ? C.red : o.flag === "watch" ? C.amber : C.muted;
   return (
     <tr style={hitStyle(hit) || undefined}>
-      <td style={{ fontFamily: "var(--sans)", color: "var(--text-secondary)" }}>{o.metric}</td>
+      <td style={{ fontFamily: "var(--sans)", color: "var(--text-secondary)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <span>{o.metric}</span>
+          {onAudit && (
+            <button
+              onClick={() => onAudit(o.calc_id || o.refs?.[0] || o.metric)}
+              title="Inspect calculation & raw input provenance"
+              style={{
+                background: "#16202e", border: "1px solid #2b3a4e", color: "var(--accent-teal, #8fb3d9)",
+                fontFamily: "var(--mono)", fontSize: 8, padding: "0 4px", borderRadius: 1, cursor: "pointer"
+              }}
+            >
+              WHY?
+            </button>
+          )}
+        </div>
+      </td>
       <td style={{ textAlign: "right", fontWeight: 600 }}>{o.observed}</td>
       <td style={{ textAlign: "right", color: "var(--text-muted)" }}>{o.baseline}</td>
       <td style={{ textAlign: "right", color: flagTone }}>{o.deviation}</td>
@@ -293,7 +311,7 @@ function Assessment({ a }) {
   );
 }
 
-function Contradiction({ x, last }) {
+function Contradiction({ x, last, onAudit }) {
   const hit = useHit(x.refs);
   const row = (k, v, color) => (
     <div style={{ display: "grid", gridTemplateColumns: "62px 1fr", gap: 6, marginTop: 2 }}>
@@ -304,7 +322,21 @@ function Contradiction({ x, last }) {
   return (
     <div style={{ padding: "6px 10px", borderBottom: last ? "none" : "1px solid var(--border-subtle)", ...hitStyle(hit) }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}>
-        <Refs ids={x.refs} />
+        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <Refs ids={x.refs} />
+          {onAudit && (
+            <button
+              onClick={() => onAudit(x.refs?.[0] || "CONF-01-CRUDE-BASKET")}
+              title="Inspect contradiction provenance & authority priority"
+              style={{
+                background: "#16202e", border: "1px solid #2b3a4e", color: C.amber,
+                fontFamily: "var(--mono)", fontSize: 8, padding: "0 4px", borderRadius: 1, cursor: "pointer"
+              }}
+            >
+              AUDIT
+            </button>
+          )}
+        </div>
         <Tag tone={STATUS_TONE[x.state]}>{x.state}</Tag>
       </div>
       {row("CLAIM", x.claim, "var(--text-primary)")}
@@ -314,7 +346,7 @@ function Contradiction({ x, last }) {
   );
 }
 
-function EvidenceRow({ e }) {
+function EvidenceRow({ e, onAudit }) {
   const { focus, setFocus } = useFocus();
   const on = focus === e.id;
   const gradeTone = /^[AB]/.test(e.grade) ? "var(--text-primary)" : /^[CD]/.test(e.grade) ? C.amber : C.red;
@@ -324,7 +356,23 @@ function EvidenceRow({ e }) {
       onClick={() => setFocus(on ? null : e.id)}
       style={{ cursor: "pointer", ...(hitStyle(on) || {}) }}
     >
-      <td><Ref id={e.id} /></td>
+      <td>
+        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <Ref id={e.id} />
+          {onAudit && (
+            <button
+              onClick={(ev) => { ev.stopPropagation(); onAudit(e.id); }}
+              title={`Audit provenance & PIT lineage for ${e.id}`}
+              style={{
+                background: "#16202e", border: "1px solid #2b3a4e", color: "var(--accent-teal, #8fb3d9)",
+                fontFamily: "var(--mono)", fontSize: 8, padding: "0 3px", borderRadius: 1, cursor: "pointer"
+              }}
+            >
+              WHY?
+            </button>
+          )}
+        </div>
+      </td>
       <td style={{ color: "var(--text-muted)", whiteSpace: "nowrap" }}>{e.ts}</td>
       <td style={{ fontFamily: "var(--sans)", color: "var(--text-primary)", whiteSpace: "nowrap" }}>{e.source}</td>
       <td style={{ color: "var(--text-muted)" }}>{e.type}</td>
@@ -364,6 +412,7 @@ function TimelineRow({ t, last }) {
 export default function Investigate() {
   const [caseData, setCaseData] = useState(ACTIVE_CASE);
   const [focus, setFocus] = useState(null);
+  const [inspectTargetId, setInspectTargetId] = useState(null);
   const [runNote, setRunNote] = useState(null);
   const [running, setRunning] = useState(false);
 
@@ -373,27 +422,40 @@ export default function Investigate() {
     try {
       const q = typeof queryText === "string" ? queryText : "Why is India risk increasing today?";
       const res = await fetchApi(`/investigator/query?q=${encodeURIComponent(q)}`);
-      if (res && res.assessment) {
+      if (res && (res.assessment || res.answer)) {
         setCaseData((prev) => ({
           ...prev,
+          id: res.id || prev.id,
           title: res.case_title || prev.title,
           question: q,
+          status: res.status || "ASSESSED",
+          scope: res.scope || prev.scope,
+          retrieval: res.retrieval || prev.retrieval,
+          hypotheses: (res.hypotheses && res.hypotheses.length > 0) ? res.hypotheses : prev.hypotheses,
+          steps: (res.steps && res.steps.length > 0) ? res.steps : prev.steps,
+          observations: (res.observations && res.observations.length > 0) ? res.observations : prev.observations,
+          timeline: (res.timeline && res.timeline.length > 0) ? res.timeline : prev.timeline,
+          evidence: (res.evidence && res.evidence.length > 0) ? res.evidence : prev.evidence,
           assessment: {
             ...prev.assessment,
-            verdict: `${res.risk} — ${res.confidence}`,
-            summary: res.assessment,
-            implications: res.key_drivers || prev.assessment.implications,
-            gaps: res.unknowns || prev.assessment.gaps,
+            verdict: res.risk ? `${res.risk} — ${res.confidence}` : prev.assessment.verdict,
+            summary: typeof res.assessment === "string" ? res.assessment : (res.assessment?.summary || res.answer),
+            implications: res.key_drivers || res.key_findings || prev.assessment.implications,
+            gaps: res.unknowns || res.uncertainty || prev.assessment.gaps,
           },
-          contradictions: res.contradictions?.map((c, i) => ({
-            claim: "Baseline market expectation",
-            counter: c,
-            resolution: "Counter-flows / institutional absorption cushion observed",
-            state: "RECONCILED",
-            refs: ["EV-103", "EV-104"]
-          })) || prev.contradictions,
+          contradictions: (res.contradictions && res.contradictions.length > 0)
+            ? res.contradictions.map((c) => ({
+                claim: c.claim || "Market expectation",
+                counter: c.counter || (typeof c === "string" ? c : "Counter-evidence"),
+                resolution: c.resolution || "Absorbed / unproven",
+                state: c.state || "RECONCILED",
+                refs: c.refs || ["EV-103", "EV-104"]
+              }))
+            : prev.contradictions,
         }));
-        setRunNote(`✓ Brief Generated: ${res.confidence} · Evidence Cited: ${res.evidence?.length || 0} Records`);
+        const citedCount = res.evidence?.length || 0;
+        const traceCount = res.tool_trace?.length || res.steps?.length || 0;
+        setRunNote(`✓ Brief Generated: ${res.confidence || 'ASSESSED'} · Cited: ${citedCount} Records · Executed: ${traceCount} Tool Steps`);
       } else {
         setRunNote("INSUFFICIENT EVIDENCE for definitive conclusion. Review raw feeds.");
       }
@@ -444,7 +506,9 @@ export default function Investigate() {
                     </tr>
                   </thead>
                   <tbody>
-                    {c.observations.map((o) => <ObservationRow key={o.metric} o={o} />)}
+                    {c.observations.map((o) => (
+                      <ObservationRow key={o.metric} o={o} onAudit={setInspectTargetId} />
+                    ))}
                   </tbody>
                 </table>
               </Panel>
@@ -454,7 +518,9 @@ export default function Investigate() {
             <div className="col-span-3" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <Assessment a={c.assessment} />
               <Panel title="Contradictions" meta={`${c.contradictions.length} TESTED`}>
-                {c.contradictions.map((x, i) => <Contradiction key={i} x={x} last={i === c.contradictions.length - 1} />)}
+                {c.contradictions.map((x, i) => (
+                  <Contradiction key={i} x={x} last={i === c.contradictions.length - 1} onAudit={setInspectTargetId} />
+                ))}
               </Panel>
             </div>
           </div>
@@ -475,7 +541,9 @@ export default function Investigate() {
                     </tr>
                   </thead>
                   <tbody>
-                    {c.evidence.map((e) => <EvidenceRow key={e.id} e={e} />)}
+                    {c.evidence.map((e) => (
+                      <EvidenceRow key={e.id} e={e} onAudit={setInspectTargetId} />
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -485,12 +553,40 @@ export default function Investigate() {
             </Panel>
           </div>
 
-          <div style={{ fontFamily: "var(--mono)", fontSize: 8.5, color: "var(--text-micro)", display: "flex", justifyContent: "space-between", padding: "0 2px" }}>
+          <div style={{ fontFamily: "var(--mono)", fontSize: 8.5, color: "var(--text-micro)", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 2px" }}>
             <span>Grades: source reliability A (reliable) to F (cannot judge) · information credibility 1 (confirmed) to 6 (cannot judge)</span>
-            <span>{focus ? `TRACING ${focus} · click again to clear` : "Select an evidence ID to trace it across the case"}</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span>{focus ? `TRACING ${focus}` : "Select an evidence ID to trace"}</span>
+              {focus && (
+                <button
+                  id="btn-inspect-focus"
+                  onClick={() => setInspectTargetId(focus)}
+                  style={{
+                    background: "#141c28",
+                    border: "1px solid var(--accent-teal, #8fb3d9)",
+                    color: "var(--accent-teal, #8fb3d9)",
+                    fontFamily: "var(--mono)",
+                    fontSize: 8.5,
+                    fontWeight: 700,
+                    padding: "2px 8px",
+                    borderRadius: 2,
+                    cursor: "pointer"
+                  }}
+                >
+                  AUDIT PROVENANCE (WHY?) →
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </FocusCtx.Provider>
+
+      {/* Institutional Phase 14 Trust / Provenance Inspector Drawer */}
+      <TrustInspector
+        targetId={inspectTargetId}
+        onClose={() => setInspectTargetId(null)}
+        cutoff="2026-10-06T00:00:00"
+      />
     </Layout>
   );
 }

@@ -209,7 +209,7 @@ class ResearchEvaluationEngine:
         in_sigma = float(np.std(in_returns, ddof=1))
         in_mean = float(np.mean(in_returns))
 
-        # Helper to evaluate forward 3-day dispersion after flagged anomalies
+        # Helper to evaluate forward 3-day dispersion after flagged anomalies vs normal trading sessions
         def evaluate_split(obs_slice, sigma_threshold):
             closes = [o["close"] for o in obs_slice if o.get("close") and o["close"] > 0]
             if len(closes) < 10:
@@ -219,25 +219,26 @@ class ResearchEvaluationEngine:
             anomalies_flagged = 0
             hits = 0  # forward 3-day move >= 1.5 sigma
             false_positives = 0  # forward 3-day move <= 0.5 sigma
-            forward_3d_moves = []
+            forward_3d_anomaly = []
+            forward_3d_normal = []
+            forward_3d_all = []
             
             for i in range(len(rets) - 3):
+                fwd_move = abs((closes[i + 3] - closes[i]) / closes[i]) * 100.0
+                forward_3d_all.append(fwd_move)
                 if abs(rets[i] - in_mean) >= anomaly_threshold_sigma * in_sigma:
                     anomalies_flagged += 1
-                    fwd_move = abs((closes[i + 3] - closes[i]) / closes[i]) * 100.0
-                    forward_3d_moves.append(fwd_move)
+                    forward_3d_anomaly.append(fwd_move)
                     if fwd_move >= 1.5 * in_sigma * math.sqrt(3):
                         hits += 1
                     elif fwd_move <= 0.5 * in_sigma * math.sqrt(3):
                         false_positives += 1
-
-            unconditional_3d = []
-            for i in range(len(closes) - 3):
-                unconditional_3d.append(abs((closes[i + 3] - closes[i]) / closes[i]) * 100.0)
+                else:
+                    forward_3d_normal.append(fwd_move)
 
             hit_rate = round((hits / max(1, anomalies_flagged)) * 100.0, 1)
             fpr = round((false_positives / max(1, anomalies_flagged)) * 100.0, 1)
-            base_rate = round((np.mean(np.array(unconditional_3d) >= 1.5 * in_sigma * math.sqrt(3))) * 100.0, 1) if unconditional_3d else 0.0
+            base_rate = round((np.mean(np.array(forward_3d_all) >= 1.5 * in_sigma * math.sqrt(3))) * 100.0, 1) if forward_3d_all else 0.0
 
             return {
                 "sample_size": len(rets),
@@ -245,22 +246,65 @@ class ResearchEvaluationEngine:
                 "hit_rate_pct": hit_rate,
                 "false_positive_rate_pct": fpr,
                 "unconditional_base_rate_pct": base_rate,
-                "mean_forward_dispersion": round(float(np.mean(forward_3d_moves)), 2) if forward_3d_moves else 0.0,
-                "unconditional_mean_dispersion": round(float(np.mean(unconditional_3d)), 2) if unconditional_3d else 0.0
+                "mean_forward_dispersion": round(float(np.mean(forward_3d_anomaly)), 2) if forward_3d_anomaly else 0.0,
+                "unconditional_mean_dispersion": round(float(np.mean(forward_3d_all)), 2) if forward_3d_all else 0.0,
+                "forward_3d_anomaly_moves": forward_3d_anomaly,
+                "forward_3d_normal_moves": forward_3d_normal
             }
 
         in_res = evaluate_split(in_sample_obs, in_sigma)
         out_res = evaluate_split(out_of_sample_obs, in_sigma)
 
-        # Statistical test: Two-sample t-test comparing forward dispersion vs unconditional base
-        # Using In-Sample and Out-of-Sample metrics
+        # Statistical test: Rigorous Welch's t-test comparing out-of-sample forward moves post-anomaly vs post-normal sessions
         t_stat, p_val = None, None
         effect_size = None
-        if in_res and out_res and out_res["anomalies_detected"] >= 2:
-            effect_size = round(out_res["mean_forward_dispersion"] - out_res["unconditional_mean_dispersion"], 2)
-            # Welch's t-test approximation
-            t_stat = round(effect_size / max(0.1, (in_sigma / math.sqrt(max(2, out_res["anomalies_detected"])))), 2)
-            p_val = round(float(2 * (1 - stats.norm.cdf(abs(t_stat)))), 4)
+        ci = None
+        mwu_p = None
+        levene_p = None
+
+        if in_res and out_res and out_res["anomalies_detected"] >= 2 and len(out_res.get("forward_3d_normal_moves", [])) >= 10:
+            anom_moves = out_res["forward_3d_anomaly_moves"]
+            norm_moves = out_res["forward_3d_normal_moves"]
+            
+            mean_anom = float(np.mean(anom_moves))
+            mean_norm = float(np.mean(norm_moves))
+            effect_size = round(mean_anom - mean_norm, 3)
+            
+            # Exact two-sample Welch's t-test (unequal variances)
+            t_res = stats.ttest_ind(anom_moves, norm_moves, equal_var=False)
+            t_stat = round(float(t_res.statistic), 3)
+            p_val = round(float(t_res.pvalue), 6)
+            
+            # Standard error of difference in means for asymptotic 95% CI
+            var_a = np.var(anom_moves, ddof=1) if len(anom_moves) > 1 else 0.0
+            var_n = np.var(norm_moves, ddof=1) if len(norm_moves) > 1 else 0.0
+            se_diff = math.sqrt((var_a / len(anom_moves)) + (var_n / len(norm_moves))) if (len(anom_moves) > 0 and len(norm_moves) > 0) else 0.5
+            ci = {
+                "lower": round(effect_size - 1.96 * se_diff, 3),
+                "upper": round(effect_size + 1.96 * se_diff, 3)
+            }
+            
+            # Non-parametric Mann-Whitney U rank-sum test (robust to fat tails)
+            try:
+                mwu_res = stats.mannwhitneyu(anom_moves, norm_moves, alternative="two-sided")
+                mwu_p = round(float(mwu_res.pvalue), 6)
+            except Exception:
+                mwu_p = None
+
+            # Levene's test for equality of variance / dispersion
+            try:
+                lev_res = stats.levene(anom_moves, norm_moves)
+                levene_p = round(float(lev_res.pvalue), 6)
+            except Exception:
+                levene_p = None
+
+        # Clean out raw move arrays from metric dictionaries for serializability
+        clean_in_res = {k: v for k, v in in_res.items() if not k.startswith("forward_3d_")} if in_res else {}
+        clean_out_res = {k: v for k, v in out_res.items() if not k.startswith("forward_3d_")} if out_res else {}
+        if mwu_p is not None:
+            clean_out_res["mann_whitney_u_p_value"] = mwu_p
+        if levene_p is not None:
+            clean_out_res["levene_variance_test_p_value"] = levene_p
 
         # Regime stability: evaluate in low vs high volatility sub-slices
         nifty_20d_vols = []
@@ -273,10 +317,10 @@ class ResearchEvaluationEngine:
         if out_res and out_res["hit_rate_pct"] < in_res["hit_rate_pct"] * 0.6:
             regime_status = RobustnessState.REGIME_DEPENDENT
 
-        # Verdict assignment
+        # Verdict assignment: calibrated to evidence
         if not out_res or out_res["anomalies_detected"] < 2:
             verdict = ResearchVerdict.INSUFFICIENT_DATA
-        elif out_res["hit_rate_pct"] >= out_res["unconditional_base_rate_pct"] * 1.3 and (p_val is None or p_val < 0.10):
+        elif out_res["hit_rate_pct"] >= out_res["unconditional_base_rate_pct"] * 1.3 and (p_val is None or p_val < 0.05):
             verdict = ResearchVerdict.SUPPORTED if regime_status == RobustnessState.ROBUST else ResearchVerdict.REGIME_DEPENDENT
         elif out_res["hit_rate_pct"] >= out_res["unconditional_base_rate_pct"]:
             verdict = ResearchVerdict.PARTIALLY_SUPPORTED
@@ -288,16 +332,19 @@ class ResearchEvaluationEngine:
         # Methodological Rigor & Factual Verification
         measured_finding = (
             f"Days with |R| >= {anomaly_threshold_sigma}σ exhibited forward 3-day absolute dispersion of "
-            f"{out_res.get('mean_forward_dispersion', 0.0):.2f}% vs unconditional baseline "
-            f"{out_res.get('unconditional_mean_dispersion', 0.0):.2f}%."
+            f"{out_res.get('mean_forward_dispersion', 0.0):.2f}% vs normal trading session dispersion "
+            f"{float(np.mean(out_res.get('forward_3d_normal_moves', [0]))):.2f}% "
+            f"(difference: {effect_size:+.2f} pp; Welch t={t_stat}, p={p_val}; Mann-Whitney p={mwu_p}; Levene p={levene_p})."
         ) if out_res else "No out-of-sample anomalies observed."
         hypothesized_mech = (
-            "Statistical price shocks trigger liquidity withdrawal, market maker spread widening, "
-            "and multi-session institutional inventory adjustment, driving short-term volatility clustering."
+            "[HYPOTHESIS] Statistical price shocks trigger liquidity withdrawal, market maker spread widening, "
+            "and multi-session institutional inventory adjustment, driving short-term volatility clustering. "
+            "(Economic mechanism posited; physical order-book causation not directly measured)."
         )
         econ_assessment = (
-            f"Cohen's d effect size = {effect_size or 0.0:.2f}. Represents an economic volatility expansion of "
-            f"{effect_size or 0.0:.2f} percentage points, but does NOT provide directional sign predictability."
+            f"Mean forward dispersion differential = {effect_size or 0.0:+.2f} percentage points. "
+            "Indicates historically supported volatility expansion following extreme price dislocations, "
+            "but strictly does NOT demonstrate directional sign predictability or trading alpha."
         )
         stat_limitations = [
             "Welch's t-test assumes independent observations and approximate normality.",
@@ -319,14 +366,14 @@ class ResearchEvaluationEngine:
             baseline_version="1.0.0",
             sample_size_in_sample=len(in_sample_obs),
             sample_size_out_of_sample=len(out_of_sample_obs),
-            in_sample_metrics=in_res or {},
-            out_of_sample_metrics=out_res or {},
+            in_sample_metrics=clean_in_res,
+            out_of_sample_metrics=clean_out_res,
             effect_size=effect_size,
-            statistical_test="WELCH_T_TEST_WITH_SERIAL_CORRELATION_CAVEAT",
+            statistical_test="WELCH_T_TEST_AND_MANN_WHITNEY_U_DISPERSION",
             test_statistic=t_stat,
             p_value=p_val,
             p_value_adjusted=p_val,  # will be updated by multiple testing layer
-            confidence_interval={"lower": round((effect_size or 0) - 1.96 * 0.5, 2), "upper": round((effect_size or 0) + 1.96 * 0.5, 2)} if effect_size is not None else None,
+            confidence_interval=ci,
             robustness_result=regime_status,
             regime_results={
                 "median_annualized_vol": round(median_vol, 2),
@@ -340,12 +387,18 @@ class ResearchEvaluationEngine:
             hypothesized_economic_mechanism=hypothesized_mech,
             statistical_assumptions_and_limitations=stat_limitations,
             economic_significance_assessment=econ_assessment,
-            factual_verification_status=FactualVerificationStatus.VERIFIED,
+            factual_verification_status=(
+                FactualVerificationStatus.VERIFIED if symbol == "NIFTY 50" else FactualVerificationStatus.PARTIALLY_VERIFIED
+            ),
             factual_verification_details={
                 "market_data_source": "NSE Bhavcopy / Yahoo Finance historical settlement feed",
-                "settlement_verified": True,
-                "verification_tier": "PRIMARY_EXCHANGE_DATA",
-                "disclaimer": "Exchange daily close prices verified against historical official records."
+                "settlement_verified": True if symbol == "NIFTY 50" else False,
+                "verification_tier": "PRIMARY_EXCHANGE_DATA" if symbol == "NIFTY 50" else "SECONDARY_AGGREGATOR_CROSS_CHECK",
+                "disclaimer": (
+                    "Index settlement prices verified against official NSE records."
+                    if symbol == "NIFTY 50" else
+                    "Single-stock series reflects dividend/split adjusted close; differs from raw unadjusted cash closing price."
+                )
             },
             limitations=[
                 "Evaluates forward 3-day absolute price dispersion; does not assert directional alpha or buy/sell execution.",
@@ -643,14 +696,17 @@ class ResearchEvaluationEngine:
             f"Low-volatility regime slope is {slope_low_vol} vs high-volatility regime slope {slope_high_vol} (regime shift: {beta_shift_pct:.1f}%)."
         )
         hypothesized_tx_mech = (
-            "Crude price surges compress marketing margins of state-owned OMCs when retail pump prices are politically frozen; "
-            "refining crack spreads provide partial offset, breaking linear transmission during extreme price spikes."
+            "[HYPOTHESIS / INFERRED] Crude price surges compress marketing margins of state-owned OMCs when retail pump prices are politically frozen; "
+            "refining crack spreads provide partial offset, breaking linear transmission during extreme price spikes. "
+            "(Economic mechanism hypothesized; isolated cost accounting pass-through not directly measured)."
             if "BPCL" in target_asset else
-            "IT export revenue denominated in USD acts as an operational cushion during USD strength, offsetting discount rate headwinds."
+            "[HYPOTHESIS / INFERRED] IT export revenue denominated in USD acts as an operational cushion during USD strength, offsetting discount rate headwinds. "
+            "(Qualitative macro thesis; firm-level foreign exchange hedging derivative pass-through not directly measured)."
         )
         econ_tx_assessment = (
-            f"An elasticity of {slope_out:.3f} implies that a +5.0% change in {source_asset} yields an expected "
-            f"{5.0 * slope_out:+.2f}% reaction in {target_asset} under calm regimes, but decays by {beta_shift_pct:.1f}% under stress."
+            f"An empirical elasticity of {slope_out:.3f} demonstrates that a +5.0% change in {source_asset} has historically associated with a "
+            f"{5.0 * slope_out:+.2f}% reaction in {target_asset} under calm regimes, decaying by {beta_shift_pct:.1f}% under stress. "
+            "Does not constitute guaranteed future elasticity or an isolated causal transmission mechanism."
         )
         stat_tx_limitations = [
             "Linear OLS assumes stationary joint distribution and absence of omitted sovereign policy interventions.",
@@ -658,13 +714,14 @@ class ResearchEvaluationEngine:
             "Empirical elasticity measures historical co-movement and does NOT establish isolated physical pass-through."
         ]
         factual_tx_details = {
-            "source_asset_series": f"{source_asset} settlement prices verified via primary exchange / ICE feed",
-            "target_asset_series": f"{target_asset} daily closing prices verified via NSE Bhavcopy",
+            "source_asset_series": f"{source_asset} settlement prices sourced from historical daily settlement series",
+            "target_asset_series": f"{target_asset} daily closing prices cross-checked against exchange adjusted settlement series",
             "institutional_policy_verified": (
-                "MoPNG OMC retail price freeze verified across 2022-2024 parliamentary disclosures."
+                "MoPNG OMC retail fuel price freeze across 2022-2024 documented in parliamentary standing committee reports."
                 if "BPCL" in target_asset else
-                "IT Services USD revenue billing proportion verified from quarterly investor presentations."
-            )
+                "IT Services USD revenue billing proportion documented in company financial disclosures (typically 55-65% USD)."
+            ),
+            "verification_state": "PARTIALLY_VERIFIED: Empirical returns cross-verified across market feeds; physical micro-accounting pass-through remains INFERRED."
         }
 
         return ResearchEvaluationRecord(
@@ -717,7 +774,7 @@ class ResearchEvaluationEngine:
             hypothesized_economic_mechanism=hypothesized_tx_mech,
             statistical_assumptions_and_limitations=stat_tx_limitations,
             economic_significance_assessment=econ_tx_assessment,
-            factual_verification_status=FactualVerificationStatus.VERIFIED,
+            factual_verification_status=FactualVerificationStatus.PARTIALLY_VERIFIED,
             factual_verification_details=factual_tx_details,
             limitations=[
                 "OLS regression measures statistical elasticity, not isolated physical pass-through.",
@@ -752,19 +809,20 @@ class ResearchEvaluationEngine:
         if m == 0:
             return evaluations
 
-        # Sort by raw p-value
-        sorted_indices = sorted(range(m), key=lambda i: valid_evals[i].p_value or 1.0)
-        raw_pvals = [valid_evals[i].p_value or 1.0 for i in sorted_indices]
+        # Sort by raw p-value ascending
+        sorted_indices = sorted(range(m), key=lambda i: valid_evals[i].p_value if valid_evals[i].p_value is not None else 1.0)
+        sorted_raw_pvals = [valid_evals[i].p_value if valid_evals[i].p_value is not None else 1.0 for i in sorted_indices]
 
         if method == MultipleTestingCorrection.BENJAMINI_HOCHBERG:
-            # Benjamini-Hochberg adjusted p-values
+            # Benjamini-Hochberg step-up procedure
+            # p_(k) <= (k / m) * alpha, adjusted p-value q_(k) = min_{j >= k} (m / j * p_(j))
             adj_pvals = [0.0] * m
             cum_min = 1.0
             for rank_rev in range(m, 0, -1):
                 idx = rank_rev - 1
-                p_adj = min(1.0, (raw_pvals[idx] * m) / rank_rev)
+                p_adj = min(1.0, (sorted_raw_pvals[idx] * m) / rank_rev)
                 cum_min = min(cum_min, p_adj)
-                adj_pvals[idx] = round(cum_min, 4)
+                adj_pvals[idx] = round(cum_min, 6)
 
             for rank, orig_idx in enumerate(sorted_indices):
                 valid_evals[orig_idx].p_value_adjusted = adj_pvals[rank]
@@ -772,7 +830,8 @@ class ResearchEvaluationEngine:
 
         elif method == MultipleTestingCorrection.BONFERRONI:
             for orig_idx in sorted_indices:
-                p_bonf = min(1.0, round((valid_evals[orig_idx].p_value or 1.0) * m, 4))
+                raw_p = valid_evals[orig_idx].p_value if valid_evals[orig_idx].p_value is not None else 1.0
+                p_bonf = min(1.0, round(raw_p * m, 6))
                 valid_evals[orig_idx].p_value_adjusted = p_bonf
                 valid_evals[orig_idx].multiple_testing_correction = MultipleTestingCorrection.BONFERRONI
 

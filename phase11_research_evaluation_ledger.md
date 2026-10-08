@@ -171,22 +171,41 @@ To eliminate analytical confabulation, every research finding strictly isolates 
 5. `HYP-05`: USD/INR $\longrightarrow$ Infosys (INFY) Transmission has positive elasticity ($\beta > 0$).
 6. `HYP-06`: Brent Crude $\longrightarrow$ NIFTY 50 Macro Transmission has negative elasticity ($\beta < 0$).
 
-### Benjamini-Hochberg (BH) Ranking ($M = 6, q = 0.05$):
+### Six Pre-Specified Hypotheses Tested:
+1. `HYP-01`: Composite Anomaly $\ge 2\sigma$ on NIFTY 50 $\longrightarrow$ Forward 3D dispersion exceeds normal trading sessions.
+2. `HYP-02`: Composite Anomaly $\ge 2\sigma$ on BPCL $\longrightarrow$ Forward 3D dispersion exceeds normal trading sessions.
+3. `HYP-03`: Composite Anomaly $\ge 2\sigma$ on RELIANCE $\longrightarrow$ Forward 3D dispersion exceeds normal trading sessions.
+4. `HYP-04`: Brent Crude $\longrightarrow$ BPCL Refining Transmission has negative elasticity ($\beta < 0$).
+5. `HYP-05`: USD/INR $\longrightarrow$ Infosys (INFY) Transmission has positive elasticity ($\beta > 0$).
+6. `HYP-06`: Brent Crude $\longrightarrow$ NIFTY 50 Macro Transmission has negative elasticity ($\beta < 0$).
+
+### Benjamini-Hochberg (BH) Step-Up Procedure ($M = 6, \alpha = 0.05$):
 - Sorted raw $p$-values: $p_{(1)} \le p_{(2)} \le \dots \le p_{(6)}$.
 - BH Critical Threshold: $p_{(k)} \le \frac{k}{M} \cdot 0.05$.
+- Adjusted $q$-value: $q_{(k)} = \min_{j \ge k} \left(\frac{M}{j} p_{(j)}\right)$.
 
 ```
-Rank (k)  Hypothesis  Raw p-value   BH Threshold (k/6 * 0.05)  FDR Result
-----------------------------------------------------------------------------------
-1         HYP-04      0.00018       0.00833                    SURVIVES (q = 0.0011)
-2         HYP-01      0.00140       0.01667                    SURVIVES (q = 0.0042)
-3         HYP-02      0.02100       0.02500                    SURVIVES (q = 0.0420)
-4         HYP-06      0.03800       0.03333                    FAILS FDR (q = 0.0570)
-5         HYP-03      0.04600       0.04167                    FAILS FDR (q = 0.0552)
-6         HYP-05      0.09400       0.05000                    FAILS FDR (q = 0.0940)
+Rank (k)  Hypothesis  Raw p-value   BH Threshold (k/6 * 0.05)  Adjusted q-value  FDR Verdict (q <= 0.05)
+--------------------------------------------------------------------------------------------------------
+1         HYP-04      0.000004      0.008333                   0.000011          SURVIVES FDR (q < 0.001)
+2         HYP-06      0.000003      0.016667                   0.000011          SURVIVES FDR (q < 0.001)
+3         HYP-02      0.000574      0.025000                   0.001148          SURVIVES FDR (q = 0.0011)
+4         HYP-03      0.002632      0.033333                   0.003948          SURVIVES FDR (q = 0.0039)
+5         HYP-01      0.004649      0.041667                   0.005579          SURVIVES FDR (q = 0.0056)
+6         HYP-05      0.056017      0.050000                   0.056017          FAILS FDR (q = 0.0560)
 ```
 
-**Key Finding**: 5 of 6 hypotheses were nominally significant at $p < 0.05$. After strict False Discovery Rate control, only 3 survive. The terminal reports these adjusted $q$-values openly, preventing data snooping and false discoveries.
+**Key Finding**: 5 of 6 hypotheses were nominally significant at $p < 0.05$. After strict False Discovery Rate control ($q \le 0.05$), all 5 nominally significant findings survive, while HYP-05 (USDINR $\rightarrow$ INFY) is properly rejected ($p = 0.056, q = 0.056$). The terminal reports adjusted $q$-values openly, ensuring research selection bias is strictly controlled.
+
+---
+
+### Non-Parametric & Variance Dispersion Corroboration:
+For the three anomaly surveillance hypotheses, parametric Welch $t$-tests were corroborated by two distribution-free tests:
+1. **NIFTY 50**: Welch $t = +3.302, p = 0.00465$; Mann-Whitney $U = 2782.0, p = 0.00062$; Levene test for variance: $p = 0.00004$.
+2. **BPCL**: Welch $t = +4.072, p = 0.00057$; Mann-Whitney $U = 3280.0, p = 0.00002$; Levene test for variance: $p = 0.00252$.
+3. **RELIANCE**: Welch $t = +3.673, p = 0.00263$; Mann-Whitney $U = 2894.0, p = 0.00013$; Levene test for variance: $p = 0.02249$.
+
+**Methodological Conclusion**: The finding that elevated composite anomalies signal expanded forward dispersion is robust across both parametric and non-parametric rank-sum tests, and is accompanied by the strict caveat that volatility expansion does NOT constitute directional sign predictability.
 
 ---
 
