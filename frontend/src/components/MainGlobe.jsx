@@ -90,26 +90,72 @@ const MainGlobe = ({ gtiValue = 50, countryScores = {}, arcsData = [], onCountry
     globeEl.current.pointOfView({ lat: 22, lng: 78, altitude: 2.1 }, 1200);
     const controls = globeEl.current.controls();
     if (controls) {
-      controls.autoRotate = false; // globe moves only on user input or focus change
+      controls.autoRotate = false;
       controls.enableDamping = true;
       controls.dampingFactor = 0.08;
+      controls.autoRotateSpeed = 0.35;
     }
+  }, []);
 
-    const canvas = globeEl.current.renderer()?.domElement;
-    if (canvas) {
-      const pause = () => {};
-      const resume = () => {};
-      canvas.addEventListener('mousedown', pause);
-      canvas.addEventListener('mouseup', resume);
-      canvas.addEventListener('touchstart', pause, { passive: true });
-      canvas.addEventListener('touchend', resume, { passive: true });
-      return () => {
-        canvas.removeEventListener('mousedown', pause);
-        canvas.removeEventListener('mouseup', resume);
-        canvas.removeEventListener('touchstart', pause);
-        canvas.removeEventListener('touchend', resume);
-      };
-    }
+  // Proximity-triggered smooth low-speed motion when cursor comes near
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    let isPointerDown = false;
+
+    const handlePointerDown = () => { isPointerDown = true; };
+    const handlePointerUp = () => { isPointerDown = false; };
+
+    const handleMouseMove = (e) => {
+      if (!globeEl.current) return;
+      const controls = globeEl.current.controls();
+      if (!controls) return;
+
+      if (isPointerDown || isHovering.current) {
+        controls.autoRotate = false;
+        return;
+      }
+
+      const rect = container.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+
+      const deltaX = e.clientX - centerX;
+      const deltaY = e.clientY - centerY;
+      const dist = Math.hypot(deltaX, deltaY);
+      const radius = Math.max(rect.width, rect.height) * 0.6;
+
+      if (dist <= radius) {
+        controls.autoRotate = true;
+        // Direction follows cursor position (left vs right relative to center)
+        const sign = deltaX < 0 ? -1 : 1;
+        const normOffset = Math.min(Math.abs(deltaX) / (rect.width / 2), 1);
+        // Strictly capped low speed: between 0.15 and 0.38 RPM
+        controls.autoRotateSpeed = sign * (0.15 + normOffset * 0.23);
+      } else {
+        controls.autoRotate = false;
+      }
+    };
+
+    const handleMouseLeave = () => {
+      if (globeEl.current) {
+        const controls = globeEl.current.controls();
+        if (controls) controls.autoRotate = false;
+      }
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handlePointerUp);
+    container.addEventListener('mousedown', handlePointerDown);
+    container.addEventListener('mouseleave', handleMouseLeave);
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handlePointerUp);
+      container.removeEventListener('mousedown', handlePointerDown);
+      container.removeEventListener('mouseleave', handleMouseLeave);
+    };
   }, []);
 
   return (
