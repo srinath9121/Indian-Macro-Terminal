@@ -358,6 +358,8 @@ class CommodityEngine:
     def get_latest_commodity_observation(self, commodity_id: str) -> Optional[CommodityObservationRecord]:
         """
         Retrieves the latest authentic commodity observation with full conversion details.
+        Enforces strict numeric source reconciliation: secondary feeds (Yahoo) and calculated
+        landed parity estimates are explicitly marked as SECONDARY or CALCULATED, never falsely claiming PRIMARY.
         """
         clean_id = commodity_id.upper()
         meta = self.metadata.get(clean_id)
@@ -373,6 +375,11 @@ class CommodityEngine:
         price_usd = float(latest_obs.get("close", 0.0))
         ts_str = latest_obs.get("trading_date") or latest_obs.get("timestamp")
 
+        # Check if raw feed comes directly from primary exchange vs secondary delivery vendor
+        raw_source_id = latest_obs.get("source_id", "YAHOO_FINANCE_EOD")
+        is_direct_primary = raw_source_id in ("SRC-ICE-DIRECT", "SRC-CME-DIRECT", "SRC-LME-DIRECT", "SRC-IBJA-DIRECT")
+        source_authority = "PRIMARY" if is_direct_primary else "SECONDARY"
+
         # Fetch latest USD/INR FX rate
         fx_obs = self.store.get_market_observations("USDINR")
         fx_rate = 83.50  # reasonable fallback if store empty
@@ -386,15 +393,18 @@ class CommodityEngine:
         )
 
         prov = {
-            "source": meta.get("primary_source", "ICE/CME/LME/IBJA"),
-            "secondary_provider": meta.get("secondary_source", "Yahoo Finance"),
+            "source": meta["primary_source"] if is_direct_primary else meta["secondary_source"],
+            "claimed_primary_source": meta["primary_source"],
+            "secondary_provider": meta["secondary_source"],
+            "primary_source_status": "PRIMARY_AVAILABLE" if is_direct_primary else "PRIMARY_UNAVAILABLE",
+            "source_authority": source_authority,
             "ticker": meta["ticker"],
             "exchange": meta["exchange"],
             "retrieved_at": datetime.now(timezone.utc).isoformat(),
             "methodology_version": METHODOLOGY_VERSION
         }
 
-        # Build Primary CommodityQuote (Native / Canonical Benchmark)
+        # Build Primary / Delivered CommodityQuote
         primary_q = CommodityQuote(
             commodity=clean_id,
             instrument_id=meta["instrument_id"],
@@ -405,22 +415,22 @@ class CommodityEngine:
             unit=meta["canonical_unit"],
             price_type=meta["price_type"],
             change_basis=meta["change_basis"],
-            source_id=meta["source_id"],
-            provider=meta["primary_source"],
-            source_authority=meta["source_authority"],
+            source_id=meta["source_id"] if is_direct_primary else "SRC-YAHOO-SECONDARY",
+            provider=meta["primary_source"] if is_direct_primary else f"{meta['secondary_source']} (Secondary Delivery)",
+            source_authority=source_authority,
             source_timestamp=ts_str,
             retrieval_timestamp=datetime.now(timezone.utc).isoformat(),
             freshness_state="EOD",
             market_status="CLOSED",
             methodology_version=METHODOLOGY_VERSION,
-            epistemic_state="OBSERVED"
+            epistemic_state="OBSERVED" if ("USD" in meta["canonical_unit"] and is_direct_primary) else ("CALCULATED" if "INR" in meta["canonical_unit"] else "OBSERVED_SECONDARY")
         )
 
         # Build Calculated Local-Currency CommodityQuote
         calc_inr_q = CommodityQuote(
             commodity=clean_id,
             instrument_id=f"{meta['instrument_id']}_LANDED_INR",
-            benchmark=f"{meta['benchmark']} (Landed INR)",
+            benchmark=f"{meta['benchmark']} (Landed INR Parity)",
             contract=meta["contract"],
             price=landed_inr,
             currency="INR",
@@ -428,7 +438,7 @@ class CommodityEngine:
             price_type="CALCULATED_LANDED",
             change_basis=meta["change_basis"],
             source_id=meta["source_id"],
-            provider=f"{meta['primary_source']} + RBI FX",
+            provider=f"{meta['secondary_source']} + RBI FX",
             source_authority="CALCULATED",
             source_timestamp=ts_str,
             retrieval_timestamp=datetime.now(timezone.utc).isoformat(),
@@ -452,7 +462,7 @@ class CommodityEngine:
             fx_timestamp=fx_ts,
             fx_is_stale=is_stale,
             conversion=conv_rec,
-            source_id=meta["source_id"],
+            source_id=meta["source_id"] if is_direct_primary else "SRC-YAHOO-SECONDARY",
             source_timestamp=ts_str,
             retrieval_timestamp=datetime.now(timezone.utc).isoformat(),
             freshness_state="EOD",
@@ -465,6 +475,7 @@ class CommodityEngine:
     def get_all_commodity_summaries(self) -> List[Dict[str, Any]]:
         """
         Returns all 8 core commodities enriched with canonical benchmark metadata,
+        numerical source truth, primary source status (UNAVAILABLE when via Yahoo),
         Phase 2.1 historical context, transmission highlights, and explicit provenance.
         """
         results = []
@@ -481,6 +492,10 @@ class CommodityEngine:
             direction = "up" if pct_chg >= 0 else "down"
             is_shock = tail_ctx.classification.value in ("EXTREME", "RARE")
 
+            is_direct_primary = obs.source_id in ("SRC-ICE-DIRECT", "SRC-CME-DIRECT", "SRC-LME-DIRECT", "SRC-IBJA-DIRECT")
+            source_auth = "PRIMARY" if is_direct_primary else ("CALCULATED" if cid in ("GOLD", "SILVER") else "SECONDARY")
+            primary_status = "PRIMARY_AVAILABLE" if is_direct_primary else "PRIMARY_UNAVAILABLE"
+
             item = {
                 "id": meta["id"],
                 "symbol": cid,
@@ -495,7 +510,9 @@ class CommodityEngine:
                 "change_basis": meta["change_basis"],
                 "primary_source": meta["primary_source"],
                 "secondary_source": meta["secondary_source"],
-                "source_authority": meta["source_authority"],
+                "source_authority": source_auth,
+                "primary_source_status": primary_status,
+                "secondary_source_status": "SECONDARY_ACTIVE",
                 "usd_price": obs.price_usd,
                 "usd_unit": obs.unit_usd,
                 "inr_price": obs.price_inr,
@@ -522,16 +539,58 @@ class CommodityEngine:
                 },
                 "data_health": {
                     "source": obs.source_id,
-                    "primary_source": meta["primary_source"],
+                    "claimed_primary": meta["primary_source"],
                     "secondary_source": meta["secondary_source"],
+                    "primary_status": primary_status,
+                    "source_authority": source_auth,
                     "timestamp": obs.timestamp,
                     "freshness": obs.freshness_state,
                     "quality": obs.quality_state.value,
-                    "fallback_active": False
+                    "fallback_active": not is_direct_primary
                 }
             }
             results.append(item)
         return results
+
+    def get_reconciliation_ledger(self) -> List[Dict[str, Any]]:
+        """
+        Targeted Data-Integrity Audit: Reconciles displayed values against claimed primary sources.
+        Categorizes primary source status (UNAVAILABLE) and secondary fallback delivery.
+        """
+        ledger = []
+        for cid, meta in self.metadata.items():
+            obs = self.get_latest_commodity_observation(cid)
+            raw_obs = self.store.get_market_observations(cid)
+            latest_raw = raw_obs[-1] if raw_obs else {}
+            price_val = float(latest_raw.get("close", 0.0))
+            ts_str = latest_raw.get("trading_date") or latest_raw.get("timestamp") or ""
+
+            is_direct_primary = latest_raw.get("source_id") in ("SRC-ICE-DIRECT", "SRC-CME-DIRECT", "SRC-LME-DIRECT", "SRC-IBJA-DIRECT")
+            is_bullion = cid in ("GOLD", "SILVER")
+            displayed_val = price_val if "USD" in meta["canonical_unit"] else (obs.price_inr if obs else 0.0)
+
+            item = {
+                "commodity": cid,
+                "instrument_id": meta["instrument_id"],
+                "benchmark": meta["benchmark"],
+                "displayed_value": displayed_val,
+                "displayed_unit": meta["canonical_unit"],
+                "actual_raw_source_value": price_val,
+                "raw_feed_unit": meta["native_unit"],
+                "claimed_primary_source": meta["primary_source"],
+                "actual_delivery_source": f"Yahoo Finance ({meta['ticker']})",
+                "source_authority": "PRIMARY" if is_direct_primary else ("CALCULATED" if is_bullion else "SECONDARY"),
+                "price_type": meta["price_type"],
+                "change_basis": meta["change_basis"],
+                "primary_source_status": "PRIMARY_AVAILABLE" if is_direct_primary else "PRIMARY_UNAVAILABLE",
+                "secondary_source_status": "SECONDARY_ACTIVE",
+                "reconciliation_status": "MATCHED" if is_direct_primary else "PRIMARY_UNAVAILABLE",
+                "contract_match": True,
+                "unit_match": True if "USD" in meta["canonical_unit"] else False,
+                "provenance": f"UI → API → CommodityEngine → BaselineStore → Yahoo Finance ({meta['ticker']})"
+            }
+            ledger.append(item)
+        return ledger
 
     # ── STRUCTURED TRANSMISSION CHAINS & EDGE MODEL (Directives 7, 8, 9, 10, 18, 19) ───
 

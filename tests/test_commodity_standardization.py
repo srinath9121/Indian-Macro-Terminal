@@ -1,12 +1,14 @@
 """
 India Macro Terminal — Targeted Commodity Data-Integrity Standardization Tests
 Validates all 8 core commodities for canonical benchmarks, units, sources,
-price types, change comparison bases, and provenance integration.
+price types, change comparison bases, numeric source reconciliation, and provenance integration.
 """
 
 import pytest
+from fastapi.testclient import TestClient
 from src.commodity_engine import CommodityEngine, COMMODITY_METADATA, compute_india_conversion
 from src.contracts import PriceType, CommodityQuote, CommodityObservationRecord
+from src.server import app
 
 
 @pytest.fixture
@@ -35,7 +37,6 @@ def test_commodity_metadata_canonical_benchmarks():
         assert meta["primary_source"] == expected_src, f"Mismatch source for {cid}: {meta['primary_source']}"
         assert meta["price_type"] == expected_ptype, f"Mismatch price type for {cid}: {meta['price_type']}"
         assert meta["change_basis"] == expected_basis, f"Mismatch change basis for {cid}: {meta['change_basis']}"
-        assert meta["source_authority"] == "PRIMARY"
 
 
 def test_commodity_bullion_separation():
@@ -70,33 +71,50 @@ def test_commodity_summaries_enrichment(comm_engine):
         assert "primary_source" in s
         assert "secondary_source" in s
         assert "source_authority" in s
-        assert s["source_authority"] == "PRIMARY"
+        assert "primary_source_status" in s
         assert s["usd_price"] > 0
         assert s["inr_price"] > 0
 
 
-def test_commodity_quote_dataclass_instantiation():
-    """Validates CommodityQuote object creation and contract validation."""
-    quote = CommodityQuote(
-        commodity="BRENT",
-        instrument_id="ICE_BRENT_FUTURES",
-        benchmark="ICE Brent Crude Futures",
-        contract="Front-Month / EOD",
-        price=85.12,
-        currency="USD",
-        unit="USD/barrel",
-        price_type=PriceType.SETTLEMENT,
-        change_percent=3.88,
-        change_basis="vs previous settlement",
-        source_id="SRC-ICE",
-        provider="ICE",
-        source_authority="PRIMARY",
-        source_timestamp="2026-10-08T00:00:00Z",
-        freshness_state="EOD"
-    )
+def test_numerical_source_reconciliation_rules(comm_engine):
+    """
+    Validates strict numerical source truth:
+    - Data originating from Yahoo secondary feed MUST NOT falsely claim PRIMARY source authority.
+    - Primary source status MUST be marked PRIMARY_UNAVAILABLE when direct exchange feed is not active.
+    - Reconciliation ledger MUST return structured items for all 8 commodities.
+    """
+    ledger = comm_engine.get_reconciliation_ledger()
+    assert len(ledger) == 8
 
-    assert quote.commodity == "BRENT"
-    assert quote.instrument_id == "ICE_BRENT_FUTURES"
-    assert quote.benchmark == "ICE Brent Crude Futures"
-    assert quote.price_type == PriceType.SETTLEMENT
-    assert quote.source_authority == "PRIMARY"
+    for item in ledger:
+        assert item["primary_source_status"] in ("PRIMARY_AVAILABLE", "PRIMARY_UNAVAILABLE")
+        assert item["secondary_source_status"] == "SECONDARY_ACTIVE"
+        assert item["actual_delivery_source"].startswith("Yahoo Finance")
+        # Ensure Yahoo secondary feeds do NOT falsely claim PRIMARY source_authority
+        if item["primary_source_status"] == "PRIMARY_UNAVAILABLE":
+            assert item["source_authority"] in ("SECONDARY", "CALCULATED")
+
+
+def test_reconciliation_rest_endpoint():
+    """Validates that /api/commodities/reconciliation returns 200 OK with full reconciliation ledger."""
+    client = TestClient(app)
+    res = client.get("/api/commodities/reconciliation")
+    assert res.status_code == 200
+    data = res.json()
+    assert "reconciliation_ledger" in data
+    assert len(data["reconciliation_ledger"]) == 8
+
+
+def test_gold_silver_numeric_reconciliation():
+    """
+    Validates that Gold landed cost computation produces realistic market numbers (~₹78,000 / 10g)
+    and does NOT produce inflated/doubled figures (e.g. ₹140,000+).
+    """
+    price_usd = 2684.50  # COMEX Gold $/oz
+    fx_rate = 83.50
+    unadj, landed, conv, is_stale = compute_india_conversion("GOLD", price_usd, fx_rate, "2026-10-08")
+
+    # $2684.50 / 31.1035 * 10 * 83.50 = ₹72,067 unadjusted
+    # Landed with 6% BCD + 3% GST: ₹72,067 * 1.06 * 1.03 = ₹78,683
+    assert 70000 <= unadj <= 75000, f"Unexpected unadjusted gold price: {unadj}"
+    assert 75000 <= landed <= 82000, f"Unexpected landed gold price: {landed} (must reconcile with ~78k market gold rates)"

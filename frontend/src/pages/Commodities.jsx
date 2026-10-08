@@ -439,8 +439,8 @@ export default function Commodities() {
                       {item.benchmark}
                     </div>
                   </div>
-                  <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "#1c1408", border: "1px solid #3d2a08", padding: "1px 5px", borderRadius: 2 }}>
-                    {item.primary_source} · PRIMARY
+                  <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: item.primary_source_status === "PRIMARY_AVAILABLE" ? "var(--accent-teal)" : "#f97316", background: item.primary_source_status === "PRIMARY_AVAILABLE" ? "#061f18" : "#1c1408", border: `1px solid ${item.primary_source_status === "PRIMARY_AVAILABLE" ? "#0f5132" : "#3d2a08"}`, padding: "1px 5px", borderRadius: 2 }}>
+                    {item.primary_source_status === "PRIMARY_AVAILABLE" ? `${item.primary_source} · PRIMARY` : `VIA ${item.secondary_source?.toUpperCase() || "YAHOO"} (SECONDARY)`}
                   </span>
                 </div>
 

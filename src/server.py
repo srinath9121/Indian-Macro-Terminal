@@ -730,6 +730,16 @@ async def api_refinery_parity():
     return dataclasses.asdict(commodity_engine.get_refinery_parity_diagnostic())
 
 
+@app.get("/api/commodities/reconciliation")
+async def api_commodity_reconciliation():
+    """Targeted Audit: Numerical source reconciliation ledger for all 8 commodities."""
+    from src.commodity_engine import commodity_engine
+    return {
+        "reconciliation_ledger": commodity_engine.get_reconciliation_ledger(),
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
+
 @app.get("/api/commodities/health")
 async def api_commodity_health():
     """Phase 3: Realtime and historical data health across all 8 commodities."""
