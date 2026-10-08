@@ -513,6 +513,7 @@ class CommodityEngine:
                 "source_authority": source_auth,
                 "primary_source_status": primary_status,
                 "secondary_source_status": "SECONDARY_ACTIVE",
+                "source_timestamp": obs.timestamp,
                 "usd_price": obs.price_usd,
                 "usd_unit": obs.unit_usd,
                 "inr_price": obs.price_inr,

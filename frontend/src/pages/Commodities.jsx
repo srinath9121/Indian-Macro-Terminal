@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import Layout from "../components/layout/Layout";
 import Badge from "../components/ui/Badge";
@@ -6,6 +6,13 @@ import { fetchApi } from "../services/api";
 import { ResponsiveContainer, Area, AreaChart, YAxis, Tooltip } from "recharts";
 
 const CATEGORIES = ["ALL", "ENERGY", "PRECIOUS", "BASE METALS"];
+
+function computeCommodityFingerprint(items) {
+  if (!items || !items.length) return "";
+  return items.map(c => 
+    `${c.id}:${c.instrument_id}:${c.usd_price}:${c.inr_price}:${c.source_timestamp || c.data_health?.timestamp}:${c.price_type}:${c.freshness}:${c.source_authority}:${c.primary_source_status}`
+  ).join("|");
+}
 
 const CATEGORY_MAP = {
   brent: "ENERGY", wti: "ENERGY", natgas: "ENERGY",
@@ -188,6 +195,8 @@ export default function Commodities() {
   const [spreads, setSpreads] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
 
+  const prevFingerprintRef = useRef("");
+
   useEffect(() => {
     async function load() {
       try {
@@ -213,6 +222,7 @@ export default function Commodities() {
               primary_source: live.primary_source || seed.primary_source,
               secondary_source: live.secondary_source || seed.secondary_source,
               source_authority: live.source_authority || seed.source_authority,
+              primary_source_status: live.primary_source_status || seed.primary_source_status,
               usd_price: live.usd_price != null && live.usd_price > 0 ? live.usd_price : seed.usd_price,
               usd_unit: live.usd_unit || seed.unit,
               inr_price: live.inr_price != null && live.inr_price > 0 ? live.inr_price : seed.inr_price,
@@ -225,21 +235,27 @@ export default function Commodities() {
               global_variant: live.global_variant || seed.global_variant,
               historical_intelligence: live.historical_intelligence,
               data_health: live.data_health,
+              source_timestamp: live.source_timestamp || live.data_health?.timestamp,
               rsi14: live.rsi14 ?? seed.rsi14,
               status: live.status ?? "LIVE",
               freshness: live.data_health?.freshness || (live.status === "UNAVAILABLE" ? "OFFLINE" : (live.freshness ?? seed.freshness)),
               sparkline: live.sparkline?.length > 0 ? live.sparkline : seed.sparkline,
             };
           });
-          setCommodities(merged);
-          setLastUpdated(data.timestamp);
+
+          const fp = computeCommodityFingerprint(merged);
+          if (fp !== prevFingerprintRef.current) {
+            prevFingerprintRef.current = fp;
+            setCommodities(merged);
+            setLastUpdated(data.timestamp);
+          }
         }
       } catch (e) {
         console.warn("Commodities fetch failed", e);
       }
     }
     load();
-    const interval = setInterval(load, 120000);
+    const interval = setInterval(load, 300000); // 300,000ms = 5 minutes (Freshness-Aware Polling)
     return () => clearInterval(interval);
   }, []);
 
@@ -497,8 +513,10 @@ export default function Commodities() {
 
                 {/* Source Lineage & Freshness Footer */}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-muted)", borderTop: "1px solid var(--border-default)", paddingTop: 4 }}>
-                  <span>VIA: {item.secondary_source || "Yahoo Finance"}</span>
-                  <span>{item.freshness || "EOD DELAYED"}</span>
+                  <span>DELIVERY: {item.primary_source_status === "PRIMARY_AVAILABLE" ? item.primary_source : (item.secondary_source || "Yahoo Finance")}</span>
+                  <span style={{ color: item.freshness === "EOD" ? "var(--accent-amber)" : "var(--text-muted)", fontWeight: 600 }}>
+                    {item.freshness || "EOD DELAYED"} {item.source_timestamp ? `· ${item.source_timestamp.slice(0, 10)}` : ""}
+                  </span>
                 </div>
 
                 {/* Economic Role Note */}

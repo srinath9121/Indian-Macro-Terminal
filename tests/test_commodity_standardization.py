@@ -118,3 +118,42 @@ def test_gold_silver_numeric_reconciliation():
     # Landed with 6% BCD + 3% GST: ₹72,067 * 1.06 * 1.03 = ₹78,683
     assert 70000 <= unadj <= 75000, f"Unexpected unadjusted gold price: {unadj}"
     assert 75000 <= landed <= 82000, f"Unexpected landed gold price: {landed} (must reconcile with ~78k market gold rates)"
+
+
+def test_commodity_refresh_fingerprint_logic(comm_engine):
+    """
+    Validates deterministic quote fingerprinting for freshness-aware polling:
+    - Verifies source_timestamp is exposed in summaries payload.
+    - Ensures identical quote states produce identical fingerprints.
+    - Ensures price or timestamp mutations alter the fingerprint to trigger UI updates.
+    """
+    summaries = comm_engine.get_all_commodity_summaries()
+    assert len(summaries) == 8
+
+    # Verify source_timestamp presence in top-level summary payload
+    for s in summaries:
+        assert "source_timestamp" in s
+        assert s["source_timestamp"] is not None
+
+    def compute_fingerprint(items):
+        return "|".join([
+            f"{c['id']}:{c['instrument_id']}:{c['usd_price']}:{c['inr_price']}:{c.get('source_timestamp')}:{c['price_type']}:{c.get('freshness')}:{c['source_authority']}:{c['primary_source_status']}"
+            for c in items
+        ])
+
+    fp1 = compute_fingerprint(summaries)
+    fp2 = compute_fingerprint(summaries)
+    assert fp1 == fp2, "Fingerprint should be deterministic and equal for identical quote state"
+
+    # Mutate timestamp of first item
+    mutated_summaries = [dict(s) for s in summaries]
+    mutated_summaries[0]["source_timestamp"] = "2026-10-09T00:00:00Z"
+    fp_mutated_ts = compute_fingerprint(mutated_summaries)
+    assert fp1 != fp_mutated_ts, "Fingerprint must change when source_timestamp updates"
+
+    # Mutate price of second item
+    mutated_price_summaries = [dict(s) for s in summaries]
+    mutated_price_summaries[1]["usd_price"] = mutated_price_summaries[1]["usd_price"] + 1.0
+    fp_mutated_price = compute_fingerprint(mutated_price_summaries)
+    assert fp1 != fp_mutated_price, "Fingerprint must change when numerical price updates"
+
