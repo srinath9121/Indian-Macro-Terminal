@@ -384,6 +384,62 @@ export default function ResearchDesk() {
             </div>
           </div>
 
+          {/* METHODOLOGICAL SEPARATION: MEASURED FINDING VS HYPOTHESIZED MECHANISM */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 4 }}>
+            <div style={{ background: "#0d1117", border: "1px solid rgba(14, 165, 233, 0.3)", padding: "8px 10px", borderRadius: 2 }}>
+              <div style={{ fontSize: 9, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)", marginBottom: 3 }}>
+                [MEASURED] EMPIRICAL OBSERVATION:
+              </div>
+              <div style={{ fontSize: 9, color: "var(--text-primary)", lineHeight: 1.4 }}>
+                {selectedEval.measured_empirical_finding || "Empirical co-movement measured over time series."}
+              </div>
+            </div>
+            <div style={{ background: "#0d1117", border: "1px solid rgba(245, 158, 11, 0.3)", padding: "8px 10px", borderRadius: 2 }}>
+              <div style={{ fontSize: 9, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-amber)", marginBottom: 3 }}>
+                [HYPOTHESIZED] ECONOMIC MECHANISM:
+              </div>
+              <div style={{ fontSize: 9, color: "var(--text-secondary)", lineHeight: 1.4 }}>
+                {selectedEval.hypothesized_economic_mechanism || "Structural market mechanism posited to explain the empirical transmission."}
+              </div>
+            </div>
+          </div>
+
+          {/* ECONOMIC SIGNIFICANCE & STATISTICAL ASSUMPTIONS */}
+          {selectedEval.economic_significance_assessment && (
+            <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", padding: "6px 10px", borderRadius: 2 }}>
+              <div style={{ fontSize: 9, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)", marginBottom: 2 }}>
+                ECONOMIC SIGNIFICANCE VS STATISTICAL SIGNIFICANCE:
+              </div>
+              <div style={{ fontSize: 8.5, color: "var(--text-secondary)" }}>
+                {selectedEval.economic_significance_assessment}
+              </div>
+            </div>
+          )}
+
+          {/* EXTERNAL FACTUAL VERIFICATION DRAWER */}
+          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", padding: "6px 10px", borderRadius: 2, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>
+                EXTERNAL FACTUAL VERIFICATION:
+              </span>
+              <span style={{
+                fontSize: 8.5,
+                fontFamily: "var(--mono)",
+                fontWeight: 700,
+                padding: "2px 6px",
+                borderRadius: 2,
+                background: selectedEval.factual_verification_status === "VERIFIED" ? "rgba(16, 185, 129, 0.15)" : "rgba(245, 158, 11, 0.15)",
+                color: selectedEval.factual_verification_status === "VERIFIED" ? "var(--accent-green)" : "var(--accent-amber)",
+                border: selectedEval.factual_verification_status === "VERIFIED" ? "1px solid var(--accent-green)" : "1px solid var(--accent-amber)"
+              }}>
+                {selectedEval.factual_verification_status || "PARTIALLY_VERIFIED"}
+              </span>
+            </div>
+            <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
+              {selectedEval.factual_verification_details?.verification_tier || "PRIMARY_EXCHANGE_DATA"}
+            </div>
+          </div>
+
           {/* LIMITATIONS */}
           <div style={{ borderTop: "1px solid var(--border-default)", paddingTop: 4 }}>
             <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-amber)", fontWeight: 700 }}>

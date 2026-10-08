@@ -1660,6 +1660,12 @@ class MultipleTestingCorrection(str, Enum):
     NONE = "NONE"
 
 
+class FactualVerificationStatus(str, Enum):
+    VERIFIED = "VERIFIED"
+    PARTIALLY_VERIFIED = "PARTIALLY_VERIFIED"
+    UNVERIFIED = "UNVERIFIED"
+
+
 @dataclass
 class ResearchEvaluationRecord:
     evaluation_id: str
@@ -1691,6 +1697,17 @@ class ResearchEvaluationRecord:
     phase10_methodology_review: Optional[Dict[str, Any]] = None
     research_verdict: ResearchVerdict = ResearchVerdict.SUPPORTED
     evidence_state: str = "HISTORICALLY_SUPPORTED"
+    
+    # Methodological Rigor & Separation Fields
+    measured_empirical_finding: Optional[str] = None
+    hypothesized_economic_mechanism: Optional[str] = None
+    statistical_assumptions_and_limitations: List[str] = field(default_factory=list)
+    economic_significance_assessment: Optional[str] = None
+    
+    # External Factual Verification Fields
+    factual_verification_status: FactualVerificationStatus = FactualVerificationStatus.PARTIALLY_VERIFIED
+    factual_verification_details: Dict[str, Any] = field(default_factory=dict)
+
     limitations: List[str] = field(default_factory=list)
     methodology_version: str = "11.0.0"
     provenance: Dict[str, Any] = field(default_factory=dict)
@@ -1709,6 +1726,9 @@ class ResearchDeskSummary:
     regime_dependent_count: int = 0
     fragile_count: int = 0
     insufficient_data_count: int = 0
+    verified_claims_count: int = 0
+    partially_verified_claims_count: int = 0
+    unverified_claims_count: int = 0
     methodology_version: str = "11.0.0"
     timestamp: str = ""
 
