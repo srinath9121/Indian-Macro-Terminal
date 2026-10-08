@@ -386,6 +386,42 @@ class CommodityCategory(str, Enum):
     BASE_METALS = "BASE METALS"
 
 
+class PriceType(str, Enum):
+    LAST = "LAST"
+    CLOSE = "CLOSE"
+    SETTLEMENT = "SETTLEMENT"
+    PM_FIX = "PM_FIX"
+    AM_FIX = "AM_FIX"
+    OFFICIAL_3M = "OFFICIAL_3M"
+    CASH = "CASH"
+    INDICATIVE_RETAIL = "INDICATIVE_RETAIL"
+
+
+@dataclass
+class CommodityQuote:
+    commodity: str
+    instrument_id: str
+    benchmark: str
+    contract: str
+    price: float
+    currency: str
+    unit: str
+    price_type: PriceType
+    change: float = 0.0
+    change_percent: float = 0.0
+    change_basis: str = ""
+    source_id: str = ""
+    provider: str = ""
+    source_authority: str = "PRIMARY"
+    source_timestamp: str = ""
+    retrieval_timestamp: str = ""
+    freshness_state: str = "DELAYED"
+    market_status: str = "EOD"
+    methodology_version: str = "3.0.0"
+    epistemic_state: str = "OBSERVED"
+    provenance_id: str = ""
+
+
 class TransmissionRelationshipType(str, Enum):
     PRICE = "PRICE"
     COST = "COST"
@@ -432,6 +468,8 @@ class CommodityObservationRecord:
     freshness_state: str
     quality_state: QualityState = QualityState.VERIFIED
     provenance: Dict[str, Any] = field(default_factory=dict)
+    primary_quote: Optional[CommodityQuote] = None
+    calculated_inr_quote: Optional[CommodityQuote] = None
 
 
 @dataclass

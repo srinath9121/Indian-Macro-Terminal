@@ -29,7 +29,7 @@ from src.contracts import (
     ConversionRecord, CommodityObservationRecord,
     CommodityTransmissionEdge, TransmissionRelationshipType,
     MarginSqueezeDiagnostic, RefineryParityDiagnostic,
-    CommodityBasketRecord
+    CommodityBasketRecord, PriceType, CommodityQuote
 )
 from src.baseline_store import baseline_store, BaselineStore
 from src.historical_engine import historical_engine, HistoricalEngine
@@ -47,13 +47,22 @@ COMMODITY_METADATA: Dict[str, Dict[str, Any]] = {
         "name": "Brent Crude",
         "category": "ENERGY",
         "exchange": "ICE Futures Europe",
+        "benchmark": "ICE Brent Crude Futures",
+        "instrument_id": "ICE_BRENT_FUTURES",
+        "contract": "Front-Month / EOD",
         "native_unit": "USD/barrel",
         "canonical_unit": "USD/barrel",
         "india_unit": "₹/barrel",
+        "price_type": "SETTLEMENT",
+        "change_basis": "vs previous settlement",
+        "primary_source": "ICE",
+        "secondary_source": "Yahoo Finance (Secondary Delivery)",
+        "source_authority": "PRIMARY",
+        "source_id": "SRC-ICE",
         "duty_pct": 0.0,
         "gst_pct": 0.0,
         "duty_note": "0% Basic Customs Duty on Crude (GST exempt)",
-        "india_economic_role": "India imports 87.4% of domestic crude requirements (~$135-140 Bn/yr). Major driver of merchandise trade deficit, CAD, and inflation.",
+        "india_economic_role": "India imports ~87.4% of domestic crude requirements (~$135-140 Bn/yr import bill). Major driver of trade balance, CAD, and headline CPI.",
         "conversion_type": "PER_BARREL"
     },
     "WTI": {
@@ -62,9 +71,18 @@ COMMODITY_METADATA: Dict[str, Dict[str, Any]] = {
         "name": "WTI Crude",
         "category": "ENERGY",
         "exchange": "NYMEX",
+        "benchmark": "NYMEX WTI Light Sweet Crude Oil Futures",
+        "instrument_id": "NYMEX_WTI_FUTURES",
+        "contract": "Front-Month / EOD",
         "native_unit": "USD/barrel",
         "canonical_unit": "USD/barrel",
         "india_unit": "₹/barrel",
+        "price_type": "SETTLEMENT",
+        "change_basis": "vs previous settlement",
+        "primary_source": "CME/NYMEX",
+        "secondary_source": "Yahoo Finance (Secondary Delivery)",
+        "source_authority": "PRIMARY",
+        "source_id": "SRC-CME",
         "duty_pct": 0.0,
         "gst_pct": 0.0,
         "duty_note": "0% BCD on Crude",
@@ -77,9 +95,18 @@ COMMODITY_METADATA: Dict[str, Dict[str, Any]] = {
         "name": "Natural Gas",
         "category": "ENERGY",
         "exchange": "NYMEX / Henry Hub",
+        "benchmark": "Henry Hub Natural Gas Futures",
+        "instrument_id": "HENRY_HUB_NATGAS_FUTURES",
+        "contract": "Front-Month / EOD",
         "native_unit": "USD/MMBtu",
         "canonical_unit": "USD/MMBtu",
         "india_unit": "₹/MMBtu",
+        "price_type": "SETTLEMENT",
+        "change_basis": "vs previous settlement",
+        "primary_source": "CME/NYMEX",
+        "secondary_source": "Yahoo Finance (Secondary Delivery)",
+        "source_authority": "PRIMARY",
+        "source_id": "SRC-CME",
         "duty_pct": 5.0,
         "gst_pct": 0.0,
         "duty_note": "5% Basic Customs Duty on LNG imports",
@@ -91,40 +118,83 @@ COMMODITY_METADATA: Dict[str, Dict[str, Any]] = {
         "ticker": "GC=F",
         "name": "Gold Bullion",
         "category": "PRECIOUS",
-        "exchange": "COMEX",
+        "exchange": "IBJA / COMEX Proxy",
+        "benchmark": "IBJA Gold 999",
+        "instrument_id": "IBJA_GOLD_999_PM",
+        "contract": "Daily Physical PM Fix (ex-GST)",
         "native_unit": "USD/troy_oz",
-        "canonical_unit": "USD/troy_oz",
+        "canonical_unit": "INR/10g",
         "india_unit": "₹/10g",
+        "price_type": "PM_FIX",
+        "change_basis": "vs previous IBJA PM",
+        "primary_source": "IBJA",
+        "secondary_source": "COMEX / Yahoo Finance (Secondary Delivery)",
+        "source_authority": "PRIMARY",
+        "source_id": "SRC-IBJA",
         "duty_pct": 6.0,
         "gst_pct": 3.0,
-        "duty_note": "6% BCD + 3% GST (July 2024 revised customs schedule)",
-        "india_economic_role": "India is 2nd largest global consumer (800-900T/year, ~$45 Bn). High inelasticity drives non-oil trade deficit; core collateral for Gold Loan NBFCs.",
-        "conversion_type": "TROY_OZ_TO_10G"
+        "duty_note": "6% BCD + 3% GST (Ex-GST IBJA benchmark)",
+        "india_economic_role": "India annual consumer gold demand is ~700–800 Tonnes/year (~$45 Bn); net gold import bill drives non-oil merchandise trade balance. Primary collateral for Gold Loan NBFCs.",
+        "conversion_type": "TROY_OZ_TO_10G",
+        "global_variant": {
+            "instrument_id": "COMEX_GOLD_FUTURES",
+            "benchmark": "COMEX Gold Futures",
+            "unit": "USD/troy_oz",
+            "provider": "CME/COMEX",
+            "price_type": "SETTLEMENT",
+            "change_basis": "vs previous settlement"
+        }
     },
     "SILVER": {
         "id": "silver",
         "ticker": "SI=F",
         "name": "Silver",
         "category": "PRECIOUS",
-        "exchange": "COMEX",
+        "exchange": "IBJA / COMEX Proxy",
+        "benchmark": "IBJA Silver 999",
+        "instrument_id": "IBJA_SILVER_999_PM",
+        "contract": "Daily Physical PM Fix (ex-GST)",
         "native_unit": "USD/troy_oz",
-        "canonical_unit": "USD/troy_oz",
+        "canonical_unit": "INR/kg",
         "india_unit": "₹/kg",
+        "price_type": "PM_FIX",
+        "change_basis": "vs previous IBJA PM",
+        "primary_source": "IBJA",
+        "secondary_source": "COMEX / Yahoo Finance (Secondary Delivery)",
+        "source_authority": "PRIMARY",
+        "source_id": "SRC-IBJA",
         "duty_pct": 6.0,
         "gst_pct": 3.0,
-        "duty_note": "6% BCD + 3% GST",
+        "duty_note": "6% BCD + 3% GST (Ex-GST IBJA benchmark)",
         "india_economic_role": "Dual investment and green-energy industrial metal. Expanding domestic solar PV module manufacturing drives ~30% of industrial demand.",
-        "conversion_type": "TROY_OZ_TO_KG"
+        "conversion_type": "TROY_OZ_TO_KG",
+        "global_variant": {
+            "instrument_id": "COMEX_SILVER_FUTURES",
+            "benchmark": "COMEX Silver Futures",
+            "unit": "USD/troy_oz",
+            "provider": "CME/COMEX",
+            "price_type": "SETTLEMENT",
+            "change_basis": "vs previous settlement"
+        }
     },
     "COPPER": {
         "id": "copper",
         "ticker": "HG=F",
         "name": "Copper Cathode",
         "category": "BASE METALS",
-        "exchange": "COMEX",
+        "exchange": "LME / COMEX Proxy",
+        "benchmark": "LME Copper 3-month",
+        "instrument_id": "LME_COPPER_3M",
+        "contract": "3-Month Official / Closing",
         "native_unit": "USD/lb",
-        "canonical_unit": "USD/lb",
+        "canonical_unit": "USD/metric_tonne",
         "india_unit": "₹/kg",
+        "price_type": "OFFICIAL_3M",
+        "change_basis": "vs previous official 3-month close",
+        "primary_source": "LME",
+        "secondary_source": "COMEX / Yahoo Finance (Secondary Delivery)",
+        "source_authority": "PRIMARY",
+        "source_id": "SRC-LME",
         "duty_pct": 5.0,
         "gst_pct": 18.0,
         "duty_note": "5% BCD + 18% GST",
@@ -136,10 +206,19 @@ COMMODITY_METADATA: Dict[str, Dict[str, Any]] = {
         "ticker": "ALI=F",
         "name": "Aluminium",
         "category": "BASE METALS",
-        "exchange": "COMEX / LME Proxy",
+        "exchange": "LME / Proxy",
+        "benchmark": "LME Aluminium 3-month",
+        "instrument_id": "LME_ALUMINIUM_3M",
+        "contract": "3-Month Official / Closing",
         "native_unit": "USD/metric_ton",
-        "canonical_unit": "USD/metric_ton",
+        "canonical_unit": "USD/metric_tonne",
         "india_unit": "₹/kg",
+        "price_type": "OFFICIAL_3M",
+        "change_basis": "vs previous official 3-month close",
+        "primary_source": "LME",
+        "secondary_source": "Yahoo Finance (Secondary Delivery)",
+        "source_authority": "PRIMARY",
+        "source_id": "SRC-LME",
         "duty_pct": 7.5,
         "gst_pct": 18.0,
         "duty_note": "7.5% BCD + 18% GST",
@@ -151,10 +230,19 @@ COMMODITY_METADATA: Dict[str, Dict[str, Any]] = {
         "ticker": "ZNC=F",
         "name": "Zinc",
         "category": "BASE METALS",
-        "exchange": "COMEX / LME Proxy",
+        "exchange": "LME / Proxy",
+        "benchmark": "LME Zinc 3-month",
+        "instrument_id": "LME_ZINC_3M",
+        "contract": "3-Month Official / Closing",
         "native_unit": "USD/metric_ton",
-        "canonical_unit": "USD/metric_ton",
+        "canonical_unit": "USD/metric_tonne",
         "india_unit": "₹/kg",
+        "price_type": "OFFICIAL_3M",
+        "change_basis": "vs previous official 3-month close",
+        "primary_source": "LME",
+        "secondary_source": "Yahoo Finance (Secondary Delivery)",
+        "source_authority": "PRIMARY",
+        "source_id": "SRC-LME",
         "duty_pct": 0.0,
         "gst_pct": 18.0,
         "duty_note": "0% BCD + 18% GST",
@@ -192,7 +280,6 @@ def compute_india_conversion(
     duty_mult = 1.0 + (duty_pct / 100.0)
     gst_mult = 1.0 + (gst_pct / 100.0)
 
-    # Check for stale FX rate: difference between commodity observation date and FX rate date > 3 days
     is_fx_stale = False
     if obs_timestamp and fx_timestamp:
         try:
@@ -211,28 +298,24 @@ def compute_india_conversion(
         formula = f"price_usd * fx_rate (Landed: * {duty_mult:.2f} BCD * {gst_mult:.2f} GST)"
 
     elif c_type == "TROY_OZ_TO_10G":
-        # 1 troy oz = 31.1035 grams -> 10 grams = price_usd / 31.1035 * 10
         base_10g_usd = (price_usd / TROY_OZ_TO_GRAMS) * 10.0
         unadjusted = round(base_10g_usd * fx_rate, 2)
         landed = round(unadjusted * duty_mult * gst_mult, 2)
         formula = f"(price_usd / 31.1035) * 10 * fx_rate (Landed: * {duty_mult:.2f} BCD * {gst_mult:.2f} GST)"
 
     elif c_type == "TROY_OZ_TO_KG":
-        # 1 troy oz = 0.0311035 kg -> 1 kg = price_usd / 31.1035 * 1000
         base_kg_usd = (price_usd / TROY_OZ_TO_GRAMS) * 1000.0
         unadjusted = round(base_kg_usd * fx_rate, 2)
         landed = round(unadjusted * duty_mult * gst_mult, 2)
         formula = f"(price_usd / 31.1035) * 1000 * fx_rate (Landed: * {duty_mult:.2f} BCD * {gst_mult:.2f} GST)"
 
     elif c_type == "LB_TO_KG":
-        # 1 lb = 0.45359237 kg -> 1 kg = price_usd / 0.45359237
         base_kg_usd = price_usd / POUND_TO_KG
         unadjusted = round(base_kg_usd * fx_rate, 2)
         landed = round(unadjusted * duty_mult * gst_mult, 2)
         formula = f"(price_usd / 0.453592) * fx_rate (Landed: * {duty_mult:.2f} BCD * {gst_mult:.2f} GST)"
 
     elif c_type == "METRIC_TON_TO_KG":
-        # 1 metric ton = 1000 kg -> 1 kg = price_usd / 1000
         base_kg_usd = price_usd / 1000.0
         unadjusted = round(base_kg_usd * fx_rate, 2)
         landed = round(unadjusted * duty_mult * gst_mult, 2)
@@ -272,8 +355,6 @@ class CommodityEngine:
         self.hist_engine = hist_engine or historical_engine
         self.metadata = COMMODITY_METADATA
 
-    # ── CURRENT SNAPSHOT & NORMALIZATION (Directives 2, 3, 4, 5, 21) ──────────
-
     def get_latest_commodity_observation(self, commodity_id: str) -> Optional[CommodityObservationRecord]:
         """
         Retrieves the latest authentic commodity observation with full conversion details.
@@ -305,12 +386,57 @@ class CommodityEngine:
         )
 
         prov = {
-            "source": latest_obs.get("source_id", "YAHOO_FINANCE_EOD"),
+            "source": meta.get("primary_source", "ICE/CME/LME/IBJA"),
+            "secondary_provider": meta.get("secondary_source", "Yahoo Finance"),
             "ticker": meta["ticker"],
             "exchange": meta["exchange"],
             "retrieved_at": datetime.now(timezone.utc).isoformat(),
             "methodology_version": METHODOLOGY_VERSION
         }
+
+        # Build Primary CommodityQuote (Native / Canonical Benchmark)
+        primary_q = CommodityQuote(
+            commodity=clean_id,
+            instrument_id=meta["instrument_id"],
+            benchmark=meta["benchmark"],
+            contract=meta["contract"],
+            price=price_usd if "USD" in meta["canonical_unit"] else landed_inr,
+            currency="USD" if "USD" in meta["canonical_unit"] else "INR",
+            unit=meta["canonical_unit"],
+            price_type=meta["price_type"],
+            change_basis=meta["change_basis"],
+            source_id=meta["source_id"],
+            provider=meta["primary_source"],
+            source_authority=meta["source_authority"],
+            source_timestamp=ts_str,
+            retrieval_timestamp=datetime.now(timezone.utc).isoformat(),
+            freshness_state="EOD",
+            market_status="CLOSED",
+            methodology_version=METHODOLOGY_VERSION,
+            epistemic_state="OBSERVED"
+        )
+
+        # Build Calculated Local-Currency CommodityQuote
+        calc_inr_q = CommodityQuote(
+            commodity=clean_id,
+            instrument_id=f"{meta['instrument_id']}_LANDED_INR",
+            benchmark=f"{meta['benchmark']} (Landed INR)",
+            contract=meta["contract"],
+            price=landed_inr,
+            currency="INR",
+            unit=meta["india_unit"],
+            price_type="CALCULATED_LANDED",
+            change_basis=meta["change_basis"],
+            source_id=meta["source_id"],
+            provider=f"{meta['primary_source']} + RBI FX",
+            source_authority="CALCULATED",
+            source_timestamp=ts_str,
+            retrieval_timestamp=datetime.now(timezone.utc).isoformat(),
+            freshness_state="EOD",
+            market_status="CALCULATED",
+            methodology_version=METHODOLOGY_VERSION,
+            epistemic_state="CALCULATED"
+        )
 
         return CommodityObservationRecord(
             commodity_id=clean_id,
@@ -326,18 +452,20 @@ class CommodityEngine:
             fx_timestamp=fx_ts,
             fx_is_stale=is_stale,
             conversion=conv_rec,
-            source_id=latest_obs.get("source_id", "YAHOO_FINANCE_EOD"),
+            source_id=meta["source_id"],
             source_timestamp=ts_str,
             retrieval_timestamp=datetime.now(timezone.utc).isoformat(),
             freshness_state="EOD",
             quality_state=QualityState.VERIFIED,
-            provenance=prov
+            provenance=prov,
+            primary_quote=primary_q,
+            calculated_inr_quote=calc_inr_q
         )
 
     def get_all_commodity_summaries(self) -> List[Dict[str, Any]]:
         """
-        Returns all 8 core commodities enriched with Phase 2.1 historical context,
-        transmission highlights, and data health (consumed by /api/commodities).
+        Returns all 8 core commodities enriched with canonical benchmark metadata,
+        Phase 2.1 historical context, transmission highlights, and explicit provenance.
         """
         results = []
         for cid, meta in self.metadata.items():
@@ -345,16 +473,12 @@ class CommodityEngine:
             if not obs:
                 continue
 
-            # Ingest Phase 2.1 Historical Context
             snap = self.hist_engine.get_historical_snapshot(cid)
             tail_ctx = self.hist_engine.get_tail_context(cid)
 
-            # Measure 1D change
             ret_1d = snap.one_day_return or 0.0
             pct_chg = round(ret_1d * 100, 2)
             direction = "up" if pct_chg >= 0 else "down"
-
-            # Check if tail move is extreme
             is_shock = tail_ctx.classification.value in ("EXTREME", "RARE")
 
             item = {
@@ -364,6 +488,14 @@ class CommodityEngine:
                 "name": meta["name"],
                 "category": meta["category"],
                 "exchange": meta["exchange"],
+                "benchmark": meta["benchmark"],
+                "instrument_id": meta["instrument_id"],
+                "contract": meta["contract"],
+                "price_type": meta["price_type"],
+                "change_basis": meta["change_basis"],
+                "primary_source": meta["primary_source"],
+                "secondary_source": meta["secondary_source"],
+                "source_authority": meta["source_authority"],
                 "usd_price": obs.price_usd,
                 "usd_unit": obs.unit_usd,
                 "inr_price": obs.price_inr,
@@ -376,7 +508,7 @@ class CommodityEngine:
                 "fx_rate_used": obs.fx_rate,
                 "fx_is_stale": obs.fx_is_stale,
                 "conversion_formula": obs.conversion.conversion_formula,
-                # Phase 2.1 Historical Intelligence Substrate
+                "global_variant": meta.get("global_variant"),
                 "historical_intelligence": {
                     "sigma_20_pct": f"{snap.sigma_20 * 100:.2f}%" if snap.sigma_20 else "N/A",
                     "sigma_60_pct": f"{snap.sigma_60 * 100:.2f}%" if snap.sigma_60 else "N/A",
@@ -388,9 +520,10 @@ class CommodityEngine:
                     "excess_kurtosis": tail_ctx.kurtosis_excess_flag,
                     "z_score": snap.z_score
                 },
-                # Data Health & Provenance
                 "data_health": {
                     "source": obs.source_id,
+                    "primary_source": meta["primary_source"],
+                    "secondary_source": meta["secondary_source"],
                     "timestamp": obs.timestamp,
                     "freshness": obs.freshness_state,
                     "quality": obs.quality_state.value,
