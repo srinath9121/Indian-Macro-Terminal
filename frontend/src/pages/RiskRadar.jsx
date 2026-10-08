@@ -95,7 +95,7 @@ export default function RiskRadar() {
           <Section title="TOP RISK FACTORS">
              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {sortedRisks.slice(0, 5).map(([label, value]) => (
-                  <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--bg-card)", padding: "8px 12px", borderRadius: 6, border: "1px solid var(--border-default)" }}>
+                  <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--bg-card)", padding: "8px 12px", borderRadius: 2, border: "1px solid var(--border-default)" }}>
                     <span style={{ color: "var(--text-secondary)", fontSize: 10, fontFamily: "var(--mono)" }}>{label}</span>
                     <Badge color={riskColor(value).includes("red") ? "red" : riskColor(value).includes("yellow") ? "yellow" : "green"}>
                        {value > 60 ? "CRITICAL" : "MONITOR"}
@@ -156,7 +156,7 @@ export default function RiskRadar() {
                    const dotColor = (p) => p === 'High' ? 'var(--accent-red)' : p === 'Medium' ? 'var(--accent-amber)' : 'var(--accent-teal)';
                    return displayAlerts.map((a, i) => (
                      <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start", borderBottom: "1px solid var(--border-default)", paddingBottom: 8 }}>
-                       <span style={{ width: 7, height: 7, borderRadius: "50%", background: dotColor(a.priority), marginTop: 3, flexShrink: 0, boxShadow: `0 0 6px ${dotColor(a.priority)}` }} />
+                       <span style={{ width: 6, height: 6, borderRadius: "50%", background: dotColor(a.priority), marginTop: 3, flexShrink: 0 }} />
                        <div>
                          <div style={{ color: "var(--text-primary)", fontSize: 10, fontWeight: 600, fontFamily: "var(--mono)" }}>{a.title}</div>
                          <div style={{ color: "var(--text-muted)", fontSize: 8, fontFamily: "var(--mono)", marginTop: 2 }}>{a.time} · {a.priority?.toUpperCase()}</div>
@@ -169,7 +169,7 @@ export default function RiskRadar() {
 
            {/* Section 4.7 Defensive Bias amber color */}
            <Section title="MITIGATION STRATEGY">
-              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", padding: 14, borderRadius: 8 }}>
+              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", padding: 14, borderRadius: 2 }}>
                  <div style={{ color: "var(--accent-amber)", fontSize: 10, fontWeight: 700, fontFamily: "var(--mono)", marginBottom: 8 }}>DEFENSIVE BIAS</div>
                  <p style={{ color: "var(--text-secondary)", fontSize: 10, fontFamily: "var(--mono)", lineHeight: 1.6 }}>
                     Current risk levels suggest a capital preservation strategy. Higher VIX and FII outflows require tightening stop-losses and reducing exposure to high-beta sectors (Adani, Metals). Increase allocation to defensives (IT, FMCG) and cash.

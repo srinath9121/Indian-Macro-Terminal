@@ -524,7 +524,7 @@ export default function ResearchDesk() {
                 <div>Rank on Matched 3D Distribution: {auditData.item3_horizon_matched_distributions?.percentile_against_horizon_matched_3d_distribution}th pctl</div>
               </div>
               <div style={{ fontSize: 8.5, color: "var(--accent-amber)", fontFamily: "var(--mono)", marginTop: 6 }}>
-                ⚠️ {auditData.item3_horizon_matched_distributions?.methodological_verdict}
+                [METHODOLOGY CAVEAT] {auditData.item3_horizon_matched_distributions?.methodological_verdict}
               </div>
             </div>
 

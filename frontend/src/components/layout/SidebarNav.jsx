@@ -1,29 +1,44 @@
 import React, { useState, useEffect } from "react";
 import { NavLink, Link, useLocation } from "react-router-dom";
 import { useTheme } from "../../hooks/useTheme";
+import {
+  Home,
+  TrendingUp,
+  BarChart3,
+  Globe,
+  Flame,
+  Shuffle,
+  Activity,
+  Search,
+  Crosshair,
+  Radio,
+  FileText,
+  Bell,
+  FlaskConical,
+} from "lucide-react";
 
 const NAV_GROUPS = [
   {
     title: "PRIMARY DOMAINS",
     items: [
-      { path: "/",            label: "Home",           code: "HOM", icon: "⌂" },
-      { path: "/markets",     label: "Markets",        code: "MKT", icon: "📈" },
-      { path: "/macro",       label: "Macro & RBI",    code: "MAC", icon: "📊" },
-      { path: "/geo-map",     label: "Global Risk",    code: "GEO", icon: "🌍" },
-      { path: "/commodities", label: "Commodities",    code: "COM", icon: "🛢" },
-      { path: "/transmission",label: "Transmission",   code: "TRX", icon: "⇄" },
-      { path: "/anomalies",   label: "Anomalies",      code: "ANM", icon: "▲" },
-      { path: "/investigate", label: "AI Investigator",code: "INV", icon: "⌕" },
+      { path: "/",            label: "Home",           code: "HOM", icon: Home },
+      { path: "/markets",     label: "Markets",        code: "MKT", icon: TrendingUp },
+      { path: "/macro",       label: "Macro & RBI",    code: "MAC", icon: BarChart3 },
+      { path: "/geo-map",     label: "Global Risk",    code: "GEO", icon: Globe },
+      { path: "/commodities", label: "Commodities",    code: "COM", icon: Flame },
+      { path: "/transmission",label: "Transmission",   code: "TRX", icon: Shuffle },
+      { path: "/anomalies",   label: "Anomalies",      code: "ANM", icon: Activity },
+      { path: "/investigate", label: "AI Investigator",code: "INV", icon: Search },
     ]
   },
   {
     title: "ANALYTICAL TOOLS",
     items: [
-      { path: "/exposure",    label: "Exposure Desk",  code: "EXP", icon: "🎯" },
-      { path: "/events",      label: "Catalyst Feed",  code: "EVT", icon: "⚡" },
-      { path: "/evidence",    label: "Evidence Vault", code: "EVD", icon: "📁" },
-      { path: "/alerts",      label: "Live Alerts",    code: "ALT", icon: "🔔" },
-      { path: "/backtest",    label: "Backtester",     code: "BKT", icon: "🔬" },
+      { path: "/exposure",    label: "Exposure Desk",  code: "EXP", icon: Crosshair },
+      { path: "/events",      label: "Catalyst Feed",  code: "EVT", icon: Radio },
+      { path: "/evidence",    label: "Evidence Vault", code: "EVD", icon: FileText },
+      { path: "/alerts",      label: "Live Alerts",    code: "ALT", icon: Bell },
+      { path: "/backtest",    label: "Backtester",     code: "BKT", icon: FlaskConical },
     ]
   }
 ];
@@ -52,7 +67,6 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
             position: "fixed",
             inset: 0,
             background: "rgba(0, 0, 0, 0.75)",
-            backdropFilter: "blur(4px)",
             zIndex: 998,
           }}
         />
@@ -210,8 +224,8 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
                   }}
                   className="hover:bg-[#0e131d]"
                 >
-                  <span style={{ fontSize: 12, width: 18, textAlign: "center", flexShrink: 0, opacity: isActive ? 1 : 0.75 }}>
-                    {item.icon}
+                  <span style={{ width: 18, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, opacity: isActive ? 1 : 0.75 }}>
+                    <item.icon size={13} strokeWidth={1.8} style={{ color: isActive ? "var(--accent-teal)" : "var(--text-muted)" }} />
                   </span>
 
                   {!collapsed && (

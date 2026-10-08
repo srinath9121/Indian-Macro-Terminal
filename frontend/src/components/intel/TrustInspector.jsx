@@ -18,7 +18,7 @@ const EPISTEMIC_TONES = {
   OBSERVED: C.green,
   CALCULATED: C.steel,
   HISTORICALLY_ASSOCIATED: C.amber,
-  MODELLED: "#a78bfa",
+  MODELLED: C.steel,
   INFERRED: "#38bdf8",
   HYPOTHESIS: C.amber,
   PREDICTION: C.red,
@@ -235,7 +235,7 @@ export default function TrustInspector({ targetId, onClose, cutoff }) {
             {report.conflicts && report.conflicts.length > 0 && (
               <div style={{ background: "#23180c", padding: 10, border: `1px solid ${C.amber}`, borderRadius: 2 }}>
                 <div style={{ fontFamily: "var(--mono)", fontSize: 8.5, color: C.amber, textTransform: "uppercase", fontWeight: 700 }}>
-                  ⚠️ Recorded Source Conflict (Zero Artificial Averaging)
+                  [CONFLICT] Recorded Source Conflict (Zero Artificial Averaging)
                 </div>
                 {report.conflicts.map((conf, i) => (
                   <div key={i} style={{ marginTop: 6, fontSize: 10, color: "#fcd34d", lineHeight: 1.4 }}>
@@ -269,7 +269,7 @@ export default function TrustInspector({ targetId, onClose, cutoff }) {
             {report.limitations && report.limitations.length > 0 && (
               <div style={{ background: C.inset, padding: 10, border: `1px solid ${C.border}`, borderRadius: 2 }}>
                 <div style={{ fontFamily: "var(--mono)", fontSize: 8.5, color: C.amber, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                  🟡 Carried-Forward Research Limitations
+                  [CAVEAT] Carried-Forward Research Limitations
                 </div>
                 <div style={{ marginTop: 4, display: "flex", flexDirection: "column", gap: 3 }}>
                   {report.limitations.map((lim, i) => (

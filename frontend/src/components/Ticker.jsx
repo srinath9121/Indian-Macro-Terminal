@@ -29,7 +29,7 @@ export default function Ticker() {
       value: marketData?.bank_nifty?.price?.toLocaleString("en-IN", { maximumFractionDigits: 2 }) ?? "55,403.60",
       change: marketData?.bank_nifty ? `${marketData.bank_nifty.pct_change >= 0 ? "+" : ""}${marketData.bank_nifty.pct_change?.toFixed(2)}%` : "+0.01%",
       up: (marketData?.bank_nifty?.direction ?? "up") === "up",
-      dot: "var(--accent-purple)",
+      dot: "var(--accent-blue)",
     },
     {
       label: "V", name: "INDIA VIX",

@@ -3,14 +3,19 @@ import React from "react";
 /**
  * Section — matches monolith: card with header row & action buttons
  */
-export default function Section({ title, children, action, actionLabel = "View All", className = "", actionNode }) {
+export default function Section({ title, children, action, actionLabel = "View All", className = "", actionNode, style = {} }) {
   return (
     <div
-      className={`rounded-xl border border-[var(--border-default)] backdrop-blur-md shadow-sm transition-all duration-200 card-hover ${className}`}
-      style={{ background: "var(--card)", padding: 16 }}
+      className={`border border-[var(--border-default)] transition-colors duration-150 ${className}`}
+      style={{
+        background: "var(--bg-card)",
+        borderRadius: "2px",
+        padding: "12px 14px",
+        ...style,
+      }}
     >
-      <div className="mb-3 flex items-center justify-between">
-        <div style={{ fontFamily: "var(--font-sans)", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "var(--text-primary)", textTransform: "uppercase" }}>
+      <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+        <div style={{ fontFamily: "var(--mono)", fontSize: 10, fontWeight: 700, letterSpacing: "0.06em", color: "var(--text-secondary)", textTransform: "uppercase" }}>
           {title}
         </div>
         {actionNode ? (
@@ -18,7 +23,7 @@ export default function Section({ title, children, action, actionLabel = "View A
         ) : action ? (
           <button
             onClick={action}
-            className="border-none bg-transparent font-mono text-[10px] text-[var(--accent-blue)] cursor-pointer hover:underline font-semibold"
+            className="border-none bg-transparent font-mono text-[9.5px] text-[var(--accent-teal)] cursor-pointer hover:underline font-semibold"
           >
             {actionLabel}
           </button>

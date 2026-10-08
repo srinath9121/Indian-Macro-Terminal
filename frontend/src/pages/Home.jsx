@@ -9,7 +9,7 @@ const EPISTEMIC_COLORS = {
   OBSERVED: "var(--accent-green)",
   CALCULATED: "var(--accent-teal)",
   HISTORICALLY_ASSOCIATED: "var(--accent-amber)",
-  MODELLED: "#a78bfa",
+  MODELLED: "var(--accent-blue)",
   INFERRED: "#38bdf8",
   HYPOTHESIS: "var(--accent-amber)",
   PREDICTION: "var(--accent-red)",

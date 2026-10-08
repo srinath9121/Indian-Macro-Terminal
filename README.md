@@ -1,192 +1,206 @@
-# 🇮🇳 India Macro Terminal
+# INDIA INTELLIGENCE — ECONOMIC & MARKET INTELLIGENCE TERMINAL
 
-> **Institutional-grade macroeconomic, geopolitical, and cross-asset capital market intelligence platform designed specifically for the Indian financial ecosystem.**
-
-[![Vite](https://img.shields.io/badge/Vite-5.4+-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
-[![React](https://img.shields.io/badge/React-18.0+-61DAFB?logo=react&logoColor=black)](https://reactjs.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://python.org/)
-[![Three.js](https://img.shields.io/badge/Three.js-WebGL-000000?logo=three.js&logoColor=white)](https://threejs.org/)
-[![Tests: 255 Passed](https://img.shields.io/badge/Pytest-255%20Passed-10b981?logo=pytest&logoColor=white)](https://pytest.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+> Institutional-grade macroeconomic, geopolitical, and cross-asset capital market intelligence workstation engineered for the Indian financial ecosystem.
 
 ---
 
-## 📸 Executive Summary
+## 1. EXECUTIVE OVERVIEW
 
-The **India Macro Terminal** bridges the gap between macroeconomic indicators (RBI liquidity, sovereign G-Sec yield curves, CPI inflation), global geopolitical disruptions (GDELT 2.0 / Goldstein conflict severity scores), deterministic transmission channels, and real-time Indian capital market movements (NSE cash & derivatives order flow).
+The **India Intelligence Terminal** bridges the structural gap between macroeconomic liquidity indicators (RBI LAF balances, sovereign G-Sec yield curves, CPI inflation), external geopolitical disruptions (GDELT 2.0 / Goldstein conflict severity scores), deterministic transmission channels, and real-time Indian capital market reactions (NSE cash equity order flow and F&O derivatives positioning).
 
-Modeled after **Bloomberg terminals, intelligence analyst workstations, and scientific instrumentation**, it prioritizes high information density, strict tabular figures (`tnum`), statistical anomaly identification, empirical transmission topologies, and evidentiary provenance over generic SaaS cards.
+Engineered to operate as an **institutional analyst workstation, scientific instrument, and modern editorial data visualization platform**, the terminal enforces high information density, strict tabular figures (`tnum`), statistical anomaly identification, empirical transmission topologies, and evidentiary provenance over consumer SaaS conventions.
+
+```
+REAL WORLD 
+  → DATA INGESTION 
+  → STATISTICAL BASELINES 
+  → TRANSMISSION CHANNELS 
+  → DOMESTIC EXPOSURE 
+  → MARKET REACTION 
+  → EVIDENCE RETRIEVAL 
+  → DECISION SUPPORT
+```
 
 ---
 
-## 🏛️ Visual Philosophy & Operating Directives
+## 2. INSTITUTIONAL VISUAL LANGUAGE & PERMANENT STYLE LOCK
 
-- **Core Paradigm**: Bloomberg Terminal + Intelligence Analyst Workstation + Scientific Instrument + Modern Editorial Data Visualization.
-- **Rule of Restraint**: *If removing a visual element doesn't reduce the user's ability to understand or decide something, it does not belong.*
-- **Zero Decorative Fluff**: No glassmorphism, neumorphism, neon cyberpunk, purple gradients, marketing typography, spinning decorative 3D objects, or chat bubbles.
-- **Precision Typography**: Tabular monospace numbers (`Departure Mono`, `JetBrains Mono`), uppercase tracked metadata labels, and restrained financial data palettes (steel blue `#0ea5e9`, forest emerald `#10b981`, amber `#f59e0b`, crimson `#f43f5e`).
-- **Epistemological Truthfulness**: Rigorous separation of evidence states (`OBSERVED`, `CALCULATED`, `HISTORICALLY_SUPPORTED`, `MODELLED`, `INFERRED`, `HYPOTHESIS`). Missing data is never faked.
+The terminal operates under a permanent design system directive ensuring a single, cohesive visual personality across all modules.
+
+### Design Principles
+- **Data > Decoration**: Every visual element must enhance comprehension or analytical utility.
+- **Precision Typography**: Tabular figures (`tnum`) across all monetary and delta metrics via `JetBrains Mono` and `Departure Mono`.
+- **Restrained Color Hierarchy**: Semantic colors are strictly reserved for analytical meaning (inflow/gain `#10b981`, downside/stress `#f43f5e`, caution/break `#f59e0b`, primary steel `#0ea5e9`, reference `#38bdf8`).
+- **Zero Consumer SaaS Tropes**: Strictly zero purple/violet gradients, glowing borders, drop shadows, floating bento cards, glassmorphism, or raw decorative emojis.
+- **Architectural Containment**: Standardized `2px` border radius across all panels, tables, controls, and chips.
+
+| Dimension | Standard Specification | Enforced Constraint |
+| :--- | :--- | :--- |
+| **Canvas & Surfaces** | Base: `#080a0e`, Card/Panel: `#0d1117`, Hover: `#121822`, Nav: `#0a0e14` | Flat surfaces, tonal contrast |
+| **Borders & Elevation** | Default: `1px solid #1b222f`, Subtle: `1px solid #141a24` | Zero box shadows, zero blur |
+| **Border Radius** | Rigid `2px` (`borderRadius: 2`) | No `rounded-xl`, no pills |
+| **Typography** | Numbers: `Departure Mono` / `JetBrains Mono`, Body/UI: `Inter` | Tabular figures, tight tracking |
+| **Iconography** | Monochrome `lucide-react` iconography | Zero raw emojis |
 
 ---
 
-## ⚡ Core Analytical Workstations & Desks
+## 3. CORE ANALYTICAL WORKSTATIONS & MODULES
 
-### 1. ⌂ Home & Market Pulse (`/`)
-- **Macro Health & Regime Detector**: Real-time tracking of India's GDP forecasts, CPI inflation, RBI systemic liquidity, and FII/DII institutional flow telemetry.
-- **Parametric Regime Classification**: Algorithmic market regime indicators (Risk-On / Defensive / Neutral) with empirical confidence scores.
-- **Real-Time Benchmark Strip**: Streaming ticker telemetry across NIFTY 50, SENSEX, BANK NIFTY, INDIA VIX, and USD/INR.
+### Primary Desks
 
-### 2. 📈 Multi-Asset Markets Intelligence (`/markets`)
-- **Cash & Derivatives Matrix**: NSE large-cap and mid-cap constituents with volume z-scores ($+3\sigma$), delivery accumulation percentages, and VWAP bands.
-- **F&O Positioning & Buildup Engine**: Futures open interest (OI) change analysis, basis premium/discount tracking, PCR, and implied volatility (IV).
-- **Cash Delivery Intel**: High-conviction delivery filter ($>50\%$ delivery) separating speculative turnover from institutional accumulation.
-- **Sector Flow Breakdowns**: Real-time sectoral heatmaps across NIFTY IT, FMCG, BANK, AUTO, PHARMA, METAL, and ENERGY.
+#### 1. Home & Market Command Layer (`/`)
+- **Dominant Narrative Command**: Answers *"What matters right now?"* through structural event detection, domestic transmission attribution, and measured market impact.
+- **Macro Regime Classification**: Algorithmic classification across Risk-On, Defensive, and Stressed regimes with confidence metrics.
+- **Benchmark Telemetry Strip**: Synchronized live ticker across NIFTY 50, SENSEX, BANK NIFTY, INDIA VIX, USD/INR, and Brent Crude.
 
-### 3. ⇄ Global → India Transmission Desk (`/transmission`)
-- **Deterministic 7-Stage Transmission Topology**: Traces shock waves from external triggers to domestic variables:  
-  `Global Event` → `Channel` → `Resource/FX` → `India Exposure` → `Sector` → `Company` → `Financial Variable`.
+#### 2. Multi-Asset Markets Intelligence (`/markets`)
+- **Cash & Derivatives Matrix**: NSE large-cap and mid-cap equities with volume z-scores ($+3\sigma$), VWAP bands, and institutional delivery accumulation ratios.
+- **F&O Positioning Engine**: Futures open interest (OI) change analysis, long/short buildup categorization, Put-Call Ratio (PCR), and basis premium/discount monitoring.
+- **Sector Flow Breakdowns**: Sectoral capital allocation heatmaps across NIFTY IT, FMCG, BANK, AUTO, PHARMA, METAL, and ENERGY.
+
+#### 3. Macro Indicators & RBI Liquidity (`/macro`)
+- **Sovereign Yield Curve**: Live tracking of 3M, 1Y, 5Y, 10Y, and 30Y Indian G-Sec benchmark yields with spread differential analysis.
+- **Monetary Policy Telemetry**: Net liquidity absorption and injection, RBI LAF balances, repo rate path, and CPI/WPI inflation spreads.
+- **External Macro Spillovers**: Brent crude import cost pass-through, US 10Y Treasury yield spreads, and DXY dollar index impact.
+
+#### 4. Global Geopolitical Risk & Maritime Chokepoints (`/geo-map`)
+- **Interactive 3D WebGL Globe**: Powered by Three.js and GeoJSON, visualizing critical energy and trade chokepoints (Strait of Hormuz, Malacca, Bab-el-Mandeb, Suez Canal).
+- **GDELT 2.0 Conflict Surveillance**: Geopolitical Tension Index (GTI) and Goldstein conflict severity indices updated in real time.
+- **Strategic Trade Corridors**: Active maritime and commodity route arcs with domestic supply chain exposure sidebars.
+
+#### 5. Deterministic India Transmission Desk (`/transmission`)
+- **7-Stage Transmission Topology**: Traces shock waves from external triggers to domestic variables:  
+  `Global Event` → `Transmission Channel` → `Resource/FX` → `India Exposure` → `Sector` → `Company` → `Financial Variable`.
 - **Transmission Sensitivity Matrix**: Multi-factor coefficient calculation evaluating elasticity, pass-through speed, and second-order feedback loops.
-- **Traversed Edge Inspector**: Audit trail verifying node-level evidence states, historical precedents, and structural hedge efficacy.
+- **Edge-Level Audit Ledger**: Node inspection validating underlying evidence states, historical precedents, and structural hedges.
 
-### 4. 📊 Macro Indicators & RBI Liquidity (`/macro`)
-- **Sovereign Yield Curve**: Live tracking of 3M, 1Y, 5Y, 10Y, and 30Y Indian G-Sec benchmark bonds with yield spread differentials.
-- **RBI Monetary Policy & Systemic Liquidity**: Net liquidity absorption/injection, LAF balances, repo rate path, and CPI/WPI inflation spreads.
-- **External Macro Spillover Drivers**: Brent crude sensitivity, US 10Y Treasury yield spreads, and DXY dollar index impact telemetry.
+#### 6. Global Event Intelligence (`/events`)
+- **Temporal Event Surveillance**: Point-in-time deduplicated event timeline with multi-factor India relevance scoring.
+- **Non-Causal Epistemic Guard**: Explicit analytical framework isolating contemporaneous temporal co-movement from unproven causal claims.
 
-### 5. 🌍 Global Geopolitical Risk Globe (`/geo-map`)
-- **Interactive 3D WebGL Globe**: Powered by Three.js and GeoJSON, rendering critical global energy chokepoints (Hormuz, Malacca, Bab-el-Mandeb, Suez).
-- **GDELT 2.0 Conflict Intelligence**: Real-time Geopolitical Tension Index (GTI) and Goldstein conflict severity indices updated dynamically.
-- **Active Trade Corridor Arcs**: Visualized commodity, military, and diplomatic flow routes with immediate Indian sector spillover sidebars.
+#### 7. Cross-Asset Anomaly Surveillance (`/anomalies`)
+- **Statistical Dislocation Scanner**: Identifies volume spikes ($>3\sigma$), delivery divergence, and unusual open interest buildups.
+- **Multiple-Testing Correction**: Empirical Bonferroni and Benjamini-Hochberg False Discovery Rate (FDR) corrections ($\alpha_{eff}$) preventing data-mining bias.
+- **Co-Movement Clusters**: Groups statistically co-occurring dislocations across correlated corporate clusters and sectors.
 
-### 6. ▲ Cross-Asset Anomaly Surveillance (`/anomalies` & `/adani-intel`)
-- **Statistical Dislocation Scanner**: Identifies anomalous volume spikes ($>3\sigma$), open interest divergence, and delivery concentration.
-- **Multiple-Testing Guard**: Empirical Bonferroni and Benjamini-Hochberg False Discovery Rate (FDR) corrections ($\alpha_{eff}$) preventing data mining bias.
-- **Macro Transmission Clusters**: Groups statistically co-occurring candidate Dislocations across correlated corporate groups and sectors.
-
-### 7. ⌕ AI Investigation Desk (`/investigate`)
-- **Case File & Hypothesis Engine**: Multi-source analytical workstation synthesizing hypotheses, confidence ratings, and corporate filings.
-- **Contradiction Resolution System**: Flags and categorizes empirical discrepancies between financial disclosures and operational data.
-- **Citations & Corpus Retrieval**: Direct attribution linking analytical assertions to underlying filings, exchange disclosures, and regulatory orders.
-
-### 8. 🎯 Sovereign & Sectoral Exposure Desk (`/exposure`)
-- **Point-in-Time Corporate Fundamentals**: Audited balance sheet, P&L, operating cash flows, and ROCE figures with exact filing timestamps.
-- **Commodity & FX Sensitivity Audit**: Company-level sensitivity to crude ($/bbl), currency depreciation, and interest rate benchmark changes.
-
-### 9. 📁 Intelligence Evidence Vault (`/evidence`)
-- **Immutable Provenance Ledger**: Verification repository cataloging official NSE announcements, RBI circulars, SEBI orders, and GDELT events.
-- **Evidence State Grading**: Strict categorization distinguishing `OBSERVED` facts, `DOCUMENTED` filings, `MODELLED` forecasts, and `HYPOTHESIS`.
-
-### 10. 🔔 Live Alerts Engine (`/alerts`) & 🔬 Historical Backtester (`/backtest`)
-- **Parametric Signal Engine**: Configurable anomaly alerts across volume, delivery, basis spreads, and macro thresholds with priority classification.
-- **Historical Regime Backtester**: Scenario backtesting engine validating risk signals against historical stress episodes (2008 GFC, 2013 Taper Tantrum, 2020 Shock).
+#### 8. AI Investigation Desk (`/investigate`)
+- **Bounded Planner Agent**: Bounded multi-step reasoning engine executing deterministic queries against analytical subsystems.
+- **Hypothesis & Contradiction Engine**: Resolves discrepancies between corporate disclosures, filings, and market data.
+- **Citation Ledger**: Verifiable claim attribution linking analytical conclusions directly to source documents.
 
 ---
 
-## 🗺️ Master Architecture & Development Roadmap
+### Analytical Tools & Desks
 
-The India Macro Terminal is developed according to a comprehensive **17-Phase Institutional Architecture Roadmap**:
+#### 9. Corporate Exposure Desk (`/exposure`)
+- **Point-in-Time Corporate Fundamentals**: Audited balance sheets, P&L statements, operating cash flows, and ROCE metrics with strict filing timestamps.
+- **Factor Sensitivity Audits**: Company-level elasticity to crude price shifts, currency depreciation, and interest rate benchmark changes.
 
-| Phase | Subsystem / Milestone | Engineering Status | Validation / Audit Status | Scope & Focus |
-| :--- | :--- | :---: | :---: | :--- |
-| **Phase 1** | **Data Foundation Hardening** | 🟢 Complete | 🟢 Verified | Provider adapters, raw schemas, database store, health telemetry |
-| **Phase 2** | **Historical Intelligence** | 🟢 Complete | 🟢 Verified | Rolling distributions, z-score baselines, volatility percentiles |
-| **Phase 2.1** | **Historical Intelligence Deep Dive** | 🟢 Complete | 🟢 Verified | Contextual anomaly escalation, pairwise stability metrics |
-| **Phase 3** | **Commodity Intelligence** | 🟢 Complete | 🟢 Verified | Energy & metals import cost transmission, refinery margin models |
-| **Phase 4** | **F&O / Derivative Intelligence** | 🟢 Complete | 🟢 Verified | Futures OI changes, long/short buildups, Put-Call Ratio, basis spreads |
-| **Phase 5** | **Corporate Fundamentals & Balance Sheet** | 🟢 Complete | 🟢 Verified | Point-in-time financial statements, debt maturity profiles, ROCE |
-| **Phase 5.1** | **Corporate Intelligence Verification Audit** | 🟢 Complete | 🟢 Verified | Corporate disclosures audit, factual verification ledger |
-| **Phase 6** | **Generalized Anomaly Intelligence** | 🟢 Complete | 🟢 Verified | Cross-asset statistical dislocations, Bonferroni & FDR guards |
-| **Phase 7** | **Macro Scenario & Stress Testing** | 🟢 Complete | 🟢 Verified | LAF liquidity, sovereign yield curves, shock propagation trees |
-| **Phase 8** | **Global Event Intelligence** | 🟢 Complete | 🟢 Verified | GDELT 2.0 tension indexation, Goldstein conflict severity scores |
-| **Phase 9** | **India Transmission Engine** | 🟢 Complete | 🟢 Verified | Deterministic 7-stage topology, sensitivity matrices, feedback loops |
-| **Phase 10** | **Event → Market Reaction** | 🟢 Complete | 🟢 Verified | Econometric event study engine, zero-alpha models, CAR windows |
-| **Phase 11** | **Risk + Research Evaluation** | 🟢 **Complete** | **Methodology: 🟡<br>Factual: 🟡** | Out-of-sample temporal splits, Benjamini-Hochberg FDR control, research vs execution separation, external source reconciliation |
-| **Phase 12** | **RAG / Evidence Retrieval** | 🟢 **Complete** | **Methodology: 🟢 (Scoped)<br>Factual: 🟡 (Controlled)** | SQLite FTS5 BM25 + TF-IDF vector space, PIT isolation, authority ranking, 33-query benchmark |
-| **Phase 13** | **AI Investigator / Agents** | 🟢 **Complete** | **Methodology: 🟢 (Scoped v1)<br>Factual: 🟡 (Controlled)** | Controlled tool layer (12 deterministic engines), bounded planner (<= 8 steps), contradiction search, epistemic states, causal guard, yellow debt carry-forward |
-| **Phase 14** | **Evidence & Provenance Expansion** | 🟢 **Complete** | **Methodology: 🟢 (Scoped v1)<br>Factual: 🟡 (Controlled)** | Deterministic calculation ledger, claim lineage traversal, PIT temporal validator, source authority hierarchy, conflict arbitration, Trust Inspector drawer |
-| **Phase 15** | **Alerts** | ⏳ **NEXT DEVELOPMENT PHASE** | Pending | Parametric signal triggers, webhook broadcasts, threshold monitors |
-| **Phase 16** | **Home / Terminal Integration** | ⏸️ Planned | Pending | Unified executive workstation view, cross-desk navigation synthesis |
-| **Phase 17** | **Final QA** | ⏸️ Planned | Pending | End-to-end stress tests, penetration testing, performance benchmarks |
+#### 10. Commodity Intelligence (`/commodities`)
+- **Energy & Metals Import Parity**: Crude oil, natural gas, coking coal, and fertilizer import cost transmission models for Indian industry.
+- **Refining Margin Telemetry**: Crack spread tracking and domestic downstream margin impact.
 
-> **Current Architecture State**: Phases 1 through 14 engineering layers are completed. In strict adherence to scientific honesty, **Phase 14 Research Validation (🟢)** is validated for the scoped v1 deterministic calculation ledger, claim lineage resolver, Point-in-Time auditor (100% lookahead leakage prevention), and structural citation validator across 20 deterministic benchmark tests, while **External Factual Verification (🟡)** retains its conservative controlled yellow status carrying forward all previously recorded research debts (Phases 1–13). **Phase 15 (Alerts)** is the next planned development phase. Phase 15 has NOT been started.
+#### 11. Intelligence Evidence Vault (`/evidence`)
+- **Immutable Provenance Ledger**: Verification repository indexing exchange announcements, RBI circulars, SEBI orders, and geopolitical news feeds.
+- **Epistemic State Categorization**: Clear classification separating facts from models:
+  - `OBSERVED`: Empirical market and regulatory data directly captured from official sources.
+  - `CALCULATED`: Deterministic mathematical derivations from observed data.
+  - `HISTORICALLY_ASSOCIATED`: Empirical correlations observed in historical sample distributions.
+  - `MODELLED`: Parametric and econometric projections.
+  - `INFERRED`: Statistical inference generated by bounded analytical heuristics.
+  - `HYPOTHESIS`: Unverified proposition undergoing evidentiary testing.
+  - `NOT_MEASURED`: Variable outside current observational instrumentation.
+
+#### 12. Live Alerts Engine (`/alerts`)
+- **Multi-Factor Signal Triggers**: Configurable rule-based alerts covering volume anomalies, delivery shifts, basis spikes, and liquidity thresholds.
+- **Bounded Severity Categorization**: Clean, unambiguous priority ranking without noise.
+
+#### 13. Historical Regime Backtester (`/backtest`)
+- **Historical Crisis Validation**: Stress-tests risk models against verified historical market dislocations (2008 GFC, 2013 Taper Tantrum, 2020 Liquidity Shock, 2023 Adani Shock).
+- **Post-Event Drawdown Profiling**: Evaluates signal timeliness, reduce/exit trigger efficiency, and recovery dynamics across 1D, 5D, and 10D horizons.
+
+---
+
+## 4. SYSTEM ARCHITECTURE
 
 ```
-                                  ┌──────────────────────────────────────────────┐
-                                  │          External Real-Time Feeds            │
-                                  │    (NSE Tick, RBI DBIE, GDELT 2.0, CCIL)     │
-                                  └───────────────────────┬──────────────────────┘
-                                                          │
-                                                          ▼
-┌─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                          FastAPI Backend Engine                                         │
-│  ├── /api/market/overview       (Benchmark Indices, Cash Equities, Delivery Metrics)                   │
-│  ├── /api/fo/positioning        (Futures OI Changes, Buildup States, Put-Call Ratio, Basis Spreads)    │
-│  ├── /api/transmission          (Deterministic 7-Stage Transmission Topology & Sensitivity Matrix)     │
-│  ├── /api/macro/indicators      (RBI Liquidity, G-Sec Yield Curve, Inflation Dynamics)                 │
-│  ├── /api/gdelt/events          (Geopolitical Tension Index, Conflict Arcs, Trade Corridors)           │
-│  ├── /api/anomalies             (Cross-Asset Dislocations, FDR Multiple-Testing Guards)                 │
-│  ├── /api/investigate           (Case Files, Evidentiary Hypotheses, Contradiction Tracking)           │
-│  └── /ws/feed                   (Push WebSocket feed for 5s real-time terminal synchronization)        │
-└────────────────────────────────────────────────────┬────────────────────────────────────────────────────┘
-                                                     │
-                                                     ▼
-┌─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                       React 18 + Vite SPA Frontend                                      │
-│  ├── Layout & Rail Navigation   (Collapsible 52px/196px sidebar, off-canvas mobile drawer, live clock) │
-│  ├── High-Density Data Tables   (InstitutionalTable with sorting, delivery z-scores, expandable trays)  │
-│  ├── 3D WebGL Risk Globe        (Three.js interactive globe with arc rendering & mobile responsive HUD) │
-│  ├── Transmission Visualizer    (Deterministic 7-layer node pipeline & dependency graphs)              │
-│  └── Responsive Containment     (Adaptive CSS grids across 320px, 390px, 768px, 1024px, 1440px+)       │
-└─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+                                  +----------------------------------------------+
+                                  |           External Data Ingestion            |
+                                  |   (NSE Tickers, RBI DBIE, GDELT 2.0, CCIL)   |
+                                  +-----------------------+----------------------+
+                                                          |
+                                                          v
++------------------------------------------------------------------------------------------------------------------+
+|                                              FastAPI Backend Engine                                              |
+|  * /api/market/overview       Benchmark Indices, Cash Equities, Delivery Metrics                                 |
+|  * /api/fo/positioning        Futures OI Changes, Buildup States, Put-Call Ratio, Basis Spreads                  |
+|  * /api/transmission          Deterministic 7-Stage Transmission Topology & Sensitivity Matrix                   |
+|  * /api/macro/indicators      RBI Liquidity, G-Sec Yield Curve, Inflation Dynamics                               |
+|  * /api/gdelt/events          Geopolitical Tension Index, Conflict Arcs, Trade Corridors                         |
+|  * /api/anomalies             Cross-Asset Dislocations, FDR Multiple-Testing Guards                              |
+|  * /api/investigate           Case Files, Evidentiary Hypotheses, Contradiction Tracking                         |
+|  * /ws/feed                   Real-Time Push WebSocket Terminal Broadcast                                        |
++---------------------------------------------------------+--------------------------------------------------------+
+                                                          |
+                                                          v
++------------------------------------------------------------------------------------------------------------------+
+|                                            React 18 + Vite SPA Frontend                                          |
+|  * Institutional Layout       Collapsible 52px/196px rail, compact 36px header bar, responsive mobile drawer     |
+|  * InstitutionalTable         Tabular figures, numeric right-alignment, sticky headers, expandable trays        |
+|  * 3D WebGL Risk Globe        Interactive Three.js chokepoint and trade arc visualizer                           |
+|  * Transmission Visualizer    Deterministic multi-layer node graph and sensitivity matrices                      |
+|  * Epistemic Trust Engine     TrustInspector audit trays with real-time epistemic state badges                   |
++------------------------------------------------------------------------------------------------------------------+
 ```
 
 ---
 
-## 📂 Repository Structure
+## 5. REPOSITORY STRUCTURE
 
 ```
 indian-macro-terminal/
 ├── backend/                  # Fast proxy endpoints and service wrappers
 ├── frontend/                 # React 18 + Vite frontend application
-│   ├── public/               # Favicon.svg, GeoJSON country boundaries, fonts
+│   ├── public/               # Favicon, GeoJSON country boundaries, fonts
 │   └── src/
 │       ├── components/
-│       │   ├── charts/       # Sparkline, financial area charts
-│       │   ├── intel/        # IndiaTransmissionDesk, ScenarioDesk, TransmissionGraph
-│       │   ├── layout/       # Layout, Navbar, SidebarNav, Footer
-│       │   └── ui/           # InstitutionalTable, TickValue, Badge, Card
-│       ├── pages/            # 14 institutional analytical desks & NotFound 404
+│       │   ├── charts/       # Sparkline, financial area & line charts
+│       │   ├── dashboard/    # Market summary & flow widgets
+│       │   ├── intel/        # IndiaTransmissionDesk, ScenarioDesk, ResearchDesk, TrustInspector
+│       │   ├── layout/       # Layout, Header, SidebarNav
+│       │   └── ui/           # InstitutionalTable, Badge, Card, Section
+│       ├── pages/            # 14 institutional analytical desks & NotFound handler
 │       ├── services/         # API wrappers & REST fetchers
-│       ├── store/            # Zustand global state (useTerminalStore)
-│       └── index.css         # High-density design system, responsive breakpoints
+│       ├── store/            # Zustand global terminal state store
+│       └── index.css         # Central design tokens, typography, and responsive grid
 ├── src/                      # Core analytical engine implementations (Python)
-│   ├── anomaly_engine.py     # Cross-asset anomaly detection & multiple-testing correction
-│   ├── commodity_engine.py   # Energy & metals import cost transmission
-│   ├── contracts.py          # Pydantic data schemas & evidence state contracts
-│   ├── event_engine.py       # Global catalyst surveillance & Goldstein indexation
-│   ├── fo_engine.py          # NSE F&O derivatives positioning & buildup classifier
-│   ├── fundamental_engine.py # Point-in-time corporate disclosures & factor sensitivity
-│   ├── scenario_engine.py    # Macro scenario simulator & RBI transmission
-│   ├── server.py             # FastAPI production server & WebSocket broadcaster
-│   └── transmission_engine.py# Deterministic 7-stage economic transmission topology
-├── tests/                    # 154 automated Pytest tests across all analytical engines
-├── data/                     # Reference baselines (baselines.db), GDELT snapshots
+│   ├── ai_investigator_engine.py  # Bounded investigation planner & hypothesis ledger
+│   ├── anomaly_engine.py          # Cross-asset anomaly detection & multiple-testing correction
+│   ├── commodity_engine.py        # Energy & metals import cost transmission
+│   ├── contracts.py               # Pydantic data schemas & evidence state contracts
+│   ├── event_engine.py            # Global catalyst surveillance & Goldstein indexation
+│   ├── fo_engine.py               # NSE F&O derivatives positioning & buildup classifier
+│   ├── fundamental_engine.py      # Point-in-time corporate disclosures & factor sensitivity
+│   ├── scenario_engine.py         # Macro scenario simulator & RBI transmission
+│   ├── server.py                  # FastAPI production server & WebSocket broadcaster
+│   └── transmission_engine.py     # Deterministic 7-stage economic transmission topology
+├── tests/                    # 262 automated Pytest test suites across all analytical engines
+├── data/                     # Baseline SQLite stores (baselines.db) & GDELT snapshots
 ├── Dockerfile                # Multi-stage production container build
 ├── render.yaml               # Cloud deployment blueprint
-└── requirements.txt          # Python dependencies
+└── requirements.txt          # Python runtime dependencies
 ```
 
 ---
 
-## 🚀 Quick Start Guide
+## 6. QUICK START & LOCAL DEPLOYMENT
 
 ### Prerequisites
 - **Node.js**: `v18.0.0` or higher
 - **Python**: `v3.11` or higher
 - **Git**
 
-### 1. Clone the Repository
+### 1. Clone Repository
 ```bash
 git clone https://github.com/srinath9121/indian-macro-terminal.git
 cd indian-macro-terminal
@@ -197,8 +211,8 @@ cd indian-macro-terminal
 # Create and activate Python virtual environment
 python -m venv venv
 
-# Windows
-.\venv\Scripts\activate
+# Windows (PowerShell)
+.\venv\Scripts\Activate.ps1
 
 # Linux / macOS
 source venv/bin/activate
@@ -206,75 +220,66 @@ source venv/bin/activate
 # Install dependencies
 pip install -r requirements.txt
 
-# Start FastAPI server on port 8001
+# Launch FastAPI backend server (port 8001)
 python -m uvicorn src.server:app --host 127.0.0.1 --port 8001
 ```
 
+The backend server will initialize on **`http://127.0.0.1:8001/`**.
+
 ### 3. Frontend Setup
+In a new terminal window:
 ```bash
 cd frontend
 
-# Install dependencies
+# Install Node dependencies
 npm install
 
-# Start Vite development server on port 5173
-npm run dev -- --host 127.0.0.1 --port 5173
+# Start Vite development server (port 5173 with proxy to 8001)
+npm run dev
 ```
 
-Open your browser at **`http://127.0.0.1:5173/`**.
+Open your browser at **`http://localhost:5173/`**.
 
 ---
 
-## 🧪 Automated Test Suite
+## 7. VERIFICATION & QUALITY ASSURANCE
 
-The terminal includes a comprehensive automated test suite covering all mathematical calculations, transmission pipelines, evidence state contracts, provenance ledgers, and API endpoints.
+### Automated Backend Test Suite
+The analytical engines and data integrity contracts are validated with an automated suite of 262 unit and integration tests:
 
 ```bash
-# Run the complete test suite (255 tests passing)
+# Execute complete test suite
 python -m pytest tests/
 
-# Run specific engine test suites
-python -m pytest tests/test_home_integration.py
-python -m pytest tests/test_provenance_expansion.py
-python -m pytest tests/test_ai_investigator.py
-python -m pytest tests/test_rag_retrieval.py
+# Execute individual engine test suites
 python -m pytest tests/test_india_transmission_intelligence.py
 python -m pytest tests/test_generalized_anomaly_intelligence.py
 python -m pytest tests/test_event_reaction_intelligence.py
+python -m pytest tests/test_macro_scenario_engine.py
+python -m pytest tests/test_fo_positioning_intelligence.py
+python -m pytest tests/test_commodity_intelligence.py
+python -m pytest tests/test_ai_investigator.py
+python -m pytest tests/test_provenance_expansion.py
+python -m pytest tests/test_home_integration.py
 ```
 
-### Frontend Production Build
+### Production Frontend Compilation
 ```bash
 cd frontend
 npm run build
 ```
+Generates an optimized, statically verified bundle in `frontend/dist/`.
 
 ---
 
-## 🗺️ Master Architecture & Phase Certification
+## 8. EPISTEMOLOGICAL HONESTY & ANALYTICAL DISCLAIMERS
 
-The platform has completed its full 17-phase architecture:
-
-- **Phases 1–11:** Data foundation, historical engine, commodity intelligence, F&O positioning, fundamentals, anomalies, macro scenarios, event intelligence, India transmission graph, event-study reaction engine, research evaluation.
-- **Phase 12:** Evidence Retrieval & RAG System (lexical + semantic hybrid ranking, PIT quarantine).
-- **Phase 13:** AI Investigator / Agents (deterministic planner over tool engines).
-- **Phase 14:** Evidence & Provenance Expansion (calculation ledgers, claim lineage, Trust Inspector).
-- **Phase 15:** Alert System (density diagnostics, bounded priority classification).
-- **Phase 16:** Home / Terminal Integration (canonical `HomeSnapshot` synthesis workstation).
-- **Phase 17:** Final QA & Production Certification (255/255 tests passing, `CERTIFIED WITH LIMITATIONS`).
+1. **Non-Causal Co-Movement**: Market movements contemporaneous with geopolitical or macroeconomic events represent temporal co-movement and correlation, not isolated causal proof.
+2. **Epistemic Labeling**: Projections derived from models (`MODELLED`) or algorithms (`INFERRED`) are explicitly demarcated from audited empirical data (`OBSERVED`).
+3. **Absence of Data**: Missing or stale data states (`UNAVAILABLE`, `STALE`, `NOT_MEASURED`) are surfaced transparently; data is never fabricated to satisfy layout aesthetics.
 
 ---
 
-## 📱 Responsive & Mobile Standards
-
-The terminal has undergone a strict **Production UX & Responsive Hardening Pass**:
-- **Zero Viewport Drift**: Locked horizontal boundaries across `320px`, `360px`, `390px`, `430px`, `768px`, and `1024px+`.
-- **Off-Canvas Mobile Drawer**: Under `<= 768px`, the left rail collapses to an intentional mobile drawer accessible via `[ ☰ NAV ]` with high z-index backdrop blur.
-- **Isolated Table & Stage Scrolling**: Large analytical structures (such as the 7-Stage Transmission Topology and Institutional Tables) scroll internally without blowing out document width.
-- **Accessible & Semantic**: Dedicated 404 page (`/not-found`), dynamic route titles (`India Intelligence — [Desk]`), and truthful operational telemetry.
-
----
-
-## 📜 License
+## 9. LICENSE
 
 This project is licensed under the **MIT License**.

@@ -170,7 +170,7 @@ export default function IndiaTransmissionDesk() {
             justifyContent: "space-between"
           }}>
             <span style={{ fontWeight: 700 }}>
-              ⚠️ TRANSMISSION PATH BROKEN: {chainData.broken_link_reason}
+              [TRANSMISSION PATH BROKEN]: {chainData.broken_link_reason}
             </span>
             <span style={{ fontSize: 9.5, color: "#fda4af" }}>
               FAILURE STATE: {chainData.failure_state} · NO UNVERIFIED CAUSAL ESTIMATES GENERATED

@@ -10,7 +10,7 @@ import { useTerminalStore } from "../store/useTerminalStore";
 
 function ScoreCard({ title, label, labelColor, value, sub, sparkData, sparkColor }) {
   return (
-    <div className="card-hover" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 8, padding: "16px 18px", flex: 1, minWidth: 0 }}>
+    <div className="card-hover" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "16px 18px", flex: 1, minWidth: 0 }}>
       <div className="type-label" style={{ marginBottom: 8 }}>{title}</div>
       <div style={{ color: labelColor || "var(--accent-teal)", fontSize: "3rem", fontWeight: 700, fontFamily: "var(--mono)", lineHeight: 1 }}>{label}</div>
       {value && <div className="type-body" style={{ color: "var(--text-secondary)", marginTop: 6, fontSize: "0.75rem", fontFamily: "var(--sans)" }}>{value}</div>}
@@ -23,7 +23,7 @@ function ScoreCard({ title, label, labelColor, value, sub, sparkData, sparkColor
 function MarketBiasCard({ state, confidence }) {
   const color = state === "BULLISH" ? "var(--accent-teal)" : state === "DEFENSIVE" ? "var(--accent-red)" : "var(--accent-amber)";
   return (
-    <div className="card-hover" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 8, padding: "16px 18px", flex: 1, minWidth: 140, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
+    <div className="card-hover" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "16px 18px", flex: 1, minWidth: 140, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
       <div className="type-label">MARKET BIAS</div>
       <div style={{ color, fontSize: "3rem", fontWeight: 900, fontFamily: "var(--mono)", letterSpacing: 1, lineHeight: 1 }}>{state || "CALCULATING"}</div>
       <div className="type-body" style={{ color: "var(--text-secondary)", fontSize: "0.75rem", fontFamily: "var(--sans)" }}>Confidence: {confidence ?? 0}%</div>
@@ -36,12 +36,12 @@ function AdaniCard({ ticker, price, change, signal, conf }) {
   const sc = { DEFENSIVE: "var(--accent-red)", NEUTRAL: "var(--accent-amber)", BULLISH: "var(--accent-teal)" };
   const sColor = sc[signal] || "var(--text-muted)";
   return (
-    <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 8, padding: "10px 12px", flex: 1, minWidth: 120 }}>
+    <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px", flex: 1, minWidth: 120 }}>
       <div style={{ color: "var(--text-secondary)", fontSize: 9, fontWeight: 700, letterSpacing: 0.8, fontFamily: "var(--mono)" }}>{ticker}</div>
       <div style={{ color: "var(--text-primary)", fontSize: 12, fontWeight: 700, fontFamily: "var(--mono)", marginTop: 2 }}>₹{Number(price).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div>
       <div style={{ color: isNeg ? "var(--accent-red)" : "var(--accent-teal)", fontSize: 10, fontFamily: "var(--mono)" }}>{isNeg ? "" : "+"}{change}%</div>
       <Sparkline color={isNeg ? "var(--accent-red)" : "var(--accent-teal)"} points={isNeg ? [9,8,7,6,7,5,4] : [4,5,6,5,6,7,6]} height={28} width={90} />
-      <div style={{ background: `${sColor}22`, color: sColor, border: `1px solid ${sColor}55`, borderRadius: 4, fontSize: 9, fontWeight: 700, textAlign: "center", padding: "2px 0", marginTop: 4, fontFamily: "var(--mono)" }}>{signal}</div>
+      <div style={{ background: `${sColor}22`, color: sColor, border: `1px solid ${sColor}55`, borderRadius: 2, fontSize: 9, fontWeight: 700, textAlign: "center", padding: "2px 0", marginTop: 4, fontFamily: "var(--mono)" }}>{signal}</div>
       <div style={{ color: "var(--text-muted)", fontSize: 9, textAlign: "center", marginTop: 2, fontFamily: "var(--mono)" }}>Conf: {conf}%</div>
     </div>
   );
@@ -95,11 +95,11 @@ export default function Pulse() {
     { title: "Oil Price Surge", description: "Brent crude above $85/barrel", priority: "High", timestamp: new Date().toISOString() },
   ];
   const whatChanged = [
-    { icon: "🔴", text: "FII turned net sellers after 5 weeks" },
-    { icon: "🔴", text: "Brent crude crossed $85/barrel" },
-    { icon: "🔴", text: "RBI commentary turned slightly hawkish" },
-    { icon: "🟢", text: "India CPI came in higher than expected" },
-    { icon: "🟢", text: "US 10Y bond yield moved above 4.6%" },
+    { type: "BEARISH", text: "FII turned net sellers after 5 weeks" },
+    { type: "BEARISH", text: "Brent crude crossed $85/barrel" },
+    { type: "BEARISH", text: "RBI commentary turned slightly hawkish" },
+    { type: "BULLISH", text: "India CPI came in higher than expected" },
+    { type: "BULLISH", text: "US 10Y bond yield moved above 4.6%" },
   ];
 
   const marketCards = [
@@ -176,7 +176,7 @@ export default function Pulse() {
 
         {/* Row 2: What Changed + Adani + Alerts */}
         <div style={{ display: "flex", gap: 14 }}>
-          <div style={{ flex: "0 0 220px", background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 8, padding: 14 }}>
+          <div style={{ flex: "0 0 220px", background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 14 }}>
             <div className="type-label" style={{ marginBottom: 2 }}>WHAT CHANGED THIS WEEK?</div>
             <div className="type-micro" style={{ marginBottom: 8 }}>Updated: Today</div>
             <div style={{ display: "flex", gap: 10, fontSize: 8, fontFamily: "var(--sans)", color: "var(--text-muted)", marginBottom: 10 }}>
@@ -185,13 +185,13 @@ export default function Pulse() {
             </div>
             {whatChanged.map((it, i) => (
               <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}>
-                <span style={{ fontSize: 10 }}>{it.icon}</span>
+                <span style={{ fontSize: 8, fontFamily: "var(--mono)", padding: "1px 4px", borderRadius: 2, background: it.type === "BEARISH" ? "rgba(244, 63, 94, 0.15)" : "rgba(16, 185, 129, 0.15)", color: it.type === "BEARISH" ? "var(--accent-red)" : "var(--accent-green)" }}>{it.type === "BEARISH" ? "SELL" : "BUY"}</span>
                 <span style={{ color: "var(--text-secondary)", fontSize: 10, fontFamily: "var(--sans)" }}>{it.text}</span>
               </div>
             ))}
           </div>
 
-          <div style={{ flex: 1, background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 8, padding: 14 }}>
+          <div style={{ flex: 1, background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
               <span className="type-label">ADANI GROUP SIGNALS</span>
               <button onClick={() => navigate("/adani-intel")} style={{ background: "none", border: "none", color: "var(--accent-blue)", fontSize: 10, cursor: "pointer", fontFamily: "var(--sans)", fontWeight: 600 }}>View All</button>
@@ -203,7 +203,7 @@ export default function Pulse() {
             </div>
           </div>
 
-          <div style={{ flex: "0 0 300px", background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 8, padding: 14 }}>
+          <div style={{ flex: "0 0 300px", background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
               <span className="type-label">LIVE ALERTS</span>
               <button onClick={() => navigate("/alerts")} style={{ background: "none", border: "none", color: "var(--accent-blue)", fontSize: 10, cursor: "pointer", fontFamily: "var(--sans)", fontWeight: 600 }}>View All</button>
@@ -213,7 +213,7 @@ export default function Pulse() {
               return (
                 <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10, paddingBottom: 10, borderBottom: i < liveAlerts.length - 1 ? "1px solid var(--border-default)" : "none" }}>
                   <div style={{ display: "flex", gap: 8 }}>
-                    <span style={{ fontSize: 14 }}>{a.priority === "High" ? "🔴" : "🟡"}</span>
+                    <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", padding: "1px 5px", borderRadius: 2, background: a.priority === "High" ? "rgba(244, 63, 94, 0.15)" : "rgba(245, 158, 11, 0.15)", color: a.priority === "High" ? "var(--accent-red)" : "var(--accent-amber)", alignSelf: "flex-start" }}>{a.priority?.toUpperCase()}</span>
                     <div>
                       {formatted.line1}
                       <div className="type-micro" style={{ color: "var(--text-muted)", marginTop: 2 }}>{formatted.line2}</div>
@@ -226,14 +226,14 @@ export default function Pulse() {
         </div>
 
         {/* Row 3: Market Snapshot (Full Width) */}
-        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 8, padding: 14 }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 14 }}>
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
             <span className="type-label">MARKET SNAPSHOT</span>
             <div style={{ color: "var(--accent-teal)", fontSize: 9, fontFamily: "var(--mono)" }}>Updated: Live</div>
           </div>
           <div style={{ display: "flex", gap: 10 }}>
             {marketCards.map(c => (
-              <div key={c.label} style={{ flex: 1, background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 6, padding: "10px" }}>
+              <div key={c.label} style={{ flex: 1, background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px" }}>
                 <div className="type-label" style={{ fontSize: 9 }}>{c.label}</div>
                 {c.val != null ? (
                   <>
@@ -266,12 +266,12 @@ export default function Pulse() {
         </div>
 
         {/* Row 4: Causal Chain in Focus (Full Width with 24px top margin) */}
-        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 8, padding: 14, marginTop: 24 }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 14, marginTop: 24 }}>
           <div className="type-label" style={{ marginBottom: 12 }}>CAUSAL CHAIN IN FOCUS</div>
           <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             {causalChain.map((step, i) => (
               <div key={i} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 8, padding: "8px 14px", textAlign: "center", minWidth: 80 }}>
+                <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 14px", textAlign: "center", minWidth: 80 }}>
                   <div style={{ color: "var(--text-secondary)", fontSize: 9, fontFamily: "var(--mono)", lineHeight: 1.3, fontWeight: 600 }}>{step}</div>
                 </div>
                 {i < causalChain.length - 1 && <span style={{ color: "var(--accent-teal)", fontSize: 14, fontWeight: 700 }}>→</span>}
@@ -281,7 +281,7 @@ export default function Pulse() {
         </div>
 
         {/* Row 5: AI Summary below Causal Chain with Accent Left Border */}
-        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderLeft: "3px solid var(--accent-blue)", borderRadius: 8, padding: "14px 18px" }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderLeft: "3px solid var(--accent-blue)", borderRadius: 2, padding: "14px 18px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
             <span className="type-label" style={{ color: "var(--accent-blue)" }}>AI SUMMARY</span>
             <Badge color="blue">BETA</Badge>

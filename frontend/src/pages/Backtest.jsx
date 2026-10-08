@@ -20,9 +20,8 @@ const CustomTooltip = ({ active, payload, label }) => {
       background: 'var(--bg-card)',
       border: '1px solid var(--border-default)',
       padding: '12px 14px',
-      borderRadius: 8,
+      borderRadius: 2,
       minWidth: 200,
-      backdropFilter: 'blur(12px)',
     }}>
       <div style={{ color: 'var(--text-muted)', fontSize: 10, fontFamily: 'var(--mono)', marginBottom: 8, letterSpacing: '0.06em' }}>
         {label}
@@ -70,8 +69,8 @@ export default function Backtest() {
           justifyContent: 'space-between',
           background: 'var(--bg-card)',
           border: '1px solid var(--border-default)',
-          borderRadius: 8,
-          padding: '8px 16px',
+          borderRadius: 2,
+          padding: '8px 12px',
           flexWrap: 'wrap',
           gap: 12
         }}>
@@ -89,8 +88,8 @@ export default function Backtest() {
               <button
                 onClick={() => setActiveWorkspaceTab('research')}
                 style={{
-                  padding: '6px 14px',
-                  borderRadius: 4,
+                  padding: '5px 12px',
+                  borderRadius: 2,
                   fontSize: 11,
                   fontFamily: 'var(--mono)',
                   fontWeight: activeWorkspaceTab === 'research' ? 700 : 500,
@@ -109,8 +108,8 @@ export default function Backtest() {
               <button
                 onClick={() => setActiveWorkspaceTab('replay')}
                 style={{
-                  padding: '6px 14px',
-                  borderRadius: 4,
+                  padding: '5px 12px',
+                  borderRadius: 2,
                   fontSize: 11,
                   fontFamily: 'var(--mono)',
                   fontWeight: activeWorkspaceTab === 'replay' ? 700 : 500,
@@ -154,22 +153,21 @@ export default function Backtest() {
               background: 'var(--bg-card)',
               border: '1px solid var(--border-default)',
               borderLeft: '4px solid var(--accent-teal)',
-              borderRadius: '0 8px 8px 0',
-              padding: '20px 24px',
-              backdropFilter: 'blur(12px)',
+              borderRadius: 2,
+              padding: '16px 20px',
             }}>
-              <div style={{ color: 'var(--text-primary)', fontSize: 18, fontWeight: 800, fontFamily: 'var(--sans)', marginBottom: 8, letterSpacing: '0.02em' }}>
+              <div style={{ color: 'var(--text-primary)', fontSize: 16, fontWeight: 700, fontFamily: 'var(--mono)', marginBottom: 6, letterSpacing: '0.02em' }}>
                 MULTI-YEAR RISK INFERENCE: ADANIENT.NS
               </div>
-              <p style={{ color: 'var(--text-secondary)', fontSize: 13, lineHeight: 1.6, margin: 0, maxWidth: 800, fontFamily: 'var(--sans)' }}>
+              <p style={{ color: 'var(--text-secondary)', fontSize: 12, lineHeight: 1.5, margin: 0, maxWidth: 800, fontFamily: 'var(--sans)' }}>
                 Tracks the evolution of the Risk Radar across the 2023–2026 period — capturing the Hindenburg crash,
                 structural recovery, and current live market volatility.
               </p>
 
               {data && (
-                <div style={{ marginTop: 16, background: 'rgba(0, 229, 255, 0.07)', padding: '12px 18px', borderRadius: 8, border: '1px solid rgba(0, 229, 255, 0.2)', display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span style={{ color: 'var(--accent-teal)', fontWeight: 700, fontSize: 13, fontFamily: 'var(--mono)' }}>LIVE INFERENCE</span>
-                  <span style={{ color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'var(--sans)' }}>
+                <div style={{ marginTop: 12, background: '#0c1522', padding: '8px 14px', borderRadius: 2, border: '1px solid #1a324d', display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <span style={{ color: 'var(--accent-teal)', fontWeight: 700, fontSize: 11, fontFamily: 'var(--mono)' }}>LIVE INFERENCE</span>
+                  <span style={{ color: 'var(--text-secondary)', fontSize: 11.5, fontFamily: 'var(--sans)' }}>
                     Displaying <span style={{ color: 'var(--accent-teal)', fontWeight: 700 }}>{data.length} data points</span> — from the 2023 crash to today's live environment.
                   </span>
                 </div>
@@ -195,13 +193,13 @@ export default function Backtest() {
             ) : !data || data.length === 0 ? (
               <div style={{
                 background: 'var(--bg-card)', border: '1px solid var(--border-default)',
-                borderRadius: 10, padding: 40, textAlign: 'center',
+                borderRadius: 2, padding: 40, textAlign: 'center',
               }}>
                 <div style={{ color: 'var(--text-muted)', fontSize: 13, fontFamily: 'var(--mono)' }}>No backtest data available from the backend.</div>
                 <div style={{ color: 'var(--text-micro)', fontSize: 10, fontFamily: 'var(--sans)', marginTop: 6 }}>Ensure the Python backend is running on port 8001.</div>
               </div>
             ) : (
-              <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 12, padding: '20px 20px 20px 0', backdropFilter: 'blur(12px)' }}>
+              <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 2, padding: '16px 16px 16px 0' }}>
                 <ResponsiveContainer width="100%" height={460}>
                   <ComposedChart data={data}>
                     <defs>
@@ -232,7 +230,7 @@ export default function Backtest() {
                 </div>
                 <div className="anomalies-clusters-grid">
                   {events.map((ev, i) => (
-                    <div key={i} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 8, padding: 20, backdropFilter: 'blur(12px)' }}>
+                    <div key={i} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 2, padding: 16 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
                         <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'var(--sans)' }}>{ev.event}</div>
                         <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>{ev.event_date}</div>
@@ -243,10 +241,10 @@ export default function Backtest() {
                       ) : (
                         <>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
-                            <div style={{ background: 'rgba(245, 158, 11, 0.08)', borderLeft: '3px solid var(--accent-amber)', padding: '8px 12px', fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--sans)', borderRadius: '0 4px 4px 0' }}>
+                            <div style={{ background: 'rgba(245, 158, 11, 0.08)', borderLeft: '3px solid var(--accent-amber)', padding: '8px 12px', fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--sans)', borderRadius: '0 2px 2px 0' }}>
                               {ev.reduce_signal}
                             </div>
-                            <div style={{ background: 'rgba(239, 68, 68, 0.08)', borderLeft: '3px solid var(--accent-red)', padding: '8px 12px', fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--sans)', borderRadius: '0 4px 4px 0' }}>
+                            <div style={{ background: 'rgba(239, 68, 68, 0.08)', borderLeft: '3px solid var(--accent-red)', padding: '8px 12px', fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--sans)', borderRadius: '0 2px 2px 0' }}>
                               {ev.exit_signal}
                             </div>
                           </div>
@@ -255,7 +253,7 @@ export default function Backtest() {
                           </div>
                           <div style={{ display: 'flex', gap: 10 }}>
                             {[['1 DAY', ev.drawdown_1d], ['5 DAYS', ev.drawdown_5d], ['10 DAYS', ev.drawdown_10d]].map(([period, val]) => (
-                              <div key={period} style={{ background: 'var(--bg-base)', padding: '8px 12px', borderRadius: 6, flex: 1, textAlign: 'center', border: '1px solid var(--border-default)' }}>
+                              <div key={period} style={{ background: 'var(--bg-base)', padding: '8px 12px', borderRadius: 2, flex: 1, textAlign: 'center', border: '1px solid var(--border-default)' }}>
                                 <div style={{ fontSize: 9, color: 'var(--text-micro)', marginBottom: 4, fontFamily: 'var(--mono)', textTransform: 'uppercase' }}>{period}</div>
                                 <div style={{ fontSize: 13, fontWeight: 700, fontFamily: 'var(--mono)', color: (val || '').includes('+') ? 'var(--accent-teal)' : 'var(--accent-red)' }}>{val}</div>
                               </div>

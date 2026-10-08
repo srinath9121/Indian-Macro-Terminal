@@ -196,13 +196,13 @@ export default function MarketReactionDesk() {
                         ? "rgba(16, 185, 129, 0.15)"
                         : timeAlign.market_state === "AFTER_HOURS"
                         ? "rgba(245, 158, 11, 0.15)"
-                        : "rgba(99, 102, 241, 0.15)",
+                        : "rgba(100, 116, 139, 0.15)",
                     color:
                       timeAlign.market_state === "OPEN"
                         ? "var(--accent-green)"
                         : timeAlign.market_state === "AFTER_HOURS"
                         ? "var(--accent-amber)"
-                        : "#818cf8",
+                        : "var(--text-secondary)",
                     border: "1px solid var(--border-default)",
                   }}
                 >
@@ -349,7 +349,7 @@ export default function MarketReactionDesk() {
           >
             <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-amber)" }}>
-                ⚠️ EPISTEMIC PRINCIPLE:
+                [EPISTEMIC PRINCIPLE]:
               </span>
               <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-primary)" }}>
                 <strong>EXPECTED ≠ OBSERVED</strong> (Transmission channel does not guarantee market consensus)

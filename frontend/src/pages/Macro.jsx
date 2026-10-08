@@ -38,10 +38,10 @@ function buildCalendar() {
   const EVENTS = [
     { month: 1,  day: 12, name: "CPI Inflation Release",    dot: "var(--accent-teal)"   },
     { month: 3,  day: 19, name: "US FOMC Rate Decision",     dot: "var(--accent-amber)"  },
-    { month: 9,  day: 9,  name: "RBI MPC Policy Decision",   dot: "var(--accent-purple)" },
+    { month: 9,  day: 9,  name: "RBI MPC Policy Decision",   dot: "var(--accent-amber)"  },
     { month: 9,  day: 30, name: "Nifty Monthly Expiry",      dot: "var(--accent-blue)"   },
     { month: 10, day: 12, name: "WPI & IIP Print",           dot: "var(--text-muted)"    },
-    { month: 11, day: 5,  name: "RBI MPC December Decision", dot: "var(--accent-purple)" },
+    { month: 11, day: 5,  name: "RBI MPC December Decision", dot: "var(--accent-teal)"   },
   ];
 
   return EVENTS.map(ev => {
@@ -173,7 +173,7 @@ export default function Macro() {
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
                 <span style={{ color: "var(--text-micro)", fontSize: 8, fontFamily: "var(--mono)" }}>{fx.low52}</span>
                 <div style={{ flex: 1, position: "relative", height: 3, background: "var(--border-default)", borderRadius: 2 }}>
-                  <div style={{ position: "absolute", left: `${fx.rangePos}%`, top: -3, width: 8, height: 8, borderRadius: "50%", background: "var(--accent-blue)", transform: "translateX(-50%)", boxShadow: "0 0 4px var(--accent-blue)" }} />
+                  <div style={{ position: "absolute", left: `${fx.rangePos}%`, top: -3, width: 8, height: 8, borderRadius: "50%", background: "var(--accent-blue)", transform: "translateX(-50%)" }} />
                 </div>
                 <span style={{ color: "var(--text-micro)", fontSize: 8, fontFamily: "var(--mono)" }}>{fx.high52}</span>
               </div>
@@ -184,7 +184,7 @@ export default function Macro() {
         {/* COLUMN 3: MACRO SENTIMENT & LIQUIDITY */}
         <Section title="MACRO STANCE & SENTIMENT">
           <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "4px 0" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--bg-card)", padding: "10px 12px", borderRadius: 8, border: "1px solid var(--border-default)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--bg-card)", padding: "10px 12px", borderRadius: 2, border: "1px solid var(--border-default)" }}>
               <div>
                 <div className="type-label" style={{ fontSize: 9 }}>COMPOSITE MACRO SCORE</div>
                 <div style={{ fontSize: 24, fontWeight: 800, fontFamily: "var(--mono)", color: "var(--text-primary)", marginTop: 2 }}>
@@ -265,7 +265,7 @@ export default function Macro() {
               <span style={{ color: "var(--text-muted)", fontSize: 10, fontFamily: "var(--mono)" }}>Rate Cut Probability (2024)</span>
               <span style={{ color: "var(--accent-amber)", fontSize: 11, fontWeight: 700, fontFamily: "var(--mono)" }}>35% (Delayed)</span>
             </div>
-            <div style={{ background: "var(--bg-card)", padding: "8px 10px", borderRadius: 6, border: "1px solid var(--border-default)", marginTop: 4 }}>
+            <div style={{ background: "var(--bg-card)", padding: "8px 10px", borderRadius: 2, border: "1px solid var(--border-default)", marginTop: 4 }}>
               <div style={{ fontSize: 9, color: "var(--text-muted)", textTransform: "uppercase", fontWeight: 700, letterSpacing: 0.5 }}>MPC Consensus</div>
               <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 2, lineHeight: 1.4 }}>
                 4:2 vote to maintain status quo at 6.50%. Food inflation remains key watch point.

@@ -132,7 +132,7 @@ export default function Events() {
           }}
         >
           <span>
-            ⚠ METHODOLOGICAL PRINCIPLE: Events do NOT claim to have caused market moves. All displayed market observations represent contemporaneous temporal co-movement only.
+            [METHODOLOGY NOTE]: Events do NOT claim to have caused market moves. All displayed market observations represent contemporaneous temporal co-movement only.
           </span>
           <span>METHODOLOGY V8.0.0</span>
         </div>

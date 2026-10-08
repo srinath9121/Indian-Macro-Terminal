@@ -21,23 +21,22 @@ export default class ErrorBoundary extends React.Component {
           style={{
             background: "var(--bg-card)",
             border: "1px solid var(--accent-red)",
-            borderRadius: 8,
-            padding: "24px 20px",
+            borderRadius: 2,
+            padding: "20px 18px",
             textAlign: "center",
-            backdropFilter: "blur(12px)",
           }}
         >
           <div
             style={{
               color: "var(--accent-red)",
-              fontSize: 13,
+              fontSize: 12,
               fontWeight: 700,
               fontFamily: "var(--mono)",
               marginBottom: 6,
               letterSpacing: "0.06em",
             }}
           >
-            ⚠ COMPONENT ERROR
+            [COMPONENT EXCEPTION]
           </div>
           <div
             style={{
@@ -52,11 +51,11 @@ export default class ErrorBoundary extends React.Component {
           <button
             onClick={() => this.setState({ hasError: false, error: null })}
             style={{
-              background: "none",
-              border: "1px solid var(--accent-blue)",
-              color: "var(--accent-blue)",
-              borderRadius: 5,
-              padding: "5px 16px",
+              background: "#161b22",
+              border: "1px solid var(--border-default)",
+              color: "var(--text-primary)",
+              borderRadius: 2,
+              padding: "4px 14px",
               fontSize: 10,
               fontWeight: 600,
               cursor: "pointer",

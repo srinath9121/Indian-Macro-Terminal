@@ -9,20 +9,20 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "rec
 function AdaniStockCard({ stock, isStale }) {
   const dangerScore = 100 - stock.conf;
   
-  // Enforce --accent-purple (#A78BFA) theme for Adani watch indicators
-  const purpleColor = "var(--accent-purple)";
+  // Institutional watch token (amber for watch indicators)
+  const watchColor = "var(--accent-amber)";
   
   // If last fetch was >4h ago, show confidence badge as amber (yellow), else signal color
   const badgeColor = isStale ? 'yellow' : (stock.decision === 'BUY' ? 'green' : stock.decision === 'SELL' ? 'red' : 'yellow');
   const badgeText = isStale ? 'DECAY' : stock.decision;
 
   return (
-    <Card key={stock.symbol} style={{ borderLeft: `4px solid ${purpleColor}` }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <Card key={stock.symbol} style={{ borderLeft: `3px solid ${watchColor}` }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <div>
             <div style={{ color: "var(--text-muted)", fontSize: 9, fontWeight: 700, letterSpacing: 0.8, fontFamily: "var(--mono)", textTransform: "uppercase" }}>{stock.symbol}</div>
-            <div style={{ color: "var(--text-primary)", fontSize: 20, fontWeight: 700, fontFamily: "var(--mono)", marginTop: 2 }}>₹{Number(stock.price).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div>
+            <div style={{ color: "var(--text-primary)", fontSize: 18, fontWeight: 700, fontFamily: "var(--mono)", marginTop: 2 }}>₹{Number(stock.price).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div>
           </div>
           <Badge color={badgeColor}>{badgeText}</Badge>
         </div>
@@ -30,14 +30,14 @@ function AdaniStockCard({ stock, isStale }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, fontFamily: "var(--mono)" }}>
             <span style={{ color: "var(--text-muted)" }}>DANGER SCORE</span>
-            <span style={{ color: purpleColor, fontWeight: 700 }}>{dangerScore}/100</span>
+            <span style={{ color: watchColor, fontWeight: 700 }}>{dangerScore}/100</span>
           </div>
           <div style={{ height: 4, width: "100%", background: "var(--border-default)", borderRadius: 2, overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${dangerScore}%`, background: purpleColor, transition: "width 0.5s ease-out" }} />
+            <div style={{ height: "100%", width: `${dangerScore}%`, background: watchColor, transition: "width 0.5s ease-out" }} />
           </div>
         </div>
 
-        <div style={{ color: "var(--text-secondary)", fontSize: 11, fontFamily: "var(--font-sans)", lineHeight: 1.5, borderTop: "1px solid var(--border-default)", paddingTop: 10, whiteSpace: "pre-line" }}>
+        <div style={{ color: "var(--text-secondary)", fontSize: 11, fontFamily: "var(--sans)", lineHeight: 1.45, borderTop: "1px solid var(--border-default)", paddingTop: 8, whiteSpace: "pre-line" }}>
           {stock.causalChain || "Analyzing macro transmission..."}
         </div>
       </div>
@@ -97,7 +97,7 @@ export default function AdaniIntel() {
             <div className="type-hero" style={{ fontSize: 24, fontWeight: 800, color: "var(--text-primary)" }}>ADANI ECOSYSTEM MONITOR</div>
             <div className="type-micro" style={{ color: "var(--text-muted)", marginTop: 4 }}>Watching 10 entities · 6 watchlists active</div>
           </div>
-          <Badge color={isStale ? "yellow" : "purple"}>{isStale ? "STALE DATA" : "ACTIVE MONITORING"}</Badge>
+          <Badge color={isStale ? "yellow" : "teal"}>{isStale ? "STALE DATA" : "ACTIVE MONITORING"}</Badge>
         </div>
 
         {/* Adani Grid */}
@@ -111,7 +111,7 @@ export default function AdaniIntel() {
           
           {/* Section 4.4 Correlation Matrix */}
           <Section title="ADANI GROUP CROSS-CORRELATION MATRIX">
-            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 8, padding: 12 }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 12 }}>
               <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "center" }}>
                 <thead>
                   <tr style={{ borderBottom: "1px solid var(--border-default)" }}>
@@ -127,7 +127,7 @@ export default function AdaniIntel() {
                       <td style={{ padding: 8, color: "var(--text-primary)", fontSize: 9, fontFamily: "var(--mono)", fontWeight: 700, textAlign: "left" }}>{adaniSymbols[rIdx]}</td>
                       {row.map((val, cIdx) => {
                         const isHigh = val >= 0.85 && rIdx !== cIdx;
-                        const cellColor = isHigh ? "var(--accent-purple)" : (val >= 0.70 ? "var(--accent-amber)" : "var(--text-secondary)");
+                        const cellColor = isHigh ? "var(--accent-red)" : (val >= 0.70 ? "var(--accent-amber)" : "var(--text-secondary)");
                         return (
                           <td 
                             key={cIdx} 
@@ -137,7 +137,7 @@ export default function AdaniIntel() {
                               fontSize: 10, 
                               fontFamily: "var(--mono)", 
                               fontWeight: isHigh ? 800 : 400,
-                              backgroundColor: isHigh ? "rgba(167, 139, 250, 0.08)" : "transparent"
+                              backgroundColor: isHigh ? "rgba(244, 63, 94, 0.12)" : "transparent"
                             }}
                           >
                             {val.toFixed(2)}
@@ -148,22 +148,22 @@ export default function AdaniIntel() {
                   ))}
                 </tbody>
               </table>
-              <div className="type-micro" style={{ color: "var(--text-muted)", marginTop: 10, fontStyle: "italic" }}>
-                Note: Red-highlighted values {"(>= 0.85)"} imply high contagion risk. Purple accent indicates Adani Watch metrics.
+              <div className="type-micro" style={{ color: "var(--text-muted)", marginTop: 10 }}>
+                Note: Red-highlighted values (≥ 0.85) imply high empirical contagion risk. Amber denotes elevated correlation (≥ 0.70).
               </div>
             </div>
           </Section>
 
           {/* Section 4.4 Promoter Holding Line Chart */}
           <Section title="PROMOTER HOLDING TREND (Last 8 Quarters)">
-            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 8, padding: 14 }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 14 }}>
               <div style={{ height: 160, width: "100%" }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={promoterData}>
                     <XAxis dataKey="q" stroke="var(--text-muted)" style={{ fontSize: 8, fontFamily: "var(--mono)" }} />
                     <YAxis domain={[65, 75]} stroke="var(--text-muted)" style={{ fontSize: 8, fontFamily: "var(--mono)" }} width={25} />
                     <Tooltip contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', fontSize: '10px', color: '#fff' }} />
-                    <Line type="monotone" dataKey="val" stroke="var(--accent-purple)" strokeWidth={2.5} dot={{ r: 4, fill: "var(--accent-purple)" }} />
+                    <Line type="monotone" dataKey="val" stroke="var(--accent-teal)" strokeWidth={2} dot={{ r: 3, fill: "var(--accent-teal)" }} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -182,7 +182,7 @@ export default function AdaniIntel() {
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {regulatoryFeed.map((item, idx) => (
                 <div key={idx} style={{ display: "flex", gap: 10, borderBottom: "1px solid var(--border-default)", paddingBottom: 6 }}>
-                  <div style={{ color: "var(--accent-purple)", fontSize: 8, fontFamily: "var(--mono)", fontWeight: 700, minWidth: 70 }}>
+                  <div style={{ color: "var(--accent-teal)", fontSize: 8, fontFamily: "var(--mono)", fontWeight: 700, minWidth: 70 }}>
                     {item.source}
                   </div>
                   <div>
@@ -196,12 +196,12 @@ export default function AdaniIntel() {
 
           <Section title="RISK EXPLAINER">
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 8, padding: 14 }}>
+              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 14 }}>
                 <div style={{ color: "var(--text-muted)", fontSize: 9, fontWeight: 700, fontFamily: "var(--mono)", marginBottom: 4 }}>GROUP CORRELATION</div>
-                <div style={{ color: "var(--accent-purple)", fontSize: 24, fontWeight: 900, fontFamily: "var(--mono)" }}>0.42</div>
+                <div style={{ color: "var(--accent-teal)", fontSize: 24, fontWeight: 900, fontFamily: "var(--mono)" }}>0.42</div>
                 <div style={{ color: "var(--text-secondary)", fontSize: 9, fontFamily: "var(--mono)", marginTop: 2 }}>Moderate decouple from broad market</div>
               </div>
-              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 8, padding: 14 }}>
+              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 14 }}>
                 <div style={{ color: "var(--text-muted)", fontSize: 9, fontWeight: 700, fontFamily: "var(--mono)", marginBottom: 4 }}>REFINANCING OUTLOOK</div>
                 <div style={{ color: "var(--text-secondary)", fontSize: 20, fontWeight: 800, fontFamily: "var(--mono)" }}>STABLE</div>
                 <div style={{ color: "var(--text-secondary)", fontSize: 9, fontFamily: "var(--mono)", marginTop: 2 }}>Debt-to-EBITDA within target threshold</div>

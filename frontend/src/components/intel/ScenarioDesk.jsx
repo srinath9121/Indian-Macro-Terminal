@@ -142,7 +142,7 @@ export default function ScenarioDesk() {
               borderRadius: 2,
             }}
           >
-            🔍 "WHY?" INSPECTOR
+            AUDIT: "WHY?" INSPECTOR
           </button>
         </div>
       </div>
@@ -518,7 +518,7 @@ export default function ScenarioDesk() {
                     <td style={{ fontSize: 8.5 }}>
                       {c.anomaly_context?.is_anomalous ? (
                         <span style={{ fontFamily: "var(--mono)", color: "var(--accent-red)", fontWeight: 700 }}>
-                          ⚡ {c.anomaly_context.latest_severity}
+                          [ANOMALY] {c.anomaly_context.latest_severity}
                         </span>
                       ) : (
                         <span style={{ color: "var(--text-muted)" }}>NORMAL</span>
@@ -640,7 +640,7 @@ export default function ScenarioDesk() {
                 fontFamily: "var(--mono)",
               }}
             >
-              ✕ CLOSE
+              [✕] CLOSE
             </button>
           </div>
 
