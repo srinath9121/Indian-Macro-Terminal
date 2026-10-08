@@ -1035,6 +1035,7 @@ async def api_fuel_prices(request: Request):
 # ─────────────────────────────────────────────────────
 from src.transmission_engine import transmission_engine
 from src.reaction_engine import reaction_engine
+from src.research_engine import research_engine
 from src.anomaly_engine import anomaly_engine
 from src.evidence_engine import evidence_engine
 from src.investigator_engine import investigator_engine
@@ -1214,6 +1215,64 @@ async def api_reaction_diagnostics():
 async def api_reaction_history(taxonomy: Optional[str] = None):
     """Returns cross-sectional repeated-event aggregations grouped by event taxonomy."""
     return reaction_engine.get_event_study_history(event_taxonomy=taxonomy)
+
+
+# ─────────────────────────────────────────────────────
+# PHASE 11: RISK + RESEARCH EVALUATION ENDPOINTS
+# ─────────────────────────────────────────────────────
+
+@app.get("/api/research/evaluations")
+async def api_research_evaluations():
+    """Returns all Phase 11 research evaluation battery records with OOS tests, robustness, and FDR correction."""
+    summary = research_engine.run_all_evaluations()
+    return {
+        "evaluations": summary.evaluations,
+        "total": summary.total_evaluations,
+        "verdict_breakdown": summary.verdict_breakdown,
+        "methodology_version": summary.methodology_version,
+        "timestamp": summary.timestamp
+    }
+
+
+@app.get("/api/research/evaluation/{evaluation_id}")
+async def api_research_evaluation_detail(evaluation_id: str):
+    """Returns single detailed research evaluation record with in-sample, out-of-sample, risk, and regime tests."""
+    summary = research_engine.run_all_evaluations()
+    match = next((e for e in summary.evaluations if e["evaluation_id"] == evaluation_id), None)
+    if not match:
+        raise HTTPException(status_code=404, detail=f"Research evaluation {evaluation_id} not found")
+    return match
+
+
+@app.get("/api/research/summary")
+async def api_research_summary():
+    """Returns high-level synthesis of research desk metrics: verdicts, multiple-testing FDR, robust vs fragile counts."""
+    summary = research_engine.run_all_evaluations()
+    return {
+        "total_evaluations": summary.total_evaluations,
+        "verdict_breakdown": summary.verdict_breakdown,
+        "hypotheses_tested_count": summary.hypotheses_tested_count,
+        "nominally_significant_count": summary.nominally_significant_count,
+        "fdr_adjusted_significant_count": summary.fdr_adjusted_significant_count,
+        "robust_count": summary.robust_count,
+        "regime_dependent_count": summary.regime_dependent_count,
+        "fragile_count": summary.fragile_count,
+        "insufficient_data_count": summary.insufficient_data_count,
+        "methodology_version": summary.methodology_version,
+        "timestamp": summary.timestamp
+    }
+
+
+@app.get("/api/research/diagnostics")
+async def api_research_diagnostics():
+    """Returns telemetry on research engine, chronological cutoff, look-ahead protection, and FDR framework."""
+    return research_engine.get_research_diagnostics()
+
+
+@app.get("/api/research/audit/phase10")
+async def api_research_phase10_audit(event_id: Optional[str] = None):
+    """Returns explicit audit of Phase 10 methodological debt: zero-alpha model, CAR vs window-AR, horizon matching, operational z-score bands."""
+    return research_engine.evaluate_phase10_methodology_audit(event_id=event_id)
 
 
 

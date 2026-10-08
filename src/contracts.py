@@ -1623,6 +1623,97 @@ class EventReactionStudyReport:
     timestamp: str = ""
 
 
+# ====================================================================
+# PHASE 11: RISK + RESEARCH EVALUATION CONTRACTS
+# ====================================================================
+
+class ResearchVerdict(str, Enum):
+    SUPPORTED = "SUPPORTED"
+    PARTIALLY_SUPPORTED = "PARTIALLY_SUPPORTED"
+    WEAK_EVIDENCE = "WEAK_EVIDENCE"
+    REGIME_DEPENDENT = "REGIME_DEPENDENT"
+    FRAGILE = "FRAGILE"
+    CONTRADICTED = "CONTRADICTED"
+    INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
+    NOT_MEASURED = "NOT_MEASURED"
+
+
+class RobustnessState(str, Enum):
+    ROBUST = "ROBUST"
+    REGIME_DEPENDENT = "REGIME_DEPENDENT"
+    FRAGILE = "FRAGILE"
+    CONTRADICTED = "CONTRADICTED"
+    INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
+
+
+class EvaluationTargetType(str, Enum):
+    ANOMALY_INTELLIGENCE = "ANOMALY_INTELLIGENCE"
+    EVENT_REACTION = "EVENT_REACTION"
+    TRANSMISSION_RELATIONSHIP = "TRANSMISSION_RELATIONSHIP"
+    SCENARIO_FRAMEWORK = "SCENARIO_FRAMEWORK"
+    ML_DIRECTIONAL_MODEL = "ML_DIRECTIONAL_MODEL"
+
+
+class MultipleTestingCorrection(str, Enum):
+    BONFERRONI = "BONFERRONI"
+    BENJAMINI_HOCHBERG = "BENJAMINI_HOCHBERG"
+    NONE = "NONE"
+
+
+@dataclass
+class ResearchEvaluationRecord:
+    evaluation_id: str
+    target_type: EvaluationTargetType
+    target_id: str
+    target_name: str
+    hypothesis: str
+    data_source: str
+    feature_cutoff: str
+    train_period: Dict[str, str]
+    validation_period: Optional[Dict[str, str]] = None
+    test_period: Dict[str, str] = field(default_factory=dict)
+    baseline_method: str = "UNCONDITIONAL_HISTORICAL_BASELINE"
+    baseline_version: str = "1.0.0"
+    sample_size_in_sample: int = 0
+    sample_size_out_of_sample: int = 0
+    in_sample_metrics: Dict[str, Any] = field(default_factory=dict)
+    out_of_sample_metrics: Dict[str, Any] = field(default_factory=dict)
+    effect_size: Optional[float] = None
+    statistical_test: str = "OLS_T_TEST"
+    test_statistic: Optional[float] = None
+    p_value: Optional[float] = None
+    p_value_adjusted: Optional[float] = None
+    confidence_interval: Optional[Dict[str, float]] = None
+    multiple_testing_correction: MultipleTestingCorrection = MultipleTestingCorrection.BENJAMINI_HOCHBERG
+    robustness_result: RobustnessState = RobustnessState.ROBUST
+    regime_results: Dict[str, Any] = field(default_factory=dict)
+    risk_results: Dict[str, Any] = field(default_factory=dict)
+    phase10_methodology_review: Optional[Dict[str, Any]] = None
+    research_verdict: ResearchVerdict = ResearchVerdict.SUPPORTED
+    evidence_state: str = "HISTORICALLY_SUPPORTED"
+    limitations: List[str] = field(default_factory=list)
+    methodology_version: str = "11.0.0"
+    provenance: Dict[str, Any] = field(default_factory=dict)
+    timestamp: str = ""
+
+
+@dataclass
+class ResearchDeskSummary:
+    evaluations: List[Dict[str, Any]] = field(default_factory=list)
+    total_evaluations: int = 0
+    verdict_breakdown: Dict[str, int] = field(default_factory=dict)
+    hypotheses_tested_count: int = 0
+    nominally_significant_count: int = 0
+    fdr_adjusted_significant_count: int = 0
+    robust_count: int = 0
+    regime_dependent_count: int = 0
+    fragile_count: int = 0
+    insufficient_data_count: int = 0
+    methodology_version: str = "11.0.0"
+    timestamp: str = ""
+
+
+
 
 
 
