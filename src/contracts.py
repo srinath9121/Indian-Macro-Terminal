@@ -2218,6 +2218,160 @@ class TrustInspectionReport:
     generated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
+# ==============================================================================
+# PHASE 16: HOME / TERMINAL INTEGRATION CONTRACTS
+# ==============================================================================
+
+class SystemHealthLevel(str, Enum):
+    HEALTHY = "HEALTHY"
+    DEGRADED = "DEGRADED"
+    STALE = "STALE"
+    ERROR = "ERROR"
+    UNAVAILABLE = "UNAVAILABLE"
+
+
+@dataclass
+class SystemHealthReport:
+    market_data: SystemHealthLevel = SystemHealthLevel.HEALTHY
+    macro: SystemHealthLevel = SystemHealthLevel.HEALTHY
+    news: SystemHealthLevel = SystemHealthLevel.HEALTHY
+    evidence: SystemHealthLevel = SystemHealthLevel.HEALTHY
+    websocket: SystemHealthLevel = SystemHealthLevel.HEALTHY
+    provenance: SystemHealthLevel = SystemHealthLevel.HEALTHY
+    details: Dict[str, str] = field(default_factory=dict)
+    checked_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+@dataclass
+class DominantStoryCompanyExposure:
+    symbol: str
+    name: str
+    exposure_channel: str
+    evidence_state: str  # CALCULATED, MODELLED
+    metric_label: str
+    metric_value: Any
+    sample_size: Optional[int] = None
+    uncertainty: str = ""
+    provenance_id: Optional[str] = None
+    claim_id: Optional[str] = None
+
+
+@dataclass
+class DominantStoryContradictions:
+    status: str  # CONVERGENT, MIXED_EVIDENCE, CONTRADICTED
+    supporting_count: int
+    contradicting_count: int
+    conflicting_items: List[Dict[str, Any]] = field(default_factory=list)
+    epistemic_state: str = "OBSERVED"
+    notes: str = ""
+
+
+@dataclass
+class DominantStoryMarketReaction:
+    benchmark: str
+    key_asset: str
+    model_used: str  # ZERO_ALPHA_MARKET_MODEL
+    window: str      # WINDOW_ABNORMAL_RETURN (e.g. T+1D)
+    observed_return: float
+    expected_return: float
+    abnormal_return: float
+    z_score_band: str  # OPERATIONAL_Z_SCORE_BANDS (e.g. 2.8σ)
+    historical_rarity: str
+    event_alignment: str
+    epistemic_state: str = "CALCULATED"
+
+
+@dataclass
+class DominantStoryEvidenceItem:
+    evidence_id: str
+    title: str
+    source_name: str
+    source_authority: str  # PRIMARY, SECONDARY, ENRICHMENT
+    freshness: str         # LIVE, DAILY, RECENT
+    claim_statement: str
+    epistemic_state: str   # OBSERVED, CALCULATED
+    provenance_id: Optional[str] = None
+
+
+@dataclass
+class DominantIntelligenceStory:
+    story_id: str
+    ranking_rationale: str  # e.g. "MATERIALITY PRIORITY — HEURISTIC"
+    methodology_label: str  # e.g. "HEURISTIC_SYNTHESIS_V1"
+    headline: str
+    what_happened: Dict[str, Any]      # epistemic_state=OBSERVED, summary, source, timestamp
+    why_it_matters: Dict[str, Any]     # epistemic_state=INFERRED, mechanism
+    transmission_chain: List[str]      # ["GLOBAL EVENT", "COMMODITY", "IMPORT COST", "INR / INFLATION", "SECTOR", "COMPANY"]
+    india_exposure: Dict[str, Any]     # epistemic_state=CALCULATED, headline, metrics
+    company_exposures: List[DominantStoryCompanyExposure] = field(default_factory=list)
+    market_reaction: Optional[DominantStoryMarketReaction] = None
+    evidence_items: List[DominantStoryEvidenceItem] = field(default_factory=list)
+    contradictions: Optional[DominantStoryContradictions] = None
+    uncertainty: List[str] = field(default_factory=list)
+    investigate_context: Dict[str, Any] = field(default_factory=dict)
+    provenance_id: Optional[str] = None
+
+
+@dataclass
+class HomeMarketState:
+    status: Dict[str, Any]
+    indices: Dict[str, Dict[str, Any]]
+    volatility: Dict[str, Any]
+    fx: Dict[str, Any]
+    commodities: List[Dict[str, Any]]
+    anomalies_active_count: int
+    events_active_count: int
+    alert_state: Dict[str, Any]
+    overall_freshness: str
+    timestamp: str
+
+
+@dataclass
+class HomeActiveAlert:
+    id: str
+    title: str
+    description: str
+    priority: str        # MATERIAL, WATCH, DATA_QUALITY
+    category: str        # Energy, Macro, Risk, Data
+    epistemic_state: str # OBSERVED, CALCULATED, MODELLED
+    timestamp: str
+    provenance_id: Optional[str] = None
+
+
+@dataclass
+class HomeResearchLead:
+    lead_id: str
+    headline: str
+    category: str        # COMMODITY, F&O, REGIME, CORPORATE, TRANSMISSION
+    rationale: str
+    epistemic_limitation: str
+    carried_debt_phase: str
+
+
+@dataclass
+class HomeSnapshot:
+    """
+    Canonical Phase 16 Synthesis Contract for Home workstation.
+    Synthesizes Market State, Dominant Intelligence, Transmission, Exposure,
+    Market Reaction, Evidence, Alerts, Contradictions, and Research Leads.
+    """
+    generated_at: str
+    market_state: HomeMarketState
+    dominant_story: DominantIntelligenceStory
+    active_alerts: List[HomeActiveAlert]
+    transmission_summary: List[Dict[str, Any]]
+    exposures: List[Dict[str, Any]]
+    market_reaction: Dict[str, Any]
+    evidence: List[Dict[str, Any]]
+    contradictions: Dict[str, Any]
+    research_leads: List[HomeResearchLead]
+    freshness: str
+    system_health: SystemHealthReport
+    provenance: Dict[str, Any]
+    methodology_version: str = "16.0.0"
+
+
+
 
 
 

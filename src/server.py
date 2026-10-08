@@ -662,6 +662,24 @@ async def health(request: Request):
 # ─────────────────────────────────────────────────────
 # ROUTES
 # ─────────────────────────────────────────────────────
+@app.get("/api/home")
+async def api_home_snapshot(cutoff: Optional[str] = None):
+    """
+    Phase 16: Canonical Home Workstation Intelligence Snapshot.
+    Answers: 'What matters right now?'
+    Synthesizes Market State, Dominant Intelligence, Transmission, Exposure,
+    Market Reaction, Evidence, Alerts, Contradictions, and Research Leads.
+    """
+    import dataclasses
+    from src.home_engine import home_engine
+    snap = home_engine.generate_home_snapshot(
+        server_state=GLOBAL_STATE,
+        ws_client_count=len(ws_clients),
+        cutoff=cutoff
+    )
+    return dataclasses.asdict(snap)
+
+
 @app.get("/api/market-status")
 @limiter.limit("60/minute")
 async def api_market_status(request: Request): return market_status()

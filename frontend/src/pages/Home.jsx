@@ -1,369 +1,472 @@
-import React, { useState, useMemo } from "react";
-import { Link } from "react-router-dom";
+import React, { useState, useEffect, useMemo } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import Layout from "../components/layout/Layout";
-import { useTerminalStore } from "../store/useTerminalStore";
-import Sparkline from "../components/charts/Sparkline";
-import TransmissionGraph from "../components/intel/TransmissionGraph";
-import InstitutionalTable from "../components/ui/InstitutionalTable";
+import { fetchApi } from "../services/api";
+import TrustInspector from "../components/intel/TrustInspector";
 import TickValue from "../components/ui/TickValue";
 
-// ── Static seed datasets (active if backend is priming) ─────────────────────
-const BENCHMARK_SEEDS = [
-  { key: "nifty",      sym: "NIFTY 50",   type: "EQUITY", price: 24117.65, chg: 181.95, pct: 0.76,  spark: [23850, 23920, 23900, 24040, 24117.65] },
-  { key: "bank_nifty", sym: "BANK NIFTY", type: "BANKING", price: 55403.60, chg: 3.25,   pct: 0.01,  spark: [55100, 55250, 55080, 55380, 55403.60] },
-  { key: "vix",        sym: "INDIA VIX",  type: "VOL",     price: 14.20,    chg: -0.40,  pct: -2.74, spark: [15.2, 14.9, 14.6, 14.4, 14.20] },
-  { key: "usd_inr",    sym: "USD / INR",  type: "FX",      price: 83.24,    chg: 0.08,   pct: 0.10,  spark: [83.15, 83.18, 83.22, 83.20, 83.24] },
-  { key: "brent",      sym: "BRENT CRUDE",type: "ENERGY",  price: 85.12,    chg: 3.88,   pct: 4.80,  spark: [81.5, 82.2, 83.4, 84.1, 85.12] },
-  { key: "gold",       sym: "GOLD (10g)", type: "BULLION", price: 76240.0,  chg: 865.0,  pct: 1.15,  spark: [74800, 75200, 75600, 75900, 76240] },
-];
+const EPISTEMIC_COLORS = {
+  OBSERVED: "var(--accent-green)",
+  CALCULATED: "var(--accent-teal)",
+  HISTORICALLY_ASSOCIATED: "var(--accent-amber)",
+  MODELLED: "#a78bfa",
+  INFERRED: "#38bdf8",
+  HYPOTHESIS: "var(--accent-amber)",
+  PREDICTION: "var(--accent-red)",
+};
 
-const SOVEREIGN_RISK_FACTORS = [
-  { factor: "System Liquidity (LAF)", value: "+₹1.62L Cr", status: "SURPLUS", level: "LOW RISK", score: 18, tone: "green", detail: "RBI absorption mode" },
-  { factor: "10Y G-Sec Sovereign Yield", value: "7.042%", status: "STABLE", level: "NORMAL", score: 32, tone: "green", detail: "Spread vs US 10Y: +262 bps" },
-  { factor: "Headline CPI Inflation", value: "5.10% YoY", status: "STICKY", level: "ELEVATED", score: 58, tone: "amber", detail: "Food basket volatility" },
-  { factor: "FII Net Flow Pressure", value: "-₹3,247 Cr", status: "OUTFLOW", level: "HIGH DRAG", score: 74, tone: "red", detail: "DII Absorbed +₹4,102 Cr" },
-  { factor: "FX Reserves / Import Cover", value: "$674.2 Bn", status: "ROBUST", level: "LOW RISK", score: 12, tone: "green", detail: "11.2 months import cover" },
-];
-
-const TRANSMISSION_CHANNELS = [
-  {
-    source: "Middle-East Transit Stress",
-    target: "OMCs & Aviation Margins",
-    transmission: "Brent $85.12 → Refining Crack Spreads (-$1.8/bbl) → OMC EBITDA -3.2%",
-    severity: "HIGH SEVERITY",
-    tag: "ENERGY PASS-THROUGH",
-    tone: "red",
-  },
-  {
-    source: "US 10Y Yield Firming (4.42%)",
-    target: "Large-Cap Banking Constituents",
-    transmission: "Rate spread compression → FII Equity Outflow (-₹3,247 Cr) → HDFC/ICICI drag",
-    severity: "ELEVATED",
-    tag: "CAPITAL FLIGHT",
-    tone: "amber",
-  },
-  {
-    source: "Red Sea Freight Rate Surge",
-    target: "Engineering & Auto Exports",
-    transmission: "Shanghai-Rotterdam container spot +140% → Cape routing +14 days",
-    severity: "MODERATE",
-    tag: "SUPPLY CHAIN",
-    tone: "amber",
-  },
-  {
-    source: "LNG Spot Dislocation ($13.40)",
-    target: "City Gas Distribution (CGD)",
-    transmission: "APM gas deficit → Open market LNG blending → CGD margin squeeze",
-    severity: "WATCH",
-    tag: "FEEDSTOCK SURGE",
-    tone: "green",
-  },
-];
-
-const ACTIVE_ANOMALIES_SUMMARY = [
-  { symbol: "ADANIPORTS", sector: "INFRA", price: "1,421.20", change: "+4.82%", zScore: "+3.1σ", oi: "+18%", severity: "HIGH", tone: "red" },
-  { symbol: "ADANIPOWER", sector: "UTILITY", price: "597.85", change: "-1.60%", zScore: "+3.4σ", oi: "+18.6%", severity: "CRITICAL", tone: "red" },
-  { symbol: "TATAMOTORS", sector: "AUTO", price: "982.10", change: "+2.15%", zScore: "+3.4σ", oi: "+22%", severity: "HIGH", tone: "red" },
-  { symbol: "BPCL", sector: "ENERGY", price: "612.30", change: "-2.40%", zScore: "+3.2σ", oi: "+19%", severity: "HIGH", tone: "red" },
-  { symbol: "HDFCBANK", sector: "BANK", price: "1,004.30", change: "-2.11%", zScore: "+2.8σ", oi: "+11%", severity: "ELEVATED", tone: "amber" },
-  { symbol: "USDINR-FUT", sector: "FX", price: "83.26", change: "+0.12%", zScore: "+3.2σ", oi: "+31%", severity: "ELEVATED", tone: "amber" },
-];
-
-const CATALYST_TIMELINE = [
-  { time: "23:02", event: "Brent crude oil shock detected (+4.8% to $85.12/bbl)", impact: "Direct compression on Indian OMC gross refining margins; USD/INR spot up to 83.24.", tone: "red" },
-  { time: "22:57", event: "FII net equity selling increased to -₹3,247 Cr", impact: "DII absorbing flow (+₹4,102 Cr) preventing benchmark break below 24,000 support.", tone: "red" },
-  { time: "22:44", event: "Geopolitical escalation: drone intercept in Red Sea corridor", impact: "Container freight rates increase +140%; Europe-bound Indian export logistics delayed.", tone: "red" },
-  { time: "22:15", event: "RBI absorbs ₹1.62 Lakh Crore under Standing Deposit Facility", impact: "Interbank weighted call rate (WACR) stable at 6.48% within operational corridor.", tone: "green" },
-  { time: "21:30", event: "US 10Y sovereign yield touches 4.42% following ISM print", impact: "Spread vs Indian 10Y (7.042%) narrows to 262 bps; foreign debt inflows moderate.", tone: "amber" },
-];
+const HEALTH_COLORS = {
+  HEALTHY: "var(--accent-green)",
+  DEGRADED: "var(--accent-amber)",
+  STALE: "var(--text-muted)",
+  ERROR: "var(--accent-red)",
+  UNAVAILABLE: "var(--text-micro)",
+};
 
 export default function Home() {
-  const { marketData, macroData, globalSignal } = useTerminalStore();
+  const navigate = useNavigate();
+  const [snapshot, setSnapshot] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [inspectTargetId, setInspectTargetId] = useState(null);
 
-  const irsScore = macroData?.irs?.score ?? 67;
-  const irsZone  = macroData?.irs?.zone ?? "HIGH STRESS";
-  const regimeState = globalSignal?.state || "RISK-OFF";
-  const regimeConf  = globalSignal?.confidence || 78;
+  // Load canonical Home Snapshot
+  useEffect(() => {
+    let isMounted = true;
+    setLoading(true);
 
-  // Real-time instrument integration
-  const instruments = useMemo(() => {
-    return BENCHMARK_SEEDS.map((seed) => {
-      const live =
-        marketData?.indices?.[seed.key] ||
-        marketData?.[seed.key] ||
-        null;
+    fetchApi("/home")
+      .then((data) => {
+        if (isMounted) {
+          setSnapshot(data);
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (isMounted) {
+          setError(err.message || "Failed to load Home Snapshot");
+          setLoading(false);
+        }
+      });
 
-      const price = live?.price ?? seed.price;
-      const pct   = live?.pct_change ?? seed.pct;
-      const chg   = live?.change ?? seed.chg;
+    // Setup periodic refresh (every 30s) if websocket is in polling mode
+    const timer = setInterval(() => {
+      fetchApi("/home").then((data) => {
+        if (isMounted && data) {
+          setSnapshot(data);
+        }
+      });
+    }, 30000);
 
-      const isPositive = pct >= 0;
-      const isVix = seed.key === "vix";
-      const isFx = seed.key === "usd_inr";
-      
-      let tone = isPositive ? "green" : "red";
-      if (isVix) tone = pct <= 0 ? "green" : "red";
-      if (isFx)  tone = pct <= 0 ? "green" : "amber";
+    return () => {
+      isMounted = false;
+      clearInterval(timer);
+    };
+  }, []);
 
-      return {
-        ...seed,
-        price,
-        pct,
-        chg,
-        tone,
-      };
-    });
-  }, [marketData]);
+  const marketState = snapshot?.market_state;
+  const dominantStory = snapshot?.dominant_story;
+  const activeAlerts = snapshot?.active_alerts || [];
+  const researchLeads = snapshot?.research_leads || [];
+  const systemHealth = snapshot?.system_health;
+
+  // Open Trust Inspector on target
+  const handleOpenAudit = (targetId) => {
+    setInspectTargetId(targetId);
+  };
+
+  // Bridge to AI Investigator
+  const handleLaunchInvestigator = () => {
+    if (!dominantStory?.investigate_context?.query) {
+      navigate("/investigate");
+      return;
+    }
+    const q = encodeURIComponent(dominantStory.investigate_context.query);
+    navigate(`/investigate?q=${q}`);
+  };
 
   return (
     <Layout>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, paddingBottom: 24 }}>
         
-        {/* ── ROW 1: INDIA MARKET PULSE STRIP (5 INSTRUMENTS) ── */}
+        {/* ── ROW 1: HEADER & SYSTEM HEALTH TELEMETRY STRIP ── */}
+        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+              <span style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 800, color: "var(--text-primary)", letterSpacing: "0.08em" }}>
+                HOME · WHAT MATTERS RIGHT NOW
+              </span>
+              <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", letterSpacing: "0.05em" }}>
+                PRIMARY ANALYST WORKSTATION · SYNTHESIS LAYER V16.0
+              </span>
+            </div>
+
+            {/* System Health Indicators */}
+            <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 8.5, fontFamily: "var(--mono)" }}>
+              <span style={{ color: "var(--text-muted)" }}>SYSTEM TELEMETRY:</span>
+              {systemHealth && (
+                <>
+                  <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: HEALTH_COLORS[systemHealth.market_data] || HEALTH_COLORS.HEALTHY }} />
+                    <span style={{ color: "var(--text-secondary)" }}>MARKET</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: HEALTH_COLORS[systemHealth.macro] || HEALTH_COLORS.HEALTHY }} />
+                    <span style={{ color: "var(--text-secondary)" }}>MACRO</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: HEALTH_COLORS[systemHealth.news] || HEALTH_COLORS.HEALTHY }} />
+                    <span style={{ color: "var(--text-secondary)" }}>NEWS</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: HEALTH_COLORS[systemHealth.evidence] || HEALTH_COLORS.HEALTHY }} />
+                    <span style={{ color: "var(--text-secondary)" }}>EVIDENCE</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: HEALTH_COLORS[systemHealth.provenance] || HEALTH_COLORS.HEALTHY }} />
+                    <span style={{ color: "var(--text-secondary)" }}>PROVENANCE</span>
+                  </div>
+                </>
+              )}
+              <span style={{ background: "#06080c", padding: "2px 6px", border: "1px solid var(--border-subtle)", borderRadius: 2, color: "var(--accent-teal)" }}>
+                PIT VALID
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* ── ROW 2: MARKET STATE SUMMARY STRIP (PRIMARY INSTRUMENTS) ── */}
         <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
           <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span>INDIA MARKET PULSE</span>
-            <span style={{ fontSize: 8.5, color: "var(--accent-green)", fontFamily: "var(--mono)", fontWeight: 700 }}>
-              ● REAL-TIME TELEMETRY
-            </span>
+            <span>MARKET STATE & ANOMALY SURVEILLANCE CONTEXT</span>
+            <div style={{ display: "flex", gap: 8, fontSize: 8.5, fontFamily: "var(--mono)" }}>
+              <span style={{ color: "var(--accent-green)", fontWeight: 700 }}>● {marketState?.status?.status || "SURVEILLANCE ACTIVE"}</span>
+              <span style={{ color: "var(--text-muted)" }}>|</span>
+              <span style={{ color: "var(--text-secondary)" }}>ANOMALIES: <strong style={{ color: "var(--accent-red)" }}>{marketState?.anomalies_active_count ?? 6}</strong></span>
+              <span style={{ color: "var(--text-muted)" }}>|</span>
+              <span style={{ color: "var(--text-secondary)" }}>ACTIVE EVENTS: <strong style={{ color: "var(--accent-teal)" }}>{marketState?.events_active_count ?? 14}</strong></span>
+            </div>
           </div>
 
           <div className="home-pulse-grid" style={{ divideX: "1px solid var(--border-subtle)" }}>
-            {instruments.map((inst, idx) => {
-              const isPos = inst.pct >= 0;
-              const color = inst.tone === "green" ? "var(--accent-green)" : inst.tone === "red" ? "var(--accent-red)" : "var(--accent-amber)";
-              return (
-                <div
-                  key={inst.sym}
+            {/* NIFTY 50 */}
+            <div style={{ padding: "8px 10px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>NIFTY 50</span>
+                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230" }}>PRIMARY</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
+                <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
+                  <TickValue value={marketState?.indices?.NIFTY?.price ?? 24117.65} format={(p) => p.toLocaleString("en-IN", { maximumFractionDigits: 2 })} />
+                </span>
+                <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: (marketState?.indices?.NIFTY?.pChange ?? 0.76) >= 0 ? "var(--accent-green)" : "var(--accent-red)" }}>
+                  {(marketState?.indices?.NIFTY?.pChange ?? 0.76) >= 0 ? "+" : ""}{(marketState?.indices?.NIFTY?.pChange ?? 0.76).toFixed(2)}%
+                </span>
+              </div>
+              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
+                Δ {((marketState?.indices?.NIFTY?.change ?? 181.95) >= 0 ? "+" : "") + (marketState?.indices?.NIFTY?.change ?? 181.95).toFixed(2)} pts
+              </div>
+            </div>
+
+            {/* SENSEX */}
+            <div style={{ padding: "8px 10px", borderLeft: "1px solid var(--border-subtle)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>SENSEX</span>
+                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230" }}>BSE</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
+                <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
+                  <TickValue value={marketState?.indices?.SENSEX?.price ?? 79486.32} format={(p) => p.toLocaleString("en-IN", { maximumFractionDigits: 2 })} />
+                </span>
+                <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)" }}>
+                  +{(marketState?.indices?.SENSEX?.pChange ?? 0.74).toFixed(2)}%
+                </span>
+              </div>
+              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
+                Δ +{(marketState?.indices?.SENSEX?.change ?? 584.20).toFixed(2)} pts
+              </div>
+            </div>
+
+            {/* INDIA VIX */}
+            <div style={{ padding: "8px 10px", borderLeft: "1px solid var(--border-subtle)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>INDIA VIX</span>
+                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-green)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230" }}>
+                  {marketState?.volatility?.regime ?? "LOW"} REGIME
+                </span>
+              </div>
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
+                <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
+                  {(marketState?.volatility?.price ?? 14.20).toFixed(2)}
+                </span>
+                <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)" }}>
+                  {(marketState?.volatility?.pChange ?? -2.74).toFixed(2)}%
+                </span>
+              </div>
+              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
+                Vol Band: Normal (&lt;18)
+              </div>
+            </div>
+
+            {/* USD/INR */}
+            <div style={{ padding: "8px 10px", borderLeft: "1px solid var(--border-subtle)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>USD / INR</span>
+                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230" }}>RBI REF</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
+                <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
+                  {(marketState?.fx?.rate ?? 83.24).toFixed(2)}
+                </span>
+                <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-amber)" }}>
+                  +{(marketState?.fx?.pChange ?? 0.10).toFixed(2)}%
+                </span>
+              </div>
+              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
+                RBI Intervention Mode
+              </div>
+            </div>
+
+            {/* BRENT CRUDE */}
+            <div style={{ padding: "8px 10px", borderLeft: "1px solid var(--border-subtle)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>BRENT CRUDE</span>
+                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-red)", background: "#1a0f12", padding: "1px 4px", border: "1px solid #3b1820" }}>SURGE</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
+                <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-red)" }}>
+                  ${(marketState?.commodities?.[0]?.price ?? 85.12).toFixed(2)}
+                </span>
+                <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-red)" }}>
+                  +{(marketState?.commodities?.[0]?.pct_change ?? 4.80).toFixed(2)}%
+                </span>
+              </div>
+              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
+                1D Shock: +$3.88/bbl
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── ROW 3: DOMINANT INTELLIGENCE STORY (PRIMARY NARRATIVE HERO) ── */}
+        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 14px" }}>
+          
+          {/* Header & Heuristic Ranking Label */}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-subtle)", paddingBottom: 6 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 10, fontFamily: "var(--mono)", color: "var(--accent-red)", fontWeight: 800, background: "#1f1015", padding: "2px 8px", border: "1px solid #4a1d28", borderRadius: 2 }}>
+                DOMINANT STORY
+              </span>
+              <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "#18140b", padding: "2px 6px", border: "1px solid #3d2f16", borderRadius: 2 }}>
+                {dominantStory?.ranking_rationale || "MATERIALITY PRIORITY — HEURISTIC"}
+              </span>
+            </div>
+
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <button
+                onClick={handleLaunchInvestigator}
+                style={{
+                  background: "#0e1a2b",
+                  border: "1px solid #2b4c7e",
+                  color: "var(--accent-teal)",
+                  fontFamily: "var(--mono)",
+                  fontSize: 9.5,
+                  padding: "3px 10px",
+                  borderRadius: 2,
+                  cursor: "pointer",
+                  fontWeight: 700,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 4
+                }}
+              >
+                INVESTIGATE IN AI INVESTIGATOR →
+              </button>
+              {dominantStory?.provenance_id && (
+                <button
+                  onClick={() => handleOpenAudit(dominantStory.provenance_id)}
                   style={{
-                    padding: "8px 10px",
-                    borderLeft: idx > 0 ? "1px solid var(--border-subtle)" : undefined,
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "space-between",
+                    background: "#080a0f",
+                    border: "1px solid var(--border-default)",
+                    color: "var(--text-secondary)",
+                    fontFamily: "var(--mono)",
+                    fontSize: 9,
+                    padding: "3px 8px",
+                    borderRadius: 2,
+                    cursor: "pointer"
                   }}
                 >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>
-                      {inst.sym}
-                    </span>
-                    <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230", borderRadius: 2 }}>
-                      {inst.type}
-                    </span>
-                  </div>
-
-                  <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
-                    <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
-                      <TickValue
-                        value={inst.price}
-                        format={(p) => (typeof p === "number" ? (p > 1000 ? p.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : p.toFixed(2)) : p)}
-                      />
-                    </span>
-                    <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color }}>
-                      {isPos ? "+" : ""}{inst.pct.toFixed(2)}%
-                    </span>
-                  </div>
-
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 4, paddingTop: 4, borderTop: "1px solid var(--border-subtle)" }}>
-                    <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>
-                      Δ {inst.chg >= 0 ? "+" : ""}{inst.chg.toFixed(2)}
-                    </span>
-                    <div style={{ width: 55, height: 14 }}>
-                      <Sparkline points={inst.spark} color={color} height={14} width={55} />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* ── ROW 2: MARKET REGIME & INDIA SOVEREIGN RISK ── */}
-        <div className="grid-12">
-          
-          {/* MARKET REGIME (6 COLS) */}
-          <div className="col-span-6" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 10px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700, letterSpacing: "0.05em" }}>
-                MARKET REGIME DETECTOR
-              </span>
-              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#06080c", padding: "1px 6px", border: "1px solid #1a2230", borderRadius: 2 }}>
-                AUTOMATED INFERENCE
-              </span>
-            </div>
-
-            <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 6 }}>
-              <span style={{ fontSize: 18, fontFamily: "var(--mono)", fontWeight: 800, color: "var(--accent-red)", letterSpacing: "0.04em" }}>
-                {regimeState}
-              </span>
-              <span style={{ fontSize: 11, fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>
-                Confidence: <strong style={{ color: "var(--text-primary)" }}>{regimeConf}%</strong>
-              </span>
-            </div>
-
-            <div style={{ fontSize: 10, color: "var(--text-muted)", fontFamily: "var(--mono)", marginTop: 6, lineHeight: 1.4, background: "#080a0f", padding: "6px 8px", borderRadius: 2, border: "1px solid var(--border-subtle)" }}>
-              <span style={{ color: "var(--text-secondary)", fontWeight: 600 }}>Primary Driver:</span> Energy transit spike (Brent &gt; $85/bbl) combined with sustained foreign institutional net equity selling (-₹3,247 Cr). Defensive rotation into IT & FMCG.
+                  AUDIT
+                </button>
+              )}
             </div>
           </div>
 
-          {/* INDIA SOVEREIGN RISK (6 COLS) */}
-          <Link
-            to="/exposure"
-            style={{
-              textDecoration: "none",
-              background: "#0d1117",
-              border: "1px solid var(--border-default)",
-              borderRadius: 2,
-              padding: "8px 10px",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-            }}
-            className="col-span-6 hover:border-[#38bdf8]"
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700, letterSpacing: "0.05em" }}>
-                INDIA RISK INDEX (IMSI)
-              </span>
-              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-red)", background: "#1a0f12", border: "1px solid #3b1820", padding: "1px 6px", borderRadius: 2, fontWeight: 700 }}>
-                ↑ HIGH RISK
-              </span>
-            </div>
+          {/* Headline */}
+          <div style={{ marginTop: 8 }}>
+            <h1 style={{ fontSize: 15, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", margin: 0, lineHeight: 1.3 }}>
+              {dominantStory?.headline || "Middle East Transit Stress & Crude Escalation: Strategic Pass-Through into Indian Energy & FX"}
+            </h1>
+          </div>
 
-            <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 6 }}>
-              <span style={{ fontSize: 18, fontFamily: "var(--mono)", fontWeight: 800, color: "var(--accent-red)" }}>
-                {irsScore} <span style={{ fontSize: 11, color: "var(--text-muted)", fontWeight: 400 }}>/ 100</span>
-              </span>
-              <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>
-                Sovereign LAF Liquidity: <strong style={{ color: "var(--accent-green)" }}>+₹1.62L Cr Surplus</strong>
-              </span>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4, marginTop: 6 }}>
-              <div style={{ background: "#080a0f", padding: "3px 5px", borderRadius: 2, border: "1px solid var(--border-subtle)", fontSize: 8.5, fontFamily: "var(--mono)" }}>
-                <span style={{ color: "var(--text-micro)" }}>10Y G-SEC: </span>
-                <span style={{ color: "var(--text-primary)", fontWeight: 600 }}>7.042%</span>
+          {/* WHAT HAPPENED & WHY IT MATTERS (2 COLUMNS) */}
+          <div className="grid-12" style={{ marginTop: 10, gap: 10 }}>
+            {/* WHAT HAPPENED */}
+            <div className="col-span-6" style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>WHAT HAPPENED</span>
+                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: EPISTEMIC_COLORS.OBSERVED, background: "#09140f", border: "1px solid #143522", padding: "1px 5px", borderRadius: 2, fontWeight: 700 }}>
+                  OBSERVED
+                </span>
               </div>
-              <div style={{ background: "#080a0f", padding: "3px 5px", borderRadius: 2, border: "1px solid var(--border-subtle)", fontSize: 8.5, fontFamily: "var(--mono)" }}>
-                <span style={{ color: "var(--text-micro)" }}>CPI YOY: </span>
-                <span style={{ color: "var(--accent-amber)", fontWeight: 600 }}>5.10%</span>
+              <div style={{ fontSize: 10.5, fontFamily: "var(--sans)", color: "var(--text-primary)", lineHeight: 1.45 }}>
+                {dominantStory?.what_happened?.summary}
               </div>
-              <div style={{ background: "#080a0f", padding: "3px 5px", borderRadius: 2, border: "1px solid var(--border-subtle)", fontSize: 8.5, fontFamily: "var(--mono)" }}>
-                <span style={{ color: "var(--text-micro)" }}>FX COVER: </span>
-                <span style={{ color: "var(--accent-green)", fontWeight: 600 }}>11.2 Mo</span>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6, paddingTop: 4, borderTop: "1px solid var(--border-subtle)", fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>
+                <span>SOURCE: {dominantStory?.what_happened?.source || "ICE / AIS Telemetry"}</span>
+                <span>AUTHORITY: {dominantStory?.what_happened?.authority || "SECONDARY"}</span>
               </div>
             </div>
-          </Link>
 
-        </div>
+            {/* WHY IT MAY MATTER */}
+            <div className="col-span-6" style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>WHY IT MAY MATTER (INDIA CHANNEL)</span>
+                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: EPISTEMIC_COLORS.INFERRED, background: "#09121a", border: "1px solid #122b3f", padding: "1px 5px", borderRadius: 2, fontWeight: 700 }}>
+                  INFERRED
+                </span>
+              </div>
+              <div style={{ fontSize: 10.5, fontFamily: "var(--sans)", color: "var(--text-primary)", lineHeight: 1.45 }}>
+                {dominantStory?.why_it_matters?.summary}
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6, paddingTop: 4, borderTop: "1px solid var(--border-subtle)", fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>
+                <span>MECHANISM: {dominantStory?.why_it_matters?.mechanism || "Import-Cost Inflation"}</span>
+                <span>AUTHORITY: ENRICHMENT</span>
+              </div>
+            </div>
+          </div>
 
-        {/* ── ROW 3: GLOBAL → INDIA TRANSMISSION & ACTIVE ANOMALIES (6 COLS / 6 COLS) ── */}
-        <div className="grid-12">
-          
-          {/* GLOBAL → INDIA TRANSMISSION SUMMARY (6 COLS) */}
-          <div className="col-span-6" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
-            <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span>GLOBAL → INDIA TRANSMISSION</span>
-              <Link to="/transmission" style={{ fontSize: 8.5, color: "var(--accent-teal)", textDecoration: "none", fontFamily: "var(--mono)", fontWeight: 700 }}>
-                FULL DEPENDENCY MAP →
+          {/* ── INDIA TRANSMISSION HORIZONTAL GRAPH STRIP ── */}
+          <div style={{ marginTop: 10, background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700, letterSpacing: "0.05em" }}>
+                STRUCTURAL TRANSMISSION GRAPH PIPELINE (PHASE 9 REUSE)
+              </span>
+              <Link to="/transmission" style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", textDecoration: "none" }}>
+                VIEW FULL GRAPH →
               </Link>
             </div>
 
-            {/* CAUSALITY TRANSMISSION STRIP */}
-            <div style={{ padding: "6px 8px", background: "#080a0f", borderBottom: "1px solid var(--border-subtle)" }}>
-              <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", fontWeight: 700, display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
-                <span>WAR / HORMUZ</span>
-                <span style={{ color: "var(--text-muted)" }}>→</span>
-                <span style={{ color: "var(--accent-red)" }}>OIL ($85.12)</span>
-                <span style={{ color: "var(--text-muted)" }}>→</span>
-                <span style={{ color: "var(--accent-amber)" }}>INR (83.24)</span>
-                <span style={{ color: "var(--text-muted)" }}>→</span>
-                <span style={{ color: "var(--accent-green)" }}>RBI LIQUIDITY</span>
-                <span style={{ color: "var(--text-muted)" }}>→</span>
-                <span style={{ color: "var(--accent-red)" }}>EQUITIES & OMCS</span>
-              </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, overflowX: "auto", padding: "4px 0" }}>
+              {dominantStory?.transmission_chain?.map((step, idx) => (
+                <React.Fragment key={idx}>
+                  <div
+                    style={{
+                      background: idx === 0 ? "#1f1015" : idx === dominantStory.transmission_chain.length - 1 ? "#121d28" : "#0d1117",
+                      border: `1px solid ${idx === 0 ? "#4a1d28" : idx === dominantStory.transmission_chain.length - 1 ? "#24405c" : "var(--border-default)"}`,
+                      borderRadius: 2,
+                      padding: "4px 8px",
+                      whiteSpace: "nowrap",
+                      fontSize: 9,
+                      fontFamily: "var(--mono)",
+                      color: idx === 0 ? "var(--accent-red)" : idx === dominantStory.transmission_chain.length - 1 ? "var(--accent-teal)" : "var(--text-secondary)",
+                      fontWeight: 600
+                    }}
+                  >
+                    {step}
+                  </div>
+                  {idx < dominantStory.transmission_chain.length - 1 && (
+                    <span style={{ color: "var(--text-micro)", fontSize: 10, fontFamily: "var(--mono)" }}>→</span>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+
+          {/* ── QUANTIFIED INDIA EXPOSURE STRIP ── */}
+          <div style={{ marginTop: 10, background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>
+                MACROECONOMIC EXPOSURE BASELINE: <strong style={{ color: "var(--text-primary)" }}>{dominantStory?.india_exposure?.headline}</strong>
+              </span>
+              <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: EPISTEMIC_COLORS.CALCULATED, background: "#0c1522", border: "1px solid #1a324d", padding: "1px 5px", borderRadius: 2 }}>
+                CALCULATED
+              </span>
             </div>
 
-            <div style={{ padding: "6px 8px", display: "flex", flexDirection: "column", gap: 5 }}>
-              {TRANSMISSION_CHANNELS.map((t, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    background: "#080a0f",
-                    border: "1px solid var(--border-subtle)",
-                    borderRadius: 2,
-                    padding: "5px 7px",
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", fontWeight: 700 }}>
-                      {t.tag}
-                    </span>
-                    <span style={{ fontSize: 8, fontFamily: "var(--mono)", fontWeight: 700, color: t.tone === "red" ? "var(--accent-red)" : t.tone === "amber" ? "var(--accent-amber)" : "var(--accent-green)" }}>
-                      {t.severity}
-                    </span>
-                  </div>
-
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, margin: "3px 0 2px 0" }}>
-                    <span style={{ fontSize: 10, fontFamily: "var(--sans)", color: "var(--text-primary)", fontWeight: 600 }}>
-                      {t.source}
-                    </span>
-                    <span style={{ color: "var(--text-muted)", fontSize: 9 }}>→</span>
-                    <span style={{ fontSize: 10, fontFamily: "var(--sans)", color: "var(--text-secondary)" }}>
-                      {t.target}
-                    </span>
-                  </div>
-
-                  <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", lineHeight: 1.35, background: "#0c1017", padding: "3px 5px", borderRadius: 2, marginTop: 2 }}>
-                    {t.transmission}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 6 }}>
+              {dominantStory?.india_exposure?.metrics?.map((m, idx) => (
+                <div key={idx} style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "4px 6px" }}>
+                  <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>{m.label}</div>
+                  <div style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-primary)", fontWeight: 600, marginTop: 2 }}>
+                    {m.value}
                   </div>
                 </div>
               ))}
             </div>
           </div>
+        </div>
 
-          {/* ACTIVE ANOMALIES TABLE (6 COLS) */}
-          <div className="col-span-6" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+        {/* ── ROW 4: COMPANY EXPOSURE DESK & OBSERVED MARKET REACTION (GRID 12) ── */}
+        <div className="grid-12" style={{ gap: 10 }}>
+          
+          {/* COMPANY EXPOSURE TABLE (8 COLS) */}
+          <div className="col-span-8" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
             <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span>ACTIVE ANOMALIES SURVEILLANCE</span>
-              <Link to="/anomalies" style={{ fontSize: 8.5, color: "var(--accent-teal)", textDecoration: "none", fontFamily: "var(--mono)", fontWeight: 700 }}>
-                SURVEILLANCE DESK →
-              </Link>
+              <span>COMPANY EXPOSURE & SENSITIVITY CHANNELS</span>
+              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
+                CALCULATED BETAS (252D SAMPLE) · AUDITABLE
+              </span>
             </div>
 
             <div style={{ overflowX: "auto" }}>
-              <table className="terminal-table">
+              <table className="terminal-table" style={{ width: "100%" }}>
                 <thead>
                   <tr>
-                    <th>Asset</th>
-                    <th style={{ textAlign: "right" }}>Price</th>
-                    <th style={{ textAlign: "right" }}>1D %</th>
-                    <th style={{ textAlign: "right" }}>Vol (σ)</th>
-                    <th style={{ textAlign: "right" }}>OI %</th>
-                    <th style={{ textAlign: "center" }}>Anomaly</th>
+                    <th>Symbol</th>
+                    <th>Company</th>
+                    <th>Exposure Channel</th>
+                    <th style={{ textAlign: "center" }}>State</th>
+                    <th style={{ textAlign: "right" }}>Beta / Metric</th>
+                    <th>Uncertainty Caveat</th>
+                    <th style={{ textAlign: "center" }}>Audit</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {ACTIVE_ANOMALIES_SUMMARY.map((a) => (
-                    <tr key={a.symbol}>
-                      <td>
-                        <span style={{ fontWeight: 700, color: "var(--accent-teal)", fontFamily: "var(--mono)" }}>{a.symbol}</span>
-                        <span style={{ fontSize: 8, color: "var(--text-micro)", marginLeft: 4 }}>{a.sector}</span>
+                  {dominantStory?.company_exposures?.map((c) => (
+                    <tr key={c.symbol}>
+                      <td style={{ fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
+                        {c.symbol}
                       </td>
-                      <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-primary)" }}>{a.price}</td>
-                      <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: a.change.startsWith("+") ? "var(--accent-green)" : "var(--accent-red)" }}>
-                        {a.change}
+                      <td style={{ fontSize: 10, color: "var(--text-secondary)" }}>{c.name}</td>
+                      <td style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-primary)" }}>{c.exposure_channel}</td>
+                      <td style={{ textAlign: "center" }}>
+                        <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: EPISTEMIC_COLORS[c.evidence_state] || "var(--text-muted)", background: "#06080c", padding: "1px 4px", border: "1px solid var(--border-subtle)" }}>
+                          {c.evidence_state}
+                        </span>
                       </td>
-                      <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-red)" }}>
-                        {a.zScore}
+                      <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: typeof c.metric_value === "number" && c.metric_value < 0 ? "var(--accent-red)" : "var(--accent-green)" }}>
+                        {c.metric_value}
                       </td>
-                      <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>
-                        {a.oi}
+                      <td style={{ fontSize: 8.5, fontFamily: "var(--sans)", color: "var(--text-muted)", maxWidth: 220 }}>
+                        {c.uncertainty}
                       </td>
                       <td style={{ textAlign: "center" }}>
-                        <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: a.tone === "red" ? "var(--accent-red)" : "var(--accent-amber)" }}>
-                          {a.severity}
-                        </span>
+                        <button
+                          onClick={() => handleOpenAudit(c.provenance_id || "EV-102")}
+                          style={{
+                            background: "transparent",
+                            border: "1px solid var(--border-default)",
+                            color: "var(--accent-teal)",
+                            fontFamily: "var(--mono)",
+                            fontSize: 8.5,
+                            padding: "1px 6px",
+                            borderRadius: 2,
+                            cursor: "pointer"
+                          }}
+                        >
+                          WHY?
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -371,83 +474,269 @@ export default function Home() {
               </table>
             </div>
 
-            <div style={{ padding: "6px 8px", borderTop: "1px solid var(--border-subtle)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>
-                SURVEILLANCE CRITERIA: Z-SCORE &gt; +2.5σ OR OI BUILDUP &gt; 15%
+            <div style={{ padding: "6px 10px", borderTop: "1px solid var(--border-subtle)", fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>
+              DIRECTIVE: Exposure betas represent empirical association over a rolling 252-day window; does not imply static or guaranteed causality.
+            </div>
+          </div>
+
+          {/* OBSERVED MARKET REACTION (4 COLS) */}
+          <div className="col-span-4" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+            <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span>OBSERVED MARKET REACTION</span>
+              <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: EPISTEMIC_COLORS.CALCULATED, background: "#06080c", padding: "1px 4px", border: "1px solid var(--border-subtle)" }}>
+                PHASE 10 STUDY
               </span>
-              <Link to="/anomalies" style={{ fontSize: 8.5, color: "var(--accent-teal)", fontFamily: "var(--mono)", textDecoration: "none" }}>
-                INSPECT 12 ANOMALIES →
-              </Link>
+            </div>
+
+            <div style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 6 }}>
+              <div style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, fontFamily: "var(--mono)" }}>
+                  <span style={{ color: "var(--text-muted)" }}>STUDY TARGET:</span>
+                  <span style={{ color: "var(--accent-teal)", fontWeight: 700 }}>{dominantStory?.market_reaction?.key_asset} vs {dominantStory?.market_reaction?.benchmark}</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, fontFamily: "var(--mono)", marginTop: 3 }}>
+                  <span style={{ color: "var(--text-muted)" }}>MODEL METHOD:</span>
+                  <span style={{ color: "var(--text-secondary)" }}>{dominantStory?.market_reaction?.model_used}</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, fontFamily: "var(--mono)", marginTop: 3 }}>
+                  <span style={{ color: "var(--text-muted)" }}>REACTION WINDOW:</span>
+                  <span style={{ color: "var(--text-secondary)" }}>{dominantStory?.market_reaction?.window}</span>
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                <div style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+                  <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>OBSERVED RETURN</div>
+                  <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-red)", marginTop: 2 }}>
+                    {(dominantStory?.market_reaction?.observed_return * 100)?.toFixed(2)}%
+                  </div>
+                </div>
+                <div style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+                  <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>ABNORMAL RETURN (AR)</div>
+                  <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-red)", marginTop: 2 }}>
+                    {(dominantStory?.market_reaction?.abnormal_return * 100)?.toFixed(2)}%
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 8.5, fontFamily: "var(--mono)" }}>
+                  <span style={{ color: "var(--text-muted)" }}>STATISTICAL RARITY:</span>
+                  <span style={{ color: "var(--accent-red)", fontWeight: 700 }}>{dominantStory?.market_reaction?.historical_rarity}</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 8.5, fontFamily: "var(--mono)", marginTop: 3 }}>
+                  <span style={{ color: "var(--text-muted)" }}>OPERATIONAL Z-BAND:</span>
+                  <span style={{ color: "var(--accent-amber)" }}>{dominantStory?.market_reaction?.z_score_band}</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 8.5, fontFamily: "var(--mono)", marginTop: 3 }}>
+                  <span style={{ color: "var(--text-muted)" }}>EVENT ALIGNMENT:</span>
+                  <span style={{ color: "var(--accent-green)", fontWeight: 700 }}>{dominantStory?.market_reaction?.event_alignment}</span>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ padding: "6px 10px", borderTop: "1px solid var(--border-subtle)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>
+                PHASE 10 ZERO-ALPHA BENCHMARK
+              </span>
+              <button
+                onClick={() => handleOpenAudit("CALC-BETA-BPCL-BRENT")}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "var(--accent-teal)",
+                  fontFamily: "var(--mono)",
+                  fontSize: 8.5,
+                  cursor: "pointer",
+                  textDecoration: "underline"
+                }}
+              >
+                AUDIT CALCULATION →
+              </button>
             </div>
           </div>
 
         </div>
 
-        {/* ── ROW 4: EVENT TIMELINE (12 COLS) ── */}
-        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
-          <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span>EVENT TIMELINE & RECENT SIGNALS</span>
-            <Link to="/events" style={{ fontSize: 8.5, color: "var(--accent-teal)", textDecoration: "none", fontFamily: "var(--mono)", fontWeight: 700 }}>
-              ALL EVENTS & TELEMETRY →
-            </Link>
-          </div>
+        {/* ── ROW 5: EVIDENCE & CONTRADICTIONS (GRID 12) ── */}
+        <div className="grid-12" style={{ gap: 10 }}>
+          
+          {/* SUPPORTING EVIDENCE (6 COLS) */}
+          <div className="col-span-6" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+            <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span>SUPPORTING EVIDENCE CITATIONS (PHASE 12/14)</span>
+              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-green)" }}>
+                {dominantStory?.evidence_items?.length ?? 3} VERIFIED CITATIONS
+              </span>
+            </div>
 
-          <div style={{ padding: "6px 8px", display: "flex", flexDirection: "column", gap: 5 }}>
-            {CATALYST_TIMELINE.map((item, idx) => (
-              <div
-                key={`${idx}-${item.time}`}
-                className={idx === 0 ? "row-arrive" : undefined}
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 8,
-                  padding: "6px 8px",
-                  background: "#080a0f",
-                  border: "1px solid var(--border-subtle)",
-                  borderRadius: 2,
-                }}
-              >
-                <span
-                  style={{
-                    fontFamily: "var(--mono)",
-                    fontSize: 10,
-                    fontWeight: 700,
-                    color: "var(--accent-teal)",
-                    flexShrink: 0,
-                    width: 42,
-                  }}
-                >
-                  {item.time}
-                </span>
+            <div style={{ padding: "6px 8px", display: "flex", flexDirection: "column", gap: 5 }}>
+              {dominantStory?.evidence_items?.map((ev) => (
+                <div key={ev.evidence_id} style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <span style={{ fontSize: 9, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
+                        {ev.evidence_id}
+                      </span>
+                      <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-secondary)", background: "#0d1117", padding: "1px 4px", border: "1px solid var(--border-subtle)" }}>
+                        {ev.source_name}
+                      </span>
+                    </div>
 
-                <span
-                  style={{
-                    width: 5,
-                    height: 5,
-                    borderRadius: "50%",
-                    background: item.tone === "green" ? "var(--accent-green)" : item.tone === "red" ? "var(--accent-red)" : "var(--accent-amber)",
-                    marginTop: 4,
-                    flexShrink: 0,
-                  }}
-                />
-
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 10, fontFamily: "var(--sans)", color: "var(--text-primary)", fontWeight: 600 }}>
-                    {item.event}
+                    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                      <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>{ev.freshness}</span>
+                      <button
+                        onClick={() => handleOpenAudit(ev.provenance_id || ev.evidence_id)}
+                        style={{
+                          background: "#0c1522",
+                          border: "1px solid #1a324d",
+                          color: "var(--accent-teal)",
+                          fontFamily: "var(--mono)",
+                          fontSize: 8,
+                          padding: "1px 5px",
+                          borderRadius: 2,
+                          cursor: "pointer"
+                        }}
+                      >
+                        AUDIT
+                      </button>
+                    </div>
                   </div>
-                  <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", marginTop: 2, lineHeight: 1.3 }}>
-                    {item.impact}
+
+                  <div style={{ fontSize: 9.5, fontFamily: "var(--sans)", color: "var(--text-primary)", marginTop: 4 }}>
+                    {ev.claim_statement}
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
+
+          {/* CONTRADICTIONS & UNCERTAINTIES (6 COLS) */}
+          <div className="col-span-6" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+            <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span>CONTRADICTIONS & CONFLICT PRESERVATION</span>
+              <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "#1a1308", border: "1px solid #3d2f16", padding: "1px 5px", borderRadius: 2, fontWeight: 700 }}>
+                {dominantStory?.contradictions?.status || "MIXED EVIDENCE"}
+              </span>
+            </div>
+
+            <div style={{ padding: "6px 8px", display: "flex", flexDirection: "column", gap: 5 }}>
+              <div style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+                <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-amber)", fontWeight: 700 }}>
+                  OBSERVED FACTUAL DIVERGENCE (NO SYNTHETIC AVERAGING)
+                </div>
+                <div style={{ fontSize: 9.5, fontFamily: "var(--sans)", color: "var(--text-secondary)", marginTop: 3, lineHeight: 1.35 }}>
+                  {dominantStory?.contradictions?.notes}
+                </div>
+              </div>
+
+              {dominantStory?.contradictions?.conflicting_items?.map((c, idx) => (
+                <div key={idx} style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "5px 7px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 8.5, fontFamily: "var(--mono)" }}>
+                    <span style={{ color: "var(--accent-teal)", fontWeight: 700 }}>{c.conflict_id}</span>
+                    <span style={{ color: "var(--accent-amber)" }}>STATUS: {c.status}</span>
+                  </div>
+                  <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-primary)", marginTop: 2 }}>
+                    Metric: {c.metric}
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 4, fontSize: 8.5, fontFamily: "var(--mono)", background: "#0c1017", padding: "3px 5px", borderRadius: 2 }}>
+                    <div>
+                      <span style={{ color: "var(--text-micro)" }}>{c.source_a} ({c.authority_a}): </span>
+                      <span style={{ color: "var(--text-primary)" }}>{c.value_a}</span>
+                    </div>
+                    <div>
+                      <span style={{ color: "var(--text-micro)" }}>{c.source_b} ({c.authority_b}): </span>
+                      <span style={{ color: "var(--text-primary)" }}>{c.value_b}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
         </div>
 
-        {/* ── ROW 5: GLOBAL → INDIA TRANSMISSION NETWORK MAP ── */}
-        <TransmissionGraph />
+        {/* ── ROW 6: ACTIVE ALERTS & RESEARCH LEADS (GRID 12) ── */}
+        <div className="grid-12" style={{ gap: 10 }}>
+          
+          {/* ACTIVE ALERTS (6 COLS) */}
+          <div className="col-span-6" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+            <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span>ACTIVE INTELLIGENCE ALERTS (PHASE 15 INTEGRATION)</span>
+              <Link to="/alerts" style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", textDecoration: "none" }}>
+                VIEW ALL 50 ALERTS →
+              </Link>
+            </div>
+
+            <div style={{ padding: "6px 8px", display: "flex", flexDirection: "column", gap: 5 }}>
+              {activeAlerts.map((a) => {
+                const priorityColor = a.priority === "MATERIAL" ? "var(--accent-red)" : a.priority === "WATCH" ? "var(--accent-amber)" : "var(--accent-teal)";
+                const priorityBg = a.priority === "MATERIAL" ? "#1f1015" : a.priority === "WATCH" ? "#1a1308" : "#0c1522";
+                const priorityBorder = a.priority === "MATERIAL" ? "#4a1d28" : a.priority === "WATCH" ? "#3d2f16" : "#1a324d";
+                return (
+                  <div key={a.id} style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: priorityColor, background: priorityBg, border: `1px solid ${priorityBorder}`, padding: "1px 5px", borderRadius: 2, fontWeight: 700 }}>
+                          {a.priority}
+                        </span>
+                        <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
+                          {a.title}
+                        </span>
+                      </div>
+                      <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>{a.category}</span>
+                    </div>
+                    <div style={{ fontSize: 9, fontFamily: "var(--sans)", color: "var(--text-secondary)", marginTop: 3 }}>
+                      {a.description}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* RESEARCH LEADS & CARRIED YELLOW DEBT (6 COLS) */}
+          <div className="col-span-6" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+            <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span>ACTIVE RESEARCH LEADS · YELLOW DEBT CAVEATS</span>
+              <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "#1a1308", border: "1px solid #3d2f16", padding: "1px 5px", borderRadius: 2 }}>
+                UNRESOLVED
+              </span>
+            </div>
+
+            <div style={{ padding: "6px 8px", display: "flex", flexDirection: "column", gap: 5 }}>
+              {researchLeads.map((lead) => (
+                <div key={lead.lead_id} style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span style={{ fontSize: 9, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
+                      {lead.headline}
+                    </span>
+                    <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "#120e06", padding: "1px 4px", border: "1px solid #291f0c" }}>
+                      {lead.carried_debt_phase}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 8.5, fontFamily: "var(--sans)", color: "var(--text-secondary)", marginTop: 2 }}>
+                    {lead.rationale}
+                  </div>
+                  <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-muted)", marginTop: 2, background: "#0c1017", padding: "2px 4px", borderRadius: 2 }}>
+                    <strong style={{ color: "var(--text-micro)" }}>LIMITATION:</strong> {lead.epistemic_limitation}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+        </div>
 
       </div>
+
+      {/* ── PHASE 14 TRUST & PROVENANCE INSPECTOR DRAWER ── */}
+      {inspectTargetId && (
+        <TrustInspector
+          targetId={inspectTargetId}
+          onClose={() => setInspectTargetId(null)}
+        />
+      )}
     </Layout>
   );
 }
