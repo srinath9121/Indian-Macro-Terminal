@@ -37,7 +37,19 @@ function RegionCard({ region, score }) {
   const color = score >= 70 ? "var(--accent-red)" : score >= 45 ? "var(--accent-amber)" : "var(--accent-teal)";
   const label = score >= 70 ? "HIGH" : score >= 45 ? "ELEVATED" : "STABLE";
   return (
-    <div style={{ background: "var(--bg-card)", border: `1px solid var(--border-default)`, borderLeft: `3px solid ${color}`, borderRadius: 2, padding: "8px 10px" }}>
+    <div
+      className="tactile-row"
+      style={{
+        background: "rgba(10, 14, 20, 0.82)",
+        backdropFilter: "blur(12px)",
+        WebkitBackdropFilter: "blur(12px)",
+        border: "1px solid rgba(255, 255, 255, 0.08)",
+        borderLeft: `3px solid ${color}`,
+        borderRadius: 2,
+        padding: "8px 10px",
+        boxShadow: "0 4px 16px rgba(0,0,0,0.35)",
+      }}
+    >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 3 }}>
         <div style={{ color: "var(--text-primary)", fontSize: 11, fontWeight: 700, fontFamily: "var(--mono)" }}>{region.name.toUpperCase()}</div>
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
@@ -53,6 +65,7 @@ export default function GeoMap() {
   const [gdeltData, setGdeltData]     = useState(null);
   const [countryScores, setCountryScores] = useState({});
   const [selectedCountry, setSelectedCountry] = useState(null);
+  const [selectedRoute, setSelectedRoute] = useState(null);
   const [loading, setLoading]         = useState(true);
 
   useEffect(() => {
@@ -103,9 +116,13 @@ export default function GeoMap() {
     return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false }) + " IST";
   };
 
+  const displayedArcs = selectedRoute
+    ? ARCS_DATA.filter((a) => a.label.toLowerCase() === selectedRoute.toLowerCase() || (selectedRoute === "Middle East" && (a.label === "Iran" || a.label === "Saudi")))
+    : ARCS_DATA;
+
   return (
     <Layout noPadding={true}>
-      <div className="geomap-container" style={{ position: "relative", width: "100%", height: "calc(100vh - 52px)", overflow: "hidden", background: "var(--bg-card)" }}>
+      <div className="geomap-container" style={{ position: "relative", width: "100%", height: "calc(100vh - 52px)", overflow: "hidden", background: "#05070a" }}>
         
         {/* Globe Container (Full Screen) */}
         <div className="geomap-globe-wrap" style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }}>
@@ -113,18 +130,18 @@ export default function GeoMap() {
             <MainGlobe
               gtiValue={gti}
               countryScores={countryScores}
-              arcsData={ARCS_DATA}
+              arcsData={displayedArcs}
               onCountryClick={(name) => setSelectedCountry(name)}
             />
           </ErrorBoundary>
         </div>
 
-        {/* Overlay: Left Panel */}
+        {/* GM1: Overlay Left Panel (Translucent Floating HUD) */}
         <div className="geomap-overlay-left" style={{ position: "absolute", top: 16, left: 16, width: 280, display: "flex", flexDirection: "column", gap: 8, zIndex: 10 }}>
           {/* Header */}
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
+          <div style={{ background: "rgba(10, 14, 20, 0.82)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", border: "1px solid rgba(255,255,255,0.08)", borderTop: "1px solid rgba(255,255,255,0.18)", boxShadow: "0 8px 32px rgba(0,0,0,0.5)", borderRadius: 2, padding: "10px 12px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-              <span style={{ color: "var(--text-primary)", fontSize: 13, fontWeight: 700, fontFamily: "var(--mono)" }}>GLOBAL RISK</span>
+              <span style={{ color: "var(--text-primary)", fontSize: 13, fontWeight: 700, fontFamily: "var(--mono)" }}>GLOBAL RISK HUD</span>
               <Badge color="green">LIVE</Badge>
             </div>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
@@ -143,24 +160,47 @@ export default function GeoMap() {
             </div>
           </div>
 
-          {/* Legends */}
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
-             <div className="type-label" style={{ marginBottom: 6 }}>ACTIVE TRADE ARCS</div>
-              {LEGEND_ITEMS.map((item, i) => (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, paddingBottom: 6, marginBottom: 6, borderBottom: i < LEGEND_ITEMS.length - 1 ? "1px solid var(--border-default)" : "none" }}>
-                  <div style={{ width: 6, height: 6, borderRadius: "50%", background: item.color, flexShrink: 0 }} />
-                  <div style={{ flex: 1, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ color: "var(--text-primary)", fontSize: 12, fontWeight: 650, fontFamily: "var(--sans)" }}>
-                      {item.name}
-                    </span>
-                    <span style={{ color: item.color, fontSize: 9.5, fontWeight: 700, fontFamily: "var(--mono)", background: `${item.color.replace('0.8', '0.12')}`, border: `1px solid ${item.color.replace('0.8', '0.25')}`, borderRadius: 2, padding: "1px 6px" }}>{item.flow}</span>
+          {/* GM2: Active Trade Arcs with Clickable Focus */}
+          <div style={{ background: "rgba(10, 14, 20, 0.82)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", border: "1px solid rgba(255,255,255,0.08)", borderTop: "1px solid rgba(255,255,255,0.18)", boxShadow: "0 8px 32px rgba(0,0,0,0.5)", borderRadius: 2, padding: "10px 12px" }}>
+             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+               <div className="type-label">ACTIVE TRADE ARCS</div>
+               {selectedRoute && (
+                 <button onClick={() => setSelectedRoute(null)} style={{ background: "none", border: "none", color: "var(--accent-teal)", fontSize: 8.5, fontFamily: "var(--mono)", cursor: "pointer", fontWeight: 700 }}>SHOW ALL</button>
+               )}
+             </div>
+              {LEGEND_ITEMS.map((item, i) => {
+                const isSelected = selectedRoute === item.name;
+                return (
+                  <div
+                    key={i}
+                    className="tactile-press"
+                    onClick={() => setSelectedRoute(isSelected ? null : item.name)}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      padding: "4px 6px",
+                      borderRadius: 2,
+                      background: isSelected ? "rgba(255,255,255,0.06)" : "transparent",
+                      border: isSelected ? `1px solid ${item.color}` : "1px solid transparent",
+                      cursor: "pointer",
+                      marginBottom: 4,
+                    }}
+                  >
+                    <div style={{ width: 6, height: 6, borderRadius: "50%", background: item.color, flexShrink: 0 }} />
+                    <div style={{ flex: 1, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span style={{ color: "var(--text-primary)", fontSize: 11.5, fontWeight: isSelected ? 700 : 600, fontFamily: "var(--sans)" }}>
+                        {item.name}
+                      </span>
+                      <span style={{ color: item.color, fontSize: 9, fontWeight: 700, fontFamily: "var(--mono)", background: `${item.color.replace('0.8', '0.12')}`, border: `1px solid ${item.color.replace('0.8', '0.25')}`, borderRadius: 2, padding: "1px 5px" }}>{item.flow}</span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
           </div>
 
            {/* Flow Legend */}
-            <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
+            <div style={{ background: "rgba(10, 14, 20, 0.82)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", border: "1px solid rgba(255,255,255,0.08)", borderTop: "1px solid rgba(255,255,255,0.18)", boxShadow: "0 8px 32px rgba(0,0,0,0.5)", borderRadius: 2, padding: "10px 12px" }}>
               <div className="type-label" style={{ marginBottom: 8 }}>FLOW TYPES</div>
               {[
                 ["rgba(234,179,8,0.8)",  "Commodity",  "Oil, Gas, Metals trade routes"],
@@ -171,15 +211,15 @@ export default function GeoMap() {
                 <div key={label} style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 6 }}>
                   <div style={{ width: 6, height: 6, borderRadius: "50%", background: c, marginTop: 4, flexShrink: 0 }} />
                   <div>
-                    <span style={{ color: "var(--text-primary)", fontSize: 11.5, fontFamily: "var(--sans)", fontWeight: 700 }}>{label}</span>
-                    <div style={{ color: "var(--text-muted)", fontSize: 10, fontFamily: "var(--sans)", marginTop: 1 }}>{desc}</div>
+                    <span style={{ color: "var(--text-primary)", fontSize: 11, fontFamily: "var(--sans)", fontWeight: 700 }}>{label}</span>
+                    <div style={{ color: "var(--text-muted)", fontSize: 9.5, fontFamily: "var(--sans)", marginTop: 1 }}>{desc}</div>
                   </div>
                 </div>
               ))}
             </div>
         </div>
 
-        {/* Overlay: Right Panel */}
+        {/* GM1: Overlay Right Panel (Translucent Floating HUD) */}
         <div className="geomap-overlay-right" style={{ position: "absolute", top: 16, right: 16, width: 300, display: "flex", flexDirection: "column", gap: 8, zIndex: 10 }}>
             {/* Impact Signals */}
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -189,7 +229,7 @@ export default function GeoMap() {
                 { label: "Russia → USDINR",     signal: "MONITOR",  reason: "Energy import bill. Fertilizer supply. Rupee pressure.", color: "#60a5fa" },
                 { label: "USA → FII FLOWS",     signal: "POSITIVE", reason: "Fed pause = FII inflows.", color: "var(--accent-teal)" },
               ].map((s, i) => (
-                <div key={i} style={{ background: "#0d1117", border: `1px solid var(--border-default)`, borderLeft: `3px solid ${s.color}`, borderRadius: 2, padding: "8px 10px" }}>
+                <div key={i} style={{ background: "rgba(10, 14, 20, 0.82)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", border: `1px solid rgba(255,255,255,0.08)`, borderLeft: `3px solid ${s.color}`, boxShadow: "0 8px 32px rgba(0,0,0,0.5)", borderRadius: 2, padding: "8px 10px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
                     <span style={{ color: "var(--text-primary)", fontSize: 11, fontWeight: 700, fontFamily: "var(--mono)" }}>{s.label}</span>
                     <span style={{ 
@@ -218,8 +258,8 @@ export default function GeoMap() {
         </div>
 
         {selectedCountry && (
-          <div style={{ position: "absolute", bottom: 20, left: "50%", transform: "translateX(-50%)", background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 14px", color: "var(--text-primary)", fontSize: 11, fontFamily: "var(--mono)", zIndex: 10 }}>
-            Selected: <span style={{ fontWeight: 700 }}>{selectedCountry}</span> — <button onClick={() => setSelectedCountry(null)} style={{ background: "none", border: "none", color: "var(--accent-teal)", cursor: "pointer", fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, marginLeft: 8 }}>✕ Clear</button>
+          <div style={{ position: "absolute", bottom: 20, left: "50%", transform: "translateX(-50%)", background: "rgba(10, 14, 20, 0.88)", backdropFilter: "blur(16px)", border: "1px solid var(--accent-teal)", borderRadius: 2, padding: "6px 14px", color: "var(--text-primary)", fontSize: 11, fontFamily: "var(--mono)", zIndex: 10, boxShadow: "0 8px 32px rgba(0,0,0,0.5)" }}>
+            Selected: <span style={{ fontWeight: 700, color: "var(--accent-teal)" }}>{selectedCountry}</span> — <button onClick={() => setSelectedCountry(null)} style={{ background: "none", border: "none", color: "var(--accent-teal)", cursor: "pointer", fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, marginLeft: 8 }}>✕ Clear</button>
           </div>
         )}
       </div>

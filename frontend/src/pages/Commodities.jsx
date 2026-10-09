@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import Badge from "../components/ui/Badge";
 import { fetchApi } from "../services/api";
@@ -191,6 +192,7 @@ export default function Commodities() {
   const [activeCategory, setActiveCategory] = useState("ALL");
   const [commodities, setCommodities] = useState(COMMODITY_SEEDS);
   const [selectedId, setSelectedId] = useState("brent");
+  const [oilShockDelta, setOilShockDelta] = useState(0); // C1: USD/bbl shock delta
   const [baskets, setBaskets] = useState([]);
   const [spreads, setSpreads] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
@@ -399,27 +401,150 @@ export default function Commodities() {
           </div>
         )}
 
-        {/* CATEGORY SELECTOR BUTTONS */}
-        <div style={{ display: "flex", gap: 6 }}>
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              style={{
-                background: activeCategory === cat ? "var(--accent-teal)" : "#0d1117",
-                border: `1px solid ${activeCategory === cat ? "var(--accent-teal)" : "var(--border-default)"}`,
-                color: activeCategory === cat ? "#04070c" : "var(--text-secondary)",
-                borderRadius: 2,
-                padding: "5px 12px",
-                fontSize: 10,
-                fontFamily: "var(--mono)",
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
-              {cat}
-            </button>
-          ))}
+        {/* C1: COMMODITY SHOCK SENSITIVITY SCRUBBER */}
+        <div
+          style={{
+            background: "#0c1017",
+            border: "1px solid var(--border-default)",
+            borderLeft: "3px solid var(--accent-amber)",
+            borderRadius: 2,
+            padding: "8px 14px",
+            display: "flex",
+            flexDirection: "column",
+            gap: 8,
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 10, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-amber)", letterSpacing: "0.06em" }}>
+                1:1 COMMODITY PRICE SHOCK SENSITIVITY SIMULATOR
+              </span>
+              <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
+                [BRENT BASE: $85.12/BBL]
+              </span>
+            </div>
+            
+            {/* Presets */}
+            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginRight: 4 }}>PRESETS:</span>
+              {[-15, 0, 10, 25, 40].map((preset) => (
+                <button
+                  key={preset}
+                  className="tactile-press"
+                  onClick={() => setOilShockDelta(preset)}
+                  style={{
+                    background: oilShockDelta === preset ? "var(--accent-amber)" : "#161b22",
+                    color: oilShockDelta === preset ? "#000" : "var(--text-secondary)",
+                    border: `1px solid ${oilShockDelta === preset ? "var(--accent-amber)" : "var(--border-default)"}`,
+                    padding: "2px 6px",
+                    borderRadius: 2,
+                    fontSize: 8.5,
+                    fontFamily: "var(--mono)",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  {preset > 0 ? `+${preset}` : preset === 0 ? "BASE" : preset}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Slider Row & Real-time Calculated Metrics */}
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(220px, 320px) 1fr", gap: 14, alignItems: "center" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>
+                <span>SHOCK: <strong style={{ color: oilShockDelta > 0 ? "var(--accent-red)" : oilShockDelta < 0 ? "var(--accent-teal)" : "var(--text-primary)" }}>{oilShockDelta > 0 ? `+${oilShockDelta}` : oilShockDelta} $/bbl</strong></span>
+                <span>PROJECTED: <strong style={{ color: "var(--text-primary)" }}>${(85.12 + oilShockDelta).toFixed(2)}</strong></span>
+              </div>
+              <input
+                type="range"
+                min="-20"
+                max="40"
+                step="1"
+                value={oilShockDelta}
+                onChange={(e) => setOilShockDelta(Number(e.target.value))}
+                style={{
+                  width: "100%",
+                  accentColor: "var(--accent-amber)",
+                  cursor: "ew-resize",
+                  height: 4,
+                  background: "#1a2230",
+                }}
+              />
+            </div>
+
+            {/* Live Metrics Strip */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8, fontSize: 8.5, fontFamily: "var(--mono)" }}>
+              <div style={{ background: "#06090e", border: "1px solid #1a2230", padding: "4px 8px", borderRadius: 2 }}>
+                <div style={{ color: "var(--text-muted)", fontSize: 8 }}>ANNUAL IMPORT BILL</div>
+                <div style={{ color: oilShockDelta > 0 ? "var(--accent-red)" : oilShockDelta < 0 ? "var(--accent-teal)" : "var(--text-primary)", fontWeight: 700, marginTop: 1 }}>
+                  {oilShockDelta >= 0 ? "+" : ""}{((oilShockDelta / 10) * 15.2).toFixed(1)} Bn USD
+                </div>
+              </div>
+              <div style={{ background: "#06090e", border: "1px solid #1a2230", padding: "4px 8px", borderRadius: 2 }}>
+                <div style={{ color: "var(--text-muted)", fontSize: 8 }}>CAD IMPACT (% GDP)</div>
+                <div style={{ color: oilShockDelta > 0 ? "var(--accent-red)" : oilShockDelta < 0 ? "var(--accent-teal)" : "var(--text-primary)", fontWeight: 700, marginTop: 1 }}>
+                  {oilShockDelta >= 0 ? "+" : ""}{((oilShockDelta / 10) * 0.42).toFixed(2)}%
+                </div>
+              </div>
+              <div style={{ background: "#06090e", border: "1px solid #1a2230", padding: "4px 8px", borderRadius: 2 }}>
+                <div style={{ color: "var(--text-muted)", fontSize: 8 }}>CPI HEADLINE PASS-THROUGH</div>
+                <div style={{ color: oilShockDelta > 0 ? "var(--accent-red)" : oilShockDelta < 0 ? "var(--accent-teal)" : "var(--text-primary)", fontWeight: 700, marginTop: 1 }}>
+                  {oilShockDelta >= 0 ? "+" : ""}{Math.round((oilShockDelta / 10) * 38)} bps
+                </div>
+              </div>
+              <div style={{ background: "#06090e", border: "1px solid #1a2230", padding: "4px 8px", borderRadius: 2 }}>
+                <div style={{ color: "var(--text-muted)", fontSize: 8 }}>FISCAL SUBSIDY STRAIN</div>
+                <div style={{ color: oilShockDelta > 0 ? "var(--accent-red)" : oilShockDelta < 0 ? "var(--accent-teal)" : "var(--text-primary)", fontWeight: 700, marginTop: 1 }}>
+                  {oilShockDelta >= 0 ? "+" : ""}₹{Math.abs(Math.round((oilShockDelta / 10) * 18400)).toLocaleString("en-IN")} Cr
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* C2: CATEGORY SELECTOR BUTTONS WITH SLIDING PILL */}
+        <div style={{ display: "flex", gap: 6, position: "relative" }}>
+          {CATEGORIES.map((cat) => {
+            const isActive = activeCategory === cat;
+            return (
+              <button
+                key={cat}
+                className="tactile-press"
+                onClick={() => setActiveCategory(cat)}
+                style={{
+                  position: "relative",
+                  background: "transparent",
+                  border: `1px solid ${isActive ? "var(--accent-teal)" : "var(--border-default)"}`,
+                  color: isActive ? "#04070c" : "var(--text-secondary)",
+                  borderRadius: 2,
+                  padding: "5px 14px",
+                  fontSize: 10,
+                  fontFamily: "var(--mono)",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  zIndex: 1,
+                  transition: "color 0.15s ease",
+                }}
+              >
+                {isActive && (
+                  <motion.div
+                    layoutId="activeCommodityCatPill"
+                    transition={{ type: "spring", damping: 30, stiffness: 400 }}
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background: "var(--accent-teal)",
+                      borderRadius: 1,
+                      zIndex: -1,
+                    }}
+                  />
+                )}
+                {cat}
+              </button>
+            );
+          })}
         </div>
 
         {/* COMMODITY CARDS GRID */}
@@ -433,6 +558,7 @@ export default function Commodities() {
             return (
               <div
                 key={item.id}
+                className="tactile-row"
                 onClick={() => setSelectedId(item.id)}
                 style={{
                   background: isSelected ? "#111827" : "#0d1117",

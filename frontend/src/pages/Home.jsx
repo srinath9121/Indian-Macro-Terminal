@@ -272,6 +272,7 @@ export default function Home() {
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <button
                 onClick={handleLaunchInvestigator}
+                className="tactile-press"
                 style={{
                   background: "#0e1a2b",
                   border: "1px solid #2b4c7e",
@@ -292,6 +293,7 @@ export default function Home() {
               {dominantStory?.provenance_id && (
                 <button
                   onClick={() => handleOpenAudit(dominantStory.provenance_id)}
+                  className="tactile-press"
                   style={{
                     background: "#080a0f",
                     border: "1px solid var(--border-default)",
@@ -441,7 +443,7 @@ export default function Home() {
                 </thead>
                 <tbody>
                   {dominantStory?.company_exposures?.map((c) => (
-                    <tr key={c.symbol}>
+                    <tr key={c.symbol} className="tactile-row">
                       <td style={{ fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
                         {c.symbol}
                       </td>
@@ -461,6 +463,7 @@ export default function Home() {
                       <td style={{ textAlign: "center" }}>
                         <button
                           onClick={() => handleOpenAudit(c.provenance_id || "EV-102")}
+                          className="tactile-press"
                           style={{
                             background: "transparent",
                             border: "1px solid var(--border-default)",

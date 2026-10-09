@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import { Link } from "react-router-dom";
 import { fetchApi } from "../services/api";
@@ -144,38 +145,72 @@ export default function Evidence() {
             </div>
           </div>
 
-          {/* VIEW SWITCHER TABS */}
-          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          {/* VIEW SWITCHER TABS WITH SLIDING PILL */}
+          <div style={{ display: "flex", gap: 6, alignItems: "center", position: "relative" }}>
             <button
+              className="tactile-press"
               onClick={() => setActiveTab("rag")}
               style={{
-                background: activeTab === "rag" ? "#162032" : "#0d1117",
-                border: activeTab === "rag" ? "1px solid var(--accent-teal)" : "1px solid var(--border-default)",
-                color: activeTab === "rag" ? "var(--accent-teal)" : "var(--text-muted)",
+                position: "relative",
+                background: "transparent",
+                border: `1px solid ${activeTab === "rag" ? "var(--accent-teal)" : "var(--border-default)"}`,
+                color: activeTab === "rag" ? "#000" : "var(--text-muted)",
                 fontFamily: "var(--mono)",
                 fontSize: 10,
                 fontWeight: 700,
-                padding: "4px 10px",
+                padding: "4px 12px",
                 borderRadius: 2,
                 cursor: "pointer",
+                zIndex: 1,
+                transition: "color 0.15s ease",
               }}
             >
+              {activeTab === "rag" && (
+                <motion.div
+                  layoutId="activeEvidenceTabPill"
+                  transition={{ type: "spring", damping: 30, stiffness: 400 }}
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: "var(--accent-teal)",
+                    borderRadius: 1,
+                    zIndex: -1,
+                  }}
+                />
+              )}
               RETRIEVAL WORKBENCH (PHASE 12)
             </button>
             <button
+              className="tactile-press"
               onClick={() => setActiveTab("vault")}
               style={{
-                background: activeTab === "vault" ? "#162032" : "#0d1117",
-                border: activeTab === "vault" ? "1px solid var(--accent-teal)" : "1px solid var(--border-default)",
-                color: activeTab === "vault" ? "var(--accent-teal)" : "var(--text-muted)",
+                position: "relative",
+                background: "transparent",
+                border: `1px solid ${activeTab === "vault" ? "var(--accent-teal)" : "var(--border-default)"}`,
+                color: activeTab === "vault" ? "#000" : "var(--text-muted)",
                 fontFamily: "var(--mono)",
                 fontSize: 10,
                 fontWeight: 700,
-                padding: "4px 10px",
+                padding: "4px 12px",
                 borderRadius: 2,
                 cursor: "pointer",
+                zIndex: 1,
+                transition: "color 0.15s ease",
               }}
             >
+              {activeTab === "vault" && (
+                <motion.div
+                  layoutId="activeEvidenceTabPill"
+                  transition={{ type: "spring", damping: 30, stiffness: 400 }}
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: "var(--accent-teal)",
+                    borderRadius: 1,
+                    zIndex: -1,
+                  }}
+                />
+              )}
               EVIDENCE VAULT (CANONICAL)
             </button>
             <Link

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Layout from "../components/layout/Layout";
 import Card from "../components/ui/Card";
 import Section from "../components/ui/Section";
@@ -13,6 +14,7 @@ function riskColor(v) {
 
 export default function RiskRadar() {
   const { macroData, marketData, alertsData } = useTerminalStore();
+  const [selectedFactor, setSelectedFactor] = useState(null);
 
   const brent   = macroData?.brent_crude?.price ?? 85.12;
   const vix     = marketData?.vix?.price ?? 14.82;
@@ -29,13 +31,13 @@ export default function RiskRadar() {
   const volRisk     = Math.min(100, Math.round(vix * 4));
 
   const risks = [
-    ["MACRO RISK",       macroRisk],
-    ["MARKET RISK",      marketRisk],
-    ["LIQUIDITY RISK",   liqRisk],
-    ["CREDIT RISK",      creditRisk],
-    ["GEOPOLITICAL RISK",geoRisk],
-    ["COMMODITY RISK",   commodRisk],
-    ["VOLATILITY RISK",  volRisk],
+    ["MACRO RISK",        macroRisk,   "Headline CPI (5.1%) + crude import price strain"],
+    ["MARKET RISK",       marketRisk,  "India VIX elevated at 14.8 with option skew shift"],
+    ["LIQUIDITY RISK",    liqRisk,     "FII net cash sales (-₹3,247 Cr) soaking banking liquidity"],
+    ["CREDIT RISK",       creditRisk,  "Private corporate spread stable; NBFC borrowing rates watched"],
+    ["GEOPOLITICAL RISK", geoRisk,     "Hormuz & Red Sea maritime transit disruption alerts active"],
+    ["COMMODITY RISK",    commodRisk,  "Brent crude trading above $85/bbl import safety threshold"],
+    ["VOLATILITY RISK",   volRisk,     "Derivatives short gamma accumulation at index round strikes"],
   ];
 
   const overall = Math.round(risks.reduce((s, [, v]) => s + v, 0) / risks.length);
@@ -47,6 +49,7 @@ export default function RiskRadar() {
         
         <div className="risk-radar-grid">
           
+          {/* R1: OVERALL RISK SCORE (CALIBRATED SCIENTIFIC GALVANOMETER) */}
           <Section title="OVERALL RISK SCORE">
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14, padding: "20px 0" }}>
               <div style={{ position: "relative", width: 160, height: 80, overflow: "hidden" }}>
@@ -57,10 +60,10 @@ export default function RiskRadar() {
                   position: "absolute", top: 0,
                   clipPath: `polygon(0 0, 100% 0, 100% 50%, 0 50%)`,
                   transform: `rotate(${(overall / 100) * 180 - 180}deg)`,
-                  transition: "transform 1s ease-out"
+                  transition: "transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s ease"
                 }} />
                 <div style={{ position: "absolute", bottom: 0, width: "100%", textAlign: "center" }}>
-                   <div style={{ color: riskColor(overall), fontSize: 35, fontWeight: 900, fontFamily: "var(--mono)" }}>{overall}</div>
+                   <div style={{ color: riskColor(overall), fontSize: 35, fontWeight: 900, fontFamily: "var(--mono)", fontVariantNumeric: "tabular-nums" }}>{overall}</div>
                    <div style={{ color: "var(--text-muted)", fontSize: "0.65rem", fontFamily: "var(--mono)", textTransform: "uppercase", letterSpacing: "0.08em" }}>INDEX</div>
                 </div>
               </div>
@@ -68,7 +71,7 @@ export default function RiskRadar() {
                 {overall > 60 ? "HIGH RISK" : overall > 40 ? "ELEVATED" : "LOW RISK"}
               </Badge>
               
-              {/* 30-Day Trend Line below Overall Risk gauge (Section 4.7) */}
+              {/* 30-Day Trend Line */}
               <div style={{ marginTop: 4, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
                 <div className="type-micro" style={{ color: "var(--text-muted)", letterSpacing: 0.5 }}>30D RISK TREND</div>
                 <Sparkline points={[40, 42, 45, 48, 50, 53, 56]} color={riskColor(overall)} height={20} width={120} />
@@ -76,26 +79,61 @@ export default function RiskRadar() {
             </div>
           </Section>
 
-          <Section title="RISK RADAR BREAKDOWN">
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {risks.map(([label, value]) => (
-                <div key={label}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, fontFamily: "var(--mono)", marginBottom: 4 }}>
-                    <span style={{ color: "var(--text-muted)" }}>{label}</span>
-                    <span style={{ color: riskColor(value), fontWeight: 700 }}>{value}</span>
+          {/* R2: RISK RADAR BREAKDOWN ACCORDION / INTERACTIVE FACTOR BARS */}
+          <Section title="RISK RADAR BREAKDOWN (CLICK TO INSPECT)">
+            <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+              {risks.map(([label, value, note]) => {
+                const isSelected = selectedFactor === label;
+                return (
+                  <div
+                    key={label}
+                    className="tactile-press"
+                    onClick={() => setSelectedFactor(isSelected ? null : label)}
+                    style={{
+                      background: isSelected ? "rgba(255,255,255,0.04)" : "transparent",
+                      border: isSelected ? "1px solid var(--accent-teal)" : "1px solid transparent",
+                      borderRadius: 2,
+                      padding: "4px 6px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, fontFamily: "var(--mono)", marginBottom: 3 }}>
+                      <span style={{ color: isSelected ? "var(--text-primary)" : "var(--text-muted)", fontWeight: isSelected ? 700 : 500 }}>{label}</span>
+                      <span style={{ color: riskColor(value), fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{value}/100</span>
+                    </div>
+                    <div style={{ height: 4, width: "100%", background: "var(--border-default)", borderRadius: 2, overflow: "hidden" }}>
+                      <div style={{ height: "100%", width: `${value}%`, background: riskColor(value), transition: "width 0.6s cubic-bezier(0.16, 1, 0.3, 1)" }} />
+                    </div>
+                    {isSelected && (
+                      <div style={{ fontSize: 8.5, color: "var(--text-secondary)", fontFamily: "var(--mono)", marginTop: 4, borderTop: "1px dashed #1e2838", paddingTop: 4 }}>
+                        ↳ {note}
+                      </div>
+                    )}
                   </div>
-                  <div style={{ height: 4, width: "100%", background: "var(--border-default)", borderRadius: 2, overflow: "hidden" }}>
-                    <div style={{ height: "100%", width: `${value}%`, background: riskColor(value), transition: "width 0.8s ease-out" }} />
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </Section>
 
+          {/* TOP RISK FACTORS */}
           <Section title="TOP RISK FACTORS">
              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {sortedRisks.slice(0, 5).map(([label, value]) => (
-                  <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--bg-card)", padding: "8px 12px", borderRadius: 2, border: "1px solid var(--border-default)" }}>
+                  <div
+                    key={label}
+                    className="tactile-row"
+                    onClick={() => setSelectedFactor(label)}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      background: "var(--bg-card)",
+                      padding: "8px 12px",
+                      borderRadius: 2,
+                      border: "1px solid var(--border-default)",
+                      cursor: "pointer",
+                    }}
+                  >
                     <span style={{ color: "var(--text-secondary)", fontSize: 10, fontFamily: "var(--mono)" }}>{label}</span>
                     <Badge color={riskColor(value).includes("red") ? "red" : riskColor(value).includes("yellow") ? "yellow" : "green"}>
                        {value > 60 ? "CRITICAL" : "MONITOR"}

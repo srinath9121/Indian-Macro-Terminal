@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip,
   ResponsiveContainer, ComposedChart, Line, CartesianGrid, ReferenceLine
@@ -48,12 +49,14 @@ export default function Backtest() {
   const [data, setData] = useState(null);
   const [events, setEvents] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [scrubIndex, setScrubIndex] = useState(0);
 
   useEffect(() => {
     safeFetch('/warning/api/backtest/hindenburg').then(resp => {
-      if (resp?.data) {
+      if (resp?.data && resp.data.length > 0) {
         setData(resp.data);
         setEvents(resp.events || []);
+        setScrubIndex(resp.data.length - 1);
       }
     }).catch(e => console.error('Backtest fetch failed:', e))
       .finally(() => setLoading(false));
@@ -62,7 +65,7 @@ export default function Backtest() {
   return (
     <Layout>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {/* Workspace Mode Bar */}
+        {/* Workspace Mode Bar with Sliding Pill */}
         <div style={{
           display: 'flex',
           alignItems: 'center',
@@ -84,44 +87,78 @@ export default function Backtest() {
             }}>
               WORKSPACE:
             </span>
-            <div style={{ display: 'flex', gap: 4 }}>
+            <div style={{ display: 'flex', gap: 6, position: 'relative' }}>
               <button
+                className="tactile-press"
                 onClick={() => setActiveWorkspaceTab('research')}
                 style={{
-                  padding: '5px 12px',
+                  position: 'relative',
+                  padding: '5px 14px',
                   borderRadius: 2,
                   fontSize: 11,
                   fontFamily: 'var(--mono)',
                   fontWeight: activeWorkspaceTab === 'research' ? 700 : 500,
                   cursor: 'pointer',
-                  border: activeWorkspaceTab === 'research' ? '1px solid var(--accent-teal)' : '1px solid var(--border-default)',
-                  background: activeWorkspaceTab === 'research' ? 'rgba(14, 165, 233, 0.15)' : 'var(--bg-base)',
-                  color: activeWorkspaceTab === 'research' ? 'var(--accent-teal)' : 'var(--text-secondary)',
+                  border: `1px solid ${activeWorkspaceTab === 'research' ? 'var(--accent-teal)' : 'var(--border-default)'}`,
+                  background: 'transparent',
+                  color: activeWorkspaceTab === 'research' ? '#000' : 'var(--text-secondary)',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 6
+                  gap: 6,
+                  zIndex: 1,
+                  transition: 'color 0.15s ease',
                 }}
               >
+                {activeWorkspaceTab === 'research' && (
+                  <motion.div
+                    layoutId="activeBacktestWorkspacePill"
+                    transition={{ type: "spring", damping: 30, stiffness: 400 }}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'var(--accent-teal)',
+                      borderRadius: 1,
+                      zIndex: -1,
+                    }}
+                  />
+                )}
                 <span style={{ fontSize: 9, opacity: 0.8 }}>REV-11</span>
                 <span>RESEARCH & RISK EVALUATION DESK</span>
               </button>
               <button
+                className="tactile-press"
                 onClick={() => setActiveWorkspaceTab('replay')}
                 style={{
-                  padding: '5px 12px',
+                  position: 'relative',
+                  padding: '5px 14px',
                   borderRadius: 2,
                   fontSize: 11,
                   fontFamily: 'var(--mono)',
                   fontWeight: activeWorkspaceTab === 'replay' ? 700 : 500,
                   cursor: 'pointer',
-                  border: activeWorkspaceTab === 'replay' ? '1px solid var(--accent-teal)' : '1px solid var(--border-default)',
-                  background: activeWorkspaceTab === 'replay' ? 'rgba(14, 165, 233, 0.15)' : 'var(--bg-base)',
-                  color: activeWorkspaceTab === 'replay' ? 'var(--accent-teal)' : 'var(--text-secondary)',
+                  border: `1px solid ${activeWorkspaceTab === 'replay' ? 'var(--accent-teal)' : 'var(--border-default)'}`,
+                  background: 'transparent',
+                  color: activeWorkspaceTab === 'replay' ? '#000' : 'var(--text-secondary)',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 6
+                  gap: 6,
+                  zIndex: 1,
+                  transition: 'color 0.15s ease',
                 }}
               >
+                {activeWorkspaceTab === 'replay' && (
+                  <motion.div
+                    layoutId="activeBacktestWorkspacePill"
+                    transition={{ type: "spring", damping: 30, stiffness: 400 }}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'var(--accent-teal)',
+                      borderRadius: 1,
+                      zIndex: -1,
+                    }}
+                  />
+                )}
                 <span style={{ fontSize: 9, opacity: 0.8 }}>ADB-01</span>
                 <span>ADANI CRASH & FORENSIC REPLAY</span>
               </button>
@@ -199,26 +236,125 @@ export default function Backtest() {
                 <div style={{ color: 'var(--text-micro)', fontSize: 10, fontFamily: 'var(--sans)', marginTop: 6 }}>Ensure the Python backend is running on port 8001.</div>
               </div>
             ) : (
-              <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 2, padding: '16px 16px 16px 0' }}>
-                <ResponsiveContainer width="100%" height={460}>
-                  <ComposedChart data={data}>
-                    <defs>
-                      <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%"  stopColor="var(--accent-red)" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="var(--accent-red)" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" vertical={false} />
-                    <XAxis dataKey="date" stroke="var(--text-micro)" tick={{ fill: 'var(--text-muted)', fontSize: 10, fontFamily: 'var(--mono)' }} tickMargin={10} minTickGap={60} />
-                    <YAxis yAxisId="left"  stroke="var(--text-micro)" domain={['auto', 'auto']} tick={{ fill: 'var(--text-muted)', fontSize: 10, fontFamily: 'var(--mono)' }} tickFormatter={v => `₹${v}`} />
-                    <YAxis yAxisId="right" orientation="right" stroke="var(--accent-red)" domain={[0, 100]} tick={{ fill: 'var(--accent-red)', fontSize: 10, fontFamily: 'var(--mono)' }} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <ReferenceLine yAxisId="left" x="24 Jan 2023" stroke="var(--accent-red)" strokeDasharray="3 3" label={{ position: 'top', value: 'Hindenburg Report', fill: 'var(--accent-red)', fontSize: 10, fontFamily: 'var(--mono)' }} />
-                    <ReferenceLine yAxisId="left" x="20 Nov 2024" stroke="var(--accent-red)" strokeDasharray="3 3" label={{ position: 'top', value: 'DoJ Indictment', fill: 'var(--accent-red)', fontSize: 10, fontFamily: 'var(--mono)' }} />
-                    <Area yAxisId="right" type="monotone" dataKey="danger_score" stroke="var(--accent-red)" fillOpacity={1} fill="url(#colorScore)" />
-                    <Line yAxisId="left"  type="monotone" dataKey="price" stroke="var(--accent-teal)" dot={false} strokeWidth={2} />
-                  </ComposedChart>
-                </ResponsiveContainer>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {/* B1: INTERACTIVE SCENARIO TIMELINE SCRUBBER */}
+                {data && data.length > 0 && (() => {
+                  const cur = data[scrubIndex] || data[data.length - 1];
+                  const curScoreColor = (cur?.danger_score || 0) >= 75 ? 'var(--accent-red)' : (cur?.danger_score || 0) >= 50 ? 'var(--accent-amber)' : 'var(--accent-teal)';
+                  return (
+                    <div style={{ background: '#090d14', border: '1px solid var(--border-default)', borderLeft: '3px solid var(--accent-teal)', borderRadius: 2, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{ fontSize: 10, fontFamily: 'var(--mono)', fontWeight: 700, color: 'var(--accent-teal)', letterSpacing: '0.06em' }}>
+                            1:1 HISTORICAL CRISIS TIMELINE SCRUBBER
+                          </span>
+                          <span style={{ fontSize: 9, fontFamily: 'var(--mono)', color: 'var(--text-muted)' }}>
+                            [{scrubIndex + 1} / {data.length} TRADING SESSIONS]
+                          </span>
+                        </div>
+
+                        {/* Presets */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                          <span style={{ fontSize: 8.5, fontFamily: 'var(--mono)', color: 'var(--text-muted)', marginRight: 4 }}>KEY EVENTS:</span>
+                          {[
+                            { label: 'HINDENBURG (JAN 23)', match: '2023' },
+                            { label: 'SEBI PROBE (AUG 23)', match: 'Aug 2023' },
+                            { label: 'DOJ INDICT (NOV 24)', match: 'Nov 2024' },
+                            { label: 'LIVE / CURRENT', index: data.length - 1 }
+                          ].map((p, idx) => {
+                            const targetIdx = p.index !== undefined ? p.index : data.findIndex(d => d.date?.includes(p.match));
+                            const isCurrent = targetIdx === scrubIndex;
+                            return (
+                              <button
+                                key={idx}
+                                className="tactile-press"
+                                onClick={() => {
+                                  if (targetIdx >= 0) setScrubIndex(targetIdx);
+                                }}
+                                style={{
+                                  background: isCurrent ? 'var(--accent-teal)' : '#161b22',
+                                  color: isCurrent ? '#000' : 'var(--text-secondary)',
+                                  border: `1px solid ${isCurrent ? 'var(--accent-teal)' : 'var(--border-default)'}`,
+                                  padding: '2px 7px',
+                                  borderRadius: 2,
+                                  fontSize: 8.5,
+                                  fontFamily: 'var(--mono)',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {p.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Scrubber Range Input */}
+                      <input
+                        type="range"
+                        min="0"
+                        max={data.length - 1}
+                        value={scrubIndex}
+                        onChange={(e) => setScrubIndex(Number(e.target.value))}
+                        style={{
+                          width: '100%',
+                          accentColor: 'var(--accent-teal)',
+                          cursor: 'ew-resize',
+                          height: 4,
+                          background: '#1a2230',
+                        }}
+                      />
+
+                      {/* Real-time Point Telemetry Readout */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 8, fontSize: 9, fontFamily: 'var(--mono)' }}>
+                        <div style={{ background: '#05070a', border: '1px solid #1a2230', padding: '4px 8px', borderRadius: 2 }}>
+                          <span style={{ color: 'var(--text-muted)' }}>INSPECTION DATE: </span>
+                          <strong style={{ color: 'var(--text-primary)' }}>{cur?.date || '—'}</strong>
+                        </div>
+                        <div style={{ background: '#05070a', border: '1px solid #1a2230', padding: '4px 8px', borderRadius: 2 }}>
+                          <span style={{ color: 'var(--text-muted)' }}>PRICE: </span>
+                          <strong style={{ color: 'var(--accent-teal)' }}>₹{cur?.price?.toLocaleString('en-IN')}</strong>
+                        </div>
+                        <div style={{ background: '#05070a', border: '1px solid #1a2230', padding: '4px 8px', borderRadius: 2 }}>
+                          <span style={{ color: 'var(--text-muted)' }}>DANGER SCORE: </span>
+                          <strong style={{ color: curScoreColor }}>{cur?.danger_score}/100</strong>
+                        </div>
+                        <div style={{ background: '#05070a', border: '1px solid #1a2230', padding: '4px 8px', borderRadius: 2 }}>
+                          <span style={{ color: 'var(--text-muted)' }}>FLAGS: </span>
+                          <span style={{ color: cur?.flags?.length ? 'var(--accent-red)' : 'var(--accent-green)' }}>
+                            {cur?.flags?.length ? cur.flags.join(' · ') : 'NORMAL'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 2, padding: '16px 16px 16px 0' }}>
+                  <ResponsiveContainer width="100%" height={460}>
+                    <ComposedChart data={data}>
+                      <defs>
+                        <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%"  stopColor="var(--accent-red)" stopOpacity={0.3} />
+                          <stop offset="95%" stopColor="var(--accent-red)" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" vertical={false} />
+                      <XAxis dataKey="date" stroke="var(--text-micro)" tick={{ fill: 'var(--text-muted)', fontSize: 10, fontFamily: 'var(--mono)' }} tickMargin={10} minTickGap={60} />
+                      <YAxis yAxisId="left"  stroke="var(--text-micro)" domain={['auto', 'auto']} tick={{ fill: 'var(--text-muted)', fontSize: 10, fontFamily: 'var(--mono)' }} tickFormatter={v => `₹${v}`} />
+                      <YAxis yAxisId="right" orientation="right" stroke="var(--accent-red)" domain={[0, 100]} tick={{ fill: 'var(--accent-red)', fontSize: 10, fontFamily: 'var(--mono)' }} />
+                      <Tooltip content={<CustomTooltip />} />
+                      <ReferenceLine yAxisId="left" x="24 Jan 2023" stroke="var(--accent-red)" strokeDasharray="3 3" label={{ position: 'top', value: 'Hindenburg Report', fill: 'var(--accent-red)', fontSize: 10, fontFamily: 'var(--mono)' }} />
+                      <ReferenceLine yAxisId="left" x="20 Nov 2024" stroke="var(--accent-red)" strokeDasharray="3 3" label={{ position: 'top', value: 'DoJ Indictment', fill: 'var(--accent-red)', fontSize: 10, fontFamily: 'var(--mono)' }} />
+                      {data?.[scrubIndex]?.date && (
+                        <ReferenceLine yAxisId="left" x={data[scrubIndex].date} stroke="var(--accent-teal)" strokeWidth={2} />
+                      )}
+                      <Area yAxisId="right" type="monotone" dataKey="danger_score" stroke="var(--accent-red)" fillOpacity={1} fill="url(#colorScore)" />
+                      <Line yAxisId="left"  type="monotone" dataKey="price" stroke="var(--accent-teal)" dot={false} strokeWidth={2} />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
             )}
 

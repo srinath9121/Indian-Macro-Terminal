@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import Sparkline from "../components/charts/Sparkline";
 import InstitutionalTable from "../components/ui/InstitutionalTable";
@@ -220,25 +221,45 @@ export default function Markets() {
               { id: "multi_asset", label: "MULTI-ASSET CASH MATRIX" },
               { id: "fo_positioning", label: "F&O POSITIONING & BUILDUP" },
               { id: "delivery", label: "CASH DELIVERY INTEL" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  background: activeTab === tab.id ? "#131b28" : "#080a0f",
-                  border: activeTab === tab.id ? "1px solid var(--accent-teal)" : "1px solid var(--border-default)",
-                  color: activeTab === tab.id ? "var(--text-primary)" : "var(--text-muted)",
-                  padding: "4px 8px",
-                  borderRadius: 2,
-                  fontSize: 9,
-                  fontFamily: "var(--mono)",
-                  fontWeight: 650,
-                  cursor: "pointer",
-                }}
-              >
-                {tab.label}
-              </button>
-            ))}
+            ].map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className="tactile-press"
+                  style={{
+                    position: "relative",
+                    background: "transparent",
+                    border: "none",
+                    padding: "4px 10px",
+                    borderRadius: 2,
+                    fontSize: 9,
+                    fontFamily: "var(--mono)",
+                    fontWeight: 650,
+                    cursor: "pointer",
+                    color: isActive ? "var(--text-primary)" : "var(--text-muted)",
+                  }}
+                >
+                  {/* Fluid sliding spring pill indicator (§4, §7) */}
+                  {isActive && (
+                    <motion.div
+                      layoutId="activeMarketTabPill"
+                      transition={{ type: "spring", damping: 26, stiffness: 320 }}
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        background: "rgba(14, 165, 233, 0.14)",
+                        border: "1px solid var(--accent-teal)",
+                        borderRadius: 2,
+                        zIndex: 0,
+                      }}
+                    />
+                  )}
+                  <span style={{ position: "relative", zIndex: 1 }}>{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 8.5, fontFamily: "var(--mono)" }}>
@@ -536,7 +557,7 @@ export default function Markets() {
                 </thead>
                 <tbody>
                   {SECTORS_LIST.map((s) => (
-                    <tr key={s.label}>
+                    <tr key={s.label} className="tactile-row">
                       <td style={{ fontWeight: 600, color: "var(--text-primary)" }}>{s.label}</td>
                       <td style={{ textAlign: "right", fontWeight: 700, color: s.up ? "var(--accent-green)" : "var(--accent-red)" }}>
                         {s.val}

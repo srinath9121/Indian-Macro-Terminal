@@ -81,8 +81,18 @@ const Label = ({ children, style }) => (
   <div style={{ fontFamily: "var(--mono)", fontSize: 8.5, color: "var(--text-muted)", letterSpacing: "0.07em", textTransform: "uppercase", ...style }}>{children}</div>
 );
 
-const hitStyle = (hit) => (hit ? { background: C.hi, boxShadow: `inset 2px 0 0 ${C.hiBorder}` } : null);
-const useHit = (refs) => { const { focus } = useFocus(); return !!focus && refs.includes(focus); };
+const hitStyle = (hit, hasFocus) => {
+  if (hit) return { background: C.hi, boxShadow: `inset 2px 0 0 ${C.hiBorder}`, opacity: 1, transition: "all 0.2s ease" };
+  if (hasFocus) return { opacity: 0.45, transition: "opacity 0.2s ease" };
+  return { transition: "opacity 0.2s ease" };
+};
+
+const useHitInfo = (refs) => {
+  const { focus } = useFocus();
+  const hasFocus = !!focus;
+  const hit = hasFocus && (refs || []).includes(focus);
+  return { hit, hasFocus };
+};
 
 /** Thin probability scale with ICD-203 band ticks */
 function ProbabilityScale({ p }) {
@@ -208,15 +218,31 @@ function Hypotheses({ list }) {
     <Panel title="Competing Hypotheses" meta="POSTERIOR">
       <div style={{ padding: "4px 10px 8px" }}>
         {list.map((h, i) => (
-          <div key={h.label} style={{ padding: "5px 0", borderBottom: i < list.length - 1 ? "1px solid var(--border-subtle)" : "none" }}>
+          <div
+            key={h.label}
+            className="tactile-press"
+            style={{
+              padding: "6px 6px",
+              borderBottom: i < list.length - 1 ? "1px solid var(--border-subtle)" : "none",
+              borderRadius: 2,
+              cursor: "pointer",
+            }}
+          >
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
               <span style={{ fontSize: 10.5, color: i === 0 ? "var(--text-primary)" : "var(--text-secondary)" }}>
                 <span style={{ fontFamily: "var(--mono)", color: "var(--text-muted)", marginRight: 6 }}>{h.label}</span>{h.text}
               </span>
-              <span style={{ fontFamily: "var(--mono)", fontSize: 10.5, color: "var(--text-primary)", fontVariantNumeric: "tabular-nums" }}>{Math.round(h.p * 100)}%</span>
+              <span style={{ fontFamily: "var(--mono)", fontSize: 10.5, color: "var(--text-primary)", fontVariantNumeric: "tabular-nums", fontWeight: 700 }}>{Math.round(h.p * 100)}%</span>
             </div>
-            <div style={{ height: 2, background: "#141b26", marginTop: 4 }}>
-              <div style={{ height: "100%", width: `${h.p * 100}%`, background: i === 0 ? C.steel : "#3f5873" }} />
+            <div style={{ height: 3, background: "#141b26", marginTop: 4, borderRadius: 1, overflow: "hidden" }}>
+              <div
+                style={{
+                  height: "100%",
+                  width: `${h.p * 100}%`,
+                  background: i === 0 ? "var(--accent-teal)" : "#3f5873",
+                  transition: "width 0.5s cubic-bezier(0.16, 1, 0.3, 1)",
+                }}
+              />
             </div>
           </div>
         ))}
@@ -226,10 +252,10 @@ function Hypotheses({ list }) {
 }
 
 function Step({ s, n, last }) {
-  const hit = useHit(s.refs);
+  const { hit, hasFocus } = useHitInfo(s.refs);
   const tone = STATUS_TONE[s.status];
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "26px minmax(0,1fr) 92px", gap: 8, padding: "7px 10px", borderBottom: last ? "none" : "1px solid var(--border-subtle)", ...hitStyle(hit) }}>
+    <div style={{ display: "grid", gridTemplateColumns: "26px minmax(0,1fr) 92px", gap: 8, padding: "7px 10px", borderBottom: last ? "none" : "1px solid var(--border-subtle)", ...hitStyle(hit, hasFocus) }}>
       <div style={{ fontFamily: "var(--mono)", fontSize: 10, color: "var(--text-muted)", paddingTop: 1 }}>{String(n).padStart(2, "0")}</div>
       <div>
         <div style={{ fontSize: 11.5, fontWeight: 600, color: "var(--text-primary)" }}>{s.title}</div>
@@ -250,15 +276,16 @@ function Step({ s, n, last }) {
 }
 
 function ObservationRow({ o, onAudit }) {
-  const hit = useHit(o.refs);
+  const { hit, hasFocus } = useHitInfo(o.refs);
   const flagTone = o.flag === "high" ? C.red : o.flag === "watch" ? C.amber : C.muted;
   return (
-    <tr style={hitStyle(hit) || undefined}>
+    <tr className="tactile-row" style={hitStyle(hit, hasFocus) || undefined}>
       <td style={{ fontFamily: "var(--sans)", color: "var(--text-secondary)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <span>{o.metric}</span>
           {onAudit && (
             <button
+              className="tactile-press"
               onClick={() => onAudit(o.calc_id || o.refs?.[0] || o.metric)}
               title="Inspect calculation & raw input provenance"
               style={{
@@ -312,7 +339,7 @@ function Assessment({ a }) {
 }
 
 function Contradiction({ x, last, onAudit }) {
-  const hit = useHit(x.refs);
+  const { hit, hasFocus } = useHitInfo(x.refs);
   const row = (k, v, color) => (
     <div style={{ display: "grid", gridTemplateColumns: "62px 1fr", gap: 6, marginTop: 2 }}>
       <span style={{ fontFamily: "var(--mono)", fontSize: 8.5, color: "var(--text-muted)", paddingTop: 1 }}>{k}</span>
@@ -320,12 +347,13 @@ function Contradiction({ x, last, onAudit }) {
     </div>
   );
   return (
-    <div style={{ padding: "6px 10px", borderBottom: last ? "none" : "1px solid var(--border-subtle)", ...hitStyle(hit) }}>
+    <div style={{ padding: "6px 10px", borderBottom: last ? "none" : "1px solid var(--border-subtle)", ...hitStyle(hit, hasFocus) }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
           <Refs ids={x.refs} />
           {onAudit && (
             <button
+              className="tactile-press"
               onClick={() => onAudit(x.refs?.[0] || "CONF-01-CRUDE-BASKET")}
               title="Inspect contradiction provenance & authority priority"
               style={{

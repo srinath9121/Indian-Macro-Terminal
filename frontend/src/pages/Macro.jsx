@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import Card from "../components/ui/Card";
 import Section from "../components/ui/Section";
@@ -63,6 +64,7 @@ const MACRO_DRIVERS = [
 
 export default function Macro() {
   const { macroData } = useTerminalStore();
+  const [yieldShiftBps, setYieldShiftBps] = useState(0);
   const CALENDAR = buildCalendar();
 
   const kpis = [
@@ -139,21 +141,60 @@ export default function Macro() {
       <div className="macro-row-grid" style={{ marginBottom: 16 }}>
         {/* COLUMN 1: G-SEC YIELDS */}
         <Section title="SOVEREIGN BOND YIELDS">
-          {YIELDS.map((y) => (
-            <div key={y.tenor} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", borderBottom: "1px solid var(--border-default)" }}>
-              <div>
-                <div style={{ color: "var(--text-primary)", fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700 }}>{y.tenor}</div>
-                <div style={{ color: "var(--text-muted)", fontSize: 9, marginTop: 1 }}>Govt of India Security</div>
-              </div>
-              <div style={{ width: 45, height: 16 }}>
-                <Sparkline color="var(--accent-blue)" points={y.spark} height={16} width={45} />
-              </div>
-              <div style={{ textAlign: "right" }}>
-                <div style={{ color: "var(--text-primary)", fontSize: 12, fontWeight: 700, fontFamily: "var(--mono)" }}>{y.current}</div>
-                <div style={{ color: "var(--accent-red)", fontSize: 10, fontFamily: "var(--mono)" }}>{y.chg}</div>
-              </div>
+          {/* Yield Curve Shift Scrubber (§2, §9) */}
+          <div style={{ background: "rgba(10, 14, 20, 0.75)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "5px 8px", marginBottom: 8 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>PARALLEL SHIFT SHOCK:</span>
+              <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: yieldShiftBps === 0 ? "var(--text-muted)" : yieldShiftBps > 0 ? "var(--accent-red)" : "var(--accent-green)" }}>
+                {yieldShiftBps > 0 ? `+${yieldShiftBps}` : yieldShiftBps} bps
+              </span>
             </div>
-          ))}
+            <div style={{ display: "flex", gap: 4 }}>
+              {[-50, -25, 0, 25, 50].map((shift) => (
+                <button
+                  key={shift}
+                  onClick={() => setYieldShiftBps(shift)}
+                  className="tactile-press"
+                  style={{
+                    flex: 1,
+                    background: yieldShiftBps === shift ? "rgba(14, 165, 233, 0.18)" : "#07090d",
+                    border: yieldShiftBps === shift ? "1px solid var(--accent-teal)" : "1px solid var(--border-default)",
+                    color: yieldShiftBps === shift ? "var(--accent-teal)" : "var(--text-micro)",
+                    fontFamily: "var(--mono)",
+                    fontSize: 8,
+                    fontWeight: 700,
+                    padding: "2px 0",
+                    borderRadius: 2,
+                    cursor: "pointer",
+                  }}
+                >
+                  {shift === 0 ? "BASE" : shift > 0 ? `+${shift}` : shift}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {YIELDS.map((y) => {
+            const rawYield = parseFloat(y.current);
+            const shiftedYield = yieldShiftBps !== 0 ? (rawYield + yieldShiftBps / 100).toFixed(2) + "%" : y.current;
+            return (
+              <div key={y.tenor} className="tactile-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 4px", borderBottom: "1px solid var(--border-default)" }}>
+                <div>
+                  <div style={{ color: "var(--text-primary)", fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700 }}>{y.tenor}</div>
+                  <div style={{ color: "var(--text-muted)", fontSize: 8.5, marginTop: 1 }}>Govt of India Security</div>
+                </div>
+                <div style={{ width: 45, height: 16 }}>
+                  <Sparkline color="var(--accent-blue)" points={y.spark} height={16} width={45} />
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ color: yieldShiftBps !== 0 ? "var(--accent-teal)" : "var(--text-primary)", fontSize: 12, fontWeight: 700, fontFamily: "var(--mono)", fontVariantNumeric: "tabular-nums" }}>
+                    {shiftedYield}
+                  </div>
+                  <div style={{ color: "var(--accent-red)", fontSize: 9.5, fontFamily: "var(--mono)", fontVariantNumeric: "tabular-nums" }}>{y.chg}</div>
+                </div>
+              </div>
+            );
+          })}
         </Section>
 
         {/* COLUMN 2: FOREIGN EXCHANGE */}
@@ -221,13 +262,13 @@ export default function Macro() {
         {/* COLUMN 1: EXTERNAL MACRO DRIVERS */}
         <Section title="GLOBAL SPILLOVER DRIVERS">
           {MACRO_DRIVERS.map((d) => (
-            <div key={d.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", borderBottom: "1px solid var(--border-default)" }}>
+            <div key={d.label} className="tactile-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 4px", borderBottom: "1px solid var(--border-default)" }}>
               <div>
                 <div style={{ color: "var(--text-primary)", fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700 }}>{d.label}</div>
-                <div style={{ color: "var(--text-muted)", fontSize: 9, marginTop: 1 }}>{d.chg} today</div>
+                <div style={{ color: "var(--text-muted)", fontSize: 8.5, marginTop: 1 }}>{d.chg} today</div>
               </div>
               <div style={{ textAlign: "right", display: "flex", alignItems: "center", gap: 8 }}>
-                <div style={{ color: "var(--text-primary)", fontSize: 12, fontWeight: 700, fontFamily: "var(--mono)" }}>{d.value}</div>
+                <div style={{ color: "var(--text-primary)", fontSize: 12, fontWeight: 700, fontFamily: "var(--mono)", fontVariantNumeric: "tabular-nums" }}>{d.value}</div>
                 <Badge tone={d.tone}>{d.impact}</Badge>
               </div>
             </div>
@@ -237,12 +278,12 @@ export default function Macro() {
         {/* COLUMN 2: UPCOMING MACRO EVENTS */}
         <Section title="MACRO CALENDAR & CATALYSTS">
           {CALENDAR.map((c) => (
-            <div key={c.date + c.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 0", borderBottom: "1px solid var(--border-default)" }}>
+            <div key={c.date + c.name} className="tactile-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 4px", borderBottom: "1px solid var(--border-default)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span style={{ width: 6, height: 6, borderRadius: "50%", background: c.dot }} />
                 <div>
                   <div style={{ color: "var(--text-primary)", fontSize: 11, fontFamily: "var(--sans)", fontWeight: 600 }}>{c.name}</div>
-                  <div style={{ color: "var(--text-muted)", fontSize: 9, fontFamily: "var(--mono)", marginTop: 1 }}>{c.date}</div>
+                  <div style={{ color: "var(--text-muted)", fontSize: 8.5, fontFamily: "var(--mono)", marginTop: 1 }}>{c.date}</div>
                 </div>
               </div>
               <Badge tone="blue">{c.days}</Badge>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import Card from "../components/ui/Card";
 import Section from "../components/ui/Section";
@@ -34,6 +35,7 @@ const parseAlert = (a) => {
   let ticker = "SYSTEM";
   let pctStr = "";
   let isDown = true;
+  let numericPct = 0;
   
   const tickerMatch = titleStr.match(/^([A-Z0-9.]+)/i);
   if (tickerMatch) {
@@ -42,6 +44,7 @@ const parseAlert = (a) => {
   
   const pctMatch = (titleStr + " " + descStr).match(/([+-]?\d+\.?\d*)\s*%/);
   if (pctMatch) {
+    numericPct = Math.abs(parseFloat(pctMatch[1]));
     pctStr = pctMatch[1] + "%";
     isDown = parseFloat(pctMatch[1]) < 0;
   }
@@ -72,6 +75,7 @@ const parseAlert = (a) => {
     triangle,
     pctStr,
     pctColor,
+    numericPct,
     priorityBadge,
     line2,
     category,
@@ -83,12 +87,17 @@ export default function Alerts() {
   const { alertsData, isLoading } = useTerminalStore();
   const [priorityFilter, setPriorityFilter] = useState("All");
   const [categoryFilter, setCategoryFilter] = useState("All");
+  const [thresholdPct, setThresholdPct] = useState(1.0); // AL1: Threshold filter
+  const [dismissedIds, setDismissedIds] = useState(new Set()); // AL2: Dismissed IDs
 
   const rawAlerts = alertsData?.alerts || [];
   const filtered = rawAlerts.filter((a) => {
+    if (dismissedIds.has(a.id || a.title)) return false;
     const pMatch = priorityFilter === "All" || a.priority === priorityFilter;
     const cMatch = categoryFilter === "All" || a.category === categoryFilter;
-    return pMatch && cMatch;
+    const parsed = parseAlert(a);
+    const tMatch = parsed.numericPct === 0 || parsed.numericPct >= thresholdPct;
+    return pMatch && cMatch && tMatch;
   });
 
   const high   = alertsData?.high_count   ?? rawAlerts.filter((a) => a.priority === "High").length;
@@ -140,48 +149,99 @@ export default function Alerts() {
           
           <Section title="FILTER">
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              
+              {/* AL1: PARAMETRIC THRESHOLD SLIDER */}
               <div>
-                <div style={{ color: "var(--text-muted)", fontSize: 9, fontWeight: 700, marginBottom: 8 }}>PRIORITY</div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-muted)", fontSize: 9, fontWeight: 700, marginBottom: 4, fontFamily: "var(--mono)" }}>
+                  <span>PRICE MOVE THRESHOLD</span>
+                  <span style={{ color: "var(--accent-teal)" }}>≥ {thresholdPct.toFixed(1)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="0.5"
+                  max="5.0"
+                  step="0.1"
+                  value={thresholdPct}
+                  onChange={(e) => setThresholdPct(parseFloat(e.target.value))}
+                  style={{
+                    width: "100%",
+                    accentColor: "var(--accent-teal)",
+                    cursor: "ew-resize",
+                    height: 4,
+                    background: "#1a2230",
+                  }}
+                />
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 8, color: "var(--text-micro)", marginTop: 2, fontFamily: "var(--mono)" }}>
+                  <span>0.5%</span>
+                  <span>2.5%</span>
+                  <span>5.0%</span>
+                </div>
+              </div>
+
+              {/* PRIORITY FILTER WITH SLIDING PILL */}
+              <div>
+                <div style={{ color: "var(--text-muted)", fontSize: 9, fontWeight: 700, marginBottom: 8, fontFamily: "var(--mono)" }}>PRIORITY</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 4, position: "relative" }}>
                   {["All", "High", "Medium", "Low"].map(p => {
+                    const isSelected = priorityFilter === p;
                     const count = p === "All" ? rawAlerts.length : rawAlerts.filter(a => a.priority === p).length;
                     return (
                       <button
                         key={p}
+                        className="tactile-press"
                         onClick={() => setPriorityFilter(p)}
                         style={{
-                          background: priorityFilter === p ? "var(--bg-card-hover)" : "transparent",
-                          border: `1px solid ${priorityFilter === p ? "var(--accent-teal)" : "var(--border-default)"}`,
-                          color: priorityFilter === p ? "var(--text-primary)" : "var(--text-secondary)",
+                          position: "relative",
+                          background: "transparent",
+                          border: `1px solid ${isSelected ? "var(--accent-teal)" : "var(--border-default)"}`,
+                          color: isSelected ? "#000" : "var(--text-secondary)",
                           padding: "6px 10px",
-                          borderRadius: 4,
+                          borderRadius: 2,
                           fontSize: 10,
                           textAlign: "left",
                           cursor: "pointer",
-                          fontFamily: "var(--mono)"
+                          fontFamily: "var(--mono)",
+                          zIndex: 1,
+                          transition: "color 0.15s ease",
                         }}
                       >
+                        {isSelected && (
+                          <motion.div
+                            layoutId="activeAlertPriorityPill"
+                            transition={{ type: "spring", damping: 30, stiffness: 400 }}
+                            style={{
+                              position: "absolute",
+                              inset: 0,
+                              background: "var(--accent-teal)",
+                              borderRadius: 1,
+                              zIndex: -1,
+                            }}
+                          />
+                        )}
                         {p} ({count})
                       </button>
                     );
                   })}
                 </div>
               </div>
+
+              {/* CATEGORY FILTER */}
               <div>
-                <div style={{ color: "var(--text-muted)", fontSize: 9, fontWeight: 700, marginBottom: 8 }}>CATEGORY</div>
+                <div style={{ color: "var(--text-muted)", fontSize: 9, fontWeight: 700, marginBottom: 8, fontFamily: "var(--mono)" }}>CATEGORY</div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                   {CATEGORIES.map(c => {
                     const count = c === "All" ? rawAlerts.length : rawAlerts.filter(a => a.category === c).length;
                     return (
                       <button
                         key={c}
+                        className="tactile-press"
                         onClick={() => setCategoryFilter(c)}
                         style={{
                           background: categoryFilter === c ? "var(--bg-card-hover)" : "transparent",
                           border: `1px solid ${categoryFilter === c ? "var(--accent-teal)" : "var(--border-default)"}`,
                           color: categoryFilter === c ? "var(--text-primary)" : "var(--text-secondary)",
                           padding: "6px 10px",
-                          borderRadius: 4,
+                          borderRadius: 2,
                           fontSize: 10,
                           textAlign: "left",
                           cursor: "pointer",
@@ -197,11 +257,11 @@ export default function Alerts() {
             </div>
           </Section>
 
-          {/* Section 4.8 3-line alert message format */}
-          <Section title={`LIVE ALERTS ${isLoading ? "(POLLING...)" : ""}`}>
+          {/* Section 4.8 3-line alert message format + AL2 Dismissal */}
+          <Section title={`LIVE ALERTS ${isLoading ? "(POLLING...)" : ""} · ${filtered.length} ACTIVE`}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {rawAlerts.length === 0 ? (
-                <div style={{ padding: "48px 24px", textAlign: "center", border: "1px dashed var(--border-default)", borderRadius: 8, background: "var(--bg-card)" }}>
+                <div style={{ padding: "48px 24px", textAlign: "center", border: "1px dashed var(--border-default)", borderRadius: 2, background: "var(--bg-card)" }}>
                   <div style={{ color: "var(--accent-teal)", fontSize: 28, marginBottom: 8 }}>✓</div>
                   <div style={{ color: "var(--text-primary)", fontSize: 13, fontWeight: 700, fontFamily: "var(--mono)", marginBottom: 6 }}>No active alerts</div>
                   <div style={{ color: "var(--text-secondary)", fontSize: 11, fontFamily: "var(--mono)" }}>All risk thresholds within normal range. System is monitoring continuously.</div>
@@ -209,49 +269,80 @@ export default function Alerts() {
               ) : filtered.length === 0 ? (
                 <div style={{ padding: "40px 0", textAlign: "center", color: "var(--text-muted)", fontSize: 11, fontFamily: "var(--mono)" }}>NO ALERTS MATCHING FILTERS</div>
               ) : (
-                filtered.map(a => {
-                  const meta = PRIORITY_META[a.priority] || PRIORITY_META.Low;
-                  const details = parseAlert(a);
-                  return (
-                    <div 
-                      key={a.id} 
-                      style={{ 
-                        background: "var(--bg-card)", 
-                        border: "1px solid var(--border-default)", 
-                        borderLeft: `4px solid ${meta.dot}`, 
-                        padding: "12px 14px", 
-                        borderRadius: 8, 
-                        display: "flex", 
-                        flexDirection: "column", 
-                        gap: 6 
-                      }}
-                    >
-                      {/* Line 1: Company full name, triangle, percentage in color, priority badge */}
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <span style={{ color: "var(--text-primary)", fontSize: 12, fontWeight: 700, fontFamily: "var(--font-sans)" }}>{details.companyName}</span>
-                          {details.pctStr && (
-                            <span style={{ color: details.pctColor, fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700 }}>
-                              {details.triangle} {details.pctStr}
-                            </span>
-                          )}
+                <AnimatePresence>
+                  {filtered.map(a => {
+                    const meta = PRIORITY_META[a.priority] || PRIORITY_META.Low;
+                    const details = parseAlert(a);
+                    const alertKey = a.id || a.title;
+                    return (
+                      <motion.div 
+                        key={alertKey}
+                        layout
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.18 } }}
+                        className="tactile-row"
+                        style={{ 
+                          background: "var(--bg-card)", 
+                          border: "1px solid var(--border-default)", 
+                          borderLeft: `4px solid ${meta.dot}`, 
+                          padding: "10px 14px", 
+                          borderRadius: 2, 
+                          display: "flex", 
+                          flexDirection: "column", 
+                          gap: 6 
+                        }}
+                      >
+                        {/* Line 1: Company full name, triangle, percentage in color, priority badge */}
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                            <span style={{ color: "var(--text-primary)", fontSize: 12, fontWeight: 700, fontFamily: "var(--font-sans)" }}>{details.companyName}</span>
+                            {details.pctStr && (
+                              <span style={{ color: details.pctColor, fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700 }}>
+                                {details.triangle} {details.pctStr}
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <span style={{ color: meta.dot, fontSize: 9, fontWeight: 700, fontFamily: "var(--mono)" }}>{details.priorityBadge}</span>
+                            <button
+                              className="tactile-press"
+                              onClick={() => {
+                                const next = new Set(dismissedIds);
+                                next.add(alertKey);
+                                setDismissedIds(next);
+                              }}
+                              title="Acknowledge and dismiss alert"
+                              style={{
+                                background: "#161b22",
+                                border: "1px solid #283548",
+                                color: "var(--text-muted)",
+                                fontSize: 8,
+                                fontFamily: "var(--mono)",
+                                padding: "2px 6px",
+                                cursor: "pointer",
+                                borderRadius: 1,
+                              }}
+                            >
+                              DISMISS ✕
+                            </button>
+                          </div>
                         </div>
-                        <span style={{ color: meta.dot, fontSize: 9, fontWeight: 700, fontFamily: "var(--mono)" }}>{details.priorityBadge}</span>
-                      </div>
-                      
-                      {/* Line 2: Explanation & frequency context */}
-                      <div style={{ color: "var(--text-secondary)", fontSize: 10, fontFamily: "var(--sans)" }}>
-                        {details.line2}
-                      </div>
-                      
-                      {/* Line 3: Category (uppercase) and timestamp (24-hour IST) */}
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4, borderTop: "1px solid var(--border-default)", paddingTop: 6 }}>
-                        <span className="type-micro" style={{ color: "var(--text-muted)", letterSpacing: 0.5 }}>{details.category}</span>
-                        <span className="type-micro" style={{ color: "var(--text-muted)" }}>{details.timeStr}</span>
-                      </div>
-                    </div>
-                  );
-                })
+                        
+                        {/* Line 2: Explanation & frequency context */}
+                        <div style={{ color: "var(--text-secondary)", fontSize: 10, fontFamily: "var(--sans)" }}>
+                          {details.line2}
+                        </div>
+                        
+                        {/* Line 3: Category (uppercase) and timestamp (24-hour IST) */}
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4, borderTop: "1px solid var(--border-default)", paddingTop: 6 }}>
+                          <span className="type-micro" style={{ color: "var(--text-muted)", letterSpacing: 0.5 }}>{details.category}</span>
+                          <span className="type-micro" style={{ color: "var(--text-muted)" }}>{details.timeStr}</span>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
               )}
             </div>
           </Section>

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
 import Layout from "../components/layout/Layout";
+import TrustInspector from "../components/intel/TrustInspector";
 
 const EXPOSURE_VULNERABILITY = [
   { commodity: "Crude Oil (Brent / Urals)", importShare: "87.4%", annualBill: "$138.2 Bn", priceSpot: "$85.12/bbl", shockThreshold: ">$90/bbl", sensitivity: "+$10/bbl historically associated with ~35-45 bps CPI pass-through & ~0.4% CAD pressure", status: "HIGH VULNERABILITY", tone: "red", sectors: "OMCs, Aviation, Paints, Chemicals" },
@@ -32,9 +34,16 @@ const CANONICAL_UNIVERSE = [
 
 export default function Exposure() {
   const [selectedCompany, setSelectedCompany] = useState("BPCL");
+  const [searchQuery, setSearchQuery] = useState("");
   const [companySnapshot, setCompanySnapshot] = useState(null);
   const [loading, setLoading] = useState(false);
   const [activeTrustMetric, setActiveTrustMetric] = useState(null);
+
+  const filteredUniverse = CANONICAL_UNIVERSE.filter((c) =>
+    c.symbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    c.sector.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -98,41 +107,115 @@ export default function Exposure() {
         <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
           
           {/* TOP CONTROLS & TICKER RAIL */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, borderBottom: "1px solid var(--border-default)", paddingBottom: 6 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, borderBottom: "1px solid var(--border-default)", paddingBottom: 6, flexWrap: "wrap", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <span style={{ fontSize: 10, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
                 Target Entity:
               </span>
-              <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                {CANONICAL_UNIVERSE.map((c) => (
-                  <button
-                    key={c.symbol}
-                    onClick={() => setSelectedCompany(c.symbol)}
-                    style={{
-                      fontFamily: "var(--mono)",
-                      fontSize: 9.5,
-                      fontWeight: 700,
-                      padding: "2px 7px",
-                      background: selectedCompany === c.symbol ? "var(--accent-teal)" : "#161b22",
-                      color: selectedCompany === c.symbol ? "#000" : "var(--text-secondary)",
-                      border: "1px solid",
-                      borderColor: selectedCompany === c.symbol ? "var(--accent-teal)" : "var(--border-default)",
-                      borderRadius: 2,
-                      cursor: "pointer"
-                    }}
-                  >
-                    {c.symbol}
-                  </button>
-                ))}
+              
+              {/* E2: High-speed search bar */}
+              <div style={{ position: "relative" }}>
+                <input
+                  type="text"
+                  placeholder="FILTER TICKERS..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setSearchQuery("");
+                    if (e.key === "Enter" && filteredUniverse.length > 0) {
+                      setSelectedCompany(filteredUniverse[0].symbol);
+                    }
+                  }}
+                  style={{
+                    padding: "2px 8px",
+                    background: "#080a0f",
+                    border: "1px solid var(--border-default)",
+                    color: "var(--text-primary)",
+                    fontSize: 9,
+                    fontFamily: "var(--mono)",
+                    borderRadius: 2,
+                    outline: "none",
+                    width: 140,
+                  }}
+                />
+              </div>
+
+              {/* Ticker pills with sliding indicator */}
+              <div style={{ display: "flex", gap: 4, flexWrap: "wrap", position: "relative" }}>
+                {filteredUniverse.map((c) => {
+                  const isSelected = selectedCompany === c.symbol;
+                  return (
+                    <button
+                      key={c.symbol}
+                      className="tactile-press"
+                      onClick={() => setSelectedCompany(c.symbol)}
+                      style={{
+                        position: "relative",
+                        fontFamily: "var(--mono)",
+                        fontSize: 9.5,
+                        fontWeight: 700,
+                        padding: "2px 8px",
+                        background: "transparent",
+                        color: isSelected ? "#000" : "var(--text-secondary)",
+                        border: `1px solid ${isSelected ? "var(--accent-teal)" : "var(--border-default)"}`,
+                        borderRadius: 2,
+                        cursor: "pointer",
+                        zIndex: 1,
+                        transition: "color 0.15s ease",
+                      }}
+                    >
+                      {isSelected && (
+                        <motion.div
+                          layoutId="activeExposureEntityPill"
+                          transition={{ type: "spring", damping: 30, stiffness: 400 }}
+                          style={{
+                            position: "absolute",
+                            inset: 0,
+                            background: "var(--accent-teal)",
+                            borderRadius: 1,
+                            zIndex: -1,
+                          }}
+                        />
+                      )}
+                      {c.symbol}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {snap && (
-              <div style={{ display: "flex", gap: 8, fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
+              <div style={{ display: "flex", gap: 8, fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", alignItems: "center" }}>
                 <span>ISIN: <strong style={{ color: "var(--text-primary)" }}>{snap.company_id}</strong></span>
                 <span>Period End: <strong style={{ color: "var(--text-primary)" }}>{snap.latest_period_end}</strong></span>
                 <span>Filing: <strong style={{ color: "var(--accent-teal)" }}>{snap.latest_publication_date}</strong></span>
                 <span>Lag: <strong style={{ color: "var(--text-primary)" }}>{snap.staleness_days}d</strong></span>
+                
+                <button
+                  className="tactile-press"
+                  onClick={() => setActiveTrustMetric({
+                    label: `${snap.symbol || selectedCompany} Factor Exposure & PIT Disclosures`,
+                    value: `ISIN: ${snap.company_id}`,
+                    period: snap.latest_period_end,
+                    published: snap.latest_publication_date,
+                    source: "Official NSE/BSE Quarterly Filings & SEBI Consolidated Disclosures",
+                    calculation: "Point-in-time balance sheet regression with known_at <= t constraint against Brent crude, USD/INR, and sovereign yield benchmarks.",
+                    regime: snap.operating_margin_regime,
+                  })}
+                  style={{
+                    background: "#161b22",
+                    border: "1px solid var(--accent-teal)",
+                    color: "var(--accent-teal)",
+                    padding: "2px 6px",
+                    borderRadius: 2,
+                    fontSize: 8.5,
+                    fontFamily: "var(--mono)",
+                    cursor: "pointer",
+                    fontWeight: 700,
+                  }}
+                >
+                  AUDIT DRAWER ↗
+                </button>
               </div>
             )}
           </div>
@@ -433,7 +516,7 @@ export default function Exposure() {
               </thead>
               <tbody>
                 {EXPOSURE_VULNERABILITY.map((c) => (
-                  <tr key={c.commodity}>
+                  <tr key={c.commodity} className="tactile-row">
                     <td style={{ fontWeight: 700, color: "var(--text-primary)" }}>{c.commodity}</td>
                     <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>{c.importShare}</td>
                     <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>{c.annualBill}</td>
@@ -474,7 +557,7 @@ export default function Exposure() {
               </thead>
               <tbody>
                 {SECTOR_SENSITIVITY_MATRIX.map((s) => (
-                  <tr key={s.sector}>
+                  <tr key={s.sector} className="tactile-row">
                     <td style={{ fontWeight: 700, color: "var(--text-primary)" }}>{s.sector}</td>
                     <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 600, color: s.oilBeta < 0 ? "var(--accent-red)" : "var(--accent-green)" }}>
                       {s.oilBeta > 0 ? "+" : ""}{s.oilBeta.toFixed(2)}
@@ -495,6 +578,9 @@ export default function Exposure() {
             </table>
           </div>
         </div>
+
+        {/* E1: TRUST & POINT-IN-TIME PROVENANCE INSPECTOR DRAWER */}
+        <TrustInspector item={activeTrustMetric} onClose={() => setActiveTrustMetric(null)} />
 
       </div>
     </Layout>

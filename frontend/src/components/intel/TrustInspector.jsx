@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { fetchApi } from "../../services/api";
 
 const C = {
-  panel: "#0d1117",
-  inset: "#0a0e14",
+  panel: "rgba(13, 17, 23, 0.96)",
+  inset: "rgba(10, 14, 20, 0.85)",
   border: "#243041",
   hi: "#121a27",
   hiBorder: "#5b7a9c",
@@ -36,6 +37,14 @@ export default function TrustInspector({ targetId, onClose, cutoff }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  useEffect(() => {
     if (!targetId) return;
     setLoading(true);
     setError(null);
@@ -55,59 +64,98 @@ export default function TrustInspector({ targetId, onClose, cutoff }) {
   if (!targetId) return null;
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        top: 0,
-        right: 0,
-        bottom: 0,
-        width: 440,
-        background: C.panel,
-        borderLeft: `1px solid ${C.hiBorder}`,
-        boxShadow: "-4px 0 24px rgba(0,0,0,0.7)",
-        zIndex: 9999,
-        display: "flex",
-        flexDirection: "column",
-        fontFamily: "var(--sans)",
-        fontSize: 11,
-        color: "var(--text-primary)",
-      }}
-    >
-      {/* Header */}
-      <div
-        style={{
-          padding: "10px 14px",
-          background: C.inset,
-          borderBottom: `1px solid ${C.border}`,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <div>
-          <div style={{ fontFamily: "var(--mono)", fontSize: 9, color: "var(--text-muted)", letterSpacing: "0.08em" }}>
-            PHASE 14 AUDIT · TRUST & PROVENANCE INSPECTOR
-          </div>
-          <div style={{ fontFamily: "var(--mono)", fontSize: 13, fontWeight: 700, color: C.steel, marginTop: 2 }}>
-            {targetId}
-          </div>
-        </div>
-        <button
+    <AnimatePresence>
+      <div style={{ position: "fixed", inset: 0, zIndex: 9999 }}>
+        {/* Translucent Backdrop Scrim (§12) */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
           onClick={onClose}
           style={{
-            background: "transparent",
-            border: `1px solid ${C.border}`,
-            color: "var(--text-secondary)",
-            padding: "2px 8px",
-            borderRadius: 2,
-            cursor: "pointer",
-            fontFamily: "var(--mono)",
+            position: "absolute",
+            inset: 0,
+            background: "rgba(4, 6, 10, 0.65)",
+            backdropFilter: "blur(6px)",
+            WebkitBackdropFilter: "blur(6px)",
+          }}
+        />
+
+        {/* Spring Slide-out Drawer with Drag-to-Dismiss (§4, §5, §9) */}
+        <motion.div
+          initial={{ x: "100%" }}
+          animate={{ x: 0 }}
+          exit={{ x: "100%" }}
+          transition={{
+            type: "spring",
+            damping: 30,
+            stiffness: 320,
+            mass: 0.8,
+          }}
+          drag="x"
+          dragConstraints={{ left: 0 }}
+          dragElastic={{ left: 0, right: 0.2 }}
+          onDragEnd={(e, info) => {
+            if (info.offset.x > 100 || info.velocity.x > 350) {
+              onClose();
+            }
+          }}
+          style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            bottom: 0,
+            width: 440,
+            maxWidth: "92vw",
+            background: C.panel,
+            backdropFilter: "blur(20px)",
+            WebkitBackdropFilter: "blur(20px)",
+            borderLeft: `1px solid ${C.hiBorder}`,
+            boxShadow: "-8px 0 32px rgba(0,0,0,0.8)",
+            display: "flex",
+            flexDirection: "column",
+            fontFamily: "var(--sans)",
             fontSize: 11,
+            color: "var(--text-primary)",
           }}
         >
-          ESC ✕
-        </button>
-      </div>
+          {/* Header */}
+          <div
+            style={{
+              padding: "10px 14px",
+              background: C.inset,
+              borderBottom: `1px solid ${C.border}`,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <div>
+              <div style={{ fontFamily: "var(--mono)", fontSize: 9, color: "var(--text-muted)", letterSpacing: "0.08em" }}>
+                PHASE 14 AUDIT · TRUST & PROVENANCE INSPECTOR
+              </div>
+              <div style={{ fontFamily: "var(--mono)", fontSize: 13, fontWeight: 700, color: C.steel, marginTop: 2 }}>
+                {targetId}
+              </div>
+            </div>
+            <button
+              onClick={onClose}
+              className="tactile-press"
+              style={{
+                background: "rgba(12, 16, 24, 0.7)",
+                border: `1px solid ${C.border}`,
+                color: "var(--text-secondary)",
+                padding: "3px 9px",
+                borderRadius: 2,
+                cursor: "pointer",
+                fontFamily: "var(--mono)",
+                fontSize: 11,
+              }}
+            >
+              ESC ✕
+            </button>
+          </div>
 
       {/* Body */}
       <div style={{ flex: 1, overflowY: "auto", padding: 14, display: "flex", flexDirection: "column", gap: 12 }}>
@@ -289,6 +337,8 @@ export default function TrustInspector({ targetId, onClose, cutoff }) {
         <span>INDIA MACRO TERMINAL · AUDIT SUITE</span>
         <span>METHODOLOGY v14.0.0</span>
       </div>
-    </div>
-  );
+    </motion.div>
+  </div>
+</AnimatePresence>
+);
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import TransmissionGraph from "../components/intel/TransmissionGraph";
 import ScenarioDesk from "../components/intel/ScenarioDesk";
@@ -86,40 +87,72 @@ export default function Transmission() {
         </div>
 
         {/* WORKSPACE NAVIGATION TABS */}
-        <div style={{ display: "flex", gap: 6, borderBottom: "1px solid var(--border-default)", paddingBottom: 6 }}>
+        <div style={{ display: "flex", gap: 6, borderBottom: "1px solid var(--border-default)", paddingBottom: 6, overflowX: "auto" }}>
           {[
             { id: "india_desk", label: "INDIA TRANSMISSION DESK", code: "ITX-09", badge: "CANONICAL ENGINE" },
             { id: "scenario", label: "MACRO SCENARIO & SHOCK PROPAGATION DESK", code: "SCN-04", badge: "SIMULATOR" },
             { id: "graph", label: "TRANSMISSION DEPENDENCY GRAPH", code: "TRX-01" },
             { id: "exposure", label: "SOVEREIGN & SECTOR EXPOSURE MATRIX", code: "EXP-02" },
             { id: "reactions", label: "EVENT → MARKET REACTION DIVERGENCE", code: "DIV-03", badge: liveReactions.length > 0 ? "LIVE" : null },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              style={{
-                background: activeTab === tab.id ? "var(--accent-teal)" : "#0d1117",
-                color: activeTab === tab.id ? "#04070c" : "var(--text-secondary)",
-                border: `1px solid ${activeTab === tab.id ? "var(--accent-teal)" : "var(--border-default)"}`,
-                borderRadius: 2,
-                padding: "6px 12px",
-                fontSize: 10,
-                fontFamily: "var(--mono)",
-                fontWeight: 700,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 6
-              }}
-            >
-              <span>{tab.label}</span>
-              {tab.badge && (
-                <span style={{ background: activeTab === tab.id ? "#04070c" : "var(--accent-red)", color: activeTab === tab.id ? "var(--accent-teal)" : "#fff", fontSize: 8, padding: "1px 4px", borderRadius: 2 }}>
-                  {tab.badge}
-                </span>
-              )}
-            </button>
-          ))}
+          ].map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className="tactile-press"
+                style={{
+                  position: "relative",
+                  background: "transparent",
+                  color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
+                  border: "none",
+                  borderRadius: 2,
+                  padding: "6px 12px",
+                  fontSize: 10,
+                  fontFamily: "var(--mono)",
+                  fontWeight: 750,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {/* Fluid sliding spring pill (§4, §7) */}
+                {isActive && (
+                  <motion.div
+                    layoutId="activeTransmissionTabPill"
+                    transition={{ type: "spring", damping: 26, stiffness: 320 }}
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background: "rgba(14, 165, 233, 0.16)",
+                      border: "1px solid var(--accent-teal)",
+                      borderRadius: 2,
+                      zIndex: 0,
+                    }}
+                  />
+                )}
+                <span style={{ position: "relative", zIndex: 1 }}>{tab.label}</span>
+                {tab.badge && (
+                  <span
+                    style={{
+                      position: "relative",
+                      zIndex: 1,
+                      background: isActive ? "rgba(14, 165, 233, 0.25)" : "var(--accent-red)",
+                      color: isActive ? "var(--accent-teal)" : "#fff",
+                      fontSize: 8,
+                      padding: "1px 5px",
+                      borderRadius: 2,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {/* TAB 0: CANONICAL INDIA TRANSMISSION DESK (Phase 9) */}
@@ -164,7 +197,7 @@ export default function Transmission() {
                   </thead>
                   <tbody>
                     {EXPOSURE_VULNERABILITY.map((c) => (
-                      <tr key={c.commodity}>
+                      <tr key={c.commodity} className="tactile-row">
                         <td style={{ fontWeight: 700, color: "var(--text-primary)" }}>{c.commodity}</td>
                         <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>{c.importShare}</td>
                         <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>{c.annualBill}</td>
@@ -204,7 +237,7 @@ export default function Transmission() {
                   </thead>
                   <tbody>
                     {SECTOR_SENSITIVITY_MATRIX.map((s) => (
-                      <tr key={s.sector}>
+                      <tr key={s.sector} className="tactile-row">
                         <td style={{ fontWeight: 700, color: "var(--text-primary)" }}>{s.sector}</td>
                         <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 600, color: s.oilBeta < 0 ? "var(--accent-red)" : "var(--accent-green)" }}>
                           {s.oilBeta > 0 ? "+" : ""}{s.oilBeta.toFixed(2)}

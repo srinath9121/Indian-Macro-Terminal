@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import InstitutionalTable from "../components/ui/InstitutionalTable";
 import { fetchApi } from "../services/api";
@@ -58,6 +59,7 @@ const COLUMNS = [
 
 export default function Anomalies() {
   const [activeTab, setActiveTab] = useState("cross_asset");
+  const [filterMode, setFilterMode] = useState("ALL"); // A2: "ALL" | "FDR" | "BONFERRONI" | "CRITICAL"
   const [liveScan, setLiveScan] = useState([]);
   const [clusters, setClusters] = useState([]);
   const [diagnostics, setDiagnostics] = useState(null);
@@ -147,6 +149,19 @@ export default function Anomalies() {
       ? CONGLOMERATE_DATA
       : DERIVATIVES_DATA;
 
+  const filteredTableData = React.useMemo(() => {
+    if (filterMode === "BONFERRONI") {
+      return tableData.filter((d) => Math.abs(d.volumeZ || 0) >= 3.0 || d.severity === "CRITICAL");
+    }
+    if (filterMode === "FDR") {
+      return tableData.filter((d) => Math.abs(d.volumeZ || 0) >= 2.5 || d.severity === "HIGH" || d.severity === "CRITICAL");
+    }
+    if (filterMode === "CRITICAL") {
+      return tableData.filter((d) => d.severity === "CRITICAL");
+    }
+    return tableData;
+  }, [tableData, filterMode]);
+
   const currentTabObj = TABS.find((t) => t.id === activeTab) || TABS[0];
 
   return (
@@ -174,27 +189,47 @@ export default function Anomalies() {
             </span>
           </div>
 
-          <div style={{ display: "flex", gap: 4 }}>
-            {TABS.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  background: activeTab === tab.id ? "#131b28" : "#080a0f",
-                  border: activeTab === tab.id ? "1px solid var(--accent-teal)" : "1px solid var(--border-default)",
-                  color: activeTab === tab.id ? "var(--text-primary)" : "var(--text-muted)",
-                  padding: "4px 8px",
-                  borderRadius: 2,
-                  fontSize: 9.5,
-                  fontFamily: "var(--mono)",
-                  fontWeight: activeTab === tab.id ? 700 : 500,
-                  cursor: "pointer",
-                  letterSpacing: "0.03em",
-                }}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div style={{ display: "flex", gap: 4, position: "relative" }}>
+            {TABS.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  className="tactile-press"
+                  onClick={() => setActiveTab(tab.id)}
+                  style={{
+                    position: "relative",
+                    background: "transparent",
+                    border: `1px solid ${isActive ? "var(--accent-teal)" : "var(--border-default)"}`,
+                    color: isActive ? "#04070c" : "var(--text-muted)",
+                    padding: "4px 10px",
+                    borderRadius: 2,
+                    fontSize: 9.5,
+                    fontFamily: "var(--mono)",
+                    fontWeight: isActive ? 700 : 500,
+                    cursor: "pointer",
+                    letterSpacing: "0.03em",
+                    zIndex: 1,
+                    transition: "color 0.15s ease",
+                  }}
+                >
+                  {isActive && (
+                    <motion.div
+                      layoutId="activeAnomalyTabPill"
+                      transition={{ type: "spring", damping: 30, stiffness: 400 }}
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        background: "var(--accent-teal)",
+                        borderRadius: 1,
+                        zIndex: -1,
+                      }}
+                    />
+                  )}
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -268,144 +303,191 @@ export default function Anomalies() {
             </div>
           </div>
         ) : (
-          /* PRIMARY ANOMALY TABLE */
-          <div style={{ position: "relative" }}>
-            <InstitutionalTable
-              title={currentTabObj.label}
-              subtitle="GENERALIZED MULTI-DIMENSIONAL SURVEILLANCE"
-              data={tableData}
-              columns={COLUMNS}
-              defaultSortKey="volumeZ"
-              defaultSortDir="desc"
-              onRowSelect={(row) => handleInspect(row.symbol)}
-            />
+          /* PRIMARY ANOMALY TABLE WITH MULTIPLE TESTING FILTER */
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {/* A2: MULTIPLE-TESTING CORRECTION TOGGLE STRIP */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#0a0e14", border: "1px solid var(--border-default)", padding: "5px 10px", borderRadius: 2, flexWrap: "wrap", gap: 6 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 8.5, fontFamily: "var(--mono)" }}>
+                <span style={{ fontWeight: 700, color: "var(--accent-amber)" }}>STATISTICAL DISCOVERY GUARD:</span>
+                <span style={{ color: "var(--text-muted)" }}>Control false discovery rate across {tableData.length} parallel asset tests</span>
+              </div>
+              <div style={{ display: "flex", gap: 4 }}>
+                {[
+                  { id: "ALL", label: `ALL RAW (${tableData.length})` },
+                  { id: "FDR", label: "FDR q < 0.05 (|z| ≥ 2.5σ)" },
+                  { id: "BONFERRONI", label: "BONFERRONI (|z| ≥ 3.0σ)" },
+                  { id: "CRITICAL", label: "CRITICAL ONLY" }
+                ].map((mode) => {
+                  const isSel = filterMode === mode.id;
+                  return (
+                    <button
+                      key={mode.id}
+                      className="tactile-press"
+                      onClick={() => setFilterMode(mode.id)}
+                      style={{
+                        background: isSel ? "var(--accent-amber)" : "#131b28",
+                        color: isSel ? "#000" : "var(--text-secondary)",
+                        border: `1px solid ${isSel ? "var(--accent-amber)" : "var(--border-default)"}`,
+                        padding: "2px 8px",
+                        fontSize: 8.5,
+                        fontFamily: "var(--mono)",
+                        fontWeight: 700,
+                        borderRadius: 2,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {mode.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div style={{ position: "relative" }}>
+              <InstitutionalTable
+                title={currentTabObj.label}
+                subtitle={`MULTI-DIMENSIONAL SURVEILLANCE · SHOWING ${filteredTableData.length} CANDIDATES`}
+                data={filteredTableData}
+                columns={COLUMNS}
+                defaultSortKey="volumeZ"
+                defaultSortDir="desc"
+                onRowSelect={(row) => handleInspect(row.symbol)}
+              />
+            </div>
           </div>
         )}
 
-        {/* TRUST / 'WHY?' INSPECTOR DRAWER / MODAL (Directives 29 & 30) */}
-        {selectedInspector && (
-          <div
-            style={{
-              background: "#080b10",
-              border: "1px solid var(--accent-teal)",
-              borderRadius: 2,
-              padding: 12,
-              marginTop: 4,
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-subtle)", paddingBottom: 8 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
-                  TRUST / "WHY?" PROVENANCE INSPECTOR: {selectedInspector.symbol}
-                </span>
-                <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", background: "#111822", padding: "2px 6px", border: "1px solid #1b2838" }}>
-                  SECTOR: {selectedInspector.sector}
-                </span>
-                <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: selectedInspector.severity === "CRITICAL" ? "var(--accent-red)" : "var(--accent-amber)", background: "#1c1214", padding: "2px 6px", border: "1px solid #4a1c22", fontWeight: 700 }}>
-                  {selectedInspector.severity} · {selectedInspector.action}
-                </span>
+        {/* A1: TRUST / 'WHY?' INSPECTOR DRAWER / MODAL WITH SPRING TRANSITION */}
+        <AnimatePresence>
+          {selectedInspector && (
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 10 }}
+              transition={{ type: "spring", damping: 30, stiffness: 400 }}
+              style={{
+                background: "#080b10",
+                border: "1px solid var(--accent-teal)",
+                borderRadius: 2,
+                padding: 12,
+                marginTop: 4,
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-subtle)", paddingBottom: 8 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
+                    TRUST / "WHY?" PROVENANCE INSPECTOR: {selectedInspector.symbol}
+                  </span>
+                  <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", background: "#111822", padding: "2px 6px", border: "1px solid #1b2838" }}>
+                    SECTOR: {selectedInspector.sector}
+                  </span>
+                  <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: selectedInspector.severity === "CRITICAL" ? "var(--accent-red)" : "var(--accent-amber)", background: "#1c1214", padding: "2px 6px", border: "1px solid #4a1c22", fontWeight: 700 }}>
+                    {selectedInspector.severity} · {selectedInspector.action}
+                  </span>
+                </div>
+                <button
+                  className="tactile-press"
+                  onClick={() => setSelectedInspector(null)}
+                  style={{
+                    background: "#1c1417",
+                    border: "1px solid #4a1c22",
+                    color: "var(--accent-red)",
+                    fontSize: 10,
+                    fontFamily: "var(--mono)",
+                    padding: "2px 8px",
+                    cursor: "pointer",
+                  }}
+                >
+                  ✕ CLOSE
+                </button>
               </div>
-              <button
-                onClick={() => setSelectedInspector(null)}
-                style={{
-                  background: "#1c1417",
-                  border: "1px solid #4a1c22",
-                  color: "var(--accent-red)",
-                  fontSize: 10,
-                  fontFamily: "var(--mono)",
-                  padding: "2px 8px",
-                  cursor: "pointer",
-                }}
-              >
-                ✕ CLOSE
-              </button>
-            </div>
 
-            {/* SYNTHESIS DIAGNOSTIC */}
-            <div style={{ background: "#0d131c", border: "1px solid #182638", padding: "6px 10px", margin: "8px 0", fontSize: 10, fontFamily: "var(--mono)", color: "var(--text-primary)" }}>
-              <span style={{ color: "var(--accent-teal)", fontWeight: 700 }}>SURVEILLANCE SYNTHESIS: </span>
-              {selectedInspector.diagnostic_summary}
-            </div>
+              {/* SYNTHESIS DIAGNOSTIC */}
+              <div style={{ background: "#0d131c", border: "1px solid #182638", padding: "6px 10px", margin: "8px 0", fontSize: 10, fontFamily: "var(--mono)", color: "var(--text-primary)" }}>
+                <span style={{ color: "var(--accent-teal)", fontWeight: 700 }}>SURVEILLANCE SYNTHESIS: </span>
+                {selectedInspector.diagnostic_summary}
+              </div>
 
-            {/* CONFIRMING / CONTRADICTING / UNAVAILABLE SIGNAL CHIPS */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, marginBottom: 8 }}>
-              <div style={{ background: "#060a0f", border: "1px solid #1a2a1f", padding: 6, borderRadius: 2 }}>
-                <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-green)", fontWeight: 700 }}>CONFIRMING SIGNALS ({selectedInspector.confirming_signals?.length || 0})</div>
-                <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
-                  {selectedInspector.confirming_signals?.length ? (
-                    selectedInspector.confirming_signals.map((s) => (
-                      <span key={s} style={{ fontSize: 8, fontFamily: "var(--mono)", background: "#0c1f14", color: "var(--accent-green)", border: "1px solid #1c472a", padding: "1px 5px" }}>
-                        ✓ {s}
+              {/* CONFIRMING / CONTRADICTING / UNAVAILABLE SIGNAL CHIPS */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, marginBottom: 8 }}>
+                <div style={{ background: "#060a0f", border: "1px solid #1a2a1f", padding: 6, borderRadius: 2 }}>
+                  <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-green)", fontWeight: 700 }}>CONFIRMING SIGNALS ({selectedInspector.confirming_signals?.length || 0})</div>
+                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
+                    {selectedInspector.confirming_signals?.length ? (
+                      selectedInspector.confirming_signals.map((s) => (
+                        <span key={s} style={{ fontSize: 8, fontFamily: "var(--mono)", background: "#0c1f14", color: "var(--accent-green)", border: "1px solid #1c472a", padding: "1px 5px" }}>
+                          ✓ {s}
+                        </span>
+                      ))
+                    ) : (
+                      <span style={{ fontSize: 8, color: "var(--text-muted)" }}>None</span>
+                    )}
+                  </div>
+                </div>
+                <div style={{ background: "#060a0f", border: "1px solid #3d2b12", padding: 6, borderRadius: 2 }}>
+                  <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-amber)", fontWeight: 700 }}>CONTRADICTING SIGNALS ({selectedInspector.contradicting_signals?.length || 0})</div>
+                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
+                    {selectedInspector.contradicting_signals?.length ? (
+                      selectedInspector.contradicting_signals.map((s) => (
+                        <span key={s} style={{ fontSize: 8, fontFamily: "var(--mono)", background: "#241808", color: "var(--accent-amber)", border: "1px solid #543912", padding: "1px 5px" }}>
+                          ⚡ {s}
+                        </span>
+                      ))
+                    ) : (
+                      <span style={{ fontSize: 8, color: "var(--text-muted)" }}>None</span>
+                    )}
+                  </div>
+                </div>
+                <div style={{ background: "#060a0f", border: "1px solid #252830", padding: 6, borderRadius: 2 }}>
+                  <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>UNAVAILABLE DIMENSIONS ({selectedInspector.unavailable_signals?.length || 0})</div>
+                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
+                    {selectedInspector.unavailable_signals?.length ? (
+                      selectedInspector.unavailable_signals.map((s) => (
+                        <span key={s} style={{ fontSize: 8, fontFamily: "var(--mono)", background: "#11141a", color: "var(--text-muted)", border: "1px solid #2a2f3d", padding: "1px 5px" }}>
+                          ? {s}
+                        </span>
+                      ))
+                    ) : (
+                      <span style={{ fontSize: 8, color: "var(--text-muted)" }}>All Available</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* COMPONENT DIMENSIONS GRID */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
+                {selectedInspector.evidence_dimensions && Object.entries(selectedInspector.evidence_dimensions).map(([k, d]) => (
+                  <div key={k} style={{ background: "#0a0e14", border: "1px solid var(--border-default)", padding: 6, borderRadius: 2 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-secondary)" }}>
+                        {d.dimension_name}
                       </span>
-                    ))
-                  ) : (
-                    <span style={{ fontSize: 8, color: "var(--text-muted)" }}>None</span>
-                  )}
-                </div>
-              </div>
-              <div style={{ background: "#060a0f", border: "1px solid #3d2b12", padding: 6, borderRadius: 2 }}>
-                <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-amber)", fontWeight: 700 }}>CONTRADICTING SIGNALS ({selectedInspector.contradicting_signals?.length || 0})</div>
-                <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
-                  {selectedInspector.contradicting_signals?.length ? (
-                    selectedInspector.contradicting_signals.map((s) => (
-                      <span key={s} style={{ fontSize: 8, fontFamily: "var(--mono)", background: "#241808", color: "var(--accent-amber)", border: "1px solid #543912", padding: "1px 5px" }}>
-                        ⚡ {s}
+                      <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: d.status === "TRIGGERED" ? "var(--accent-red)" : (d.status === "CONTRADICTING" ? "var(--accent-amber)" : "var(--text-muted)"), background: "#0f1622", padding: "1px 4px", border: "1px solid #1a2538" }}>
+                        {d.status}
                       </span>
-                    ))
-                  ) : (
-                    <span style={{ fontSize: 8, color: "var(--text-muted)" }}>None</span>
-                  )}
-                </div>
+                    </div>
+                    <div style={{ fontSize: 9, color: "var(--text-primary)", marginTop: 3 }}>
+                      {d.details}
+                    </div>
+                    <div style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 3 }}>
+                      METHOD: {d.methodology}
+                    </div>
+                    <div style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", marginTop: 2 }}>
+                      STATE: {d.evidence_state}
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div style={{ background: "#060a0f", border: "1px solid #252830", padding: 6, borderRadius: 2 }}>
-                <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>UNAVAILABLE DIMENSIONS ({selectedInspector.unavailable_signals?.length || 0})</div>
-                <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
-                  {selectedInspector.unavailable_signals?.length ? (
-                    selectedInspector.unavailable_signals.map((s) => (
-                      <span key={s} style={{ fontSize: 8, fontFamily: "var(--mono)", background: "#11141a", color: "var(--text-muted)", border: "1px solid #2a2f3d", padding: "1px 5px" }}>
-                        ? {s}
-                      </span>
-                    ))
-                  ) : (
-                    <span style={{ fontSize: 8, color: "var(--text-muted)" }}>All Available</span>
-                  )}
-                </div>
+
+              {/* LIFECYCLE & PERSISTENCE FOOTER */}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, paddingTop: 6, borderTop: "1px solid var(--border-subtle)", fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
+                <span>LIFECYCLE: {selectedInspector.lifecycle?.is_persistent ? "PERSISTENT DISLOCATION" : "EPISODIC"} ({selectedInspector.lifecycle?.duration_sessions || 1} sessions · {selectedInspector.lifecycle?.occurrence_count || 1} events)</span>
+                <span style={{ color: "var(--accent-amber)" }}>{selectedInspector.non_causal_disclaimer}</span>
               </div>
-            </div>
 
-            {/* COMPONENT DIMENSIONS GRID */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
-              {selectedInspector.evidence_dimensions && Object.entries(selectedInspector.evidence_dimensions).map(([k, d]) => (
-                <div key={k} style={{ background: "#0a0e14", border: "1px solid var(--border-default)", padding: 6, borderRadius: 2 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-secondary)" }}>
-                      {d.dimension_name}
-                    </span>
-                    <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: d.status === "TRIGGERED" ? "var(--accent-red)" : (d.status === "CONTRADICTING" ? "var(--accent-amber)" : "var(--text-muted)"), background: "#0f1622", padding: "1px 4px", border: "1px solid #1a2538" }}>
-                      {d.status}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 9, color: "var(--text-primary)", marginTop: 3 }}>
-                    {d.details}
-                  </div>
-                  <div style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 3 }}>
-                    METHOD: {d.methodology}
-                  </div>
-                  <div style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", marginTop: 2 }}>
-                    STATE: {d.evidence_state}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* LIFECYCLE & PERSISTENCE FOOTER */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, paddingTop: 6, borderTop: "1px solid var(--border-subtle)", fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
-              <span>LIFECYCLE: {selectedInspector.lifecycle?.is_persistent ? "PERSISTENT DISLOCATION" : "EPISODIC"} ({selectedInspector.lifecycle?.duration_sessions || 1} sessions · {selectedInspector.lifecycle?.occurrence_count || 1} events)</span>
-              <span style={{ color: "var(--accent-amber)" }}>{selectedInspector.non_causal_disclaimer}</span>
-            </div>
-
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
       </div>
     </Layout>

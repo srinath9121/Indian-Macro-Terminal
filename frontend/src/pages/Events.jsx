@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import { Link } from "react-router-dom";
 
@@ -137,7 +138,7 @@ export default function Events() {
           <span>METHODOLOGY V8.0.0</span>
         </div>
 
-        {/* FILTER TOOLBAR */}
+        {/* FILTER TOOLBAR WITH SLIDING PILLS */}
         <div
           style={{
             background: "#080a0f",
@@ -148,59 +149,103 @@ export default function Events() {
             justifyContent: "space-between",
             alignItems: "center",
             flexWrap: "wrap",
-            gap: 6
+            gap: 8
           }}
         >
-          {/* CATEGORY BUTTONS */}
-          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", alignSelf: "center", marginRight: 4 }}>
+          {/* CATEGORY BUTTONS WITH SLIDING PILL */}
+          <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
+            <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", marginRight: 4 }}>
               TAXONOMY:
             </span>
-            {EVENT_CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setFilter(cat)}
-                style={{
-                  background: filter === cat ? "#1f2937" : "#0d1117",
-                  border: filter === cat ? "1px solid var(--accent-teal)" : "1px solid var(--border-default)",
-                  color: filter === cat ? "var(--accent-teal)" : "var(--text-muted)",
-                  padding: "3px 6px",
-                  borderRadius: 2,
-                  fontSize: 9,
-                  fontFamily: "var(--mono)",
-                  fontWeight: filter === cat ? 700 : 500,
-                  cursor: "pointer"
-                }}
-              >
-                {cat.replace("_", " ")}
-              </button>
-            ))}
+            <div style={{ display: "flex", gap: 4, flexWrap: "wrap", position: "relative" }}>
+              {EVENT_CATEGORIES.map((cat) => {
+                const isActive = filter === cat;
+                return (
+                  <button
+                    key={cat}
+                    className="tactile-press"
+                    onClick={() => setFilter(cat)}
+                    style={{
+                      position: "relative",
+                      background: "transparent",
+                      border: `1px solid ${isActive ? "var(--accent-teal)" : "var(--border-default)"}`,
+                      color: isActive ? "#000" : "var(--text-muted)",
+                      padding: "3px 8px",
+                      borderRadius: 2,
+                      fontSize: 9,
+                      fontFamily: "var(--mono)",
+                      fontWeight: isActive ? 700 : 500,
+                      cursor: "pointer",
+                      zIndex: 1,
+                      transition: "color 0.15s ease",
+                    }}
+                  >
+                    {isActive && (
+                      <motion.div
+                        layoutId="activeEventCatPill"
+                        transition={{ type: "spring", damping: 30, stiffness: 400 }}
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          background: "var(--accent-teal)",
+                          borderRadius: 1,
+                          zIndex: -1,
+                        }}
+                      />
+                    )}
+                    {cat.replace("_", " ")}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* INDIA RELEVANCE FILTER */}
+          {/* INDIA RELEVANCE FILTER WITH SLIDING PILL */}
           <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
             <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
               INDIA RELEVANCE:
             </span>
-            {["ALL", "HIGH", "MEDIUM"].map((lvl) => (
-              <button
-                key={lvl}
-                onClick={() => setIndiaFilter(lvl)}
-                style={{
-                  background: indiaFilter === lvl ? "#1f2937" : "#0d1117",
-                  border: indiaFilter === lvl ? "1px solid var(--accent-amber)" : "1px solid var(--border-default)",
-                  color: indiaFilter === lvl ? "var(--accent-amber)" : "var(--text-muted)",
-                  padding: "3px 6px",
-                  borderRadius: 2,
-                  fontSize: 9,
-                  fontFamily: "var(--mono)",
-                  fontWeight: indiaFilter === lvl ? 700 : 500,
-                  cursor: "pointer"
-                }}
-              >
-                {lvl}
-              </button>
-            ))}
+            <div style={{ display: "flex", gap: 4, position: "relative" }}>
+              {["ALL", "HIGH", "MEDIUM"].map((lvl) => {
+                const isActive = indiaFilter === lvl;
+                return (
+                  <button
+                    key={lvl}
+                    className="tactile-press"
+                    onClick={() => setIndiaFilter(lvl)}
+                    style={{
+                      position: "relative",
+                      background: "transparent",
+                      border: `1px solid ${isActive ? "var(--accent-amber)" : "var(--border-default)"}`,
+                      color: isActive ? "#000" : "var(--text-muted)",
+                      padding: "3px 8px",
+                      borderRadius: 2,
+                      fontSize: 9,
+                      fontFamily: "var(--mono)",
+                      fontWeight: isActive ? 700 : 500,
+                      cursor: "pointer",
+                      zIndex: 1,
+                      transition: "color 0.15s ease",
+                    }}
+                  >
+                    {isActive && (
+                      <motion.div
+                        layoutId="activeEventIndiaPill"
+                        transition={{ type: "spring", damping: 30, stiffness: 400 }}
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          background: "var(--accent-amber)",
+                          borderRadius: 1,
+                          zIndex: -1,
+                        }}
+                      />
+                    )}
+                    {lvl}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -246,9 +291,11 @@ export default function Events() {
                       return (
                         <tr
                           key={e.event_id}
+                          className="tactile-row"
                           onClick={() => setSelectedEvent(e)}
                           style={{
                             background: isSelected ? "#16202e" : undefined,
+                            boxShadow: isSelected ? "inset 2px 0 0 var(--accent-teal)" : undefined,
                             cursor: "pointer"
                           }}
                         >
