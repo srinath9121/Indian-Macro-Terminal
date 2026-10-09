@@ -67,9 +67,9 @@ export default function Footer() {
                 color: "var(--text-secondary)",
                 textDecoration: "none",
                 fontSize: 9.5,
-                transition: "color 0.15s ease",
+                letterSpacing: "0.02em",
               }}
-              className="hover:text-[#38bdf8]"
+              className="tactile-press-subtle hover:text-[#38bdf8]"
             >
               {link.label}
             </Link>

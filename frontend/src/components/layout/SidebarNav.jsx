@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { NavLink, Link, useLocation } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
 import {
   Home,
@@ -57,27 +58,44 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
     return () => window.removeEventListener("keydown", handler);
   }, [setCollapsed]);
 
+  const targetWidth = mobileOpen ? 220 : (collapsed ? 52 : 196);
+
   return (
     <>
       {/* ── MOBILE BACKDROP ── */}
-      {mobileOpen && (
-        <div
-          onClick={onMobileClose}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0, 0, 0, 0.75)",
-            zIndex: 998,
-          }}
-        />
-      )}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            onClick={onMobileClose}
+            style={{
+              position: "fixed",
+              inset: 0,
+              background: "rgba(0, 0, 0, 0.75)",
+              backdropFilter: "blur(4px)",
+              WebkitBackdropFilter: "blur(4px)",
+              zIndex: 998,
+            }}
+          />
+        )}
+      </AnimatePresence>
 
-      <aside
+      <motion.aside
         className={`sidebar-nav ${mobileOpen ? "mobile-open" : ""}`}
+        animate={{ width: targetWidth }}
+        transition={{
+          type: "spring",
+          damping: 28,
+          stiffness: 300,
+          mass: 0.8,
+        }}
         style={{
-          width: collapsed ? 52 : 196,
-          transition: "width 0.12s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s ease",
-          background: "var(--nav)",
+          background: "rgba(9, 12, 18, 0.96)",
+          backdropFilter: "blur(16px)",
+          WebkitBackdropFilter: "blur(16px)",
           borderRight: "1px solid var(--border-default)",
           height: "100vh",
           position: "sticky",
@@ -87,6 +105,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
           flexDirection: "column",
           flexShrink: 0,
           userSelect: "none",
+          overflowX: "hidden",
         }}
       >
         {/* ── TOP: INSTITUTIONAL BRAND IDENTIFIER (CLICKABLE LOGO → HOME) ── */}
@@ -98,7 +117,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
             justifyContent: "space-between",
             padding: "0 10px",
             borderBottom: "1px solid var(--border-default)",
-            background: "#07090d",
+            background: "rgba(7, 9, 13, 0.9)",
           }}
         >
           <Link
@@ -116,6 +135,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
             }}
           >
             <div
+              className="tactile-press"
               style={{
                 width: 24,
                 height: 24,
@@ -137,22 +157,31 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
               IN
             </div>
 
-            {!collapsed && (
-              <div style={{ overflow: "hidden", whiteSpace: "nowrap" }}>
-                <div style={{ color: "var(--text-primary)", fontSize: 11, fontWeight: 700, fontFamily: "var(--mono)", letterSpacing: "0.06em", lineHeight: 1.1 }}>
-                  INDIA INTEL
-                </div>
-                <div style={{ color: "var(--text-muted)", fontSize: 8.5, fontFamily: "var(--mono)", letterSpacing: "0.03em" }}>
-                  TERMINAL v4.2
-                </div>
-              </div>
-            )}
+            <AnimatePresence initial={false}>
+              {!collapsed && (
+                <motion.div
+                  initial={{ opacity: 0, width: 0 }}
+                  animate={{ opacity: 1, width: "auto" }}
+                  exit={{ opacity: 0, width: 0 }}
+                  transition={{ duration: 0.15, ease: [0.2, 0, 0, 1] }}
+                  style={{ overflow: "hidden", whiteSpace: "nowrap" }}
+                >
+                  <div style={{ color: "var(--text-primary)", fontSize: 11, fontWeight: 700, fontFamily: "var(--mono)", letterSpacing: "0.06em", lineHeight: 1.1 }}>
+                    INDIA INTEL
+                  </div>
+                  <div style={{ color: "var(--text-muted)", fontSize: 8.5, fontFamily: "var(--mono)", letterSpacing: "0.03em" }}>
+                    TERMINAL v4.2
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </Link>
 
           {/* Close button on mobile or collapse indicator */}
           {mobileOpen && (
             <button
               onClick={onMobileClose}
+              className="tactile-press"
               aria-label="Close navigation menu"
               style={{
                 background: "transparent",
@@ -210,6 +239,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
                   onClick={() => { if (onMobileClose) onMobileClose(); }}
                   title={collapsed ? `${item.label} [${item.code}]` : undefined}
                   style={{
+                    position: "relative",
                     textDecoration: "none",
                     display: "flex",
                     alignItems: "center",
@@ -217,27 +247,51 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
                     padding: collapsed ? "7px 0" : "5px 8px",
                     justifyContent: collapsed ? "center" : "flex-start",
                     borderRadius: 2,
-                    background: isActive ? "#111722" : "transparent",
+                    background: isActive ? "rgba(17, 23, 34, 0.85)" : "transparent",
                     color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
-                    borderLeft: isActive ? "2px solid var(--accent-teal)" : "2px solid transparent",
                     transition: "background 0.1s ease",
                   }}
-                  className="hover:bg-[#0e131d]"
+                  className="tactile-press-subtle hover:bg-[#0e131d]"
                 >
+                  {/* Fluid sliding active rail pill indicator */}
+                  {isActive && (
+                    <motion.div
+                      layoutId="activeNavPill"
+                      transition={{ type: "spring", damping: 26, stiffness: 320 }}
+                      style={{
+                        position: "absolute",
+                        left: 0,
+                        top: 2,
+                        bottom: 2,
+                        width: 2.5,
+                        background: "var(--accent-teal)",
+                        borderRadius: "0 2px 2px 0",
+                      }}
+                    />
+                  )}
+
                   <span style={{ width: 18, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, opacity: isActive ? 1 : 0.75 }}>
                     <item.icon size={13} strokeWidth={1.8} style={{ color: isActive ? "var(--accent-teal)" : "var(--text-muted)" }} />
                   </span>
 
-                  {!collapsed && (
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", overflow: "hidden" }}>
-                      <span style={{ fontSize: 11, fontFamily: "var(--sans)", fontWeight: isActive ? 600 : 450, letterSpacing: "0.01em", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" }}>
-                        {item.label}
-                      </span>
-                      <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: isActive ? "var(--accent-teal)" : "var(--text-micro)", fontWeight: 600, marginLeft: 4 }}>
-                        {item.code}
-                      </span>
-                    </div>
-                  )}
+                  <AnimatePresence initial={false}>
+                    {!collapsed && (
+                      <motion.div
+                        initial={{ opacity: 0, width: 0 }}
+                        animate={{ opacity: 1, width: "auto" }}
+                        exit={{ opacity: 0, width: 0 }}
+                        transition={{ duration: 0.15, ease: [0.2, 0, 0, 1] }}
+                        style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", overflow: "hidden" }}
+                      >
+                        <span style={{ fontSize: 11, fontFamily: "var(--sans)", fontWeight: isActive ? 600 : 450, letterSpacing: "0.01em", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" }}>
+                          {item.label}
+                        </span>
+                        <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: isActive ? "var(--accent-teal)" : "var(--text-micro)", fontWeight: 600, marginLeft: 6 }}>
+                          {item.code}
+                        </span>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </NavLink>
               );
             })}
@@ -253,11 +307,12 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
           display: "flex",
           flexDirection: "column",
           gap: 4,
-          background: "#07090d",
+          background: "rgba(7, 9, 13, 0.95)",
         }}
       >
         <button
           onClick={() => setCollapsed(!collapsed)}
+          className="tactile-press"
           style={{
             border: "1px solid var(--border-default)",
             background: "#0c1018",
@@ -301,7 +356,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
           </div>
         )}
       </div>
-    </aside>
+    </motion.aside>
     </>
   );
 }
