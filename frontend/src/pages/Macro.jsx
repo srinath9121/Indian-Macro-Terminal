@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import Card from "../components/ui/Card";
 import Section from "../components/ui/Section";

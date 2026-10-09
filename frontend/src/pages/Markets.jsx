@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import Sparkline from "../components/charts/Sparkline";

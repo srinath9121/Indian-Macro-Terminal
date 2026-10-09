@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { NavLink, Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../hooks/useTheme";
@@ -16,6 +16,8 @@ import {
   FileText,
   Bell,
   FlaskConical,
+  Gauge,
+  ShieldAlert,
 } from "lucide-react";
 
 const NAV_GROUPS = [
@@ -37,8 +39,11 @@ const NAV_GROUPS = [
     items: [
       { path: "/exposure",    label: "Exposure Desk",  code: "EXP", icon: Crosshair },
       { path: "/events",      label: "Catalyst Feed",  code: "EVT", icon: Radio },
+      { path: "/pulse",       label: "Market Pulse",   code: "PLS", icon: Activity },
+      { path: "/adani-intel", label: "Adani Intel",    code: "ADN", icon: ShieldAlert },
       { path: "/evidence",    label: "Evidence Vault", code: "EVD", icon: FileText },
       { path: "/alerts",      label: "Live Alerts",    code: "ALT", icon: Bell },
+      { path: "/risk-radar",  label: "Risk Radar",     code: "RSK", icon: Gauge },
       { path: "/backtest",    label: "Backtester",     code: "BKT", icon: FlaskConical },
     ]
   }

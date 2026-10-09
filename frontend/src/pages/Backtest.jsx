@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
-  AreaChart, Area, XAxis, YAxis, Tooltip,
+  Area, XAxis, YAxis, Tooltip,
   ResponsiveContainer, ComposedChart, Line, CartesianGrid, ReferenceLine
 } from 'recharts';
 import Layout from '../components/layout/Layout';

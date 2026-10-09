@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense } from "react";
 
 // Eager load — always needed
@@ -74,7 +74,7 @@ export default function App() {
           <Route path="/"             element={<Home />} />
           <Route path="/markets"      element={<Markets />} />
           <Route path="/events"       element={<Events />} />
-          <Route path="/pulse"        element={<Events />} />
+          <Route path="/pulse"        element={<Pulse />} />
 
           {/* ANALYSIS */}
           <Route path="/transmission" element={<Transmission />} />
@@ -83,7 +83,7 @@ export default function App() {
           <Route path="/macro"        element={<Macro />} />
           <Route path="/geo-map"      element={<GeoMap />} />
           <Route path="/anomalies"    element={<Anomalies />} />
-          <Route path="/adani-intel"  element={<Anomalies />} />
+          <Route path="/adani-intel"  element={<AdaniIntel />} />
 
           {/* INTELLIGENCE */}
           <Route path="/investigate"  element={<Investigate />} />

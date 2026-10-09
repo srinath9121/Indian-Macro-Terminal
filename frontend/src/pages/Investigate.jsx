@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 import Layout from "../components/layout/Layout";
 import { ACTIVE_CASE, CASE_QUEUE, ESTIMATIVE_BANDS, estimativeWord } from "../components/intel/investigationCases";
 import { fetchApi } from "../services/api";

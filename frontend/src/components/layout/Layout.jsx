@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Navbar from "./Navbar";
 import SidebarNav from "./SidebarNav";
 import Footer from "./Footer";
@@ -31,10 +31,6 @@ const ROUTE_META = {
     title: "India Intelligence — Anomalies",
     desc: "Cross-asset anomaly surveillance matrix with multiple-testing correction and delivery volume z-scores.",
   },
-  "/adani-intel": {
-    title: "India Intelligence — Anomalies",
-    desc: "Cross-asset anomaly surveillance matrix with multiple-testing correction and delivery volume z-scores.",
-  },
   "/investigate": {
     title: "India Intelligence — AI Investigator",
     desc: "Hypothesis testing, evidentiary retrieval, contradiction resolution, and cross-source intelligence synthesis.",
@@ -52,8 +48,12 @@ const ROUTE_META = {
     desc: "Geopolitical and regulatory event surveillance radar with deterministic transmission chain mapping.",
   },
   "/pulse": {
-    title: "India Intelligence — Catalyst Feed",
-    desc: "Geopolitical and regulatory event surveillance radar with deterministic transmission chain mapping.",
+    title: "India Intelligence — Market Pulse",
+    desc: "Composite market bias, institutional flow tracking, and ecosystem health overview.",
+  },
+  "/adani-intel": {
+    title: "India Intelligence — Adani Intel",
+    desc: "Forensic ecosystem surveillance, debt exposure, and causal transmission tracking.",
   },
   "/evidence": {
     title: "India Intelligence — Evidence Vault",
