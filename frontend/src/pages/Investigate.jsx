@@ -377,12 +377,13 @@ function Contradiction({ x, last, onAudit }) {
 function EvidenceRow({ e, onAudit }) {
   const { focus, setFocus } = useFocus();
   const on = focus === e.id;
+  const hasFocus = !!focus;
   const gradeTone = /^[AB]/.test(e.grade) ? "var(--text-primary)" : /^[CD]/.test(e.grade) ? C.amber : C.red;
   return (
     <tr
       id={`evidence-${e.id}`}
       onClick={() => setFocus(on ? null : e.id)}
-      style={{ cursor: "pointer", ...(hitStyle(on) || {}) }}
+      style={{ cursor: "pointer", ...(hitStyle(on, hasFocus) || {}) }}
     >
       <td>
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
@@ -417,9 +418,9 @@ function EvidenceRow({ e, onAudit }) {
 }
 
 function TimelineRow({ t, last }) {
-  const hit = useHit(t.refs);
+  const { hit, hasFocus } = useHitInfo(t.refs);
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "82px 14px minmax(0,1fr)", padding: "0 10px", ...hitStyle(hit) }}>
+    <div style={{ display: "grid", gridTemplateColumns: "82px 14px minmax(0,1fr)", padding: "0 10px", ...hitStyle(hit, hasFocus) }}>
       <div style={{ fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--text-muted)", padding: "6px 0" }}>{t.ts}</div>
       <div style={{ position: "relative" }}>
         <div style={{ position: "absolute", left: 4, top: 0, bottom: last ? "50%" : 0, width: 1, background: "#243041" }} />
