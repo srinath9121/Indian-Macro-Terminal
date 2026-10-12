@@ -19,20 +19,28 @@
    ═══════════════════════════════════════════════════════ */
 
 :root {
-  /* ── Core Surface & Canvas Tokens ── */
-  --bg-base:        #080a0e;
-  --bg-darker:      #05070a;
-  --bg-card:        #0d1117;
-  --bg-card-hover:  #121822;
-  --bg-panel-alt:   #151c27;
-  --bg-inset:       #0a0e14;
-  --nav:            #0a0e14;
+  /* ── Three-Level Surface Hierarchy (Prompt 2) ── */
+  --surface-l1-canvas:    #080a0e; /* Level 1: App Canvas Ground */
+  --surface-l2-workspace: #0d1117; /* Level 2: Primary Analytical Workspace / Panel */
+  --surface-l2-hover:     #121822; /* Level 2: Interactive Hover */
+  --surface-l3-inset:     #05070a; /* Level 3: Inset Detail / Inspection Well / Code */
+  --surface-l3-subtle:    #0a0e14; /* Level 3: Secondary Inset / Search Bar */
 
-  /* ── Crisp 1px Borders ── */
+  /* ── Core Surface & Canvas Tokens ── */
+  --bg-base:        var(--surface-l1-canvas);
+  --bg-darker:      var(--surface-l3-inset);
+  --bg-card:        var(--surface-l2-workspace);
+  --bg-card-hover:  var(--surface-l2-hover);
+  --bg-panel-alt:   #151c27;
+  --bg-inset:       var(--surface-l3-subtle);
+  --nav:            var(--surface-l3-subtle);
+
+  /* ── Crisp 1px Specular Borders & Dividers ── */
   --border-default: #1b222f;
   --border-subtle:  #141a24;
   --border-accent:  #0ea5e9;
   --border-focus:   #38bdf8;
+  --border-specular: rgba(255, 255, 255, 0.05);
 
   /* ── High-Legibility Typography ── */
   --text-primary:   #f1f5f9;
@@ -157,6 +165,32 @@ html, body, #root {
   box-shadow: none;
 }
 
+/* ── Accessible Keyboard Focus & Disabled States (Prompt 2) ── */
+:focus-visible {
+  outline: 1.5px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+button:focus:not(:focus-visible),
+input:focus:not(:focus-visible),
+select:focus:not(:focus-visible) {
+  outline: none;
+}
+
+button:disabled,
+input:disabled,
+select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed !important;
+  pointer-events: none;
+}
+
+/* ── Panel Header & Divider Tokens ── */
+.panel-divider {
+  border-top: 1px solid var(--border-subtle);
+  box-shadow: 0 1px 0 0 var(--border-specular);
+}
+
 /* ═══════════════════════════════════════════════════════
    APPLE DESIGN TOKENS & SYSTEM MATERIALS (§12, §14)
    Translucent depth hierarchy, crisp specular edge highlights,
@@ -172,44 +206,44 @@ html, body, #root {
 }
 
 .material-panel {
-  background: rgba(13, 17, 23, 0.85);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  background: rgba(13, 17, 23, 0.90);
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
   border: 1px solid var(--border-default);
 }
 
 .material-card {
-  background: rgba(13, 17, 23, 0.78);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(13, 17, 23, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--border-default);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .material-badge {
-  background: rgba(15, 21, 32, 0.65);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(15, 21, 32, 0.75);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .material-hud {
-  background: rgba(8, 10, 14, 0.88);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: rgba(8, 10, 14, 0.92);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
 }
 
 /* ═══════════════════════════════════════════════════════
-   TACTILE RESPONSE ON POINTER-DOWN (§1, §10)
+   TACTILE RESPONSE ON POINTER-DOWN (§1, §10, emil-design-eng)
    Zero perceived latency: feedback on press, not on release
    ═══════════════════════════════════════════════════════ */
 
 .tactile-press {
   touch-action: manipulation;
   cursor: pointer;
-  transition: transform 80ms cubic-bezier(0.2, 0, 0, 1), background-color 100ms ease, border-color 100ms ease;
+  transition: transform 100ms cubic-bezier(0.23, 1, 0.32, 1), background-color 100ms ease;
   will-change: transform;
 }
 .tactile-press:active {
@@ -219,7 +253,7 @@ html, body, #root {
 .tactile-press-subtle {
   touch-action: manipulation;
   cursor: pointer;
-  transition: transform 80ms cubic-bezier(0.2, 0, 0, 1), background-color 100ms ease;
+  transition: transform 80ms cubic-bezier(0.23, 1, 0.32, 1), background-color 100ms ease;
   will-change: transform;
 }
 .tactile-press-subtle:active {
@@ -228,7 +262,7 @@ html, body, #root {
 
 .tactile-row {
   touch-action: manipulation;
-  transition: background-color 80ms ease, transform 60ms ease;
+  transition: background-color 80ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .tactile-row:active {
   background-color: #141b28 !important;
@@ -236,26 +270,44 @@ html, body, #root {
 
 /* ═══════════════════════════════════════════════════════
    MOTION SYSTEM & ACCESSIBILITY (§3, §4, §14)
-   Critically damped springs, interruptibility, zero fluff
+   Critically damped springs, custom cubic-beziers, zero fluff
    ═══════════════════════════════════════════════════════ */
 
 :root {
   --dur-instant: 80ms;   /* hover, focus, sort indicator */
-  --dur-fast:    120ms;  /* page swap, tray open */
+  --dur-fast:    140ms;  /* page swap, tray open */
   --dur-base:    180ms;  /* chart / bar transitions */
-  --dur-flash:   600ms;  /* tick flash decay */
-  --ease-out:    cubic-bezier(0.2, 0, 0, 1);
+  --dur-flash:   550ms;  /* tick flash decay */
+  --ease-out:    cubic-bezier(0.23, 1, 0.32, 1); /* Emil craft ease-out */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --spring-snappy: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Page / module swap — opacity only, no travel */
+/* Lenis smooth scrolling integration */
+html.lenis, html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* Page / module swap — instant opacity swap, zero travel */
 @keyframes fade-in {
   from { opacity: 0; }
   to   { opacity: 1; }
 }
 .animate-fade-in,
 .page-enter {
-  animation: fade-in var(--dur-fast) var(--ease-out) both;
+  animation: fade-in 100ms var(--ease-out) both;
 }
 
 /* Live value change — brief background flash that decays to nothing */
@@ -607,10 +659,10 @@ html, body, #root {
   }
 }
 
-/* Home Pulse Strip */
+/* Home Pulse Strip (5 instruments: Nifty, Sensex, VIX, USD/INR, Brent) */
 .home-pulse-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 @media (max-width: 1024px) {
   .home-pulse-grid {
@@ -840,12 +892,24 @@ html, body, #root {
   }
 }
 
-/* Tables and horizontal scrolls */
+/* Tables and horizontal scrolls (emil-design-eng & break-ui hardened) */
 .terminal-table {
   width: 100%;
   border-collapse: collapse;
   font-family: var(--mono);
   font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+.terminal-table th {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.terminal-table td {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
 .overflow-x-auto,
@@ -853,5 +917,7 @@ html, body, #root {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   max-width: 100%;
+  min-width: 0;
+  overscroll-behavior-x: contain;
 }
 

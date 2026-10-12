@@ -261,7 +261,7 @@ export default function Events() {
               </span>
             </div>
 
-            <div style={{ overflowX: "auto", maxHeight: 680 }}>
+            <div style={{ overflowX: "auto", maxHeight: 680 }} data-lenis-prevent>
               <table className="terminal-table">
                 <thead>
                   <tr>

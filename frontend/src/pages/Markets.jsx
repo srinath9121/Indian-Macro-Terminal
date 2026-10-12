@@ -241,21 +241,17 @@ export default function Markets() {
                     color: isActive ? "var(--text-primary)" : "var(--text-muted)",
                   }}
                 >
-                  {/* Fluid sliding spring pill indicator (§4, §7) */}
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeMarketTabPill"
-                      transition={{ type: "spring", damping: 26, stiffness: 320 }}
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        background: "rgba(14, 165, 233, 0.14)",
-                        border: "1px solid var(--accent-teal)",
-                        borderRadius: 2,
-                        zIndex: 0,
-                      }}
-                    />
-                  )}
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background: isActive ? "rgba(14, 165, 233, 0.12)" : "transparent",
+                      border: isActive ? "1px solid var(--accent-teal)" : "1px solid transparent",
+                      borderRadius: 2,
+                      zIndex: 0,
+                      transition: "background 80ms ease, border-color 80ms ease",
+                    }}
+                  />
                   <span style={{ position: "relative", zIndex: 1 }}>{tab.label}</span>
                 </button>
               );

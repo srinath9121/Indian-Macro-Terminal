@@ -3,6 +3,7 @@ import { lazy, Suspense } from "react";
 
 // Eager load — always needed
 import Home from "./pages/Home";
+import SmoothScrollProvider from "./components/ui/SmoothScrollProvider";
 
 // Lazy load — only when navigated to
 const Pulse        = lazy(() => import("./pages/Pulse"));
@@ -68,7 +69,8 @@ function PageLoader() {
 export default function App() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<PageLoader />}>
+      <SmoothScrollProvider>
+        <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* CORE */}
           <Route path="/"             element={<Home />} />
@@ -98,6 +100,7 @@ export default function App() {
           <Route path="*"             element={<NotFound />} />
         </Routes>
       </Suspense>
+      </SmoothScrollProvider>
     </BrowserRouter>
   );
 }

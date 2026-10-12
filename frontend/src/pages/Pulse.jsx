@@ -10,12 +10,12 @@ import { useTerminalStore } from "../store/useTerminalStore";
 
 function ScoreCard({ title, label, labelColor, value, sub, sparkData, sparkColor }) {
   return (
-    <div className="card-hover" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "16px 18px", flex: 1, minWidth: 0 }}>
-      <div className="type-label" style={{ marginBottom: 8 }}>{title}</div>
-      <div style={{ color: labelColor || "var(--accent-teal)", fontSize: "3rem", fontWeight: 700, fontFamily: "var(--mono)", lineHeight: 1 }}>{label}</div>
+    <div className="card-hover" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "14px 16px", flex: 1, minWidth: 0 }}>
+      <div className="type-label" style={{ marginBottom: 6, fontSize: 9.5 }}>{title}</div>
+      <div style={{ color: labelColor || "var(--accent-teal)", fontSize: "2rem", fontWeight: 700, fontFamily: "var(--mono)", fontVariantNumeric: "tabular-nums", lineHeight: 1.1 }}>{label}</div>
       {value && <div className="type-body" style={{ color: "var(--text-secondary)", marginTop: 6, fontSize: "0.75rem", fontFamily: "var(--sans)" }}>{value}</div>}
-      {sub && <div className="type-micro" style={{ color: "var(--text-muted)", marginTop: 2 }}>{sub}</div>}
-      <div style={{ marginTop: 8 }}><Sparkline color={sparkColor || "var(--accent-teal)"} points={sparkData || [3,5,4,6,5,7,6]} height={28} width={80} /></div>
+      {sub && <div className="type-micro" style={{ color: "var(--text-muted)", marginTop: 2, fontSize: "0.68rem" }}>{sub}</div>}
+      <div style={{ marginTop: 8 }}><Sparkline color={sparkColor || "var(--accent-teal)"} points={sparkData || [3,5,4,6,5,7,6]} height={24} width={80} /></div>
     </div>
   );
 }
@@ -23,10 +23,10 @@ function ScoreCard({ title, label, labelColor, value, sub, sparkData, sparkColor
 function MarketBiasCard({ state, confidence }) {
   const color = state === "BULLISH" ? "var(--accent-teal)" : state === "DEFENSIVE" ? "var(--accent-red)" : "var(--accent-amber)";
   return (
-    <div className="card-hover" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "16px 18px", flex: 1, minWidth: 140, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }}>
-      <div className="type-label">MARKET BIAS</div>
-      <div style={{ color, fontSize: "3rem", fontWeight: 900, fontFamily: "var(--mono)", letterSpacing: 1, lineHeight: 1 }}>{state || "CALCULATING"}</div>
-      <div className="type-body" style={{ color: "var(--text-secondary)", fontSize: "0.75rem", fontFamily: "var(--sans)" }}>Confidence: {confidence ?? 0}%</div>
+    <div className="card-hover" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "14px 16px", flex: 1, minWidth: 140, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }}>
+      <div className="type-label" style={{ fontSize: 9.5 }}>MARKET BIAS</div>
+      <div style={{ color, fontSize: "2rem", fontWeight: 800, fontFamily: "var(--mono)", letterSpacing: "0.04em", lineHeight: 1.1 }}>{state || "CALCULATING"}</div>
+      <div className="type-body" style={{ color: "var(--text-secondary)", fontSize: "0.75rem", fontFamily: "var(--mono)" }}>Confidence: {confidence ?? 0}%</div>
     </div>
   );
 }

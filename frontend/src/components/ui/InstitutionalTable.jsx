@@ -140,7 +140,7 @@ export default function InstitutionalTable({
       </div>
 
       {/* ── DENSE DATA TABLE SURFACE ── */}
-      <div style={{ overflowX: "auto" }}>
+      <div style={{ overflowX: "auto" }} data-lenis-prevent>
         <table className="terminal-table" style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
             <tr>

@@ -92,15 +92,11 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
         className={`sidebar-nav ${mobileOpen ? "mobile-open" : ""}`}
         animate={{ width: targetWidth }}
         transition={{
-          type: "spring",
-          damping: 28,
-          stiffness: 300,
-          mass: 0.8,
+          duration: 0.12,
+          ease: [0.23, 1, 0.32, 1],
         }}
         style={{
-          background: "rgba(9, 12, 18, 0.96)",
-          backdropFilter: "blur(16px)",
-          WebkitBackdropFilter: "blur(16px)",
+          background: "#080a0e",
           borderRight: "1px solid var(--border-default)",
           height: "100vh",
           position: "sticky",
@@ -206,6 +202,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
 
       {/* ── NAVIGATION LIST ── */}
       <div
+        data-lenis-prevent
         style={{
           flex: 1,
           padding: "6px 4px",
@@ -258,19 +255,17 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
                   }}
                   className="tactile-press-subtle hover:bg-[#0e131d]"
                 >
-                  {/* Fluid sliding active rail pill indicator */}
+                  {/* High-visibility institutional active rail marker */}
                   {isActive && (
-                    <motion.div
-                      layoutId="activeNavPill"
-                      transition={{ type: "spring", damping: 26, stiffness: 320 }}
+                    <div
                       style={{
                         position: "absolute",
                         left: 0,
-                        top: 2,
-                        bottom: 2,
-                        width: 2.5,
+                        top: 4,
+                        bottom: 4,
+                        width: 2,
                         background: "var(--accent-teal)",
-                        borderRadius: "0 2px 2px 0",
+                        borderRadius: "0 1px 1px 0",
                       }}
                     />
                   )}
