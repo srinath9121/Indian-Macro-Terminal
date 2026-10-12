@@ -92,7 +92,6 @@ export default function Backtest() {
                 className="tactile-press"
                 onClick={() => setActiveWorkspaceTab('research')}
                 style={{
-                  position: 'relative',
                   padding: '5px 14px',
                   borderRadius: 2,
                   fontSize: 11,
@@ -100,28 +99,14 @@ export default function Backtest() {
                   fontWeight: activeWorkspaceTab === 'research' ? 700 : 500,
                   cursor: 'pointer',
                   border: `1px solid ${activeWorkspaceTab === 'research' ? 'var(--accent-teal)' : 'var(--border-default)'}`,
-                  background: 'transparent',
+                  background: activeWorkspaceTab === 'research' ? 'var(--accent-teal)' : 'transparent',
                   color: activeWorkspaceTab === 'research' ? '#000' : 'var(--text-secondary)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
-                  zIndex: 1,
-                  transition: 'color 0.15s ease',
+                  transition: 'background-color 80ms ease, color 80ms ease, border-color 80ms ease',
                 }}
               >
-                {activeWorkspaceTab === 'research' && (
-                  <motion.div
-                    layoutId="activeBacktestWorkspacePill"
-                    transition={{ type: "spring", damping: 30, stiffness: 400 }}
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      background: 'var(--accent-teal)',
-                      borderRadius: 1,
-                      zIndex: -1,
-                    }}
-                  />
-                )}
                 <span style={{ fontSize: 9, opacity: 0.8 }}>REV-11</span>
                 <span>RESEARCH & RISK EVALUATION DESK</span>
               </button>
@@ -129,7 +114,6 @@ export default function Backtest() {
                 className="tactile-press"
                 onClick={() => setActiveWorkspaceTab('replay')}
                 style={{
-                  position: 'relative',
                   padding: '5px 14px',
                   borderRadius: 2,
                   fontSize: 11,
@@ -137,28 +121,14 @@ export default function Backtest() {
                   fontWeight: activeWorkspaceTab === 'replay' ? 700 : 500,
                   cursor: 'pointer',
                   border: `1px solid ${activeWorkspaceTab === 'replay' ? 'var(--accent-teal)' : 'var(--border-default)'}`,
-                  background: 'transparent',
+                  background: activeWorkspaceTab === 'replay' ? 'var(--accent-teal)' : 'transparent',
                   color: activeWorkspaceTab === 'replay' ? '#000' : 'var(--text-secondary)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
-                  zIndex: 1,
-                  transition: 'color 0.15s ease',
+                  transition: 'background-color 80ms ease, color 80ms ease, border-color 80ms ease',
                 }}
               >
-                {activeWorkspaceTab === 'replay' && (
-                  <motion.div
-                    layoutId="activeBacktestWorkspacePill"
-                    transition={{ type: "spring", damping: 30, stiffness: 400 }}
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      background: 'var(--accent-teal)',
-                      borderRadius: 1,
-                      zIndex: -1,
-                    }}
-                  />
-                )}
                 <span style={{ fontSize: 9, opacity: 0.8 }}>ADB-01</span>
                 <span>ADANI CRASH & FORENSIC REPLAY</span>
               </button>
@@ -209,6 +179,40 @@ export default function Backtest() {
                   </span>
                 </div>
               )}
+            </div>
+
+            {/* Institutional Methodology & Model Specification */}
+            <div style={{
+              background: 'var(--surface-l3-inset, #05070a)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: 2,
+              padding: '10px 14px',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+              gap: 12,
+              fontFamily: 'var(--mono)',
+              fontSize: 9.5
+            }}>
+              <div>
+                <div style={{ color: 'var(--text-muted)', fontSize: 8.5 }}>MODEL SPECIFICATION</div>
+                <div style={{ color: 'var(--text-primary)', fontWeight: 700, marginTop: 2 }}>BLOCK D: DANGER INDEX</div>
+                <div style={{ color: 'var(--text-micro)', marginTop: 2 }}>Promoter pledge + Debt service + Contagion</div>
+              </div>
+              <div>
+                <div style={{ color: 'var(--text-muted)', fontSize: 8.5 }}>CHRONOLOGICAL PROTOCOL</div>
+                <div style={{ color: 'var(--accent-green)', fontWeight: 700, marginTop: 2 }}>ZERO LOOK-AHEAD BIAS</div>
+                <div style={{ color: 'var(--text-micro)', marginTop: 2 }}>Strict Point-in-Time (PIT) event sequencing</div>
+              </div>
+              <div>
+                <div style={{ color: 'var(--text-muted)', fontSize: 8.5 }}>EXECUTION ASSUMPTIONS</div>
+                <div style={{ color: 'var(--accent-amber)', fontWeight: 700, marginTop: 2 }}>FRICTION UNMODELED</div>
+                <div style={{ color: 'var(--text-micro)', marginTop: 2 }}>Slippage & transaction taxes omitted</div>
+              </div>
+              <div>
+                <div style={{ color: 'var(--text-muted)', fontSize: 8.5 }}>BASELINE COMPARISON</div>
+                <div style={{ color: 'var(--text-primary)', fontWeight: 700, marginTop: 2 }}>NIFTY 50 BENCHMARK</div>
+                <div style={{ color: 'var(--text-micro)', marginTop: 2 }}>NSE official daily closing settlement prices</div>
+              </div>
             </div>
 
             {/* ── CHART OR STATE ── */}

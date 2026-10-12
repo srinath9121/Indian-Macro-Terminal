@@ -82,9 +82,9 @@ const Label = ({ children, style }) => (
 );
 
 const hitStyle = (hit, hasFocus) => {
-  if (hit) return { background: C.hi, boxShadow: `inset 2px 0 0 ${C.hiBorder}`, opacity: 1, transition: "all 0.2s ease" };
-  if (hasFocus) return { opacity: 0.45, transition: "opacity 0.2s ease" };
-  return { transition: "opacity 0.2s ease" };
+  if (hit) return { background: C.hi, boxShadow: `inset 2px 0 0 ${C.hiBorder}`, opacity: 1, transition: "background-color 100ms ease, opacity 100ms ease" };
+  if (hasFocus) return { opacity: 0.45, transition: "opacity 100ms ease" };
+  return { transition: "opacity 100ms ease" };
 };
 
 const useHitInfo = (refs) => {
@@ -310,7 +310,12 @@ function Assessment({ a }) {
   return (
     <Panel title="Assessment" meta="ICD-203 SCALE">
       <div style={{ padding: "8px 10px" }}>
-        <div style={{ fontFamily: "var(--mono)", fontSize: 11.5, fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>{a.verdict}</div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+          <div style={{ fontFamily: "var(--mono)", fontSize: 11.5, fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>{a.verdict}</div>
+          <span style={{ fontFamily: "var(--mono)", fontSize: 8, color: "var(--accent-teal)", background: "rgba(143,179,217,0.1)", border: "1px solid rgba(143,179,217,0.25)", padding: "1px 5px", borderRadius: 1 }}>
+            ESTIMATIVE SYNTHESIS
+          </span>
+        </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 8 }}>
           <Label>Probability</Label>
           <span style={{ fontFamily: "var(--mono)", fontSize: 10.5, color: C.steel }}>
@@ -318,7 +323,13 @@ function Assessment({ a }) {
           </span>
         </div>
         <ProbabilityScale p={a.confidence} />
-        <p style={{ fontSize: 11.5, color: "var(--text-secondary)", lineHeight: 1.55, margin: "10px 0 0" }}>{a.summary}</p>
+        
+        <div style={{ background: "var(--surface-l3-inset, #05070a)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px", marginTop: 10 }}>
+          <div style={{ fontFamily: "var(--mono)", fontSize: 8, color: "var(--text-muted)", letterSpacing: "0.05em", textTransform: "uppercase", marginBottom: 4 }}>
+            ANALYTIC BRIEF · NON-DETERMINISTIC INFERENCE
+          </div>
+          <p style={{ fontSize: 11, color: "var(--text-secondary)", lineHeight: 1.55, margin: 0, userSelect: "text" }}>{a.summary}</p>
+        </div>
 
         <Label style={{ marginTop: 10 }}>Implications</Label>
         {a.implications.map((t) => (
@@ -340,14 +351,29 @@ function Assessment({ a }) {
 
 function Contradiction({ x, last, onAudit }) {
   const { hit, hasFocus } = useHitInfo(x.refs);
-  const row = (k, v, color) => (
-    <div style={{ display: "grid", gridTemplateColumns: "62px 1fr", gap: 6, marginTop: 2 }}>
-      <span style={{ fontFamily: "var(--mono)", fontSize: 8.5, color: "var(--text-muted)", paddingTop: 1 }}>{k}</span>
-      <span style={{ fontSize: 10.5, color, lineHeight: 1.45 }}>{v}</span>
+  const isUnresolved = x.state === "UNRESOLVED";
+  const row = (k, v, color, isCounter) => (
+    <div style={{ 
+      display: "grid", 
+      gridTemplateColumns: "62px 1fr", 
+      gap: 6, 
+      marginTop: 3,
+      padding: isCounter ? "3px 6px" : undefined,
+      background: isCounter ? "rgba(245, 158, 11, 0.05)" : undefined,
+      borderLeft: isCounter ? "2px solid var(--accent-amber)" : undefined,
+      borderRadius: isCounter ? "0 2px 2px 0" : undefined,
+    }}>
+      <span style={{ fontFamily: "var(--mono)", fontSize: 8.5, color: isCounter ? "var(--accent-amber)" : "var(--text-muted)", paddingTop: 1 }}>{k}</span>
+      <span style={{ fontSize: 10.5, color, lineHeight: 1.45, userSelect: "text" }}>{v}</span>
     </div>
   );
   return (
-    <div style={{ padding: "6px 10px", borderBottom: last ? "none" : "1px solid var(--border-subtle)", ...hitStyle(hit, hasFocus) }}>
+    <div style={{ 
+      padding: "6px 10px", 
+      borderBottom: last ? "none" : "1px solid var(--border-subtle)", 
+      borderLeft: isUnresolved ? "2px solid var(--accent-red)" : undefined,
+      ...hitStyle(hit, hasFocus) 
+    }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
           <Refs ids={x.refs} />
@@ -367,9 +393,9 @@ function Contradiction({ x, last, onAudit }) {
         </div>
         <Tag tone={STATUS_TONE[x.state]}>{x.state}</Tag>
       </div>
-      {row("CLAIM", x.claim, "var(--text-primary)")}
-      {row("COUNTER", x.counter, "var(--text-secondary)")}
-      {row("RESOLVED", x.resolution, "var(--text-muted)")}
+      {row("CLAIM", x.claim, "var(--text-primary)", false)}
+      {row("COUNTER", x.counter, "var(--text-secondary)", true)}
+      {row("RESOLVED", x.resolution, "var(--text-muted)", false)}
     </div>
   );
 }
@@ -503,6 +529,16 @@ export default function Investigate() {
     }
   }, []);
 
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape" && focus) {
+        setFocus(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [focus]);
+
   const c = caseData;
 
   return (
@@ -556,7 +592,7 @@ export default function Investigate() {
 
           <div className="grid-12">
             <Panel title="Retrieved Evidence & Source References" meta="ADMIRALTY GRADE · CLICK TO TRACE" style={{ gridColumn: "span 8 / span 8" }}>
-              <div style={{ overflowX: "auto" }}>
+              <div style={{ overflowX: "auto" }} data-lenis-prevent="true">
                 <table className="terminal-table">
                   <thead>
                     <tr>

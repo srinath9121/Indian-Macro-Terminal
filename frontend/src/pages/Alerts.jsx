@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import Card from "../components/ui/Card";
@@ -85,14 +86,19 @@ const parseAlert = (a) => {
 
 export default function Alerts() {
   const { alertsData, isLoading } = useTerminalStore();
+  const [statusFilter, setStatusFilter] = useState("ACTIVE"); // "ACTIVE" | "ACKNOWLEDGED" | "ALL"
   const [priorityFilter, setPriorityFilter] = useState("All");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [thresholdPct, setThresholdPct] = useState(1.0); // AL1: Threshold filter
-  const [dismissedIds, setDismissedIds] = useState(new Set()); // AL2: Dismissed IDs
+  const [dismissedIds, setDismissedIds] = useState(new Set()); // AL2: Acknowledged IDs
 
   const rawAlerts = alertsData?.alerts || [];
   const filtered = rawAlerts.filter((a) => {
-    if (dismissedIds.has(a.id || a.title)) return false;
+    const alertKey = a.id || a.title;
+    const isDismissed = dismissedIds.has(alertKey);
+    if (statusFilter === "ACTIVE" && isDismissed) return false;
+    if (statusFilter === "ACKNOWLEDGED" && !isDismissed) return false;
+
     const pMatch = priorityFilter === "All" || a.priority === priorityFilter;
     const cMatch = categoryFilter === "All" || a.category === categoryFilter;
     const parsed = parseAlert(a);
@@ -178,7 +184,44 @@ export default function Alerts() {
                 </div>
               </div>
 
-              {/* PRIORITY FILTER WITH SLIDING PILL */}
+              {/* STATUS FILTER */}
+              <div>
+                <div style={{ color: "var(--text-muted)", fontSize: 9, fontWeight: 700, marginBottom: 8, fontFamily: "var(--mono)" }}>STATUS</div>
+                <div style={{ display: "flex", gap: 4 }}>
+                  {[
+                    { id: "ACTIVE", label: "ACTIVE", count: rawAlerts.filter(a => !dismissedIds.has(a.id || a.title)).length },
+                    { id: "ACKNOWLEDGED", label: "ACK'D", count: rawAlerts.filter(a => dismissedIds.has(a.id || a.title)).length },
+                    { id: "ALL", label: "ALL", count: rawAlerts.length },
+                  ].map(s => {
+                    const isSelected = statusFilter === s.id;
+                    return (
+                      <button
+                        key={s.id}
+                        className="tactile-press"
+                        onClick={() => setStatusFilter(s.id)}
+                        style={{
+                          flex: 1,
+                          background: isSelected ? "var(--accent-teal)" : "transparent",
+                          border: `1px solid ${isSelected ? "var(--accent-teal)" : "var(--border-default)"}`,
+                          color: isSelected ? "#000" : "var(--text-secondary)",
+                          padding: "5px 6px",
+                          borderRadius: 2,
+                          fontSize: 9,
+                          textAlign: "center",
+                          cursor: "pointer",
+                          fontFamily: "var(--mono)",
+                          fontWeight: 700,
+                          transition: "background-color 80ms ease, color 80ms ease",
+                        }}
+                      >
+                        {s.label} ({s.count})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* PRIORITY FILTER */}
               <div>
                 <div style={{ color: "var(--text-muted)", fontSize: 9, fontWeight: 700, marginBottom: 8, fontFamily: "var(--mono)" }}>PRIORITY</div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 4, position: "relative" }}>
@@ -191,8 +234,7 @@ export default function Alerts() {
                         className="tactile-press"
                         onClick={() => setPriorityFilter(p)}
                         style={{
-                          position: "relative",
-                          background: "transparent",
+                          background: isSelected ? "var(--accent-teal)" : "transparent",
                           border: `1px solid ${isSelected ? "var(--accent-teal)" : "var(--border-default)"}`,
                           color: isSelected ? "#000" : "var(--text-secondary)",
                           padding: "6px 10px",
@@ -201,23 +243,10 @@ export default function Alerts() {
                           textAlign: "left",
                           cursor: "pointer",
                           fontFamily: "var(--mono)",
-                          zIndex: 1,
-                          transition: "color 0.15s ease",
+                          fontWeight: isSelected ? 700 : 500,
+                          transition: "background-color 80ms ease, color 80ms ease, border-color 80ms ease",
                         }}
                       >
-                        {isSelected && (
-                          <motion.div
-                            layoutId="activeAlertPriorityPill"
-                            transition={{ type: "spring", damping: 30, stiffness: 400 }}
-                            style={{
-                              position: "absolute",
-                              inset: 0,
-                              background: "var(--accent-teal)",
-                              borderRadius: 1,
-                              zIndex: -1,
-                            }}
-                          />
-                        )}
                         {p} ({count})
                       </button>
                     );
@@ -274,6 +303,7 @@ export default function Alerts() {
                     const meta = PRIORITY_META[a.priority] || PRIORITY_META.Low;
                     const details = parseAlert(a);
                     const alertKey = a.id || a.title;
+                    const isAck = dismissedIds.has(alertKey);
                     return (
                       <motion.div 
                         key={alertKey}
@@ -285,12 +315,13 @@ export default function Alerts() {
                         style={{ 
                           background: "var(--bg-card)", 
                           border: "1px solid var(--border-default)", 
-                          borderLeft: `4px solid ${meta.dot}`, 
+                          borderLeft: `4px solid ${isAck ? "var(--text-muted)" : meta.dot}`, 
                           padding: "10px 14px", 
                           borderRadius: 2, 
                           display: "flex", 
                           flexDirection: "column", 
-                          gap: 6 
+                          gap: 6,
+                          opacity: isAck ? 0.7 : 1,
                         }}
                       >
                         {/* Line 1: Company full name, triangle, percentage in color, priority badge */}
@@ -304,19 +335,25 @@ export default function Alerts() {
                             )}
                           </div>
                           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                            <span style={{ color: meta.dot, fontSize: 9, fontWeight: 700, fontFamily: "var(--mono)" }}>{details.priorityBadge}</span>
+                            <span style={{ color: isAck ? "var(--text-muted)" : meta.dot, fontSize: 9, fontWeight: 700, fontFamily: "var(--mono)" }}>
+                              {isAck ? "[ACK]" : details.priorityBadge}
+                            </span>
                             <button
                               className="tactile-press"
                               onClick={() => {
                                 const next = new Set(dismissedIds);
-                                next.add(alertKey);
+                                if (isAck) {
+                                  next.delete(alertKey);
+                                } else {
+                                  next.add(alertKey);
+                                }
                                 setDismissedIds(next);
                               }}
-                              title="Acknowledge and dismiss alert"
+                              title={isAck ? "Restore alert to active state" : "Acknowledge alert"}
                               style={{
                                 background: "#161b22",
                                 border: "1px solid #283548",
-                                color: "var(--text-muted)",
+                                color: isAck ? "var(--accent-teal)" : "var(--text-muted)",
                                 fontSize: 8,
                                 fontFamily: "var(--mono)",
                                 padding: "2px 6px",
@@ -324,7 +361,7 @@ export default function Alerts() {
                                 borderRadius: 1,
                               }}
                             >
-                              DISMISS ✕
+                              {isAck ? "RESTORE ↺" : "ACKNOWLEDGE ✓"}
                             </button>
                           </div>
                         </div>
@@ -334,10 +371,27 @@ export default function Alerts() {
                           {details.line2}
                         </div>
                         
-                        {/* Line 3: Category (uppercase) and timestamp (24-hour IST) */}
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4, borderTop: "1px solid var(--border-default)", paddingTop: 6 }}>
-                          <span className="type-micro" style={{ color: "var(--text-muted)", letterSpacing: 0.5 }}>{details.category}</span>
-                          <span className="type-micro" style={{ color: "var(--text-muted)" }}>{details.timeStr}</span>
+                        {/* Line 3: Category, timestamp and Investigate trigger link */}
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4, borderTop: "1px solid var(--border-default)", paddingTop: 6, flexWrap: "wrap", gap: 4 }}>
+                          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                            <span className="type-micro" style={{ color: "var(--text-muted)", letterSpacing: 0.5 }}>{details.category}</span>
+                            <span className="type-micro" style={{ color: "var(--text-muted)" }}>{details.timeStr}</span>
+                          </div>
+                          <Link 
+                            to={`/investigate?q=${encodeURIComponent("Investigate alert: " + details.companyName + " " + details.line2)}`}
+                            style={{ 
+                              color: "var(--accent-teal)", 
+                              fontSize: 8.5, 
+                              fontFamily: "var(--mono)", 
+                              textDecoration: "none", 
+                              fontWeight: 700,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 2
+                            }}
+                          >
+                            INVESTIGATE TRIGGER →
+                          </Link>
                         </div>
                       </motion.div>
                     );

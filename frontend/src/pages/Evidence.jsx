@@ -32,6 +32,7 @@ export default function Evidence() {
   const [ragResponse, setRagResponse] = useState(null);
   const [selectedChunk, setSelectedChunk] = useState(null);
   const [diagnostics, setDiagnostics] = useState(null);
+  const [copiedCitation, setCopiedCitation] = useState(false);
 
   useEffect(() => {
     async function loadLiveEvidence() {
@@ -145,14 +146,13 @@ export default function Evidence() {
             </div>
           </div>
 
-          {/* VIEW SWITCHER TABS WITH SLIDING PILL */}
+          {/* VIEW SWITCHER TABS */}
           <div style={{ display: "flex", gap: 6, alignItems: "center", position: "relative" }}>
             <button
               className="tactile-press"
               onClick={() => setActiveTab("rag")}
               style={{
-                position: "relative",
-                background: "transparent",
+                background: activeTab === "rag" ? "var(--accent-teal)" : "transparent",
                 border: `1px solid ${activeTab === "rag" ? "var(--accent-teal)" : "var(--border-default)"}`,
                 color: activeTab === "rag" ? "#000" : "var(--text-muted)",
                 fontFamily: "var(--mono)",
@@ -161,31 +161,16 @@ export default function Evidence() {
                 padding: "4px 12px",
                 borderRadius: 2,
                 cursor: "pointer",
-                zIndex: 1,
-                transition: "color 0.15s ease",
+                transition: "background-color 80ms ease, color 80ms ease, border-color 80ms ease",
               }}
             >
-              {activeTab === "rag" && (
-                <motion.div
-                  layoutId="activeEvidenceTabPill"
-                  transition={{ type: "spring", damping: 30, stiffness: 400 }}
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    background: "var(--accent-teal)",
-                    borderRadius: 1,
-                    zIndex: -1,
-                  }}
-                />
-              )}
               RETRIEVAL WORKBENCH (PHASE 12)
             </button>
             <button
               className="tactile-press"
               onClick={() => setActiveTab("vault")}
               style={{
-                position: "relative",
-                background: "transparent",
+                background: activeTab === "vault" ? "var(--accent-teal)" : "transparent",
                 border: `1px solid ${activeTab === "vault" ? "var(--accent-teal)" : "var(--border-default)"}`,
                 color: activeTab === "vault" ? "#000" : "var(--text-muted)",
                 fontFamily: "var(--mono)",
@@ -194,23 +179,9 @@ export default function Evidence() {
                 padding: "4px 12px",
                 borderRadius: 2,
                 cursor: "pointer",
-                zIndex: 1,
-                transition: "color 0.15s ease",
+                transition: "background-color 80ms ease, color 80ms ease, border-color 80ms ease",
               }}
             >
-              {activeTab === "vault" && (
-                <motion.div
-                  layoutId="activeEvidenceTabPill"
-                  transition={{ type: "spring", damping: 30, stiffness: 400 }}
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    background: "var(--accent-teal)",
-                    borderRadius: 1,
-                    zIndex: -1,
-                  }}
-                />
-              )}
               EVIDENCE VAULT (CANONICAL)
             </button>
             <Link
@@ -429,7 +400,7 @@ export default function Evidence() {
                   </span>
                 </div>
 
-                <div style={{ overflowX: "auto" }}>
+                <div style={{ overflowX: "auto" }} data-lenis-prevent="true">
                   <table className="terminal-table">
                     <thead>
                       <tr>
@@ -552,6 +523,7 @@ export default function Evidence() {
                         EXCERPT CONTENT ({selectedChunk.chunk_id})
                       </div>
                       <div
+                        data-lenis-prevent="true"
                         style={{
                           fontSize: 10.5,
                           color: "var(--text-secondary)",
@@ -576,28 +548,56 @@ export default function Evidence() {
                       <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
                         PHASE 13 REASONING CONTEXT PACKET · PHASE 14 AUDIT
                       </div>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 2, gap: 6 }}>
-                        <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#0d1824", border: "1px solid var(--accent-teal)", padding: "4px 8px", borderRadius: 2, flex: 1 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 2, gap: 6, flexWrap: "wrap" }}>
+                        <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#0d1824", border: "1px solid var(--accent-teal)", padding: "4px 8px", borderRadius: 2, flex: 1, minWidth: 200 }}>
                           [{selectedChunk.citation_id}] {selectedChunk.source_name} · {selectedChunk.document_title} (Known: {selectedChunk.known_at?.substring(0, 10)})
                         </div>
-                        <button
-                          id="btn-inspect-chunk-trust"
-                          onClick={() => setInspectTargetId(selectedChunk.citation_id || selectedChunk.evidence_id || selectedChunk.chunk_id)}
-                          style={{
-                            background: "#16202e",
-                            border: "1px solid var(--accent-teal)",
-                            color: "var(--accent-teal)",
-                            fontFamily: "var(--mono)",
-                            fontSize: 9,
-                            fontWeight: 700,
-                            padding: "4px 8px",
-                            borderRadius: 2,
-                            cursor: "pointer",
-                            whiteSpace: "nowrap"
-                          }}
-                        >
-                          AUDIT (WHY?) →
-                        </button>
+                        <div style={{ display: "flex", gap: 4 }}>
+                          <button
+                            id="btn-copy-citation"
+                            className="tactile-press"
+                            onClick={() => {
+                              const citeText = `[${selectedChunk.citation_id}] ${selectedChunk.source_name} · ${selectedChunk.document_title || selectedChunk.title} (PIT: ${selectedChunk.known_at?.substring(0, 10)})`;
+                              navigator.clipboard.writeText(citeText);
+                              setCopiedCitation(true);
+                              setTimeout(() => setCopiedCitation(false), 1800);
+                            }}
+                            title="Copy formatted citation string"
+                            style={{
+                              background: copiedCitation ? "rgba(16, 185, 129, 0.15)" : "#16202e",
+                              border: `1px solid ${copiedCitation ? "var(--accent-green)" : "#2b3a4e"}`,
+                              color: copiedCitation ? "var(--accent-green)" : "var(--text-secondary)",
+                              fontFamily: "var(--mono)",
+                              fontSize: 9,
+                              fontWeight: 700,
+                              padding: "4px 8px",
+                              borderRadius: 2,
+                              cursor: "pointer",
+                              whiteSpace: "nowrap"
+                            }}
+                          >
+                            {copiedCitation ? "✓ COPIED" : "COPY CITATION"}
+                          </button>
+                          <button
+                            id="btn-inspect-chunk-trust"
+                            className="tactile-press"
+                            onClick={() => setInspectTargetId(selectedChunk.citation_id || selectedChunk.evidence_id || selectedChunk.chunk_id)}
+                            style={{
+                              background: "#16202e",
+                              border: "1px solid var(--accent-teal)",
+                              color: "var(--accent-teal)",
+                              fontFamily: "var(--mono)",
+                              fontSize: 9,
+                              fontWeight: 700,
+                              padding: "4px 8px",
+                              borderRadius: 2,
+                              cursor: "pointer",
+                              whiteSpace: "nowrap"
+                            }}
+                          >
+                            AUDIT (WHY?) →
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -625,7 +625,7 @@ export default function Evidence() {
                 <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>{filtered.length} RECORDS</span>
               </div>
 
-              <div style={{ overflowX: "auto" }}>
+              <div style={{ overflowX: "auto" }} data-lenis-prevent="true">
                 <table className="terminal-table">
                   <thead>
                     <tr>
