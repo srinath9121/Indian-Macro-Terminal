@@ -84,8 +84,10 @@ export default function App() {
           <Route path="/commodities"  element={<Commodities />} />
           <Route path="/macro"        element={<Macro />} />
           <Route path="/geo-map"      element={<GeoMap />} />
+          <Route path="/geomap"       element={<GeoMap />} />
           <Route path="/anomalies"    element={<Anomalies />} />
           <Route path="/adani-intel"  element={<AdaniIntel />} />
+          <Route path="/adani"        element={<AdaniIntel />} />
 
           {/* INTELLIGENCE */}
           <Route path="/investigate"  element={<Investigate />} />
