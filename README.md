@@ -1,68 +1,193 @@
 # India Intelligence Terminal
 
-> Institutional economic, geopolitical, and cross-asset market intelligence platform for the Indian financial ecosystem.
+> Institutional macroeconomic, geopolitical, and cross-asset market intelligence workstation for the Indian financial ecosystem.
 
 ---
 
-## Overview
+## 1. System Mental Model
 
-The **India Intelligence Terminal** bridges macroeconomic data (RBI liquidity, G-Sec yield curves, inflation), global geopolitical events (GDELT), deterministic transmission channels, and real-time Indian capital market reactions (NSE cash & derivatives order flow).
-
-Designed as an institutional analyst workstation prioritizing information density, statistical rigor, and verifiable evidence.
-
----
-
-## Key Desks
-
-- **Command Desk (`/`)**: Real-time macro regime detector, event synthesis, and benchmark ticker strip.
-- **Markets (`/markets`)**: Equities matrix, volume z-scores, institutional delivery accumulation, and F&O positioning.
-- **Macro & RBI (`/macro`)**: Sovereign yield curve, systemic liquidity (LAF balances), and external spillovers.
-- **Risk Globe (`/geo-map`)**: 3D WebGL globe mapping maritime chokepoints, trade corridors, and geopolitical tension indices.
-- **Transmission (`/transmission`)**: Deterministic 7-stage economic shock transmission topology.
-- **Anomalies (`/anomalies`)**: Statistical dislocation scanner with Bonferroni & FDR multiple-testing control.
-- **AI Investigator (`/investigate`)**: Multi-engine investigation agent with verifiable citation ledgers.
-- **Evidence Vault (`/evidence`)**: Immutable provenance audit trail and epistemic state validation.
+```
+EXTERNAL SHOCK / CATALYST 
+  → TRANSMISSION CHANNELS 
+  → DOMESTIC EXPOSURE 
+  → MARKET REACTION 
+  → EVIDENCE RETRIEVAL 
+  → DECISION SUPPORT
+```
 
 ---
 
-## Tech Stack
+## 2. System Architecture Flow Chart
 
-- **Backend**: Python 3.11+, FastAPI, SQLite (FTS5 / vector search), Pydantic
-- **Frontend**: React 18, Vite, Three.js / WebGL, Recharts, Zustand
-- **Design System**: High-density terminal interface (monospaced figures, 2px borders, zero consumer bloat)
+```
+                                  +----------------------------------------------+
+                                  |           External Data Ingestion            |
+                                  |   (NSE Tickers, RBI DBIE, GDELT 2.0, CCIL)   |
+                                  +-----------------------+----------------------+
+                                                          |
+                                                          v
++------------------------------------------------------------------------------------------------------------------+
+|                                              FastAPI Backend Engine                                              |
+|  * /api/market/overview       Benchmark Indices, Cash Equities, Delivery Metrics                                 |
+|  * /api/fo/positioning        Futures OI Changes, Buildup States, Put-Call Ratio, Basis Spreads                  |
+|  * /api/transmission          Deterministic 7-Stage Transmission Topology & Sensitivity Matrix                   |
+|  * /api/macro/indicators      RBI Liquidity, G-Sec Yield Curve, Inflation Dynamics                               |
+|  * /api/gdelt/events          Geopolitical Tension Index, Conflict Arcs, Trade Corridors                         |
+|  * /api/anomalies             Cross-Asset Dislocations, FDR Multiple-Testing Guards                              |
+|  * /api/investigate           Case Files, Evidentiary Hypotheses, Contradiction Tracking                         |
+|  * /ws/feed                   Real-Time Push WebSocket Terminal Broadcast                                        |
++---------------------------------------------------------+--------------------------------------------------------+
+                                                          |
+                                                          v
++------------------------------------------------------------------------------------------------------------------+
+|                                            React 18 + Vite SPA Frontend                                          |
+|  * Institutional Layout       Collapsible 52px/196px rail, compact 36px header bar, responsive mobile drawer     |
+|  * InstitutionalTable         Tabular figures, numeric right-alignment, sticky headers, expandable trays        |
+|  * 3D WebGL Risk Globe        Interactive Three.js chokepoint and trade arc visualizer                           |
+|  * Transmission Visualizer    Deterministic multi-layer node graph and sensitivity matrices                      |
+|  * Epistemic Trust Engine     TrustInspector audit trays with real-time epistemic state badges                   |
++------------------------------------------------------------------------------------------------------------------+
+```
+
+```mermaid
+flowchart TD
+    subgraph Ingestion ["External Ingestion"]
+        NSE[NSE Cash & Derivatives]
+        RBI[RBI DBIE & LAF Liquidity]
+        GDELT[GDELT 2.0 Conflict Intelligence]
+        CCIL[CCIL G-Sec Yield Curve]
+    end
+
+    subgraph Backend ["FastAPI Analytical Engine"]
+        Transmission["7-Stage Transmission Engine"]
+        Anomaly["Anomaly Detection (FDR & Bonferroni)"]
+        RAG["Evidence Retrieval Engine (FTS5 + TF-IDF)"]
+        Investigator["Bounded AI Investigator (8 Tools)"]
+        WS["WebSocket Terminal Broadcaster"]
+    end
+
+    subgraph Frontend ["React 18 + Vite Terminal"]
+        Desk["Command Desk & Markets Matrix"]
+        Globe["3D WebGL Risk Globe"]
+        DAG["Transmission Causal DAG"]
+        Trust["TrustInspector (Epistemic Verification)"]
+    end
+
+    Ingestion --> Backend
+    Backend --> Frontend
+```
 
 ---
 
-## Quick Start
+## 3. Advanced Core Principles
 
-### 1. Backend
+The terminal is governed by five non-negotiable institutional principles:
+
+### I. Epistemological Honesty
+Every metric, claim, and projection displayed in the terminal carries an explicit **Epistemic State**:
+- **`OBSERVED`**: Audited empirical data directly captured from official sources (NSE feeds, RBI gazettes).
+- **`CALCULATED`**: Exact mathematical derivations from observed data (e.g., basis spreads, VWAP).
+- **`HISTORICALLY_ASSOCIATED`**: Empirical correlations observed across historical sample distributions.
+- **`MODELLED`**: Parametric econometric formulas and sensitivity projections.
+- **`INFERRED`**: Statistical inference generated by bounded heuristics.
+- **`HYPOTHESIS`**: Unverified proposition undergoing evidentiary testing.
+- **`NOT_MEASURED`**: Variables outside active instrumentation. Missing or stale data is surfaced transparently—never fabricated.
+
+### II. Non-Causal Co-Movement Guard
+Market movements occurring contemporaneously with geopolitical shocks represent temporal co-movement and statistical correlation, **not isolated causal proof**. All automated commentary is constrained by causal language guards.
+
+### III. Point-in-Time (PIT) Isolation
+To eliminate lookahead bias and survivorship distortion, historical backtests, investigative queries, and evidence retrieval strictly enforce `known_at <= query_cutoff`. Documents published after the analytical cutoff timestamp are structurally masked.
+
+### IV. Multiple-Testing Correction
+Cross-asset anomaly scans apply empirical **Benjamini-Hochberg False Discovery Rate (FDR)** and **Bonferroni** corrections ($\alpha_{\text{eff}}$) to prevent false positives arising from simultaneous testing across hundreds of tickers and metrics.
+
+### V. Terminal Visual Restraint (Style Lock)
+- **Data > Decoration**: If removing a visual element doesn't reduce analytical decision-making, it does not belong.
+- **Strict Monospace Tabular Figures**: Rigid numeric alignment via `Departure Mono` and `JetBrains Mono` with `font-variant-numeric: tabular-nums`.
+- **Restrained Semantic Palette**: Green (`#10b981`), red (`#f43f5e`), amber (`#f59e0b`), steel blue (`#0ea5e9`), and dark slate background (`#080a0e`). Zero generic gradients, glassmorphism, or decorative emojis.
+- **Rigid 2px Geometry**: Flat 2px radius across all panels, tables, and inspection trays.
+
+---
+
+## 4. Key Analytical Desks
+
+| Route | Desk | Operational Scope |
+| :--- | :--- | :--- |
+| `/` | **Command Desk** | Macro regime detector, real-time event synthesis, and benchmark ticker strip. |
+| `/markets` | **Markets Intelligence** | Cash & derivatives matrix, delivery z-scores ($+3\sigma$), VWAP bands, and F&O positioning. |
+| `/macro` | **Macro & RBI** | Sovereign yield curve (3M–30Y), RBI LAF liquidity balances, and CPI/WPI inflation spreads. |
+| `/geo-map` | **Risk Globe** | Interactive Three.js 3D globe mapping maritime chokepoints (Hormuz, Malacca, Bab-el-Mandeb) and GDELT conflict indices. |
+| `/transmission` | **Transmission Topology** | Deterministic 7-stage economic shock transmission DAG and factor sensitivity matrices. |
+| `/anomalies` | **Anomaly Surveillance** | Statistical dislocation scanner with FDR & Bonferroni multiple-testing guards. |
+| `/investigate` | **AI Investigator** | Bounded 8-step investigation agent with verifiable citation ledgers and counter-evidence testing. |
+| `/evidence` | **Evidence Vault** | Dual-tier hybrid RAG (FTS5 BM25 + TF-IDF Vector Space) with immutable provenance audit trail. |
+| `/commodities` | **Commodity Transmission** | Crude oil import parity, refining crack spreads, and fiscal/currency pass-through models. |
+| `/exposure` | **Corporate Exposure** | Point-in-time fundamentals, factor sensitivities, and balance sheet elasticity. |
+| `/backtest` | **Regime Backtester** | Historical crisis scenario replay (2008 GFC, 2013 Taper Tantrum, 2020 Shock, 2023 Adani Shock). |
+| `/alerts` | **Alerts Engine** | Multi-factor rule-based triggers and priority-ranked exception queues. |
+
+---
+
+## 5. Quick Start & Deployment
+
+### Prerequisites
+- **Python**: `3.11+`
+- **Node.js**: `18.0+`
+- **Git**
+
+### 1. Backend Server
 ```bash
+# Create and activate virtual environment
 python -m venv venv
-# Windows: .\venv\Scripts\Activate.ps1 | Linux/macOS: source venv/bin/activate
+
+# Windows (PowerShell)
+.\venv\Scripts\Activate.ps1
+# Linux / macOS
+source venv/bin/activate
+
+# Install dependencies and launch FastAPI (port 8001)
 pip install -r requirements.txt
 python -m uvicorn src.server:app --host 127.0.0.1 --port 8001
 ```
 
-### 2. Frontend
+### 2. Frontend Workstation
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173).
+The terminal will be accessible at **`http://localhost:5173/`** (with automatic API proxy to backend on port 8001).
 
 ---
 
-## Tests
+## 6. Automated Verification Suite
+
+The analytical engines, data schemas, and mathematical calculations are validated across **262 automated unit and integration tests**:
 
 ```bash
+# Run full Pytest suite
 python -m pytest tests/
+
+# Execute individual engine test suites
+python -m pytest tests/test_india_transmission_intelligence.py
+python -m pytest tests/test_generalized_anomaly_intelligence.py
+python -m pytest tests/test_macro_scenario_engine.py
+python -m pytest tests/test_fo_positioning_intelligence.py
+python -m pytest tests/test_commodity_intelligence.py
+python -m pytest tests/test_ai_investigator.py
+python -m pytest tests/test_provenance_expansion.py
 ```
-*262 unit and integration tests passing.*
+
+### Production Build Verification
+```bash
+cd frontend
+npm run build
+```
 
 ---
 
-## License
+## 7. License
 
-MIT
+Distributed under the **MIT License**.
