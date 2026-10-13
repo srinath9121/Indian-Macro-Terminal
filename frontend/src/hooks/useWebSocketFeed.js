@@ -32,6 +32,20 @@ export function useWebSocketFeed() {
   const mountedRef = useRef(true);
 
   const applySnapshot = useCallback((data) => {
+    if (data.type === "price_update") {
+      const signals = data.data;
+      if (signals) {
+        useTerminalStore.setState({
+          globalSignal: signals,
+          marketData: signals.MARKET ?? useTerminalStore.getState().marketData,
+          lastUpdated: signals.timestamp ?? new Date().toISOString(),
+          wsConnected: true,
+        });
+      }
+      retryDelay.current = MIN_RECONNECT_MS;
+      return;
+    }
+
     if (data.type !== "snapshot") return;
 
     const { market, signals, alerts } = data;
@@ -41,9 +55,9 @@ export function useWebSocketFeed() {
       globalSignal: signals
         ? {
             ...signals,
-            irs:     market?.irs?.score,
-            irsZone: market?.irs?.zone,
-            irsMode: market?.irs?.mode,
+            irs:     market?.irs?.score ?? signals.irs,
+            irsZone: market?.irs?.zone ?? signals.zone,
+            irsMode: market?.irs?.mode ?? signals.mode,
           }
         : useTerminalStore.getState().globalSignal,
       alertsData:   alerts   ?? useTerminalStore.getState().alertsData,

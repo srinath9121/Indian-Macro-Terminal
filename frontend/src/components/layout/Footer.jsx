@@ -18,7 +18,7 @@ export default function Footer() {
     <footer
       style={{
         borderTop: "1px solid var(--border-default)",
-        background: "#07090e",
+        background: "var(--bg-darker)",
         padding: "10px 14px",
         marginTop: "auto",
         fontSize: 10,

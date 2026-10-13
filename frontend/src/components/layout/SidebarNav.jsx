@@ -92,11 +92,15 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
         className={`sidebar-nav ${mobileOpen ? "mobile-open" : ""}`}
         animate={{ width: targetWidth }}
         transition={{
-          duration: 0.12,
-          ease: [0.23, 1, 0.32, 1],
+          type: "spring",
+          damping: 28,
+          stiffness: 300,
+          mass: 0.8,
         }}
         style={{
-          background: "#080a0e",
+          background: "rgba(9, 12, 18, 0.96)",
+          backdropFilter: "blur(16px)",
+          WebkitBackdropFilter: "blur(16px)",
           borderRight: "1px solid var(--border-default)",
           height: "100vh",
           position: "sticky",
@@ -118,7 +122,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
             justifyContent: "space-between",
             padding: "0 10px",
             borderBottom: "1px solid var(--border-default)",
-            background: "rgba(7, 9, 13, 0.9)",
+            background: "var(--bg-darker)",
           }}
         >
           <Link
@@ -141,8 +145,8 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
                 width: 24,
                 height: 24,
                 borderRadius: 2,
-                background: "#0f1520",
-                border: "1px solid #1f2937",
+                background: "var(--bg-card)",
+                border: "1px solid var(--border-default)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -202,7 +206,6 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
 
       {/* ── NAVIGATION LIST ── */}
       <div
-        data-lenis-prevent
         style={{
           flex: 1,
           padding: "6px 4px",
@@ -255,17 +258,19 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
                   }}
                   className="tactile-press-subtle hover:bg-[#0e131d]"
                 >
-                  {/* High-visibility institutional active rail marker */}
+                  {/* Fluid sliding active rail pill indicator */}
                   {isActive && (
-                    <div
+                    <motion.div
+                      layoutId="activeNavPill"
+                      transition={{ type: "spring", damping: 26, stiffness: 320 }}
                       style={{
                         position: "absolute",
                         left: 0,
-                        top: 4,
-                        bottom: 4,
-                        width: 2,
+                        top: 2,
+                        bottom: 2,
+                        width: 2.5,
                         background: "var(--accent-teal)",
-                        borderRadius: "0 1px 1px 0",
+                        borderRadius: "0 2px 2px 0",
                       }}
                     />
                   )}
@@ -307,7 +312,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
           display: "flex",
           flexDirection: "column",
           gap: 4,
-          background: "rgba(7, 9, 13, 0.95)",
+          background: "var(--bg-darker)",
         }}
       >
         <button
@@ -315,7 +320,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
           className="tactile-press"
           style={{
             border: "1px solid var(--border-default)",
-            background: "#0c1018",
+            background: "var(--bg-inset)",
             borderRadius: 2,
             padding: "4px 6px",
             display: "flex",

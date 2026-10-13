@@ -31,7 +31,16 @@ const getRiskColor = (score) => {
 
 const isMobile = () => (typeof navigator !== 'undefined') && navigator.maxTouchPoints > 0;
 
-const MainGlobe = ({ gtiValue = 50, countryScores = {}, arcsData = [], onCountryClick }) => {
+const MainGlobe = ({
+  gtiValue = 50,
+  countryScores = {},
+  arcsData = [],
+  ringsData = [],
+  onCountryClick,
+  onArcClick,
+  selectedArcId = null,
+  focusCoords = null,
+}) => {
   const containerRef = useRef(null);
   const globeEl = useRef();
   const [dimensions, setDimensions] = useState({ width: 700, height: 500 });
@@ -96,6 +105,16 @@ const MainGlobe = ({ gtiValue = 50, countryScores = {}, arcsData = [], onCountry
       controls.autoRotateSpeed = 0.35;
     }
   }, []);
+
+  // Smooth camera orientation when an arc or region is focused
+  useEffect(() => {
+    if (!globeEl.current || !focusCoords) return;
+    globeEl.current.pointOfView({
+      lat: focusCoords.lat,
+      lng: focusCoords.lng,
+      altitude: focusCoords.altitude || 1.95,
+    }, 1000);
+  }, [focusCoords]);
 
   // Proximity-triggered smooth low-speed motion when cursor comes near
   useEffect(() => {
@@ -225,12 +244,31 @@ const MainGlobe = ({ gtiValue = 50, countryScores = {}, arcsData = [], onCountry
         arcStartLng={d => d.startLng}
         arcEndLat={d => d.endLat}
         arcEndLng={d => d.endLng}
-        arcColor={d => d.color}
+        arcColor={d => (d.id === selectedArcId || d.isSelected) ? 'rgba(255, 255, 255, 0.95)' : d.color}
         arcDashLength={d => d.dashLength || 0.4}
         arcDashGap={d => d.dashGap || 0.2}
         arcDashAnimateTime={d => d.speed || 1500}
-        arcAltitude={d => d.altitude || 0.3}
-        arcStroke={d => d.thickness || 1.5}
+        arcAltitude={d => (d.id === selectedArcId || d.isSelected) ? 0.38 : (d.altitude || 0.28)}
+        arcStroke={d => (d.id === selectedArcId || d.isSelected) ? 2.8 : (d.thickness || 1.6)}
+        arcLabel={d => `
+          <div style="background:rgba(10,14,20,0.92);backdrop-filter:blur(10px);border:1px solid ${d.color};padding:6px 10px;border-radius:4px;font-family:'Departure Mono',monospace;font-size:10px;color:#f8fafc;box-shadow:0 8px 24px rgba(0,0,0,0.6);">
+            <div style="font-weight:700;color:${d.color}">${d.label || 'Corridor'} → INDIA</div>
+            <div style="color:#94a3b8;font-size:9.5px;margin-top:2px;">Flow: <b>${d.flow || 'Transmission'}</b> ${d.status ? `· [${d.status}]` : ''}</div>
+            ${d.mechanism ? `<div style="color:#cbd5e1;font-size:9px;margin-top:3px;max-width:240px;line-height:1.35">${d.mechanism}</div>` : ''}
+          </div>
+        `}
+        onArcClick={d => {
+          if (onArcClick) onArcClick(d);
+        }}
+
+        // Strategic maritime & border chokepoints radar rings
+        ringsData={ringsData}
+        ringLat={d => d.lat}
+        ringLng={d => d.lng}
+        ringColor={d => d.color || 'rgba(234,179,8,0.7)'}
+        ringMaxRadius={d => d.maxR || 3.2}
+        ringPropagationSpeed={d => d.propagationSpeed || 1.8}
+        ringRepeatPeriod={d => d.repeatPeriod || 1600}
       />
     </div>
   );

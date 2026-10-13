@@ -272,8 +272,7 @@ class GDELTFetcher:
         for evt in events:
             country = evt.get('country', '')
             tone = evt.get('tone', 0)
-            stress = max(0, -tone) / 10 * 100
-            stress = min(100, stress)
+            stress = max(0, min(100, ((-tone + 10) / 20) * 100))
             weight = WEIGHT_MAP.get(country, 0.3)
             weighted_stress_sum += stress * weight
             weight_sum += weight

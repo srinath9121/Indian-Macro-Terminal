@@ -103,7 +103,7 @@ export default function IndiaTransmissionDesk() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       {/* ── TOP INFORMATION BAR & EVENT SELECTOR ── */}
-      <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", padding: "10px 14px", borderRadius: 2 }}>
+      <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", padding: "10px 14px", borderRadius: 2 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <span style={{ fontFamily: "var(--mono)", fontSize: 10, color: "var(--text-muted)", letterSpacing: "0.08em", fontWeight: 700 }}>
@@ -115,7 +115,7 @@ export default function IndiaTransmissionDesk() {
                   key={evt.id}
                   onClick={() => setSelectedEventId(evt.id)}
                   style={{
-                    background: selectedEventId === evt.id ? "var(--accent-teal)" : "#161b22",
+                    background: selectedEventId === evt.id ? "var(--accent-teal)" : "var(--bg-elevated)",
                     color: selectedEventId === evt.id ? "#04070c" : "var(--text-primary)",
                     border: `1px solid ${selectedEventId === evt.id ? "var(--accent-teal)" : "var(--border-subtle)"}`,
                     padding: "4px 9px",
@@ -180,7 +180,7 @@ export default function IndiaTransmissionDesk() {
       </div>
 
       {/* ── 7-STAGE TRANSMISSION PIPELINE ── */}
-      <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "12px 14px" }}>
+      <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "12px 14px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, borderBottom: "1px solid var(--border-subtle)", paddingBottom: 6 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
             <span style={{ fontFamily: "var(--sans)", fontSize: 13, fontWeight: 700, color: "var(--text-primary)" }}>
@@ -212,7 +212,7 @@ export default function IndiaTransmissionDesk() {
             { key: "COMPANY", title: "6. COMPANY", color: "#2dd4bf" },
             { key: "FINANCIAL_VARIABLE", title: "7. FINANCIAL VAR", color: "#f43f5e" }
           ].map((col) => (
-            <div key={col.key} style={{ background: "#080c12", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 6px" }}>
+            <div key={col.key} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 6px" }}>
               <div style={{
                 fontFamily: "var(--mono)",
                 fontSize: 9.5,
@@ -238,7 +238,7 @@ export default function IndiaTransmissionDesk() {
                       <div
                         key={node.node_id}
                         style={{
-                          background: "#0d1117",
+                          background: "var(--bg-card)",
                           border: `1px solid ${node.evidence_state === "NOT_MEASURED" ? "#7f1d1d" : "var(--border-subtle)"}`,
                           padding: "6px 8px",
                           borderRadius: 2
@@ -387,7 +387,7 @@ export default function IndiaTransmissionDesk() {
       {/* ── TWO-COLUMN SECTION: WHY? INSPECTOR & OFFSETTING CHANNELS ── */}
       <div style={{ display: "grid", gridTemplateColumns: "1.1fr 0.9fr", gap: 12 }}>
         {/* WHY? INSPECTOR DRAWER */}
-        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 14px" }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 14px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-subtle)", paddingBottom: 6, marginBottom: 8 }}>
             <span style={{ fontFamily: "var(--mono)", fontSize: 11, fontWeight: 700, color: "var(--accent-teal)" }}>
               WHY? INSPECTOR — AUDIT TRAIL & EVIDENTIARY PROVENANCE
@@ -403,7 +403,7 @@ export default function IndiaTransmissionDesk() {
             </div>
           ) : inspectorData ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 10, fontFamily: "var(--mono)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", background: "#080c12", padding: "6px 8px", border: "1px solid var(--border-subtle)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", background: "var(--bg-inset)", padding: "6px 8px", border: "1px solid var(--border-subtle)" }}>
                 <div>
                   <span style={{ color: "var(--text-muted)" }}>EDGE: </span>
                   <span style={{ color: "var(--text-primary)", fontWeight: 700 }}>{inspectorData.source_node.name}</span>
@@ -414,7 +414,7 @@ export default function IndiaTransmissionDesk() {
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
-                <div style={{ background: "#080c12", padding: 6, border: "1px solid var(--border-subtle)" }}>
+                <div style={{ background: "var(--bg-inset)", padding: 6, border: "1px solid var(--border-subtle)" }}>
                   <div style={{ color: "var(--text-muted)", fontSize: 8.5 }}>COEFFICIENT / β</div>
                   <div style={{ color: "var(--text-primary)", fontSize: 12, fontWeight: 700, marginTop: 2 }}>
                     {inspectorData.coefficient !== null ? inspectorData.coefficient.toFixed(2) : "UNMEASURED"}
@@ -422,7 +422,7 @@ export default function IndiaTransmissionDesk() {
                   <div style={{ color: "var(--text-micro)", fontSize: 8 }}>{inspectorData.coefficient_type}</div>
                 </div>
 
-                <div style={{ background: "#080c12", padding: 6, border: "1px solid var(--border-subtle)" }}>
+                <div style={{ background: "var(--bg-inset)", padding: 6, border: "1px solid var(--border-subtle)" }}>
                   <div style={{ color: "var(--text-muted)", fontSize: 8.5 }}>95% CONFIDENCE INTERVAL</div>
                   <div style={{ color: "var(--accent-teal)", fontSize: 11, fontWeight: 700, marginTop: 2 }}>
                     {inspectorData.confidence_interval
@@ -432,7 +432,7 @@ export default function IndiaTransmissionDesk() {
                   <div style={{ color: "var(--text-micro)", fontSize: 8 }}>SE ≈ 12% β</div>
                 </div>
 
-                <div style={{ background: "#080c12", padding: 6, border: "1px solid var(--border-subtle)" }}>
+                <div style={{ background: "var(--bg-inset)", padding: 6, border: "1px solid var(--border-subtle)" }}>
                   <div style={{ color: "var(--text-muted)", fontSize: 8.5 }}>SAMPLE / WINDOW</div>
                   <div style={{ color: "var(--text-primary)", fontSize: 11, fontWeight: 700, marginTop: 2 }}>
                     N = {inspectorData.sample_size || "N/A"}
@@ -443,14 +443,14 @@ export default function IndiaTransmissionDesk() {
 
               <div>
                 <span style={{ color: "var(--text-muted)", fontSize: 8.5 }}>CALCULATION FORMULA:</span>
-                <div style={{ background: "#080c12", padding: "5px 8px", color: "var(--text-primary)", border: "1px solid var(--border-subtle)", marginTop: 2 }}>
+                <div style={{ background: "var(--bg-inset)", padding: "5px 8px", color: "var(--text-primary)", border: "1px solid var(--border-subtle)", marginTop: 2 }}>
                   {inspectorData.calculation}
                 </div>
               </div>
 
               <div>
                 <span style={{ color: "var(--text-muted)", fontSize: 8.5 }}>PRIMARY EVIDENTIARY CITATION:</span>
-                <div style={{ background: "#080c12", padding: "5px 8px", color: "var(--accent-teal)", border: "1px solid var(--border-subtle)", marginTop: 2 }}>
+                <div style={{ background: "var(--bg-inset)", padding: "5px 8px", color: "var(--accent-teal)", border: "1px solid var(--border-subtle)", marginTop: 2 }}>
                   {inspectorData.source}
                 </div>
               </div>
@@ -472,7 +472,7 @@ export default function IndiaTransmissionDesk() {
         </div>
 
         {/* OFFSETTING CHANNELS PANEL */}
-        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 14px" }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 14px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-subtle)", paddingBottom: 6, marginBottom: 8 }}>
             <span style={{ fontFamily: "var(--mono)", fontSize: 11, fontWeight: 700, color: "var(--accent-amber)" }}>
               COUNTERVAILING & OFFSETTING CHANNELS (MANDATORY)
@@ -501,7 +501,7 @@ export default function IndiaTransmissionDesk() {
 
           {offsettingData ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 10, fontFamily: "var(--mono)" }}>
-              <div style={{ color: "var(--text-secondary)", fontSize: 9.5, lineHeight: 1.4, background: "#080c12", padding: "6px 8px", border: "1px solid var(--border-subtle)" }}>
+              <div style={{ color: "var(--text-secondary)", fontSize: 9.5, lineHeight: 1.4, background: "var(--bg-inset)", padding: "6px 8px", border: "1px solid var(--border-subtle)" }}>
                 {offsettingData.analytical_interpretation}
               </div>
 
@@ -511,7 +511,7 @@ export default function IndiaTransmissionDesk() {
                   (+) EXPANSION / BENEFICIARY CHANNELS ({offsettingData.positive_channel_count})
                 </div>
                 {offsettingData.positive_channels.map((ch, i) => (
-                  <div key={i} style={{ background: "#080c12", borderLeft: "2px solid var(--accent-teal)", padding: "4px 8px", marginBottom: 4 }}>
+                  <div key={i} style={{ background: "var(--bg-inset)", borderLeft: "2px solid var(--accent-teal)", padding: "4px 8px", marginBottom: 4 }}>
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
                       <span style={{ fontWeight: 700, color: "var(--text-primary)" }}>{ch.target}</span>
                       <span style={{ color: "var(--accent-teal)" }}>β = +{ch.beta?.toFixed(2)}</span>
@@ -527,7 +527,7 @@ export default function IndiaTransmissionDesk() {
                   (-) INFLATION / COST DRAG CHANNELS ({offsettingData.negative_channel_count})
                 </div>
                 {offsettingData.negative_channels.map((ch, i) => (
-                  <div key={i} style={{ background: "#080c12", borderLeft: "2px solid var(--accent-red)", padding: "4px 8px", marginBottom: 4 }}>
+                  <div key={i} style={{ background: "var(--bg-inset)", borderLeft: "2px solid var(--accent-red)", padding: "4px 8px", marginBottom: 4 }}>
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
                       <span style={{ fontWeight: 700, color: "var(--text-primary)" }}>{ch.target}</span>
                       <span style={{ color: "var(--accent-red)" }}>β = {ch.beta?.toFixed(2)}</span>
@@ -544,7 +544,7 @@ export default function IndiaTransmissionDesk() {
                     (~) MIXED & CONFLICTING HEDGE CHANNELS ({offsettingData.mixed_channel_count})
                   </div>
                   {offsettingData.mixed_channels.map((ch, i) => (
-                    <div key={i} style={{ background: "#080c12", borderLeft: "2px solid var(--accent-amber)", padding: "4px 8px", marginBottom: 4 }}>
+                    <div key={i} style={{ background: "var(--bg-inset)", borderLeft: "2px solid var(--accent-amber)", padding: "4px 8px", marginBottom: 4 }}>
                       <div style={{ fontWeight: 700, color: "var(--text-primary)" }}>{ch.target}</div>
                       <div style={{ fontSize: 9, color: "var(--accent-amber)" }}>{ch.offsetting_notes}</div>
                     </div>
@@ -561,14 +561,14 @@ export default function IndiaTransmissionDesk() {
       </div>
 
       {/* ── RESEARCH LEADS DESK (STRICT NON-SIGNAL DISCLOSURE) ── */}
-      <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 14px" }}>
+      <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 14px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-subtle)", paddingBottom: 6, marginBottom: 8 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
             <span style={{ fontFamily: "var(--sans)", fontSize: 12, fontWeight: 700, color: "var(--text-primary)" }}>
               INSTITUTIONAL TRANSMISSION RESEARCH LEADS
             </span>
             <span style={{
-              background: "#161b22",
+              background: "var(--bg-elevated)",
               border: "1px solid var(--border-subtle)",
               color: "var(--accent-teal)",
               padding: "1px 6px",
@@ -590,7 +590,7 @@ export default function IndiaTransmissionDesk() {
             <div
               key={lead.lead_id}
               style={{
-                background: "#080c12",
+                background: "var(--bg-inset)",
                 border: "1px solid var(--border-subtle)",
                 borderRadius: 2,
                 padding: "8px 10px",

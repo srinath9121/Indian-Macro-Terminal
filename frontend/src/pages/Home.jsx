@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect, Fragment } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Layout from "../components/layout/Layout";
 import { fetchApi } from "../services/api";
@@ -97,7 +97,7 @@ export default function Home() {
       <div style={{ display: "flex", flexDirection: "column", gap: 10, paddingBottom: 24 }}>
         
         {/* ── ROW 1: HEADER & SYSTEM HEALTH TELEMETRY STRIP ── */}
-        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
               <span style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 800, color: "var(--text-primary)", letterSpacing: "0.08em" }}>
@@ -135,7 +135,7 @@ export default function Home() {
                   </div>
                 </>
               )}
-              <span style={{ background: "#06080c", padding: "2px 6px", border: "1px solid var(--border-subtle)", borderRadius: 2, color: "var(--accent-teal)" }}>
+              <span style={{ background: "var(--bg-inset)", padding: "2px 6px", border: "1px solid var(--border-subtle)", borderRadius: 2, color: "var(--accent-teal)" }}>
                 PIT VALID
               </span>
             </div>
@@ -143,7 +143,7 @@ export default function Home() {
         </div>
 
         {/* ── ROW 2: MARKET STATE SUMMARY STRIP (PRIMARY INSTRUMENTS) ── */}
-        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
           <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span>MARKET STATE & ANOMALY SURVEILLANCE CONTEXT</span>
             <div style={{ display: "flex", gap: 8, fontSize: 8.5, fontFamily: "var(--mono)" }}>
@@ -256,15 +256,15 @@ export default function Home() {
         </div>
 
         {/* ── ROW 3: DOMINANT INTELLIGENCE STORY (PRIMARY NARRATIVE HERO) ── */}
-        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 14px" }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 14px" }}>
           
           {/* Header & Heuristic Ranking Label */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-subtle)", paddingBottom: 6 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 10, fontFamily: "var(--mono)", color: "var(--accent-red)", fontWeight: 800, background: "#1f1015", padding: "2px 8px", border: "1px solid #4a1d28", borderRadius: 2 }}>
+              <span style={{ fontSize: 10, fontFamily: "var(--mono)", color: "var(--accent-red)", fontWeight: 800, background: "rgba(244, 63, 94, 0.12)", padding: "2px 8px", border: "1px solid rgba(244, 63, 94, 0.3)", borderRadius: 2 }}>
                 DOMINANT STORY
               </span>
-              <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "#18140b", padding: "2px 6px", border: "1px solid #3d2f16", borderRadius: 2 }}>
+              <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "rgba(245, 158, 11, 0.12)", padding: "2px 6px", border: "1px solid rgba(245, 158, 11, 0.3)", borderRadius: 2 }}>
                 {dominantStory?.ranking_rationale || "MATERIALITY PRIORITY — HEURISTIC"}
               </span>
             </div>
@@ -295,7 +295,7 @@ export default function Home() {
                   onClick={() => handleOpenAudit(dominantStory.provenance_id)}
                   className="tactile-press"
                   style={{
-                    background: "#080a0f",
+                    background: "var(--bg-inset)",
                     border: "1px solid var(--border-default)",
                     color: "var(--text-secondary)",
                     fontFamily: "var(--mono)",
@@ -321,10 +321,10 @@ export default function Home() {
           {/* WHAT HAPPENED & WHY IT MATTERS (2 COLUMNS) */}
           <div className="grid-12" style={{ marginTop: 10, gap: 10 }}>
             {/* WHAT HAPPENED */}
-            <div className="col-span-6" style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
+            <div className="col-span-6" style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
                 <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>WHAT HAPPENED</span>
-                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: EPISTEMIC_COLORS.OBSERVED, background: "#09140f", border: "1px solid #143522", padding: "1px 5px", borderRadius: 2, fontWeight: 700 }}>
+                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: EPISTEMIC_COLORS.OBSERVED, background: "rgba(16, 185, 129, 0.1)", border: "1px solid rgba(16, 185, 129, 0.25)", padding: "1px 5px", borderRadius: 2, fontWeight: 700 }}>
                   OBSERVED
                 </span>
               </div>
@@ -338,10 +338,10 @@ export default function Home() {
             </div>
 
             {/* WHY IT MAY MATTER */}
-            <div className="col-span-6" style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
+            <div className="col-span-6" style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
                 <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>WHY IT MAY MATTER (INDIA CHANNEL)</span>
-                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: EPISTEMIC_COLORS.INFERRED, background: "#09121a", border: "1px solid #122b3f", padding: "1px 5px", borderRadius: 2, fontWeight: 700 }}>
+                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: EPISTEMIC_COLORS.INFERRED, background: "rgba(56, 189, 248, 0.1)", border: "1px solid rgba(56, 189, 248, 0.25)", padding: "1px 5px", borderRadius: 2, fontWeight: 700 }}>
                   INFERRED
                 </span>
               </div>
@@ -356,7 +356,7 @@ export default function Home() {
           </div>
 
           {/* ── INDIA TRANSMISSION HORIZONTAL GRAPH STRIP ── */}
-          <div style={{ marginTop: 10, background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
+          <div style={{ marginTop: 10, background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
               <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700, letterSpacing: "0.05em" }}>
                 STRUCTURAL TRANSMISSION GRAPH PIPELINE (PHASE 9 REUSE)
@@ -368,7 +368,7 @@ export default function Home() {
 
             <div style={{ display: "flex", alignItems: "center", gap: 6, overflowX: "auto", padding: "4px 0" }}>
               {dominantStory?.transmission_chain?.map((step, idx) => (
-                <React.Fragment key={idx}>
+                <Fragment key={idx}>
                   <div
                     style={{
                       background: idx === 0 ? "#1f1015" : idx === dominantStory.transmission_chain.length - 1 ? "#121d28" : "#0d1117",
@@ -387,25 +387,25 @@ export default function Home() {
                   {idx < dominantStory.transmission_chain.length - 1 && (
                     <span style={{ color: "var(--text-micro)", fontSize: 10, fontFamily: "var(--mono)" }}>→</span>
                   )}
-                </React.Fragment>
+                </Fragment>
               ))}
             </div>
           </div>
 
           {/* ── QUANTIFIED INDIA EXPOSURE STRIP ── */}
-          <div style={{ marginTop: 10, background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
+          <div style={{ marginTop: 10, background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
               <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>
                 MACROECONOMIC EXPOSURE BASELINE: <strong style={{ color: "var(--text-primary)" }}>{dominantStory?.india_exposure?.headline}</strong>
               </span>
-              <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: EPISTEMIC_COLORS.CALCULATED, background: "#0c1522", border: "1px solid #1a324d", padding: "1px 5px", borderRadius: 2 }}>
+              <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: EPISTEMIC_COLORS.CALCULATED, background: "rgba(14, 165, 233, 0.1)", border: "1px solid rgba(14, 165, 233, 0.25)", padding: "1px 5px", borderRadius: 2 }}>
                 CALCULATED
               </span>
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 6 }}>
               {dominantStory?.india_exposure?.metrics?.map((m, idx) => (
-                <div key={idx} style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "4px 6px" }}>
+                <div key={idx} style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "4px 6px" }}>
                   <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>{m.label}</div>
                   <div style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-primary)", fontWeight: 600, marginTop: 2 }}>
                     {m.value}
@@ -420,7 +420,7 @@ export default function Home() {
         <div className="grid-12" style={{ gap: 10 }}>
           
           {/* COMPANY EXPOSURE TABLE (8 COLS) */}
-          <div className="col-span-8" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div className="col-span-8" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
             <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span>COMPANY EXPOSURE & SENSITIVITY CHANNELS</span>
               <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
@@ -490,16 +490,16 @@ export default function Home() {
           </div>
 
           {/* OBSERVED MARKET REACTION (4 COLS) */}
-          <div className="col-span-4" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div className="col-span-4" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
             <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span>OBSERVED MARKET REACTION</span>
-              <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: EPISTEMIC_COLORS.CALCULATED, background: "#06080c", padding: "1px 4px", border: "1px solid var(--border-subtle)" }}>
+              <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: EPISTEMIC_COLORS.CALCULATED, background: "var(--bg-inset)", padding: "1px 4px", border: "1px solid var(--border-subtle)" }}>
                 PHASE 10 STUDY
               </span>
             </div>
 
             <div style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+              <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, fontFamily: "var(--mono)" }}>
                   <span style={{ color: "var(--text-muted)" }}>STUDY TARGET:</span>
                   <span style={{ color: "var(--accent-teal)", fontWeight: 700 }}>{dominantStory?.market_reaction?.key_asset} vs {dominantStory?.market_reaction?.benchmark}</span>
@@ -515,13 +515,13 @@ export default function Home() {
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-                <div style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+                <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
                   <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>OBSERVED RETURN</div>
                   <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-red)", marginTop: 2 }}>
                     {formatReturnVal(dominantStory?.market_reaction?.observed_return)}
                   </div>
                 </div>
-                <div style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+                <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
                   <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>ABNORMAL RETURN (AR)</div>
                   <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-red)", marginTop: 2 }}>
                     {formatReturnVal(dominantStory?.market_reaction?.abnormal_return)}
@@ -529,7 +529,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <div style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+              <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 8.5, fontFamily: "var(--mono)" }}>
                   <span style={{ color: "var(--text-muted)" }}>STATISTICAL RARITY:</span>
                   <span style={{ color: "var(--accent-red)", fontWeight: 700 }}>{dominantStory?.market_reaction?.historical_rarity}</span>
@@ -572,7 +572,7 @@ export default function Home() {
         <div className="grid-12" style={{ gap: 10 }}>
           
           {/* SUPPORTING EVIDENCE (6 COLS) */}
-          <div className="col-span-6" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div className="col-span-6" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
             <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span>SUPPORTING EVIDENCE CITATIONS (PHASE 12/14)</span>
               <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-green)" }}>
@@ -582,7 +582,7 @@ export default function Home() {
 
             <div style={{ padding: "6px 8px", display: "flex", flexDirection: "column", gap: 5 }}>
               {dominantStory?.evidence_items?.map((ev) => (
-                <div key={ev.evidence_id} style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+                <div key={ev.evidence_id} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                       <span style={{ fontSize: 9, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
@@ -622,16 +622,16 @@ export default function Home() {
           </div>
 
           {/* CONTRADICTIONS & UNCERTAINTIES (6 COLS) */}
-          <div className="col-span-6" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div className="col-span-6" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
             <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span>CONTRADICTIONS & CONFLICT PRESERVATION</span>
-              <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "#1a1308", border: "1px solid #3d2f16", padding: "1px 5px", borderRadius: 2, fontWeight: 700 }}>
+              <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "rgba(245, 158, 11, 0.12)", border: "1px solid rgba(245, 158, 11, 0.3)", padding: "1px 5px", borderRadius: 2, fontWeight: 700 }}>
                 {dominantStory?.contradictions?.status || "MIXED EVIDENCE"}
               </span>
             </div>
 
             <div style={{ padding: "6px 8px", display: "flex", flexDirection: "column", gap: 5 }}>
-              <div style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+              <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
                 <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-amber)", fontWeight: 700 }}>
                   OBSERVED FACTUAL DIVERGENCE (NO SYNTHETIC AVERAGING)
                 </div>
@@ -670,7 +670,7 @@ export default function Home() {
         <div className="grid-12" style={{ gap: 10 }}>
           
           {/* ACTIVE ALERTS (6 COLS) */}
-          <div className="col-span-6" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div className="col-span-6" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
             <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span>ACTIVE INTELLIGENCE ALERTS (PHASE 15 INTEGRATION)</span>
               <Link to="/alerts" style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", textDecoration: "none" }}>
@@ -681,10 +681,10 @@ export default function Home() {
             <div style={{ padding: "6px 8px", display: "flex", flexDirection: "column", gap: 5 }}>
               {activeAlerts.map((a) => {
                 const priorityColor = a.priority === "MATERIAL" ? "var(--accent-red)" : a.priority === "WATCH" ? "var(--accent-amber)" : "var(--accent-teal)";
-                const priorityBg = a.priority === "MATERIAL" ? "#1f1015" : a.priority === "WATCH" ? "#1a1308" : "#0c1522";
-                const priorityBorder = a.priority === "MATERIAL" ? "#4a1d28" : a.priority === "WATCH" ? "#3d2f16" : "#1a324d";
+                const priorityBg = a.priority === "MATERIAL" ? "rgba(244, 63, 94, 0.12)" : a.priority === "WATCH" ? "rgba(245, 158, 11, 0.12)" : "rgba(14, 165, 233, 0.12)";
+                const priorityBorder = a.priority === "MATERIAL" ? "rgba(244, 63, 94, 0.3)" : a.priority === "WATCH" ? "rgba(245, 158, 11, 0.3)" : "rgba(14, 165, 233, 0.3)";
                 return (
-                  <div key={a.id} style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+                  <div key={a.id} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: priorityColor, background: priorityBg, border: `1px solid ${priorityBorder}`, padding: "1px 5px", borderRadius: 2, fontWeight: 700 }}>
@@ -706,17 +706,17 @@ export default function Home() {
           </div>
 
           {/* RESEARCH LEADS & CARRIED YELLOW DEBT (6 COLS) */}
-          <div className="col-span-6" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div className="col-span-6" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
             <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span>ACTIVE RESEARCH LEADS · YELLOW DEBT CAVEATS</span>
-              <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "#1a1308", border: "1px solid #3d2f16", padding: "1px 5px", borderRadius: 2 }}>
+              <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "rgba(245, 158, 11, 0.12)", border: "1px solid rgba(245, 158, 11, 0.3)", padding: "1px 5px", borderRadius: 2 }}>
                 UNRESOLVED
               </span>
             </div>
 
             <div style={{ padding: "6px 8px", display: "flex", flexDirection: "column", gap: 5 }}>
               {researchLeads.map((lead) => (
-                <div key={lead.lead_id} style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+                <div key={lead.lead_id} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: 9, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
                       {lead.headline}

@@ -56,7 +56,7 @@ export default function Transmission() {
         {/* TOP STATUS BAR */}
         <div
           style={{
-            background: "#0d1117",
+            background: "var(--bg-card)",
             border: "1px solid var(--border-default)",
             borderRadius: 2,
             padding: "8px 14px",
@@ -76,11 +76,11 @@ export default function Transmission() {
 
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             {liveChains && (
-              <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: liveChains.status === "CRITICAL" ? "var(--accent-red)" : "var(--accent-amber)", background: "#161b22", border: "1px solid var(--border-default)", padding: "3px 8px", borderRadius: 2 }}>
+              <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: liveChains.status === "CRITICAL" ? "var(--accent-red)" : "var(--accent-amber)", background: "var(--bg-inset)", border: "1px solid var(--border-default)", padding: "3px 8px", borderRadius: 2 }}>
                 PROPAGATION RISK: {liveChains.overall_transmission_risk}/100 ({liveChains.status})
               </span>
             )}
-            <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#0c1520", border: "1px solid #1a2c42", padding: "3px 8px", borderRadius: 2, fontWeight: 700 }}>
+            <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "3px 8px", borderRadius: 2, fontWeight: 700 }}>
               NET ANNUAL BILL: $234 Bn
             </span>
           </div>
@@ -167,7 +167,7 @@ export default function Transmission() {
 
         {/* TAB 2: GRAPH VIEW */}
         {activeTab === "graph" && (
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
             <TransmissionGraph />
           </div>
         )}
@@ -176,7 +176,7 @@ export default function Transmission() {
         {activeTab === "exposure" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {/* COMMODITY TABLE */}
-            <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
               <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span>India Commodity Import Vulnerability & Sovereign Shock Thresholds</span>
                 <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>6 PRIMARY VULNERABILITIES</span>
@@ -218,7 +218,7 @@ export default function Transmission() {
             </div>
 
             {/* SECTOR BETA TABLE */}
-            <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
               <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span>NSE Sector Elasticity Matrix (Crude Oil, FX & Yield Covariance)</span>
                 <span style={{ fontSize: 8.5, color: "var(--text-muted)" }}>ESTIMATED 252-DAY OLS</span>

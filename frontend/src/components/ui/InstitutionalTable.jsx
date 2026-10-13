@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, Fragment } from "react";
 import { Link } from "react-router-dom";
 
 /**
@@ -82,13 +82,13 @@ export default function InstitutionalTable({
   };
 
   return (
-    <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+    <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
       {/* ── TABLE HEADER BAR ── */}
       <div className="panel-header" style={{ padding: "6px 10px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span>{title}</span>
           <span style={{ fontSize: 8.5, color: "var(--text-micro)" }}>{subtitle}</span>
-          <span style={{ fontSize: 8, background: "#080b10", border: "1px solid var(--border-subtle)", padding: "1px 5px", borderRadius: 2, color: "var(--accent-teal)" }}>
+          <span style={{ fontSize: 8, background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "1px 5px", borderRadius: 2, color: "var(--accent-teal)" }}>
             {sortedData.length} ROWS
           </span>
         </div>
@@ -102,7 +102,7 @@ export default function InstitutionalTable({
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
               style={{
-                background: "#080a0e",
+                background: "var(--bg-inset)",
                 border: "1px solid var(--border-default)",
                 borderRadius: 2,
                 color: "var(--text-primary)",
@@ -140,7 +140,7 @@ export default function InstitutionalTable({
       </div>
 
       {/* ── DENSE DATA TABLE SURFACE ── */}
-      <div style={{ overflowX: "auto" }} data-lenis-prevent>
+      <div style={{ overflowX: "auto" }}>
         <table className="terminal-table" style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
             <tr>
@@ -156,7 +156,7 @@ export default function InstitutionalTable({
                       textAlign: col.align || "left",
                       userSelect: "none",
                       color: isSorted ? "var(--text-primary)" : "var(--text-muted)",
-                      background: isSorted ? "#0f141f" : "#07090d",
+                      background: isSorted ? "var(--bg-card-hover)" : "var(--bg-panel-alt)",
                       whiteSpace: "nowrap",
                     }}
                   >
@@ -177,7 +177,7 @@ export default function InstitutionalTable({
               const isPositive = Number(row.pctChange) >= 0;
 
               return (
-                <React.Fragment key={row.id}>
+                <Fragment key={row.id}>
                   <tr
                     onClick={() => {
                       toggleRow(row.id);
@@ -304,12 +304,12 @@ export default function InstitutionalTable({
 
                   {/* ── EXPANDABLE OPERATIONAL DETAIL TRAY ── */}
                   {isExpanded && (
-                    <tr style={{ background: "#090d14", borderBottom: "1px solid #1a2333" }}>
+                    <tr style={{ background: "var(--bg-panel-alt)", borderBottom: "1px solid var(--border-default)" }}>
                       <td colSpan={columns.length + 1} style={{ padding: "8px 12px" }}>
                         <div className="tray-open" style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 8, fontSize: 9.5 }}>
                           
                           {/* Col 1: Delivery Intelligence */}
-                          <div style={{ background: "#06080c", padding: "6px 8px", border: "1px solid #141c28", borderRadius: 2 }}>
+                          <div style={{ background: "var(--bg-inset)", padding: "6px 8px", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
                             <div style={{ color: "var(--text-muted)", fontSize: 8, textTransform: "uppercase" }}>DELIVERY ACCUMULATION</div>
                             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 3 }}>
                               <span style={{ color: "var(--text-secondary)" }}>Delivery %</span>
@@ -328,7 +328,7 @@ export default function InstitutionalTable({
                           </div>
 
                           {/* Col 2: Intraday Range & VWAP */}
-                          <div style={{ background: "#06080c", padding: "6px 8px", border: "1px solid #141c28", borderRadius: 2 }}>
+                          <div style={{ background: "var(--bg-inset)", padding: "6px 8px", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
                             <div style={{ color: "var(--text-muted)", fontSize: 8, textTransform: "uppercase" }}>EXECUTION & SPREAD</div>
                             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 3 }}>
                               <span style={{ color: "var(--text-secondary)" }}>VWAP</span>
@@ -345,7 +345,7 @@ export default function InstitutionalTable({
                           </div>
 
                           {/* Col 3: Derivatives & Options Skew */}
-                          <div style={{ background: "#06080c", padding: "6px 8px", border: "1px solid #141c28", borderRadius: 2 }}>
+                          <div style={{ background: "var(--bg-inset)", padding: "6px 8px", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
                             <div style={{ color: "var(--text-muted)", fontSize: 8, textTransform: "uppercase" }}>DERIVATIVES & OI</div>
                             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 3 }}>
                               <span style={{ color: "var(--text-secondary)" }}>Total OI (Contracts)</span>
@@ -364,7 +364,7 @@ export default function InstitutionalTable({
                           </div>
 
                           {/* Col 4: Corporate Fundamentals (Phase 11B) */}
-                          <div style={{ background: "#06080c", padding: "6px 8px", border: "1px solid #141c28", borderRadius: 2 }}>
+                          <div style={{ background: "var(--bg-inset)", padding: "6px 8px", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
                             <div style={{ color: "var(--text-muted)", fontSize: 8, textTransform: "uppercase" }}>FUNDAMENTAL BASELINE</div>
                             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 3 }}>
                               <span style={{ color: "var(--text-secondary)" }}>P/E · P/B</span>
@@ -387,7 +387,7 @@ export default function InstitutionalTable({
                           </div>
 
                           {/* Col 5 & 6: Causal Anomaly Diagnostics & Universal Link */}
-                          <div style={{ gridColumn: "span 2", background: "#06080c", padding: "6px 8px", border: "1px solid #141c28", borderRadius: 2 }}>
+                          <div style={{ gridColumn: "span 2", background: "var(--bg-inset)", padding: "6px 8px", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
                             <div style={{ display: "flex", justifyContent: "space-between" }}>
                               <span style={{ color: "var(--text-muted)", fontSize: 8, textTransform: "uppercase" }}>ANOMALY & PROVENANCE DIAGNOSTIC</span>
                               <span style={{ color: sev.color, fontSize: 8, fontWeight: 700 }}>STATUS: {row.severity}</span>
@@ -411,7 +411,7 @@ export default function InstitutionalTable({
                       </td>
                     </tr>
                   )}
-                </React.Fragment>
+                </Fragment>
               );
             })}
           </tbody>

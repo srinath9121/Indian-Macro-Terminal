@@ -75,7 +75,7 @@ export default function Exposure() {
         {/* HEADER BAR */}
         <div
           style={{
-            background: "#0d1117",
+            background: "var(--bg-card)",
             border: "1px solid var(--border-default)",
             borderRadius: 2,
             padding: "8px 12px",
@@ -94,7 +94,7 @@ export default function Exposure() {
           </div>
 
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-            <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#0c1520", border: "1px solid #1a2c42", padding: "2px 6px", borderRadius: 2, fontWeight: 700 }}>
+            <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "2px 6px", borderRadius: 2, fontWeight: 700 }}>
               PIT AUDIT SAFE: known_at &le; t
             </span>
             <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "#1b1408", border: "1px solid #3d2d10", padding: "2px 6px", borderRadius: 2, fontWeight: 700 }}>
@@ -104,7 +104,7 @@ export default function Exposure() {
         </div>
 
         {/* SECTION 1: CORPORATE FUNDAMENTALS & TRANSMISSION DESK (PHASE 5) */}
-        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
           
           {/* TOP CONTROLS & TICKER RAIL */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, borderBottom: "1px solid var(--border-default)", paddingBottom: 6, flexWrap: "wrap", gap: 8 }}>
@@ -128,7 +128,7 @@ export default function Exposure() {
                   }}
                   style={{
                     padding: "2px 8px",
-                    background: "#080a0f",
+                    background: "var(--bg-inset)",
                     border: "1px solid var(--border-default)",
                     color: "var(--text-primary)",
                     fontSize: 9,
@@ -365,7 +365,7 @@ export default function Exposure() {
 
               {/* TRUST UX INSPECTOR (DIRECTIVE 26) */}
               {activeTrustMetric && (
-                <div style={{ background: "#090d13", border: "1px solid var(--accent-teal)", padding: "6px 10px", borderRadius: 2, marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ background: "var(--bg-inset)", border: "1px solid var(--accent-teal)", padding: "6px 10px", borderRadius: 2, marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div>
                     <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", fontWeight: 700, textTransform: "uppercase" }}>
                       [TRUST AUDIT] {activeTrustMetric.label}: {activeTrustMetric.value}
@@ -494,7 +494,7 @@ export default function Exposure() {
         </div>
 
         {/* SECTION 2: COMMODITY IMPORT VULNERABILITY TABLE */}
-        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
           <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span>India Sovereign Commodity Import Vulnerability & Pass-Through</span>
             <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>MACRO SENSITIVITIES</span>
@@ -537,7 +537,7 @@ export default function Exposure() {
         </div>
 
         {/* SECTION 3: SECTORAL BETA & SENSITIVITY MATRIX */}
-        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
           <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span>Indian Sectoral Elasticity Matrix (Oil, FX, Rate Betas)</span>
             <span style={{ fontSize: 8.5, color: "var(--text-muted)" }}>HISTORICAL COVARIANCE 3Y</span>

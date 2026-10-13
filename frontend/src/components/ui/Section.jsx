@@ -6,12 +6,11 @@ import React from "react";
 export default function Section({ title, children, action, actionLabel = "View All", className = "", actionNode, style = {} }) {
   return (
     <div
-      className={`border border-[var(--border-default)] ${className}`}
+      className={`border border-[var(--border-default)] transition-colors duration-150 ${className}`}
       style={{
-        background: "var(--surface-l2-workspace)",
+        background: "var(--bg-card)",
         borderRadius: "2px",
         padding: "12px 14px",
-        transition: "border-color 100ms ease",
         ...style,
       }}
     >
@@ -24,7 +23,7 @@ export default function Section({ title, children, action, actionLabel = "View A
         ) : action ? (
           <button
             onClick={action}
-            className="border-none bg-transparent font-mono text-[9.5px] text-[var(--accent-teal)] cursor-pointer hover:underline font-semibold rounded-[2px] px-1 py-0.5 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[var(--border-focus)]"
+            className="border-none bg-transparent font-mono text-[9.5px] text-[var(--accent-teal)] cursor-pointer hover:underline font-semibold"
           >
             {actionLabel}
           </button>

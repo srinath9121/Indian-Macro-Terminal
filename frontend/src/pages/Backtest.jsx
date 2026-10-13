@@ -92,6 +92,7 @@ export default function Backtest() {
                 className="tactile-press"
                 onClick={() => setActiveWorkspaceTab('research')}
                 style={{
+                  position: 'relative',
                   padding: '5px 14px',
                   borderRadius: 2,
                   fontSize: 11,
@@ -99,14 +100,28 @@ export default function Backtest() {
                   fontWeight: activeWorkspaceTab === 'research' ? 700 : 500,
                   cursor: 'pointer',
                   border: `1px solid ${activeWorkspaceTab === 'research' ? 'var(--accent-teal)' : 'var(--border-default)'}`,
-                  background: activeWorkspaceTab === 'research' ? 'var(--accent-teal)' : 'transparent',
+                  background: 'transparent',
                   color: activeWorkspaceTab === 'research' ? '#000' : 'var(--text-secondary)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
-                  transition: 'background-color 80ms ease, color 80ms ease, border-color 80ms ease',
+                  zIndex: 1,
+                  transition: 'color 0.15s ease',
                 }}
               >
+                {activeWorkspaceTab === 'research' && (
+                  <motion.div
+                    layoutId="activeBacktestWorkspacePill"
+                    transition={{ type: "spring", damping: 30, stiffness: 400 }}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'var(--accent-teal)',
+                      borderRadius: 1,
+                      zIndex: -1,
+                    }}
+                  />
+                )}
                 <span style={{ fontSize: 9, opacity: 0.8 }}>REV-11</span>
                 <span>RESEARCH & RISK EVALUATION DESK</span>
               </button>
@@ -114,6 +129,7 @@ export default function Backtest() {
                 className="tactile-press"
                 onClick={() => setActiveWorkspaceTab('replay')}
                 style={{
+                  position: 'relative',
                   padding: '5px 14px',
                   borderRadius: 2,
                   fontSize: 11,
@@ -121,14 +137,28 @@ export default function Backtest() {
                   fontWeight: activeWorkspaceTab === 'replay' ? 700 : 500,
                   cursor: 'pointer',
                   border: `1px solid ${activeWorkspaceTab === 'replay' ? 'var(--accent-teal)' : 'var(--border-default)'}`,
-                  background: activeWorkspaceTab === 'replay' ? 'var(--accent-teal)' : 'transparent',
+                  background: 'transparent',
                   color: activeWorkspaceTab === 'replay' ? '#000' : 'var(--text-secondary)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
-                  transition: 'background-color 80ms ease, color 80ms ease, border-color 80ms ease',
+                  zIndex: 1,
+                  transition: 'color 0.15s ease',
                 }}
               >
+                {activeWorkspaceTab === 'replay' && (
+                  <motion.div
+                    layoutId="activeBacktestWorkspacePill"
+                    transition={{ type: "spring", damping: 30, stiffness: 400 }}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'var(--accent-teal)',
+                      borderRadius: 1,
+                      zIndex: -1,
+                    }}
+                  />
+                )}
                 <span style={{ fontSize: 9, opacity: 0.8 }}>ADB-01</span>
                 <span>ADANI CRASH & FORENSIC REPLAY</span>
               </button>
@@ -172,47 +202,13 @@ export default function Backtest() {
               </p>
 
               {data && (
-                <div style={{ marginTop: 12, background: '#0c1522', padding: '8px 14px', borderRadius: 2, border: '1px solid #1a324d', display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{ marginTop: 12, background: 'var(--bg-inset)', padding: '8px 14px', borderRadius: 2, border: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', gap: 12 }}>
                   <span style={{ color: 'var(--accent-teal)', fontWeight: 700, fontSize: 11, fontFamily: 'var(--mono)' }}>LIVE INFERENCE</span>
                   <span style={{ color: 'var(--text-secondary)', fontSize: 11.5, fontFamily: 'var(--sans)' }}>
                     Displaying <span style={{ color: 'var(--accent-teal)', fontWeight: 700 }}>{data.length} data points</span> — from the 2023 crash to today's live environment.
                   </span>
                 </div>
               )}
-            </div>
-
-            {/* Institutional Methodology & Model Specification */}
-            <div style={{
-              background: 'var(--surface-l3-inset, #05070a)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 2,
-              padding: '10px 14px',
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-              gap: 12,
-              fontFamily: 'var(--mono)',
-              fontSize: 9.5
-            }}>
-              <div>
-                <div style={{ color: 'var(--text-muted)', fontSize: 8.5 }}>MODEL SPECIFICATION</div>
-                <div style={{ color: 'var(--text-primary)', fontWeight: 700, marginTop: 2 }}>BLOCK D: DANGER INDEX</div>
-                <div style={{ color: 'var(--text-micro)', marginTop: 2 }}>Promoter pledge + Debt service + Contagion</div>
-              </div>
-              <div>
-                <div style={{ color: 'var(--text-muted)', fontSize: 8.5 }}>CHRONOLOGICAL PROTOCOL</div>
-                <div style={{ color: 'var(--accent-green)', fontWeight: 700, marginTop: 2 }}>ZERO LOOK-AHEAD BIAS</div>
-                <div style={{ color: 'var(--text-micro)', marginTop: 2 }}>Strict Point-in-Time (PIT) event sequencing</div>
-              </div>
-              <div>
-                <div style={{ color: 'var(--text-muted)', fontSize: 8.5 }}>EXECUTION ASSUMPTIONS</div>
-                <div style={{ color: 'var(--accent-amber)', fontWeight: 700, marginTop: 2 }}>FRICTION UNMODELED</div>
-                <div style={{ color: 'var(--text-micro)', marginTop: 2 }}>Slippage & transaction taxes omitted</div>
-              </div>
-              <div>
-                <div style={{ color: 'var(--text-muted)', fontSize: 8.5 }}>BASELINE COMPARISON</div>
-                <div style={{ color: 'var(--text-primary)', fontWeight: 700, marginTop: 2 }}>NIFTY 50 BENCHMARK</div>
-                <div style={{ color: 'var(--text-micro)', marginTop: 2 }}>NSE official daily closing settlement prices</div>
-              </div>
             </div>
 
             {/* ── CHART OR STATE ── */}
@@ -246,7 +242,7 @@ export default function Backtest() {
                   const cur = data[scrubIndex] || data[data.length - 1];
                   const curScoreColor = (cur?.danger_score || 0) >= 75 ? 'var(--accent-red)' : (cur?.danger_score || 0) >= 50 ? 'var(--accent-amber)' : 'var(--accent-teal)';
                   return (
-                    <div style={{ background: '#090d14', border: '1px solid var(--border-default)', borderLeft: '3px solid var(--accent-teal)', borderRadius: 2, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderLeft: '3px solid var(--accent-teal)', borderRadius: 2, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <span style={{ fontSize: 10, fontFamily: 'var(--mono)', fontWeight: 700, color: 'var(--accent-teal)', letterSpacing: '0.06em' }}>
@@ -306,25 +302,25 @@ export default function Backtest() {
                           accentColor: 'var(--accent-teal)',
                           cursor: 'ew-resize',
                           height: 4,
-                          background: '#1a2230',
+                          background: 'var(--border-subtle)',
                         }}
                       />
 
                       {/* Real-time Point Telemetry Readout */}
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 8, fontSize: 9, fontFamily: 'var(--mono)' }}>
-                        <div style={{ background: '#05070a', border: '1px solid #1a2230', padding: '4px 8px', borderRadius: 2 }}>
+                        <div style={{ background: 'var(--bg-inset)', border: '1px solid var(--border-subtle)', padding: '4px 8px', borderRadius: 2 }}>
                           <span style={{ color: 'var(--text-muted)' }}>INSPECTION DATE: </span>
                           <strong style={{ color: 'var(--text-primary)' }}>{cur?.date || '—'}</strong>
                         </div>
-                        <div style={{ background: '#05070a', border: '1px solid #1a2230', padding: '4px 8px', borderRadius: 2 }}>
+                        <div style={{ background: 'var(--bg-inset)', border: '1px solid var(--border-subtle)', padding: '4px 8px', borderRadius: 2 }}>
                           <span style={{ color: 'var(--text-muted)' }}>PRICE: </span>
                           <strong style={{ color: 'var(--accent-teal)' }}>₹{cur?.price?.toLocaleString('en-IN')}</strong>
                         </div>
-                        <div style={{ background: '#05070a', border: '1px solid #1a2230', padding: '4px 8px', borderRadius: 2 }}>
+                        <div style={{ background: 'var(--bg-inset)', border: '1px solid var(--border-subtle)', padding: '4px 8px', borderRadius: 2 }}>
                           <span style={{ color: 'var(--text-muted)' }}>DANGER SCORE: </span>
                           <strong style={{ color: curScoreColor }}>{cur?.danger_score}/100</strong>
                         </div>
-                        <div style={{ background: '#05070a', border: '1px solid #1a2230', padding: '4px 8px', borderRadius: 2 }}>
+                        <div style={{ background: 'var(--bg-inset)', border: '1px solid var(--border-subtle)', padding: '4px 8px', borderRadius: 2 }}>
                           <span style={{ color: 'var(--text-muted)' }}>FLAGS: </span>
                           <span style={{ color: cur?.flags?.length ? 'var(--accent-red)' : 'var(--accent-green)' }}>
                             {cur?.flags?.length ? cur.flags.join(' · ') : 'NORMAL'}

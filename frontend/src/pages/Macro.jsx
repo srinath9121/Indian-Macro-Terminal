@@ -141,7 +141,7 @@ export default function Macro() {
         {/* COLUMN 1: G-SEC YIELDS */}
         <Section title="SOVEREIGN BOND YIELDS">
           {/* Yield Curve Shift Scrubber (§2, §9) */}
-          <div style={{ background: "rgba(10, 14, 20, 0.75)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "5px 8px", marginBottom: 8 }}>
+          <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "5px 8px", marginBottom: 8 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
               <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>PARALLEL SHIFT SHOCK:</span>
               <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: yieldShiftBps === 0 ? "var(--text-muted)" : yieldShiftBps > 0 ? "var(--accent-red)" : "var(--accent-green)" }}>
@@ -156,7 +156,7 @@ export default function Macro() {
                   className="tactile-press"
                   style={{
                     flex: 1,
-                    background: yieldShiftBps === shift ? "rgba(14, 165, 233, 0.18)" : "#07090d",
+                    background: yieldShiftBps === shift ? "rgba(14, 165, 233, 0.18)" : "var(--bg-inset)",
                     border: yieldShiftBps === shift ? "1px solid var(--accent-teal)" : "1px solid var(--border-default)",
                     color: yieldShiftBps === shift ? "var(--accent-teal)" : "var(--text-micro)",
                     fontFamily: "var(--mono)",

@@ -32,7 +32,6 @@ export default function Evidence() {
   const [ragResponse, setRagResponse] = useState(null);
   const [selectedChunk, setSelectedChunk] = useState(null);
   const [diagnostics, setDiagnostics] = useState(null);
-  const [copiedCitation, setCopiedCitation] = useState(false);
 
   useEffect(() => {
     async function loadLiveEvidence() {
@@ -123,7 +122,7 @@ export default function Evidence() {
         {/* HEADER BAR */}
         <div
           style={{
-            background: "#0d1117",
+            background: "var(--bg-card)",
             border: "1px solid var(--border-default)",
             borderRadius: 2,
             padding: "8px 12px",
@@ -146,13 +145,14 @@ export default function Evidence() {
             </div>
           </div>
 
-          {/* VIEW SWITCHER TABS */}
+          {/* VIEW SWITCHER TABS WITH SLIDING PILL */}
           <div style={{ display: "flex", gap: 6, alignItems: "center", position: "relative" }}>
             <button
               className="tactile-press"
               onClick={() => setActiveTab("rag")}
               style={{
-                background: activeTab === "rag" ? "var(--accent-teal)" : "transparent",
+                position: "relative",
+                background: "transparent",
                 border: `1px solid ${activeTab === "rag" ? "var(--accent-teal)" : "var(--border-default)"}`,
                 color: activeTab === "rag" ? "#000" : "var(--text-muted)",
                 fontFamily: "var(--mono)",
@@ -161,16 +161,31 @@ export default function Evidence() {
                 padding: "4px 12px",
                 borderRadius: 2,
                 cursor: "pointer",
-                transition: "background-color 80ms ease, color 80ms ease, border-color 80ms ease",
+                zIndex: 1,
+                transition: "color 0.15s ease",
               }}
             >
+              {activeTab === "rag" && (
+                <motion.div
+                  layoutId="activeEvidenceTabPill"
+                  transition={{ type: "spring", damping: 30, stiffness: 400 }}
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: "var(--accent-teal)",
+                    borderRadius: 1,
+                    zIndex: -1,
+                  }}
+                />
+              )}
               RETRIEVAL WORKBENCH (PHASE 12)
             </button>
             <button
               className="tactile-press"
               onClick={() => setActiveTab("vault")}
               style={{
-                background: activeTab === "vault" ? "var(--accent-teal)" : "transparent",
+                position: "relative",
+                background: "transparent",
                 border: `1px solid ${activeTab === "vault" ? "var(--accent-teal)" : "var(--border-default)"}`,
                 color: activeTab === "vault" ? "#000" : "var(--text-muted)",
                 fontFamily: "var(--mono)",
@@ -179,9 +194,23 @@ export default function Evidence() {
                 padding: "4px 12px",
                 borderRadius: 2,
                 cursor: "pointer",
-                transition: "background-color 80ms ease, color 80ms ease, border-color 80ms ease",
+                zIndex: 1,
+                transition: "color 0.15s ease",
               }}
             >
+              {activeTab === "vault" && (
+                <motion.div
+                  layoutId="activeEvidenceTabPill"
+                  transition={{ type: "spring", damping: 30, stiffness: 400 }}
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: "var(--accent-teal)",
+                    borderRadius: 1,
+                    zIndex: -1,
+                  }}
+                />
+              )}
               EVIDENCE VAULT (CANONICAL)
             </button>
             <Link
@@ -213,7 +242,7 @@ export default function Evidence() {
             <form
               onSubmit={handleRetrieve}
               style={{
-                background: "#0d1117",
+                background: "var(--bg-card)",
                 border: "1px solid var(--border-default)",
                 borderRadius: 2,
                 padding: "8px 12px",
@@ -234,7 +263,7 @@ export default function Evidence() {
                   placeholder="e.g. Why did BPCL margins weaken during the crude shock?"
                   style={{
                     width: "100%",
-                    background: "#080a0f",
+                    background: "var(--bg-inset)",
                     border: "1px solid var(--border-default)",
                     borderRadius: 2,
                     color: "var(--text-primary)",
@@ -253,7 +282,7 @@ export default function Evidence() {
                   value={retrievalMode}
                   onChange={(e) => setRetrievalMode(e.target.value)}
                   style={{
-                    background: "#080a0f",
+                    background: "var(--bg-inset)",
                     border: "1px solid var(--border-default)",
                     borderRadius: 2,
                     color: "var(--accent-teal)",
@@ -276,7 +305,7 @@ export default function Evidence() {
                   value={authorityFilter}
                   onChange={(e) => setAuthorityFilter(e.target.value)}
                   style={{
-                    background: "#080a0f",
+                    background: "var(--bg-inset)",
                     border: "1px solid var(--border-default)",
                     borderRadius: 2,
                     color: "var(--text-primary)",
@@ -301,7 +330,7 @@ export default function Evidence() {
                   onChange={(e) => setCutoffDate(e.target.value)}
                   placeholder="YYYY-MM-DDTHH:MM:SS"
                   style={{
-                    background: "#080a0f",
+                    background: "var(--bg-inset)",
                     border: "1px solid var(--border-default)",
                     borderRadius: 2,
                     color: "var(--text-primary)",
@@ -321,7 +350,7 @@ export default function Evidence() {
                   value={topK}
                   onChange={(e) => setTopK(e.target.value)}
                   style={{
-                    background: "#080a0f",
+                    background: "var(--bg-inset)",
                     border: "1px solid var(--border-default)",
                     borderRadius: 2,
                     color: "var(--text-primary)",
@@ -392,7 +421,7 @@ export default function Evidence() {
             <div className="grid-12">
               
               {/* RETRIEVED EVIDENCE CHUNKS (7 COLS) */}
-              <div className="col-span-7" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+              <div className="col-span-7" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
                 <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span>Retrieved Evidence Chunks</span>
                   <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>
@@ -400,7 +429,7 @@ export default function Evidence() {
                   </span>
                 </div>
 
-                <div style={{ overflowX: "auto" }} data-lenis-prevent="true">
+                <div style={{ overflowX: "auto" }}>
                   <table className="terminal-table">
                     <thead>
                       <tr>
@@ -463,7 +492,7 @@ export default function Evidence() {
               </div>
 
               {/* CHUNK PROVENANCE & CONTEXT DOSSIER (5 COLS) */}
-              <div className="col-span-5" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, display: "flex", flexDirection: "column" }}>
+              <div className="col-span-5" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, display: "flex", flexDirection: "column" }}>
                 <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span>Evidence Provenance & Verification</span>
                   <span style={{ fontFamily: "var(--mono)", color: "var(--accent-teal)", fontWeight: 700 }}>
@@ -483,7 +512,7 @@ export default function Evidence() {
                       </div>
                     </div>
 
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, background: "#080a0f", padding: "6px 8px", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, background: "var(--bg-inset)", padding: "6px 8px", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
                       <div>
                         <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>AUTHORITY LEVEL: </span>
                         <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: selectedChunk.authority_level === "PRIMARY" ? "var(--accent-green)" : "#d29922" }}>
@@ -523,7 +552,6 @@ export default function Evidence() {
                         EXCERPT CONTENT ({selectedChunk.chunk_id})
                       </div>
                       <div
-                        data-lenis-prevent="true"
                         style={{
                           fontSize: 10.5,
                           color: "var(--text-secondary)",
@@ -548,56 +576,28 @@ export default function Evidence() {
                       <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
                         PHASE 13 REASONING CONTEXT PACKET · PHASE 14 AUDIT
                       </div>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 2, gap: 6, flexWrap: "wrap" }}>
-                        <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#0d1824", border: "1px solid var(--accent-teal)", padding: "4px 8px", borderRadius: 2, flex: 1, minWidth: 200 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 2, gap: 6 }}>
+                        <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#0d1824", border: "1px solid var(--accent-teal)", padding: "4px 8px", borderRadius: 2, flex: 1 }}>
                           [{selectedChunk.citation_id}] {selectedChunk.source_name} · {selectedChunk.document_title} (Known: {selectedChunk.known_at?.substring(0, 10)})
                         </div>
-                        <div style={{ display: "flex", gap: 4 }}>
-                          <button
-                            id="btn-copy-citation"
-                            className="tactile-press"
-                            onClick={() => {
-                              const citeText = `[${selectedChunk.citation_id}] ${selectedChunk.source_name} · ${selectedChunk.document_title || selectedChunk.title} (PIT: ${selectedChunk.known_at?.substring(0, 10)})`;
-                              navigator.clipboard.writeText(citeText);
-                              setCopiedCitation(true);
-                              setTimeout(() => setCopiedCitation(false), 1800);
-                            }}
-                            title="Copy formatted citation string"
-                            style={{
-                              background: copiedCitation ? "rgba(16, 185, 129, 0.15)" : "#16202e",
-                              border: `1px solid ${copiedCitation ? "var(--accent-green)" : "#2b3a4e"}`,
-                              color: copiedCitation ? "var(--accent-green)" : "var(--text-secondary)",
-                              fontFamily: "var(--mono)",
-                              fontSize: 9,
-                              fontWeight: 700,
-                              padding: "4px 8px",
-                              borderRadius: 2,
-                              cursor: "pointer",
-                              whiteSpace: "nowrap"
-                            }}
-                          >
-                            {copiedCitation ? "✓ COPIED" : "COPY CITATION"}
-                          </button>
-                          <button
-                            id="btn-inspect-chunk-trust"
-                            className="tactile-press"
-                            onClick={() => setInspectTargetId(selectedChunk.citation_id || selectedChunk.evidence_id || selectedChunk.chunk_id)}
-                            style={{
-                              background: "#16202e",
-                              border: "1px solid var(--accent-teal)",
-                              color: "var(--accent-teal)",
-                              fontFamily: "var(--mono)",
-                              fontSize: 9,
-                              fontWeight: 700,
-                              padding: "4px 8px",
-                              borderRadius: 2,
-                              cursor: "pointer",
-                              whiteSpace: "nowrap"
-                            }}
-                          >
-                            AUDIT (WHY?) →
-                          </button>
-                        </div>
+                        <button
+                          id="btn-inspect-chunk-trust"
+                          onClick={() => setInspectTargetId(selectedChunk.citation_id || selectedChunk.evidence_id || selectedChunk.chunk_id)}
+                          style={{
+                            background: "#16202e",
+                            border: "1px solid var(--accent-teal)",
+                            color: "var(--accent-teal)",
+                            fontFamily: "var(--mono)",
+                            fontSize: 9,
+                            fontWeight: 700,
+                            padding: "4px 8px",
+                            borderRadius: 2,
+                            cursor: "pointer",
+                            whiteSpace: "nowrap"
+                          }}
+                        >
+                          AUDIT (WHY?) →
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -619,13 +619,13 @@ export default function Evidence() {
           <div className="grid-12">
             
             {/* EVIDENCE TABLE (7 COLS) */}
-            <div className="col-span-7" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+            <div className="col-span-7" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
               <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span>Verified Evidence Items</span>
                 <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>{filtered.length} RECORDS</span>
               </div>
 
-              <div style={{ overflowX: "auto" }} data-lenis-prevent="true">
+              <div style={{ overflowX: "auto" }}>
                 <table className="terminal-table">
                   <thead>
                     <tr>
@@ -674,7 +674,7 @@ export default function Evidence() {
             </div>
 
             {/* EVIDENCE INSPECTOR TRAY (5 COLS) */}
-            <div className="col-span-5" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, display: "flex", flexDirection: "column" }}>
+            <div className="col-span-5" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, display: "flex", flexDirection: "column" }}>
               <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span>Evidence Detail Dossier</span>
                 <span style={{ fontFamily: "var(--mono)", color: "var(--accent-teal)", fontWeight: 700 }}>
@@ -694,7 +694,7 @@ export default function Evidence() {
                     </div>
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, background: "#080a0f", padding: "6px 8px", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, background: "var(--bg-inset)", padding: "6px 8px", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
                     <div>
                       <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>ADMIRALTY RATING: </span>
                       <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)" }}>{selectedEv.adm} (Completely Reliable)</span>
@@ -707,7 +707,7 @@ export default function Evidence() {
 
                   <div>
                     <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>EVIDENCE FINDINGS SUMMARY</div>
-                    <div style={{ fontSize: 10.5, color: "var(--text-secondary)", lineHeight: 1.45, background: "#080a0f", padding: "8px 10px", border: "1px solid var(--border-subtle)", borderRadius: 2, marginTop: 4 }}>
+                    <div style={{ fontSize: 10.5, color: "var(--text-secondary)", lineHeight: 1.45, background: "var(--bg-inset)", padding: "8px 10px", border: "1px solid var(--border-subtle)", borderRadius: 2, marginTop: 4 }}>
                       {selectedEv.summary}
                     </div>
                   </div>

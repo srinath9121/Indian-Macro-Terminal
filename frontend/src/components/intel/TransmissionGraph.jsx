@@ -242,13 +242,13 @@ export default function TransmissionGraph() {
   };
 
   return (
-    <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+    <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
       {/* ── Header ── */}
       <div className="panel-header">
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <span>Global → India Transmission Map</span>
           <span style={{ color: "var(--text-micro)", fontWeight: 500 }}>
-            {scenario.code} · AS OF {scenario.asOf}
+            {scenario.code} · AS OF {scenario.asOf} · <span style={{ color: "var(--accent-amber)", fontWeight: 700 }}>ILLUSTRATIVE MODEL PRESET (STATIC)</span>
           </span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -261,7 +261,7 @@ export default function TransmissionGraph() {
                 onClick={() => switchScenario(k)}
                 style={{
                   border: "none",
-                  background: scenarioKey === k ? "#1b2433" : "transparent",
+                  background: scenarioKey === k ? "var(--bg-elevated)" : "transparent",
                   color: scenarioKey === k ? "var(--text-primary)" : "var(--text-muted)",
                   fontSize: 8.5,
                   fontFamily: "var(--mono)",
@@ -280,7 +280,7 @@ export default function TransmissionGraph() {
       </div>
 
       {/* ── Graph ── */}
-      <div style={{ padding: "4px 6px 0 6px", background: "#0a0d13" }}>
+      <div style={{ padding: "4px 6px 0 6px", background: "var(--bg-inset)" }}>
         <svg
           viewBox={`0 0 ${VW} ${VH}`}
           width="100%"
@@ -517,7 +517,7 @@ export default function TransmissionGraph() {
           color: "var(--text-micro)",
           display: "flex",
           justifyContent: "space-between",
-          background: "#090c12",
+          background: "var(--bg-inset)",
         }}
       >
         <span>β = standardized elasticity of target to 1σ source shock · Lag = median transmission lag · Conf = rolling fit 2015–2026</span>

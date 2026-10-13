@@ -2398,14 +2398,16 @@ async def api_gdelt_events():
         res = {
             "gti": gti,
             "gti_label": label,
-            "events": events[:10],
+            "events": events[:20],
+            "geo_scores": geo,
+            "freshness": getattr(gdelt_fetcher, "_last_freshness", "RECENT"),
             "timestamp": datetime.now(IST).isoformat()
         }
         set_cached(cache_key, res, 300)
         return res
     except Exception as e:
         logger.error(f"GTI API failed: {e}")
-        return {"gti": 50.0, "gti_label": "NEUTRAL", "events": [], "error": str(e)}
+        return {"gti": 50.0, "gti_label": "NEUTRAL", "events": [], "geo_scores": {}, "freshness": "ERROR", "error": str(e)}
 
 @app.get("/api/market/movers")
 async def api_market_movers():

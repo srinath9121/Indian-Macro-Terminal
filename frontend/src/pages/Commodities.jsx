@@ -179,7 +179,7 @@ function MiniSparkline({ data = [], positive }) {
         <YAxis hide domain={['auto', 'auto']} />
         <Area type="monotone" dataKey="v" stroke={color} strokeWidth={1.5} fill={color} fillOpacity={0.12} dot={false} />
         <Tooltip
-          contentStyle={{ background: "#0a0e14", border: "1px solid var(--border-default)", fontSize: 9, fontFamily: "var(--mono)" }}
+          contentStyle={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", fontSize: 9, fontFamily: "var(--mono)" }}
           formatter={(v) => [`${Number(v).toLocaleString("en-IN")}`, "Price"]}
           labelFormatter={() => ""}
         />
@@ -274,7 +274,7 @@ export default function Commodities() {
         {/* TOP STATUS BAR */}
         <div
           style={{
-            background: "#0d1117",
+            background: "var(--bg-card)",
             border: "1px solid var(--border-default)",
             borderRadius: 2,
             padding: "8px 14px",
@@ -301,7 +301,7 @@ export default function Commodities() {
 
         {/* TRANSMISSION EXPLAINER TRAY */}
         {selectedCommodity?.transmission && (
-          <div style={{ background: "#0a0e14", border: "1px solid var(--border-default)", borderLeft: "3px solid var(--accent-teal)", borderRadius: 2, padding: "10px 14px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderLeft: "3px solid var(--accent-teal)", borderRadius: 2, padding: "10px 14px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
               <div style={{ fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
                 TRANSMISSION CHANNEL · {selectedCommodity.name.toUpperCase()} ({selectedCommodity.pct_change >= 0 ? "+" : ""}{selectedCommodity.pct_change?.toFixed(2)}%)
@@ -317,7 +317,7 @@ export default function Commodities() {
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8 }}>
               {selectedCommodity.transmission.steps.map((st, i) => (
-                <div key={i} style={{ background: "#06090e", border: "1px solid #1a2230", padding: "6px 8px", borderRadius: 2 }}>
+                <div key={i} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "6px 8px", borderRadius: 2 }}>
                   <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase" }}>
                     {st.label}
                   </div>
@@ -329,7 +329,7 @@ export default function Commodities() {
             </div>
 
             {/* RESEARCH INTELLIGENCE SUBSTRATE STRIP */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 10, paddingTop: 8, borderTop: "1px solid #141c28", fontSize: 9, fontFamily: "var(--mono)" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 10, paddingTop: 8, borderTop: "1px solid var(--border-subtle)", fontSize: 9, fontFamily: "var(--mono)" }}>
               <div>
                 <span style={{ color: "var(--text-muted)" }}>BENCHMARK: </span>
                 <span style={{ color: "var(--text-primary)", fontWeight: 700 }}>{selectedCommodity.benchmark} ({selectedCommodity.contract})</span>
@@ -379,11 +379,11 @@ export default function Commodities() {
 
         {/* THEMATIC BASKETS & SPREADS BAR */}
         {(baskets.length > 0 || spreads) && (
-          <div style={{ background: "#0a0e14", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 12px", display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 9.5, fontFamily: "var(--mono)" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 12px", display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 9.5, fontFamily: "var(--mono)" }}>
             <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
               <span style={{ color: "var(--text-muted)", fontWeight: 700 }}>THEMATIC BASKETS:</span>
               {baskets.map((b) => (
-                <span key={b.basket_id} style={{ background: "#06090e", border: "1px solid #1a2230", padding: "2px 6px", borderRadius: 2, color: b.average_1d_return >= 0 ? "var(--accent-teal)" : "var(--accent-red)" }}>
+                <span key={b.basket_id} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "2px 6px", borderRadius: 2, color: b.average_1d_return >= 0 ? "var(--accent-teal)" : "var(--accent-red)" }}>
                   {b.basket_name}: {b.average_1d_return >= 0 ? "+" : ""}{b.average_1d_return}% [{b.regime.replace("_VOLATILITY", "")}]
                 </span>
               ))}
@@ -404,7 +404,7 @@ export default function Commodities() {
         {/* C1: COMMODITY SHOCK SENSITIVITY SCRUBBER */}
         <div
           style={{
-            background: "#0c1017",
+            background: "var(--bg-card)",
             border: "1px solid var(--border-default)",
             borderLeft: "3px solid var(--accent-amber)",
             borderRadius: 2,
@@ -433,7 +433,7 @@ export default function Commodities() {
                   className="tactile-press"
                   onClick={() => setOilShockDelta(preset)}
                   style={{
-                    background: oilShockDelta === preset ? "var(--accent-amber)" : "#161b22",
+                    background: oilShockDelta === preset ? "var(--accent-amber)" : "var(--bg-inset)",
                     color: oilShockDelta === preset ? "#000" : "var(--text-secondary)",
                     border: `1px solid ${oilShockDelta === preset ? "var(--accent-amber)" : "var(--border-default)"}`,
                     padding: "2px 6px",
@@ -469,32 +469,32 @@ export default function Commodities() {
                   accentColor: "var(--accent-amber)",
                   cursor: "ew-resize",
                   height: 4,
-                  background: "#1a2230",
+                  background: "var(--border-subtle)",
                 }}
               />
             </div>
 
             {/* Live Metrics Strip */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8, fontSize: 8.5, fontFamily: "var(--mono)" }}>
-              <div style={{ background: "#06090e", border: "1px solid #1a2230", padding: "4px 8px", borderRadius: 2 }}>
+              <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "4px 8px", borderRadius: 2 }}>
                 <div style={{ color: "var(--text-muted)", fontSize: 8 }}>ANNUAL IMPORT BILL</div>
                 <div style={{ color: oilShockDelta > 0 ? "var(--accent-red)" : oilShockDelta < 0 ? "var(--accent-teal)" : "var(--text-primary)", fontWeight: 700, marginTop: 1 }}>
                   {oilShockDelta >= 0 ? "+" : ""}{((oilShockDelta / 10) * 15.2).toFixed(1)} Bn USD
                 </div>
               </div>
-              <div style={{ background: "#06090e", border: "1px solid #1a2230", padding: "4px 8px", borderRadius: 2 }}>
+              <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "4px 8px", borderRadius: 2 }}>
                 <div style={{ color: "var(--text-muted)", fontSize: 8 }}>CAD IMPACT (% GDP)</div>
                 <div style={{ color: oilShockDelta > 0 ? "var(--accent-red)" : oilShockDelta < 0 ? "var(--accent-teal)" : "var(--text-primary)", fontWeight: 700, marginTop: 1 }}>
                   {oilShockDelta >= 0 ? "+" : ""}{((oilShockDelta / 10) * 0.42).toFixed(2)}%
                 </div>
               </div>
-              <div style={{ background: "#06090e", border: "1px solid #1a2230", padding: "4px 8px", borderRadius: 2 }}>
+              <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "4px 8px", borderRadius: 2 }}>
                 <div style={{ color: "var(--text-muted)", fontSize: 8 }}>CPI HEADLINE PASS-THROUGH</div>
                 <div style={{ color: oilShockDelta > 0 ? "var(--accent-red)" : oilShockDelta < 0 ? "var(--accent-teal)" : "var(--text-primary)", fontWeight: 700, marginTop: 1 }}>
                   {oilShockDelta >= 0 ? "+" : ""}{Math.round((oilShockDelta / 10) * 38)} bps
                 </div>
               </div>
-              <div style={{ background: "#06090e", border: "1px solid #1a2230", padding: "4px 8px", borderRadius: 2 }}>
+              <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "4px 8px", borderRadius: 2 }}>
                 <div style={{ color: "var(--text-muted)", fontSize: 8 }}>FISCAL SUBSIDY STRAIN</div>
                 <div style={{ color: oilShockDelta > 0 ? "var(--accent-red)" : oilShockDelta < 0 ? "var(--accent-teal)" : "var(--text-primary)", fontWeight: 700, marginTop: 1 }}>
                   {oilShockDelta >= 0 ? "+" : ""}₹{Math.abs(Math.round((oilShockDelta / 10) * 18400)).toLocaleString("en-IN")} Cr
@@ -561,7 +561,7 @@ export default function Commodities() {
                 className="tactile-row"
                 onClick={() => setSelectedId(item.id)}
                 style={{
-                  background: isSelected ? "#111827" : "#0d1117",
+                  background: isSelected ? "var(--bg-panel-alt)" : "var(--bg-card)",
                   border: isSelected ? "1px solid var(--accent-teal)" : "1px solid var(--border-default)",
                   borderRadius: 2,
                   padding: "10px 12px",
@@ -616,7 +616,7 @@ export default function Commodities() {
 
                 {/* Calculated Landed Cost Row (For USD Benchmarks) */}
                 {!isBullion && item.inr_price && (
-                  <div style={{ background: "#06090e", border: "1px dashed var(--border-subtle)", borderRadius: 2, padding: "3px 6px", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 8.5, fontFamily: "var(--mono)" }}>
+                  <div style={{ background: "var(--bg-inset)", border: "1px dashed var(--border-subtle)", borderRadius: 2, padding: "3px 6px", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 8.5, fontFamily: "var(--mono)" }}>
                     <span style={{ color: "var(--text-muted)" }}>LANDED (INR PARITY):</span>
                     <span style={{ color: "var(--text-secondary)", fontWeight: 700 }}>
                       ₹{Number(item.inr_price).toLocaleString("en-IN", { maximumFractionDigits: 0 })} {item.india_unit || "₹/unit"} <span style={{ color: "#38bdf8", fontSize: 7.5 }}>[CALCULATED]</span>
@@ -626,7 +626,7 @@ export default function Commodities() {
 
                 {/* Global Futures Variant (For Bullion) */}
                 {isBullion && item.global_variant && (
-                  <div style={{ background: "#06090e", border: "1px dashed var(--border-subtle)", borderRadius: 2, padding: "3px 6px", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 8.5, fontFamily: "var(--mono)" }}>
+                  <div style={{ background: "var(--bg-inset)", border: "1px dashed var(--border-subtle)", borderRadius: 2, padding: "3px 6px", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 8.5, fontFamily: "var(--mono)" }}>
                     <span style={{ color: "var(--text-muted)" }}>GLOBAL FUTURES ({item.global_variant.provider}):</span>
                     <span style={{ color: "var(--text-secondary)", fontWeight: 700 }}>
                       ${item.usd_price} {item.global_variant.unit}

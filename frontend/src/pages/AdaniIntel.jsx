@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from "react-router-dom";
 import Layout from "../components/layout/Layout";
 import Card from "../components/ui/Card";
 import Badge from "../components/ui/Badge";
@@ -81,11 +80,11 @@ export default function AdaniIntel() {
   ];
 
   const regulatoryFeed = [
-    { date: "15 Jun 2026", source: "SEBI", type: "REGULATORY ORDER", status: "PENDING", title: "Investigation order into Adani minimum public shareholding criteria compliance." },
-    { date: "12 Jun 2026", source: "Supreme Court", type: "JUDICIAL APPEAL", status: "ADMITTED", title: "Adani Power tariff surcharge dispute appeal accepted for hearing." },
-    { date: "08 Jun 2026", source: "SAT", type: "APPELLATE STAY", status: "STAYED", title: "SAT stays SEBI disclosure penalty on Adani Green Energy." },
-    { date: "02 Jun 2026", source: "SEBI", type: "SHOW CAUSE NOTICE", status: "NOTICE", title: "Show cause notice issued to Adani Ports on related party transactions." },
-    { date: "28 May 2026", source: "NCLAT", type: "TRIBUNAL APPROVAL", status: "APPROVED", title: "Approval of Adani Power's acquisition plan for Coastal Energen." }
+    { date: "15 Jun 2026", source: "SEBI", title: "Investigation order into Adani minimum public shareholding criteria compliance." },
+    { date: "12 Jun 2026", source: "Supreme Court", title: "Adani Power tariff surcharge dispute appeal accepted for hearing." },
+    { date: "08 Jun 2026", source: "SAT", title: "SAT stays SEBI disclosure penalty on Adani Green Energy." },
+    { date: "02 Jun 2026", source: "SEBI", title: "Show cause notice issued to Adani Ports on related party transactions." },
+    { date: "28 May 2026", source: "NCLAT", title: "Approval of Adani Power's acquisition plan for Coastal Energen." }
   ];
 
   return (
@@ -98,25 +97,7 @@ export default function AdaniIntel() {
             <div className="type-hero" style={{ fontSize: 24, fontWeight: 800, color: "var(--text-primary)" }}>ADANI ECOSYSTEM MONITOR</div>
             <div className="type-micro" style={{ color: "var(--text-muted)", marginTop: 4 }}>Watching 10 entities · 6 watchlists active</div>
           </div>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <Link
-              to="/investigate?q=Adani%20Group%20Ecosystem%20Contagion%20Risk"
-              style={{
-                background: "#0e1824",
-                border: "1px solid var(--accent-teal)",
-                color: "var(--accent-teal)",
-                fontFamily: "var(--mono)",
-                fontSize: 9.5,
-                fontWeight: 700,
-                padding: "4px 10px",
-                borderRadius: 2,
-                textDecoration: "none",
-              }}
-            >
-              INVESTIGATE CASE →
-            </Link>
-            <Badge color={isStale ? "yellow" : "teal"}>{isStale ? "STALE DATA" : "ACTIVE MONITORING"}</Badge>
-          </div>
+          <Badge color={isStale ? "yellow" : "teal"}>{isStale ? "STALE DATA" : "ACTIVE MONITORING"}</Badge>
         </div>
 
         {/* Adani Grid */}
@@ -200,31 +181,13 @@ export default function AdaniIntel() {
           <Section title="COURT & REGULATORY ACTION FEED">
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {regulatoryFeed.map((item, idx) => (
-                <div key={idx} style={{ display: "flex", gap: 10, borderBottom: "1px solid var(--border-default)", paddingBottom: 8, alignItems: "flex-start" }}>
-                  <div style={{ minWidth: 80, display: "flex", flexDirection: "column", gap: 2 }}>
-                    <span style={{ color: "var(--accent-teal)", fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700 }}>
-                      {item.source}
-                    </span>
-                    <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: item.status === "STAYED" ? "var(--accent-amber)" : item.status === "APPROVED" ? "var(--accent-green)" : "var(--text-muted)" }}>
-                      [{item.status}]
-                    </span>
+                <div key={idx} style={{ display: "flex", gap: 10, borderBottom: "1px solid var(--border-default)", paddingBottom: 6 }}>
+                  <div style={{ color: "var(--accent-teal)", fontSize: 8, fontFamily: "var(--mono)", fontWeight: 700, minWidth: 70 }}>
+                    {item.source}
                   </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
-                      <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "rgba(143,179,217,0.1)", border: "1px solid rgba(143,179,217,0.25)", padding: "0 4px", borderRadius: 1 }}>
-                        {item.type}
-                      </span>
-                    </div>
-                    <div style={{ color: "var(--text-primary)", fontSize: 10.5, fontWeight: 600, lineHeight: 1.4 }}>{item.title}</div>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
-                      <span className="type-micro" style={{ color: "var(--text-muted)" }}>Official Date: {item.date}</span>
-                      <Link
-                        to={`/evidence?search=${encodeURIComponent(item.source)}`}
-                        style={{ color: "var(--accent-teal)", fontSize: 8, fontFamily: "var(--mono)", textDecoration: "none" }}
-                      >
-                        TRACE IN VAULT →
-                      </Link>
-                    </div>
+                  <div>
+                    <div style={{ color: "var(--text-primary)", fontSize: 10, fontWeight: 600 }}>{item.title}</div>
+                    <div className="type-micro" style={{ color: "var(--text-muted)", marginTop: 2 }}>Filed: {item.date}</div>
                   </div>
                 </div>
               ))}

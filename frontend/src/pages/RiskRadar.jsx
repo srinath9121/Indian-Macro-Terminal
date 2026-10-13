@@ -104,7 +104,7 @@ export default function RiskRadar() {
                       <div style={{ height: "100%", width: `${value}%`, background: riskColor(value), transition: "width 0.6s cubic-bezier(0.16, 1, 0.3, 1)" }} />
                     </div>
                     {isSelected && (
-                      <div style={{ fontSize: 8.5, color: "var(--text-secondary)", fontFamily: "var(--mono)", marginTop: 4, borderTop: "1px dashed #1e2838", paddingTop: 4 }}>
+                      <div style={{ fontSize: 8.5, color: "var(--text-secondary)", fontFamily: "var(--mono)", marginTop: 4, borderTop: "1px dashed var(--border-subtle)", paddingTop: 4 }}>
                         ↳ {note}
                       </div>
                     )}
@@ -180,15 +180,16 @@ export default function RiskRadar() {
                    if (seeded.length === 0) seeded.push({ title: 'All macro thresholds within normal range', priority: 'Low', time: 'LIVE' });
                    
                    const displayAlerts = apiAlerts.length > 0 ? apiAlerts.map(a => {
-                     let formattedTitle = a.title;
-                     const match = a.title.match(/([A-Z0-9.]+)\s*[-—]\s*Price fluctuation\s*([+-]?\d+\.?\d*%?)/i);
-                     if (match) {
-                       const ticker = match[1];
-                       const pct = match[2];
-                       formattedTitle = `${ticker} ${pct} · Crossed ${pct} threshold · 5 of 10 Adani stocks negative today`;
-                     }
-                     return { title: formattedTitle, priority: a.priority, time: new Date(a.timestamp).toLocaleTimeString() };
-                   }) : seeded;
+                      let formattedTitle = a?.title || a?.headline || a?.message || "Macro Alert";
+                      const match = typeof formattedTitle === "string" ? formattedTitle.match(/([A-Z0-9.]+)\s*[-—]\s*Price fluctuation\s*([+-]?\d+\.?\d*%?)/i) : null;
+                      if (match) {
+                        const ticker = match[1];
+                        const pct = match[2];
+                        formattedTitle = `${ticker} ${pct} · Crossed ${pct} threshold · 5 of 10 Adani stocks negative today`;
+                      }
+                      const timeStr = a?.timestamp ? new Date(a.timestamp).toLocaleTimeString() : "LIVE";
+                      return { title: formattedTitle, priority: a?.priority || "Medium", time: timeStr };
+                    }) : seeded;
 
                    const dotColor = (p) => p === 'High' ? 'var(--accent-red)' : p === 'Medium' ? 'var(--accent-amber)' : 'var(--accent-teal)';
                    return displayAlerts.map((a, i) => (

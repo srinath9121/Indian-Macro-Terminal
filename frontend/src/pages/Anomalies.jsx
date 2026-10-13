@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import InstitutionalTable from "../components/ui/InstitutionalTable";
@@ -111,7 +111,7 @@ export default function Anomalies() {
     }
   };
 
-  const mergedCrossAsset = React.useMemo(() => {
+  const mergedCrossAsset = useMemo(() => {
     return CROSS_ASSET_DATA.map((seed) => {
       const live = liveScan.find((a) => a.symbol === seed.symbol);
       const base = baselinesMap[seed.symbol];
@@ -149,7 +149,7 @@ export default function Anomalies() {
       ? CONGLOMERATE_DATA
       : DERIVATIVES_DATA;
 
-  const filteredTableData = React.useMemo(() => {
+  const filteredTableData = useMemo(() => {
     if (filterMode === "BONFERRONI") {
       return tableData.filter((d) => Math.abs(d.volumeZ || 0) >= 3.0 || d.severity === "CRITICAL");
     }
@@ -171,7 +171,7 @@ export default function Anomalies() {
         {/* TOP WORKSPACE HEADER & TAB BAR */}
         <div
           style={{
-            background: "#0d1117",
+            background: "var(--bg-card)",
             border: "1px solid var(--border-default)",
             borderRadius: 2,
             padding: "8px 12px",
@@ -235,25 +235,25 @@ export default function Anomalies() {
 
         {/* ALERT DENSITY & MULTIPLE-TESTING SURVEILLANCE STRIP (Directive 22 & 23) */}
         <div className="anomalies-strip-grid">
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 8px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 8px" }}>
             <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>ANOMALY BASE RATE (SURVEILLANCE DENSITY)</div>
             <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: diagnostics?.alert_density_status === "DILUTED" ? "var(--accent-red)" : "var(--accent-teal)", marginTop: 2 }}>
               {diagnostics?.base_rate_pct ?? "25.0"}% Base Rate <span style={{ fontSize: 9, color: "var(--text-muted)", fontWeight: 400 }}>| {diagnostics?.alert_density_status || "HEALTHY"}</span>
             </div>
           </div>
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 8px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 8px" }}>
             <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>MULTIPLE-TESTING CORRECTION (FDR / BONFERRONI)</div>
             <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-amber)", marginTop: 2 }}>
               α_eff = {diagnostics?.effective_alpha ?? "0.004167"} <span style={{ fontSize: 9, color: "var(--text-muted)", fontWeight: 400 }}>| Guard Active</span>
             </div>
           </div>
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 8px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 8px" }}>
             <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>CROSS-ASSET CANDIDATE CLUSTERS</div>
             <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)", marginTop: 2 }}>
               {clusters.length} Active <span style={{ fontSize: 9, color: "var(--text-muted)", fontWeight: 400 }}>| Non-Causal</span>
             </div>
           </div>
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 8px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 8px" }}>
             <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>RESEARCH WORKSTATION POLICY</div>
             <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", marginTop: 2 }}>
               INVESTIGATE LEADS <span style={{ fontSize: 9, color: "var(--accent-red)", fontWeight: 700 }}>● NO BUY/SELL</span>
@@ -263,7 +263,7 @@ export default function Anomalies() {
 
         {/* TAB 2: MACRO TRANSMISSION CLUSTERS VIEW */}
         {activeTab === "clusters" ? (
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: 12 }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, borderBottom: "1px solid var(--border-subtle)", paddingBottom: 6 }}>
               <span style={{ fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
                 ACTIVE MACRO TRANSMISSION ANOMALY CLUSTERS (DIRECTIVE 20)
@@ -274,7 +274,7 @@ export default function Anomalies() {
             </div>
             <div className="anomalies-clusters-grid">
               {clusters.map((c) => (
-                <div key={c.cluster_id} style={{ background: "#06080c", border: "1px solid var(--border-default)", borderRadius: 2, padding: 10 }}>
+                <div key={c.cluster_id} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 10 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
                       {c.cluster_name}
@@ -306,7 +306,7 @@ export default function Anomalies() {
           /* PRIMARY ANOMALY TABLE WITH MULTIPLE TESTING FILTER */
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {/* A2: MULTIPLE-TESTING CORRECTION TOGGLE STRIP */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#0a0e14", border: "1px solid var(--border-default)", padding: "5px 10px", borderRadius: 2, flexWrap: "wrap", gap: 6 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--bg-card)", border: "1px solid var(--border-default)", padding: "5px 10px", borderRadius: 2, flexWrap: "wrap", gap: 6 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 8.5, fontFamily: "var(--mono)" }}>
                 <span style={{ fontWeight: 700, color: "var(--accent-amber)" }}>STATISTICAL DISCOVERY GUARD:</span>
                 <span style={{ color: "var(--text-muted)" }}>Control false discovery rate across {tableData.length} parallel asset tests</span>
@@ -366,7 +366,7 @@ export default function Anomalies() {
               exit={{ opacity: 0, y: 10 }}
               transition={{ type: "spring", damping: 30, stiffness: 400 }}
               style={{
-                background: "#080b10",
+                background: "var(--bg-card)",
                 border: "1px solid var(--accent-teal)",
                 borderRadius: 2,
                 padding: 12,
@@ -378,7 +378,7 @@ export default function Anomalies() {
                   <span style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
                     TRUST / "WHY?" PROVENANCE INSPECTOR: {selectedInspector.symbol}
                   </span>
-                  <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", background: "#111822", padding: "2px 6px", border: "1px solid #1b2838" }}>
+                  <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", background: "var(--bg-inset)", padding: "2px 6px", border: "1px solid var(--border-subtle)" }}>
                     SECTOR: {selectedInspector.sector}
                   </span>
                   <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: selectedInspector.severity === "CRITICAL" ? "var(--accent-red)" : "var(--accent-amber)", background: "#1c1214", padding: "2px 6px", border: "1px solid #4a1c22", fontWeight: 700 }}>
@@ -403,14 +403,14 @@ export default function Anomalies() {
               </div>
 
               {/* SYNTHESIS DIAGNOSTIC */}
-              <div style={{ background: "#0d131c", border: "1px solid #182638", padding: "6px 10px", margin: "8px 0", fontSize: 10, fontFamily: "var(--mono)", color: "var(--text-primary)" }}>
+              <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "6px 10px", margin: "8px 0", fontSize: 10, fontFamily: "var(--mono)", color: "var(--text-primary)" }}>
                 <span style={{ color: "var(--accent-teal)", fontWeight: 700 }}>SURVEILLANCE SYNTHESIS: </span>
                 {selectedInspector.diagnostic_summary}
               </div>
 
               {/* CONFIRMING / CONTRADICTING / UNAVAILABLE SIGNAL CHIPS */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, marginBottom: 8 }}>
-                <div style={{ background: "#060a0f", border: "1px solid #1a2a1f", padding: 6, borderRadius: 2 }}>
+                <div style={{ background: "var(--bg-inset)", border: "1px solid #1a2a1f", padding: 6, borderRadius: 2 }}>
                   <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-green)", fontWeight: 700 }}>CONFIRMING SIGNALS ({selectedInspector.confirming_signals?.length || 0})</div>
                   <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
                     {selectedInspector.confirming_signals?.length ? (
@@ -424,7 +424,7 @@ export default function Anomalies() {
                     )}
                   </div>
                 </div>
-                <div style={{ background: "#060a0f", border: "1px solid #3d2b12", padding: 6, borderRadius: 2 }}>
+                <div style={{ background: "var(--bg-inset)", border: "1px solid #3d2b12", padding: 6, borderRadius: 2 }}>
                   <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-amber)", fontWeight: 700 }}>CONTRADICTING SIGNALS ({selectedInspector.contradicting_signals?.length || 0})</div>
                   <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
                     {selectedInspector.contradicting_signals?.length ? (
@@ -438,7 +438,7 @@ export default function Anomalies() {
                     )}
                   </div>
                 </div>
-                <div style={{ background: "#060a0f", border: "1px solid #252830", padding: 6, borderRadius: 2 }}>
+                <div style={{ background: "var(--bg-inset)", border: "1px solid #252830", padding: 6, borderRadius: 2 }}>
                   <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>UNAVAILABLE DIMENSIONS ({selectedInspector.unavailable_signals?.length || 0})</div>
                   <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
                     {selectedInspector.unavailable_signals?.length ? (
@@ -457,7 +457,7 @@ export default function Anomalies() {
               {/* COMPONENT DIMENSIONS GRID */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
                 {selectedInspector.evidence_dimensions && Object.entries(selectedInspector.evidence_dimensions).map(([k, d]) => (
-                  <div key={k} style={{ background: "#0a0e14", border: "1px solid var(--border-default)", padding: 6, borderRadius: 2 }}>
+                  <div key={k} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-default)", padding: 6, borderRadius: 2 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-secondary)" }}>
                         {d.dimension_name}

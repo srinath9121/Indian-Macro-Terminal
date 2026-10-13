@@ -123,7 +123,9 @@ export default function Layout({ children, noPadding = false }) {
           key={location.pathname}
           className="page-enter"
           style={{
-            ...(noPadding ? { padding: 0 } : { padding: "10px 12px" }),
+            ...(noPadding
+              ? { padding: 0, height: "calc(100vh - 42px - 28px)", maxHeight: "calc(100vh - 42px - 28px)", overflow: "hidden" }
+              : { padding: "10px 12px" }),
             flex: 1,
             width: "100%",
             maxWidth: "100%",

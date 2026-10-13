@@ -166,7 +166,7 @@ export default function Markets() {
               <div
                 key={idx.label}
                 style={{
-                  background: "#0d1117",
+                  background: "var(--bg-card)",
                   border: "1px solid var(--border-default)",
                   borderRadius: 2,
                   padding: "6px 8px",
@@ -204,7 +204,7 @@ export default function Markets() {
         {/* ── WORKSPACE TAB CONTROL & DATA QUALITY BADGE ── */}
         <div
           style={{
-            background: "#0d1117",
+            background: "var(--bg-card)",
             border: "1px solid var(--border-default)",
             borderRadius: 2,
             padding: "6px 10px",
@@ -241,17 +241,21 @@ export default function Markets() {
                     color: isActive ? "var(--text-primary)" : "var(--text-muted)",
                   }}
                 >
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      background: isActive ? "rgba(14, 165, 233, 0.12)" : "transparent",
-                      border: isActive ? "1px solid var(--accent-teal)" : "1px solid transparent",
-                      borderRadius: 2,
-                      zIndex: 0,
-                      transition: "background 80ms ease, border-color 80ms ease",
-                    }}
-                  />
+                  {/* Fluid sliding spring pill indicator (§4, §7) */}
+                  {isActive && (
+                    <motion.div
+                      layoutId="activeMarketTabPill"
+                      transition={{ type: "spring", damping: 26, stiffness: 320 }}
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        background: "rgba(14, 165, 233, 0.14)",
+                        border: "1px solid var(--accent-teal)",
+                        borderRadius: 2,
+                        zIndex: 0,
+                      }}
+                    />
+                  )}
                   <span style={{ position: "relative", zIndex: 1 }}>{tab.label}</span>
                 </button>
               );
@@ -312,13 +316,13 @@ export default function Markets() {
 
         {/* ── CONDITIONAL SURFACE 2: F&O POSITIONING & BUILDUP ── */}
         {activeTab === "fo_positioning" && (
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
             <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span>NSE F&O POSITIONING, BASIS & OI DISPERSION</span>
                 <span style={{ fontSize: 8.5, color: "var(--text-micro)" }}>SPOT VS FUTURES · 4-QUADRANT MATRIX</span>
               </div>
-              <span style={{ fontSize: 8, background: "#080b10", border: "1px solid var(--border-subtle)", padding: "1px 5px", borderRadius: 2, color: "var(--accent-teal)", fontFamily: "var(--mono)" }}>
+              <span style={{ fontSize: 8, background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "1px 5px", borderRadius: 2, color: "var(--accent-teal)", fontFamily: "var(--mono)" }}>
                 {foData.length} ACTIVE CONTRACTS
               </span>
             </div>
@@ -406,9 +410,9 @@ export default function Markets() {
               </table>
             </div>
 
-            <div style={{ padding: "8px 10px", borderTop: "1px solid var(--border-subtle)", background: "#05070a" }}>
+            <div style={{ padding: "8px 10px", borderTop: "1px solid var(--border-subtle)", background: "var(--bg-inset)" }}>
               {participantData && (
-                <div style={{ marginBottom: 8, padding: "6px 8px", background: "#090d14", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
+                <div style={{ marginBottom: 8, padding: "6px 8px", background: "var(--bg-card)", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
                     <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
                       EXCHANGE PARTICIPANT OPEN INTEREST (OFFICIAL DISCLOSURES · {participantData.trading_date})
@@ -422,7 +426,7 @@ export default function Markets() {
                       const netIdx = p.net_index_future_oi ?? (p.future_index_long - p.future_index_short);
                       const isBull = netIdx >= 0;
                       return (
-                        <div key={p.participant_category} style={{ background: "#0d1117", padding: "4px 6px", border: "1px solid var(--border-subtle)" }}>
+                        <div key={p.participant_category} style={{ background: "var(--bg-card)", padding: "4px 6px", border: "1px solid var(--border-subtle)" }}>
                           <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-muted)" }}>
                             <strong>{p.participant_category}</strong>
                             <span style={{ color: isBull ? "var(--accent-green)" : "var(--accent-red)", fontWeight: 700 }}>
@@ -450,7 +454,7 @@ export default function Markets() {
 
         {/* ── CONDITIONAL SURFACE 3: CASH DELIVERY CONVICTION ── */}
         {activeTab === "delivery" && (
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
             <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span>CASH MARKET DELIVERY ABSORPTION & INSTITUTIONAL CONVICTION</span>
               <span style={{ fontSize: 8.5, color: "var(--accent-green)", fontFamily: "var(--mono)", fontWeight: 700 }}>
@@ -460,10 +464,10 @@ export default function Markets() {
 
             <div className="markets-derivatives-grid" style={{ padding: "8px 10px" }}>
               {MULTI_ASSET_DATA.filter((d) => d.deliveryPct >= 50).map((d) => (
-                <div key={d.symbol} style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
+                <div key={d.symbol} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)", fontSize: 11 }}>{d.symbol}</span>
-                    <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-green)", background: "#0c1a17", border: "1px solid #14352b", padding: "1px 5px", borderRadius: 2 }}>
+                    <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-green)", background: "rgba(16, 185, 129, 0.1)", border: "1px solid rgba(16, 185, 129, 0.25)", padding: "1px 5px", borderRadius: 2 }}>
                       DELIV: {d.deliveryPct}%
                     </span>
                   </div>
@@ -478,14 +482,14 @@ export default function Markets() {
                     <div style={{ width: `${d.deliveryPct}%`, height: "100%", background: "var(--accent-green)" }} />
                   </div>
 
-                  <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginTop: 6, lineHeight: 1.35, background: "#0d131d", padding: "4px 6px", borderRadius: 2 }}>
+                  <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginTop: 6, lineHeight: 1.35, background: "var(--bg-card)", padding: "4px 6px", borderRadius: 2 }}>
                     {d.diagnostic}
                   </div>
                 </div>
               ))}
             </div>
 
-            <div style={{ padding: "6px 10px", borderTop: "1px solid var(--border-subtle)", background: "#080a0e", fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>
+            <div style={{ padding: "6px 10px", borderTop: "1px solid var(--border-subtle)", background: "var(--bg-inset)", fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>
               RULE: Delivery percentage &gt; 50% on above-average volume represents institutional accumulation/distribution rather than speculative intraday churn.
             </div>
           </div>
@@ -495,7 +499,7 @@ export default function Markets() {
         <div className="grid-12">
           
           {/* FII / DII INSTITUTIONAL CASH ABSORPTION (6 COLS) */}
-          <div className="col-span-6" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div className="col-span-6" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
             <div className="panel-header">
               <span>Institutional Flow Delta (FII vs DII)</span>
               <span style={{ fontSize: 8.5, color: "var(--text-micro)" }}>SESSION NET · NSE CASH</span>
@@ -503,7 +507,7 @@ export default function Markets() {
 
             <div style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 8 }}>
               {/* FII Net */}
-              <div style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+              <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
                   <span style={{ fontSize: 10, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>FOREIGN INSTITUTIONAL (FII)</span>
                   <span style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-red)" }}>-₹3,247.12 Cr</span>
@@ -518,12 +522,12 @@ export default function Markets() {
               </div>
 
               {/* DII Net */}
-              <div style={{ background: "#080a0f", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
+              <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "6px 8px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
                   <span style={{ fontSize: 10, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>DOMESTIC INSTITUTIONAL (DII)</span>
                   <span style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)" }}>+₹4,102.45 Cr</span>
                 </div>
-                <div style={{ height: 3, background: "#0c1a17", marginTop: 5, borderRadius: 1, overflow: "hidden" }}>
+                <div style={{ height: 3, background: "rgba(16, 185, 129, 0.15)", marginTop: 5, borderRadius: 1, overflow: "hidden" }}>
                   <div style={{ width: "82%", height: "100%", background: "var(--accent-green)" }} />
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, color: "var(--text-micro)", fontSize: 8.5, fontFamily: "var(--mono)" }}>
@@ -535,7 +539,7 @@ export default function Markets() {
           </div>
 
           {/* NSE SECTOR RELATIVE STRENGTH MATRIX (6 COLS) */}
-          <div className="col-span-6" style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div className="col-span-6" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
             <div className="panel-header">
               <span>NSE Sectoral Relative Strength & Flow Tracing</span>
               <span style={{ fontSize: 8.5, color: "var(--accent-green)" }}>● LIVE BREADTH</span>

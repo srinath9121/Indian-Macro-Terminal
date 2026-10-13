@@ -4,21 +4,14 @@ import React from "react";
  * Institutional Terminal Panel
  * Strict charcoal background, 1px subtle border, sharp 2px radius, zero glassmorphism.
  */
-export default function Card({ children, className = "", style = {}, alt = false, inset = false }) {
-  const bg = inset
-    ? "var(--surface-l3-inset)"
-    : alt
-    ? "var(--bg-panel-alt)"
-    : "var(--surface-l2-workspace)";
-
+export default function Card({ children, className = "", style = {}, alt = false }) {
   return (
     <div
-      className={`border border-[var(--border-default)] ${className}`}
+      className={`border border-[var(--border-default)] transition-colors duration-150 ${className}`}
       style={{
-        background: bg,
+        background: alt ? "var(--card-alt)" : "var(--card)",
         borderRadius: "2px",
         padding: "12px 14px",
-        transition: "border-color 100ms ease, background-color 100ms ease",
         ...style,
       }}
     >
