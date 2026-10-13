@@ -45,3 +45,7 @@ node/
 *.log
 *.docx
 get-pip.py
+
+# Internal Validation & Evaluation Ledgers (Workspace Only)
+phase*_ledger.md
+
