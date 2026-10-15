@@ -252,6 +252,25 @@ export default function Home() {
                 1D Shock: +$3.88/bbl
               </div>
             </div>
+
+            {/* INDIA 10Y G-SEC YIELD */}
+            <div style={{ padding: "8px 10px", borderLeft: "1px solid var(--border-subtle)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>10Y G-SEC</span>
+                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230" }}>SOVEREIGN</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
+                <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
+                  7.08%
+                </span>
+                <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-secondary)" }}>
+                  -1.2 bps
+                </span>
+              </div>
+              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
+                Curve Spread: +58 bps
+              </div>
+            </div>
           </div>
         </div>
 
