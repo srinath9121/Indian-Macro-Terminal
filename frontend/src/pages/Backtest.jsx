@@ -7,6 +7,7 @@ import {
 import Layout from '../components/layout/Layout';
 import ResearchDesk from '../components/intel/ResearchDesk';
 import { safeFetch } from '../utils/api';
+import { telemetryStream } from '../services/telemetryStream';
 
 /** Theme-aware custom tooltip */
 const CustomTooltip = ({ active, payload, label }) => {
@@ -60,6 +61,24 @@ export default function Backtest() {
       }
     }).catch(e => console.error('Backtest fetch failed:', e))
       .finally(() => setLoading(false));
+
+    // Connect to live telemetry stream to keep the latest session price synchronized
+    const unsubscribe = telemetryStream.subscribe((stream) => {
+      if (!stream?.indices) return;
+      setData((prev) => {
+        if (!prev || prev.length === 0) return prev;
+        const lastIdx = prev.length - 1;
+        const currentPrice = stream.indices.NIFTY?.price || prev[lastIdx].price;
+        const updated = [...prev];
+        updated[lastIdx] = {
+          ...updated[lastIdx],
+          price: currentPrice,
+        };
+        return updated;
+      });
+    });
+
+    return () => unsubscribe();
   }, []);
 
   return (

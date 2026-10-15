@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import Badge from "../components/ui/Badge";
 import { fetchApi } from "../services/api";
+import { telemetryStream } from "../services/telemetryStream";
 import { ResponsiveContainer, Area, AreaChart, YAxis, Tooltip } from "recharts";
 
 const CATEGORIES = ["ALL", "ENERGY", "PRECIOUS", "BASE METALS"];
@@ -258,7 +259,42 @@ export default function Commodities() {
     }
     load();
     const interval = setInterval(load, 300000); // 300,000ms = 5 minutes (Freshness-Aware Polling)
-    return () => clearInterval(interval);
+
+    // Connect to live telemetry stream for sub-second Brent & Gold ticks
+    const unsubscribe = telemetryStream.subscribe((stream) => {
+      if (!stream?.indices) return;
+      setCommodities((prev) =>
+        prev.map((item) => {
+          if (item.id === "brent" && stream.indices.BRENT) {
+            const b = stream.indices.BRENT;
+            return {
+              ...item,
+              usd_price: b.price,
+              pct_change: b.pctChange,
+              direction: b.pctChange >= 0 ? "up" : "down",
+              sparkline: b.sparkline,
+              inr_price: Math.round(b.price * (stream.macro?.usdInr?.rate || 83.24)),
+            };
+          }
+          if (item.id === "gold" && stream.indices.GOLD) {
+            const g = stream.indices.GOLD;
+            return {
+              ...item,
+              inr_price: g.price,
+              pct_change: g.pctChange,
+              direction: g.pctChange >= 0 ? "up" : "down",
+              sparkline: g.sparkline,
+            };
+          }
+          return item;
+        })
+      );
+    });
+
+    return () => {
+      clearInterval(interval);
+      unsubscribe();
+    };
   }, []);
 
   const selectedCommodity = commodities.find((c) => c.id === selectedId) || commodities[0];

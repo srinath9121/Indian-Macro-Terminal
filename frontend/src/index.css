@@ -529,6 +529,7 @@ a:focus:not(:focus-visible) {
 }
 
 /* ── Institutional Terminal Panels & Cards ─────────────── */
+.panel-card,
 .card-hover {
   border: 1px solid var(--border-default);
   background: var(--bg-card);
@@ -536,6 +537,7 @@ a:focus:not(:focus-visible) {
   transition: border-color var(--dur-instant) ease;
 }
 
+.panel-card:hover,
 .card-hover:hover {
   border-color: #2b374a;
   background: var(--bg-card-hover);
@@ -545,6 +547,32 @@ a:focus:not(:focus-visible) {
   background: var(--bg-card);
   border: 1px solid var(--border-default);
   border-radius: 2px;
+}
+
+/* ── Institutional Severity Accent Borders ─────────────────── */
+.border-accent-red {
+  border-left: 3px solid var(--accent-red) !important;
+}
+
+.border-accent-amber {
+  border-left: 3px solid var(--accent-amber) !important;
+}
+
+.border-accent-teal {
+  border-left: 3px solid var(--accent-teal) !important;
+}
+
+.border-accent-green {
+  border-left: 3px solid var(--accent-green) !important;
+}
+
+.border-accent-blue {
+  border-left: 3px solid var(--accent-blue) !important;
+}
+
+.border-dashed-derived {
+  border: 1px dashed var(--border-subtle) !important;
+  background: var(--bg-inset);
 }
 
 /* ═══════════════════════════════════════════════════════

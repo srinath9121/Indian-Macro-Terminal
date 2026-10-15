@@ -4,6 +4,16 @@ import Section from "../components/ui/Section";
 import Badge from "../components/ui/Badge";
 import Sparkline from "../components/charts/Sparkline";
 import { useTerminalStore } from "../store/useTerminalStore";
+import { 
+  Gauge, 
+  TrendingDown, 
+  Landmark, 
+  Activity, 
+  Anchor, 
+  Flame, 
+  Zap, 
+  ShieldAlert 
+} from "lucide-react";
 
 function riskColor(v) {
   if (v >= 70) return "var(--accent-red)";
@@ -30,13 +40,13 @@ export default function RiskRadar() {
   const volRisk     = Math.min(100, Math.round(vix * 4));
 
   const risks = [
-    ["MACRO RISK",        macroRisk,   "Headline CPI (5.1%) + crude import price strain"],
-    ["MARKET RISK",       marketRisk,  "India VIX elevated at 14.8 with option skew shift"],
-    ["LIQUIDITY RISK",    liqRisk,     "FII net cash sales (-₹3,247 Cr) soaking banking liquidity"],
-    ["CREDIT RISK",       creditRisk,  "Private corporate spread stable; NBFC borrowing rates watched"],
-    ["GEOPOLITICAL RISK", geoRisk,     "Hormuz & Red Sea maritime transit disruption alerts active"],
-    ["COMMODITY RISK",    commodRisk,  "Brent crude trading above $85/bbl import safety threshold"],
-    ["VOLATILITY RISK",   volRisk,     "Derivatives short gamma accumulation at index round strikes"],
+    ["MACRO RISK",        macroRisk,   "Headline CPI (5.1%) + crude import price strain", Gauge],
+    ["MARKET RISK",       marketRisk,  "India VIX elevated at 14.8 with option skew shift", TrendingDown],
+    ["LIQUIDITY RISK",    liqRisk,     "FII net cash sales (-₹3,247 Cr) soaking banking liquidity", Landmark],
+    ["CREDIT RISK",       creditRisk,  "Private corporate spread stable; NBFC borrowing rates watched", Activity],
+    ["GEOPOLITICAL RISK", geoRisk,     "Hormuz & Red Sea maritime transit disruption alerts active", Anchor],
+    ["COMMODITY RISK",    commodRisk,  "Brent crude trading above $85/bbl import safety threshold", Flame],
+    ["VOLATILITY RISK",   volRisk,     "Derivatives short gamma accumulation at index round strikes", Zap],
   ];
 
   const overall = Math.round(risks.reduce((s, [, v]) => s + v, 0) / risks.length);
@@ -81,7 +91,7 @@ export default function RiskRadar() {
           {/* R2: RISK RADAR BREAKDOWN ACCORDION / INTERACTIVE FACTOR BARS */}
           <Section title="RISK RADAR BREAKDOWN (CLICK TO INSPECT)">
             <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-              {risks.map(([label, value, note]) => {
+              {risks.map(([label, value, note, IconComponent]) => {
                 const isSelected = selectedFactor === label;
                 return (
                   <div
@@ -96,8 +106,11 @@ export default function RiskRadar() {
                       cursor: "pointer",
                     }}
                   >
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9.5, marginBottom: 3 }}>
-                      <span style={{ color: isSelected ? "var(--text-primary)" : "var(--text-muted)", fontWeight: isSelected ? 700 : 500, fontFamily: "var(--sans)" }}>{label}</span>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 9.5, marginBottom: 3 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: isSelected ? "var(--text-primary)" : "var(--text-muted)", fontWeight: isSelected ? 700 : 500, fontFamily: "var(--sans)" }}>
+                        {IconComponent && <IconComponent size={12} style={{ color: isSelected ? "var(--accent-teal)" : "var(--text-muted)", flexShrink: 0 }} />}
+                        {label}
+                      </span>
                       <span style={{ color: riskColor(value), fontWeight: 700, fontFamily: "var(--mono)", fontVariantNumeric: "tabular-nums" }}>{value}/100</span>
                     </div>
                     <div style={{ height: 4, width: "100%", background: "var(--border-default)", borderRadius: 2, overflow: "hidden" }}>
@@ -117,23 +130,23 @@ export default function RiskRadar() {
           {/* TOP RISK FACTORS */}
           <Section title="TOP RISK FACTORS">
              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {sortedRisks.slice(0, 5).map(([label, value]) => (
+                {sortedRisks.slice(0, 5).map(([label, value, , IconComponent]) => (
                   <div
                     key={label}
-                    className="tactile-row"
+                    className={`tactile-row panel-card ${value > 60 ? "border-accent-red" : "border-accent-teal"}`}
                     onClick={() => setSelectedFactor(label)}
                     style={{
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
-                      background: "var(--bg-card)",
                       padding: "8px 12px",
-                      borderRadius: 2,
-                      border: "1px solid var(--border-default)",
                       cursor: "pointer",
                     }}
                   >
-                    <span style={{ color: "var(--text-secondary)", fontSize: 10, fontFamily: "var(--mono)" }}>{label}</span>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--text-secondary)", fontSize: 10, fontFamily: "var(--mono)" }}>
+                      {IconComponent && <IconComponent size={12} style={{ color: value > 60 ? "var(--accent-red)" : "var(--accent-teal)" }} />}
+                      {label}
+                    </span>
                     <Badge color={riskColor(value).includes("red") ? "red" : riskColor(value).includes("yellow") ? "yellow" : "green"}>
                        {value > 60 ? "CRITICAL" : "MONITOR"}
                     </Badge>
@@ -207,8 +220,11 @@ export default function RiskRadar() {
 
            {/* Section 4.7 Defensive Bias amber color */}
            <Section title="MITIGATION STRATEGY">
-              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", padding: 14, borderRadius: 2 }}>
-                 <div style={{ color: "var(--accent-amber)", fontSize: 10, fontWeight: 700, fontFamily: "var(--mono)", marginBottom: 8 }}>DEFENSIVE BIAS</div>
+              <div className="panel-card border-accent-amber" style={{ padding: 14 }}>
+                 <div style={{ color: "var(--accent-amber)", fontSize: 10, fontWeight: 700, fontFamily: "var(--mono)", marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
+                    <ShieldAlert size={13} style={{ color: "var(--accent-amber)" }} />
+                    DEFENSIVE BIAS
+                 </div>
                  <p style={{ color: "var(--text-secondary)", fontSize: 10, fontFamily: "var(--mono)", lineHeight: 1.6 }}>
                     Current risk levels suggest a capital preservation strategy. Higher VIX and FII outflows require tightening stop-losses and reducing exposure to high-beta sectors (Adani, Metals). Increase allocation to defensives (IT, FMCG) and cash.
                  </p>
