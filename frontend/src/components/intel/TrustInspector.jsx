@@ -108,7 +108,9 @@ export default function TrustInspector({ targetId, onClose, cutoff }) {
             bottom: 0,
             width: 440,
             maxWidth: "92vw",
-            background: "var(--surface-l2-workspace, #0d1117)",
+            background: C.panel,
+            backdropFilter: "blur(20px)",
+            WebkitBackdropFilter: "blur(20px)",
             borderLeft: `1px solid ${C.hiBorder}`,
             boxShadow: "-8px 0 32px rgba(0,0,0,0.8)",
             display: "flex",
@@ -156,10 +158,7 @@ export default function TrustInspector({ targetId, onClose, cutoff }) {
           </div>
 
       {/* Body */}
-      <div 
-        data-lenis-prevent="true"
-        style={{ flex: 1, overflowY: "auto", padding: 14, display: "flex", flexDirection: "column", gap: 12, userSelect: "text" }}
-      >
+      <div style={{ flex: 1, overflowY: "auto", padding: 14, display: "flex", flexDirection: "column", gap: 12 }}>
         {loading && (
           <div style={{ fontFamily: "var(--mono)", fontSize: 10, color: C.muted, padding: 20, textAlign: "center" }}>
             Traversing provenance chain: CLAIM → CALCULATION → INPUTS → SOURCE...

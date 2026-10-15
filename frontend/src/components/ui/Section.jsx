@@ -15,7 +15,7 @@ export default function Section({ title, children, action, actionLabel = "View A
       }}
     >
       <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-        <div style={{ fontFamily: "var(--mono)", fontSize: 10, fontWeight: 700, letterSpacing: "0.06em", color: "var(--text-secondary)", textTransform: "uppercase" }}>
+        <div style={{ fontFamily: "var(--sans)", fontSize: 10.5, fontWeight: 650, letterSpacing: "0.04em", color: "var(--text-secondary)", textTransform: "uppercase" }}>
           {title}
         </div>
         {actionNode ? (
@@ -23,7 +23,8 @@ export default function Section({ title, children, action, actionLabel = "View A
         ) : action ? (
           <button
             onClick={action}
-            className="border-none bg-transparent font-mono text-[9.5px] text-[var(--accent-teal)] cursor-pointer hover:underline font-semibold"
+            style={{ fontFamily: "var(--sans)" }}
+            className="border-none bg-transparent text-[10px] text-[var(--accent-teal)] cursor-pointer hover:underline font-semibold"
           >
             {actionLabel}
           </button>

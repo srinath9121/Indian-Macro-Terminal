@@ -214,7 +214,7 @@ export default function Markets() {
           }}
         >
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-            <span style={{ fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em", marginRight: 8 }}>
+            <span style={{ fontSize: 11.5, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em", marginRight: 8 }}>
               MARKET MICROSTRUCTURE DESK
             </span>
             {[
@@ -234,9 +234,10 @@ export default function Markets() {
                     border: "none",
                     padding: "4px 10px",
                     borderRadius: 2,
-                    fontSize: 9,
-                    fontFamily: "var(--mono)",
+                    fontSize: 9.5,
+                    fontFamily: "var(--sans)",
                     fontWeight: 650,
+                    letterSpacing: "0.02em",
                     cursor: "pointer",
                     color: isActive ? "var(--text-primary)" : "var(--text-muted)",
                   }}

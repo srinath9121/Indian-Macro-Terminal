@@ -100,10 +100,10 @@ export default function Home() {
         <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-              <span style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 800, color: "var(--text-primary)", letterSpacing: "0.08em" }}>
+              <span style={{ fontSize: 13, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>
                 HOME · WHAT MATTERS RIGHT NOW
               </span>
-              <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", letterSpacing: "0.05em" }}>
+              <span style={{ fontSize: 9.5, fontFamily: "var(--sans)", color: "var(--text-muted)", letterSpacing: "0.02em" }}>
                 PRIMARY ANALYST WORKSTATION · SYNTHESIS LAYER V16.0
               </span>
             </div>
@@ -277,12 +277,12 @@ export default function Home() {
                   background: "#0e1a2b",
                   border: "1px solid #2b4c7e",
                   color: "var(--accent-teal)",
-                  fontFamily: "var(--mono)",
-                  fontSize: 9.5,
+                  fontFamily: "var(--sans)",
+                  fontSize: 10,
                   padding: "3px 10px",
                   borderRadius: 2,
                   cursor: "pointer",
-                  fontWeight: 700,
+                  fontWeight: 650,
                   display: "flex",
                   alignItems: "center",
                   gap: 4
@@ -298,8 +298,9 @@ export default function Home() {
                     background: "var(--bg-inset)",
                     border: "1px solid var(--border-default)",
                     color: "var(--text-secondary)",
-                    fontFamily: "var(--mono)",
-                    fontSize: 9,
+                    fontFamily: "var(--sans)",
+                    fontSize: 9.5,
+                    fontWeight: 650,
                     padding: "3px 8px",
                     borderRadius: 2,
                     cursor: "pointer"

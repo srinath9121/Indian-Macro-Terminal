@@ -78,7 +78,7 @@ function Tag({ children, tone = C.muted }) {
 }
 
 const Label = ({ children, style }) => (
-  <div style={{ fontFamily: "var(--mono)", fontSize: 8.5, color: "var(--text-muted)", letterSpacing: "0.07em", textTransform: "uppercase", ...style }}>{children}</div>
+  <div style={{ fontFamily: "var(--sans)", fontSize: 9, color: "var(--text-muted)", letterSpacing: "0.05em", textTransform: "uppercase", fontWeight: 650, ...style }}>{children}</div>
 );
 
 const hitStyle = (hit, hasFocus) => {

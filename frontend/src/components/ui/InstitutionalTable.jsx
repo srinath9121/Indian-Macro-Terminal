@@ -124,12 +124,13 @@ export default function InstitutionalTable({
                   border: "none",
                   background: severityFilter === sev ? "#1e293b" : "transparent",
                   color: severityFilter === sev ? "var(--text-primary)" : "var(--text-muted)",
-                  fontSize: 8,
-                  fontFamily: "var(--mono)",
-                  fontWeight: 600,
-                  padding: "2px 4px",
+                  fontSize: 8.5,
+                  fontFamily: "var(--sans)",
+                  fontWeight: 650,
+                  padding: "2px 5px",
                   borderRadius: 1,
                   cursor: "pointer",
+                  letterSpacing: "0.02em",
                 }}
               >
                 {sev}
@@ -392,15 +393,15 @@ export default function InstitutionalTable({
                               <span style={{ color: "var(--text-muted)", fontSize: 8, textTransform: "uppercase" }}>ANOMALY & PROVENANCE DIAGNOSTIC</span>
                               <span style={{ color: sev.color, fontSize: 8, fontWeight: 700 }}>STATUS: {row.severity}</span>
                             </div>
-                            <div style={{ color: "var(--text-secondary)", fontSize: 9, marginTop: 4, lineHeight: 1.45 }}>
+                            <div style={{ color: "var(--text-secondary)", fontSize: 9.5, marginTop: 4, lineHeight: 1.45, fontFamily: "var(--sans)" }}>
                               {row.diagnostic || `Statistical volume expansion (+${row.volumeZ}σ) observed with cross-asset correlation divergence. Institutional block concentration measured at 18.2% of daily traded volume.`}
                             </div>
                             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 5, paddingTop: 3, borderTop: "1px solid #141a24", color: "var(--text-micro)", fontSize: 8 }}>
-                              <span>FEED: NSE_TICK_RAW · TIME: {row.timestamp || "15:29:48 IST"}</span>
+                              <span style={{ fontFamily: "var(--mono)" }}>FEED: NSE_TICK_RAW · TIME: {row.timestamp || "15:29:48 IST"}</span>
                               <Link
                                 to={`/investigate?q=${encodeURIComponent(row.symbol || "")}`}
                                 onClick={(e) => e.stopPropagation()}
-                                style={{ color: "var(--accent-teal)", textDecoration: "none", fontWeight: 700 }}
+                                style={{ color: "var(--accent-teal)", textDecoration: "none", fontWeight: 700, fontFamily: "var(--sans)", fontSize: 8.5 }}
                               >
                                 LAUNCH AI INVESTIGATOR ▸
                               </Link>

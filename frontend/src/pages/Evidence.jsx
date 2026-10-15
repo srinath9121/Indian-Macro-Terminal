@@ -133,14 +133,14 @@ export default function Evidence() {
         >
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em" }}>
+              <span style={{ fontSize: 13, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>
                 EVIDENCE INTELLIGENCE & RETRIEVAL DESK
               </span>
               <span style={{ fontSize: 9, fontFamily: "var(--mono)", background: "#161b22", border: "1px solid var(--border-subtle)", padding: "2px 6px", borderRadius: 2, color: "var(--accent-teal)" }}>
                 PHASE 12 RAG ACTIVE
               </span>
             </div>
-            <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2 }}>
+            <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2, lineHeight: 1.4 }}>
               Point-in-Time calibrated evidence engine with lexical (FTS5 BM25) and semantic (TF-IDF vector space) hybrid candidate ranking.
             </div>
           </div>
@@ -155,9 +155,10 @@ export default function Evidence() {
                 background: "transparent",
                 border: `1px solid ${activeTab === "rag" ? "var(--accent-teal)" : "var(--border-default)"}`,
                 color: activeTab === "rag" ? "#000" : "var(--text-muted)",
-                fontFamily: "var(--mono)",
+                fontFamily: "var(--sans)",
                 fontSize: 10,
-                fontWeight: 700,
+                fontWeight: 650,
+                letterSpacing: "0.02em",
                 padding: "4px 12px",
                 borderRadius: 2,
                 cursor: "pointer",

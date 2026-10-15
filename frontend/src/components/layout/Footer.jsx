@@ -40,10 +40,10 @@ export default function Footer() {
       >
         {/* Terminal Identifier & Status */}
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ color: "var(--accent-teal)", fontWeight: 700, letterSpacing: "0.06em" }}>
+          <span style={{ color: "var(--accent-teal)", fontWeight: 700, letterSpacing: "0.04em", fontFamily: "var(--sans)" }}>
             INDIA INTEL TERMINAL v4.2
           </span>
-          <span style={{ color: "var(--text-muted)", display: "flex", alignItems: "center", gap: 4 }}>
+          <span style={{ color: "var(--text-muted)", display: "flex", alignItems: "center", gap: 4, fontFamily: "var(--mono)", fontSize: 9 }}>
             <span>FEEDS: NSE · RBI · GDELT</span>
           </span>
         </div>
@@ -56,6 +56,7 @@ export default function Footer() {
             flexWrap: "wrap",
             alignItems: "center",
             gap: 12,
+            fontFamily: "var(--sans)",
           }}
         >
           {FOOTER_LINKS.map((link) => (
@@ -65,8 +66,8 @@ export default function Footer() {
               style={{
                 color: "var(--text-secondary)",
                 textDecoration: "none",
-                fontSize: 9.5,
-                letterSpacing: "0.02em",
+                fontSize: 10,
+                letterSpacing: "0.01em",
               }}
               className="tactile-press-subtle hover:text-[#38bdf8]"
             >
@@ -76,7 +77,7 @@ export default function Footer() {
         </nav>
 
         {/* Copyright Year Verification (2026) */}
-        <div style={{ color: "var(--text-micro)", fontSize: 9.5, letterSpacing: "0.02em" }}>
+        <div style={{ color: "var(--text-micro)", fontSize: 9.5, letterSpacing: "0.02em", fontFamily: "var(--sans)" }}>
           © {currentYear} INDIA MACRO TERMINAL. ALL RIGHTS RESERVED.
         </div>
       </div>

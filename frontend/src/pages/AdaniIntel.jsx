@@ -94,8 +94,8 @@ export default function AdaniIntel() {
         {/* Header Block (Section 4.4 Header spec) */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-default)", paddingBottom: 12 }}>
           <div>
-            <div className="type-hero" style={{ fontSize: 24, fontWeight: 800, color: "var(--text-primary)" }}>ADANI ECOSYSTEM MONITOR</div>
-            <div className="type-micro" style={{ color: "var(--text-muted)", marginTop: 4 }}>Watching 10 entities · 6 watchlists active</div>
+            <div style={{ fontSize: 18, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>ADANI ECOSYSTEM MONITOR</div>
+            <div style={{ fontSize: 10, fontFamily: "var(--sans)", color: "var(--text-muted)", marginTop: 4 }}>Watching 10 entities · 6 watchlists active</div>
           </div>
           <Badge color={isStale ? "yellow" : "teal"}>{isStale ? "STALE DATA" : "ACTIVE MONITORING"}</Badge>
         </div>

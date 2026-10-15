@@ -114,8 +114,8 @@ export default function Navbar({ onToggleMobileNav = null }) {
           <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)", letterSpacing: "0.06em" }}>NSE LIVE</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-          <span style={{ color: "var(--text-muted)", fontSize: 9, fontFamily: "var(--mono)", letterSpacing: "0.05em" }}>VIEW:</span>
-          <span style={{ color: "var(--text-primary)", fontSize: 10.5, fontWeight: 700, fontFamily: "var(--mono)", letterSpacing: "0.03em" }}>
+          <span style={{ color: "var(--text-muted)", fontSize: 9, fontFamily: "var(--sans)", letterSpacing: "0.04em", fontWeight: 600 }}>VIEW:</span>
+          <span style={{ color: "var(--text-primary)", fontSize: 11, fontWeight: 650, fontFamily: "var(--sans)", letterSpacing: "0.02em" }}>
             {pageTitle}
           </span>
         </div>

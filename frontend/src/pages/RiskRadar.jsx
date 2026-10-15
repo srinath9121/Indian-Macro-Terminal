@@ -96,15 +96,15 @@ export default function RiskRadar() {
                       cursor: "pointer",
                     }}
                   >
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, fontFamily: "var(--mono)", marginBottom: 3 }}>
-                      <span style={{ color: isSelected ? "var(--text-primary)" : "var(--text-muted)", fontWeight: isSelected ? 700 : 500 }}>{label}</span>
-                      <span style={{ color: riskColor(value), fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{value}/100</span>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9.5, marginBottom: 3 }}>
+                      <span style={{ color: isSelected ? "var(--text-primary)" : "var(--text-muted)", fontWeight: isSelected ? 700 : 500, fontFamily: "var(--sans)" }}>{label}</span>
+                      <span style={{ color: riskColor(value), fontWeight: 700, fontFamily: "var(--mono)", fontVariantNumeric: "tabular-nums" }}>{value}/100</span>
                     </div>
                     <div style={{ height: 4, width: "100%", background: "var(--border-default)", borderRadius: 2, overflow: "hidden" }}>
                       <div style={{ height: "100%", width: `${value}%`, background: riskColor(value), transition: "width 0.6s cubic-bezier(0.16, 1, 0.3, 1)" }} />
                     </div>
                     {isSelected && (
-                      <div style={{ fontSize: 8.5, color: "var(--text-secondary)", fontFamily: "var(--mono)", marginTop: 4, borderTop: "1px dashed var(--border-subtle)", paddingTop: 4 }}>
+                      <div style={{ fontSize: 9.5, color: "var(--text-secondary)", fontFamily: "var(--sans)", lineHeight: 1.4, marginTop: 4, borderTop: "1px dashed var(--border-subtle)", paddingTop: 4 }}>
                         ↳ {note}
                       </div>
                     )}

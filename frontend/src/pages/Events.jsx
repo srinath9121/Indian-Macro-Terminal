@@ -71,7 +71,7 @@ export default function Events() {
         {/* TOP STATUS BAR & DIAGNOSTICS */}
         <div
           style={{
-            background: "#0d1117",
+            background: "var(--bg-card)",
             border: "1px solid var(--border-default)",
             borderRadius: 2,
             padding: "8px 12px",
@@ -141,7 +141,7 @@ export default function Events() {
         {/* FILTER TOOLBAR WITH SLIDING PILLS */}
         <div
           style={{
-            background: "#080a0f",
+            background: "var(--bg-inset)",
             border: "1px solid var(--border-default)",
             borderRadius: 2,
             padding: "6px 10px",
@@ -253,7 +253,7 @@ export default function Events() {
         <div className="events-workspace-grid">
           
           {/* LEFT: GLOBAL EVENT RADAR TABLE */}
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
             <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span>Global Event Surveillance Radar ({filtered.length})</span>
               <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: isLive ? "var(--accent-green)" : "var(--accent-amber)" }}>
@@ -261,7 +261,7 @@ export default function Events() {
               </span>
             </div>
 
-            <div style={{ overflowX: "auto", maxHeight: 680 }} data-lenis-prevent>
+            <div style={{ overflowX: "auto", maxHeight: 680 }}>
               <table className="terminal-table">
                 <thead>
                   <tr>
@@ -377,7 +377,7 @@ export default function Events() {
             
             {/* WHY? TRUST INSPECTOR PANEL */}
             {selectedEvent ? (
-              <div style={{ background: "#0d1117", border: "1px solid var(--accent-teal)", borderRadius: 2, padding: "10px 12px" }}>
+              <div style={{ background: "var(--bg-card)", border: "1px solid var(--accent-teal)", borderRadius: 2, padding: "10px 12px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-default)", paddingBottom: 6, marginBottom: 8 }}>
                   <div style={{ fontFamily: "var(--mono)", fontSize: 11, fontWeight: 700, color: "var(--accent-teal)" }}>
                     WHY? TRUST & EVIDENCE INSPECTOR
@@ -392,7 +392,7 @@ export default function Events() {
                 </div>
 
                 {/* EVIDENCE & CONSENSUS STATE */}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 10, background: "#080a0f", padding: 6, borderRadius: 2 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 10, background: "var(--bg-inset)", padding: 6, borderRadius: 2 }}>
                   <div>
                     <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>CONSENSUS STATE</div>
                     <div style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: selectedEvent.consensus_state === "CONFLICTING_SOURCES" ? "var(--accent-red)" : "var(--accent-green)" }}>
@@ -420,7 +420,7 @@ export default function Events() {
                 </div>
 
                 {/* INDIA RELEVANCE DEEP-DIVE */}
-                <div style={{ border: "1px solid var(--border-default)", padding: 6, borderRadius: 2, marginBottom: 8, background: "#080a0f" }}>
+                <div style={{ border: "1px solid var(--border-default)", padding: 6, borderRadius: 2, marginBottom: 8, background: "var(--bg-inset)" }}>
                   <div style={{ fontSize: 9, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-amber)", marginBottom: 4 }}>
                     INDIA TRANSMISSION RELEVANCE ({selectedEvent.india_relevance?.score || 0}/100)
                   </div>
@@ -506,7 +506,7 @@ export default function Events() {
 
                 {/* HISTORICAL ANALOGUE */}
                 {selectedEvent.historical_analogue && (
-                  <div style={{ background: "#080a0f", border: "1px solid var(--border-default)", padding: 6, borderRadius: 2, marginBottom: 8, fontSize: 8.5 }}>
+                  <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-default)", padding: 6, borderRadius: 2, marginBottom: 8, fontSize: 8.5 }}>
                     <div style={{ fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", marginBottom: 2 }}>
                       HISTORICAL ANALOGUE: {selectedEvent.historical_analogue.name}
                     </div>
@@ -550,19 +550,19 @@ export default function Events() {
 
               </div>
             ) : (
-              <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: 20, textAlign: "center", color: "var(--text-muted)", fontFamily: "var(--mono)", fontSize: 10 }}>
+              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 20, textAlign: "center", color: "var(--text-muted)", fontFamily: "var(--mono)", fontSize: 10 }}>
                 Select an event from the radar to inspect evidence and provenance.
               </div>
             )}
 
             {/* EVENT CLUSTERS CARD */}
             {clusters.length > 0 && (
-              <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 10px" }}>
+              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 10px" }}>
                 <div style={{ fontFamily: "var(--mono)", fontSize: 10, fontWeight: 700, color: "var(--text-primary)", borderBottom: "1px solid var(--border-default)", paddingBottom: 4, marginBottom: 6 }}>
                   ACTIVE EVENT COMPLEXES ({clusters.length})
                 </div>
                 {clusters.map((c) => (
-                  <div key={c.cluster_id} style={{ background: "#080a0f", border: "1px solid var(--border-default)", padding: 6, borderRadius: 2, marginBottom: 4 }}>
+                  <div key={c.cluster_id} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-default)", padding: 6, borderRadius: 2, marginBottom: 4 }}>
                     <div style={{ fontSize: 9.5, fontWeight: 700, color: "var(--accent-teal)" }}>
                       {c.cluster_name}
                     </div>

@@ -284,10 +284,10 @@ export default function Commodities() {
           }}
         >
           <div>
-            <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em" }}>
+            <div style={{ fontSize: 13, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>
               COMMODITIES & INDIA IMPORT EXPOSURE DESK
             </div>
-            <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2 }}>
+            <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2, lineHeight: 1.4 }}>
               Canonical benchmarks (ICE, CME, LME, IBJA) with explicit landed cost parity formulas (BCD + GST).
             </div>
           </div>
@@ -521,8 +521,9 @@ export default function Commodities() {
                   borderRadius: 2,
                   padding: "5px 14px",
                   fontSize: 10,
-                  fontFamily: "var(--mono)",
-                  fontWeight: 700,
+                  fontFamily: "var(--sans)",
+                  fontWeight: 650,
+                  letterSpacing: "0.02em",
                   cursor: "pointer",
                   zIndex: 1,
                   transition: "color 0.15s ease",

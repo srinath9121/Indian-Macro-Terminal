@@ -66,10 +66,10 @@ export default function Transmission() {
           }}
         >
           <div>
-            <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em" }}>
+            <div style={{ fontSize: 13, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>
               INDIA TRANSMISSION & EXPOSURE DESK
             </div>
-            <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2 }}>
+            <div style={{ fontSize: 10, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2, lineHeight: 1.4 }}>
               Multi-channel propagation model: Global Event → Commodity/Logistics Chokepoint → Sovereign Exposure → Sector Beta → Market Divergence.
             </div>
           </div>
@@ -108,9 +108,10 @@ export default function Transmission() {
                   border: "none",
                   borderRadius: 2,
                   padding: "6px 12px",
-                  fontSize: 10,
-                  fontFamily: "var(--mono)",
-                  fontWeight: 750,
+                  fontSize: 10.5,
+                  fontFamily: "var(--sans)",
+                  fontWeight: 650,
+                  letterSpacing: "0.02em",
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
@@ -141,7 +142,8 @@ export default function Transmission() {
                       zIndex: 1,
                       background: isActive ? "rgba(14, 165, 233, 0.25)" : "var(--accent-red)",
                       color: isActive ? "var(--accent-teal)" : "#fff",
-                      fontSize: 8,
+                      fontSize: 8.5,
+                      fontFamily: "var(--sans)",
                       padding: "1px 5px",
                       borderRadius: 2,
                       fontWeight: 700,
@@ -185,26 +187,26 @@ export default function Transmission() {
                 <table className="terminal-table">
                   <thead>
                     <tr>
-                      <th>Commodity</th>
+                      <th style={{ fontFamily: "var(--sans)" }}>Commodity</th>
                       <th style={{ textAlign: "right" }}>Import Share</th>
                       <th style={{ textAlign: "right" }}>Annual Outflow</th>
                       <th style={{ textAlign: "right" }}>Spot Reference</th>
                       <th style={{ textAlign: "right" }}>Shock Threshold</th>
-                      <th>Macro Sensitivity</th>
-                      <th>Vulnerable Sectors</th>
+                      <th style={{ fontFamily: "var(--sans)" }}>Macro Sensitivity</th>
+                      <th style={{ fontFamily: "var(--sans)" }}>Vulnerable Sectors</th>
                       <th style={{ textAlign: "right" }}>Status</th>
                     </tr>
                   </thead>
                   <tbody>
                     {EXPOSURE_VULNERABILITY.map((c) => (
                       <tr key={c.commodity} className="tactile-row">
-                        <td style={{ fontWeight: 700, color: "var(--text-primary)" }}>{c.commodity}</td>
+                        <td style={{ fontWeight: 600, color: "var(--text-primary)", fontFamily: "var(--sans)" }}>{c.commodity}</td>
                         <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>{c.importShare}</td>
                         <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>{c.annualBill}</td>
                         <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>{c.priceSpot}</td>
                         <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--accent-amber)" }}>{c.shockThreshold}</td>
-                        <td style={{ fontSize: 9.5, color: "var(--text-muted)", maxWidth: 260 }}>{c.sensitivity}</td>
-                        <td style={{ fontSize: 9, color: "var(--text-secondary)" }}>{c.sectors}</td>
+                        <td style={{ fontSize: 10, color: "var(--text-muted)", maxWidth: 260, fontFamily: "var(--sans)", lineHeight: 1.4 }}>{c.sensitivity}</td>
+                        <td style={{ fontSize: 9.5, color: "var(--text-secondary)", fontFamily: "var(--sans)" }}>{c.sectors}</td>
                         <td style={{ textAlign: "right" }}>
                           <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: c.tone === "red" ? "var(--accent-red)" : c.tone === "amber" ? "var(--accent-amber)" : "var(--accent-green)" }}>
                             {c.status}
@@ -227,18 +229,18 @@ export default function Transmission() {
                 <table className="terminal-table">
                   <thead>
                     <tr>
-                      <th>NSE Sector Group</th>
+                      <th style={{ fontFamily: "var(--sans)" }}>NSE Sector Group</th>
                       <th style={{ textAlign: "right" }}>Crude Oil Beta (β)</th>
                       <th style={{ textAlign: "right" }}>USD/INR Beta (β)</th>
                       <th style={{ textAlign: "right" }}>10Y Yield Beta (β)</th>
-                      <th>Net Regime Exposure</th>
-                      <th>Analytical Transmission Diagnostic</th>
+                      <th style={{ fontFamily: "var(--sans)" }}>Net Regime Exposure</th>
+                      <th style={{ fontFamily: "var(--sans)" }}>Analytical Transmission Diagnostic</th>
                     </tr>
                   </thead>
                   <tbody>
                     {SECTOR_SENSITIVITY_MATRIX.map((s) => (
                       <tr key={s.sector} className="tactile-row">
-                        <td style={{ fontWeight: 700, color: "var(--text-primary)" }}>{s.sector}</td>
+                        <td style={{ fontWeight: 600, color: "var(--text-primary)", fontFamily: "var(--sans)" }}>{s.sector}</td>
                         <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 600, color: s.oilBeta < 0 ? "var(--accent-red)" : "var(--accent-green)" }}>
                           {s.oilBeta > 0 ? "+" : ""}{s.oilBeta.toFixed(2)}
                         </td>
@@ -251,7 +253,7 @@ export default function Transmission() {
                         <td style={{ fontFamily: "var(--mono)", fontSize: 9, fontWeight: 700, color: s.netExposure.includes("CRITICAL") || s.netExposure.includes("HIGH") ? "var(--accent-red)" : s.netExposure.includes("BENEFICIARY") ? "var(--accent-green)" : "var(--accent-amber)" }}>
                           {s.netExposure}
                         </td>
-                        <td style={{ fontSize: 9.5, color: "var(--text-muted)" }}>{s.diagnostic}</td>
+                        <td style={{ fontSize: 10, color: "var(--text-muted)", fontFamily: "var(--sans)", lineHeight: 1.4 }}>{s.diagnostic}</td>
                       </tr>
                     ))}
                   </tbody>
