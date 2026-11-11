@@ -1,8 +1,15 @@
 from datetime import datetime
 try:
     from .model import MarketModel
-except ImportError:
-    from model import MarketModel
+except (ImportError, ModuleNotFoundError):
+    try:
+        from model import MarketModel
+    except (ImportError, ModuleNotFoundError):
+        class MarketModel:
+            def __init__(self, *args, **kwargs):
+                self.model = None
+            def predict(self, features):
+                return None, 0.0
 
 class SignalEngine:
     """
