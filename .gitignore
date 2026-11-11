@@ -30,6 +30,7 @@ models/*.joblib
 data/raw/
 data/processed/
 nse_cookies_requests.json
+cookies.txt
 
 # IDEs & Editor metadata
 *.code-workspace
@@ -45,3 +46,7 @@ node/
 *.log
 *.docx
 get-pip.py
+
+# Internal Validation & Evaluation Ledgers (Workspace Only)
+phase*_ledger.md
+

@@ -263,13 +263,13 @@ export default function TransmissionGraph() {
                   border: "none",
                   background: scenarioKey === k ? "var(--bg-elevated)" : "transparent",
                   color: scenarioKey === k ? "var(--text-primary)" : "var(--text-muted)",
-                  fontSize: 8.5,
-                  fontFamily: "var(--mono)",
-                  fontWeight: 600,
+                  fontSize: 9,
+                  fontFamily: "var(--sans)",
+                  fontWeight: 650,
                   padding: "2px 6px",
                   borderRadius: 1,
                   cursor: "pointer",
-                  letterSpacing: "0.04em",
+                  letterSpacing: "0.03em",
                 }}
               >
                 {s.name.toUpperCase()}

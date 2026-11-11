@@ -68,7 +68,7 @@
 
   /* ── Typography Stacks ── */
   --mono: 'JetBrains Mono', 'Departure Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--mono);
   --font-sans: var(--sans);
   --font-body: var(--sans);
@@ -482,12 +482,19 @@ a:focus:not(:focus-visible) {
   padding: 6px 10px;
   background: #090c12;
   border-bottom: 1px solid var(--border-default);
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-family: var(--sans);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-secondary);
+}
+
+/* Small data chips, micro-labels, and tickers: strictly mono for readability & tabular figures */
+.badge, .chip, .data-chip, .micro-label, .ticker-chip, .type-micro, .reference-value {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "zero" 1;
 }
 
 /* Institutional Dense Data Table */
@@ -501,9 +508,10 @@ a:focus:not(:focus-visible) {
 .terminal-table th {
   background: #07090d;
   color: var(--text-muted);
-  font-weight: 700;
+  font-family: var(--sans);
+  font-weight: 650;
   font-size: 9px;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   padding: 5px 8px;
   border-bottom: 1px solid var(--border-default);
@@ -521,6 +529,7 @@ a:focus:not(:focus-visible) {
 }
 
 /* ── Institutional Terminal Panels & Cards ─────────────── */
+.panel-card,
 .card-hover {
   border: 1px solid var(--border-default);
   background: var(--bg-card);
@@ -528,6 +537,7 @@ a:focus:not(:focus-visible) {
   transition: border-color var(--dur-instant) ease;
 }
 
+.panel-card:hover,
 .card-hover:hover {
   border-color: #2b374a;
   background: var(--bg-card-hover);
@@ -537,6 +547,32 @@ a:focus:not(:focus-visible) {
   background: var(--bg-card);
   border: 1px solid var(--border-default);
   border-radius: 2px;
+}
+
+/* ── Institutional Severity Accent Borders ─────────────────── */
+.border-accent-red {
+  border-left: 3px solid var(--accent-red) !important;
+}
+
+.border-accent-amber {
+  border-left: 3px solid var(--accent-amber) !important;
+}
+
+.border-accent-teal {
+  border-left: 3px solid var(--accent-teal) !important;
+}
+
+.border-accent-green {
+  border-left: 3px solid var(--accent-green) !important;
+}
+
+.border-accent-blue {
+  border-left: 3px solid var(--accent-blue) !important;
+}
+
+.border-dashed-derived {
+  border: 1px dashed var(--border-subtle) !important;
+  background: var(--bg-inset);
 }
 
 /* ═══════════════════════════════════════════════════════

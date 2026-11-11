@@ -134,7 +134,7 @@ export default function Alerts() {
             const isActive = s.color !== "grey";
             return (
               <Card key={s.label}>
-                <div style={{ color: "var(--text-muted)", fontSize: 9, fontWeight: 700, letterSpacing: 1, fontFamily: "var(--mono)", marginBottom: 4 }}>{s.label}</div>
+                <div style={{ color: "var(--text-muted)", fontSize: 9.5, fontWeight: 650, letterSpacing: "0.04em", fontFamily: "var(--sans)", marginBottom: 4 }}>{s.label}</div>
                 <div style={{ color: "var(--text-primary)", fontSize: 24, fontWeight: 700, fontFamily: "var(--mono)" }}>{s.val}</div>
                 <div style={{ marginTop: 6 }}>
                   <Badge color={s.color}>{isActive ? "ACTIVE" : "CLEAR"}</Badge>

@@ -4,6 +4,8 @@ import Layout from "../components/layout/Layout";
 import { fetchApi } from "../services/api";
 import TrustInspector from "../components/intel/TrustInspector";
 import TickValue from "../components/ui/TickValue";
+import MacroChartWrapper from "../components/MacroChartWrapper";
+import { Landmark, ShieldAlert, Anchor, Search, ExternalLink } from "lucide-react";
 
 const EPISTEMIC_COLORS = {
   OBSERVED: "var(--accent-green)",
@@ -100,10 +102,11 @@ export default function Home() {
         <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-              <span style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 800, color: "var(--text-primary)", letterSpacing: "0.08em" }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>
+                <Landmark size={14} style={{ color: "var(--accent-teal)" }} />
                 HOME · WHAT MATTERS RIGHT NOW
               </span>
-              <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", letterSpacing: "0.05em" }}>
+              <span style={{ fontSize: 9.5, fontFamily: "var(--sans)", color: "var(--text-muted)", letterSpacing: "0.02em" }}>
                 PRIMARY ANALYST WORKSTATION · SYNTHESIS LAYER V16.0
               </span>
             </div>
@@ -252,6 +255,25 @@ export default function Home() {
                 1D Shock: +$3.88/bbl
               </div>
             </div>
+
+            {/* INDIA 10Y G-SEC YIELD */}
+            <div style={{ padding: "8px 10px", borderLeft: "1px solid var(--border-subtle)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>10Y G-SEC</span>
+                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230" }}>SOVEREIGN</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
+                <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
+                  7.08%
+                </span>
+                <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-secondary)" }}>
+                  -1.2 bps
+                </span>
+              </div>
+              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
+                Curve Spread: +58 bps
+              </div>
+            </div>
           </div>
         </div>
 
@@ -277,17 +299,18 @@ export default function Home() {
                   background: "#0e1a2b",
                   border: "1px solid #2b4c7e",
                   color: "var(--accent-teal)",
-                  fontFamily: "var(--mono)",
-                  fontSize: 9.5,
+                  fontFamily: "var(--sans)",
+                  fontSize: 10,
                   padding: "3px 10px",
                   borderRadius: 2,
                   cursor: "pointer",
-                  fontWeight: 700,
+                  fontWeight: 650,
                   display: "flex",
                   alignItems: "center",
-                  gap: 4
+                  gap: 5
                 }}
               >
+                <Search size={11} />
                 INVESTIGATE IN AI INVESTIGATOR →
               </button>
               {dominantStory?.provenance_id && (
@@ -298,8 +321,9 @@ export default function Home() {
                     background: "var(--bg-inset)",
                     border: "1px solid var(--border-default)",
                     color: "var(--text-secondary)",
-                    fontFamily: "var(--mono)",
-                    fontSize: 9,
+                    fontFamily: "var(--sans)",
+                    fontSize: 9.5,
+                    fontWeight: 650,
                     padding: "3px 8px",
                     borderRadius: 2,
                     cursor: "pointer"
@@ -321,7 +345,7 @@ export default function Home() {
           {/* WHAT HAPPENED & WHY IT MATTERS (2 COLUMNS) */}
           <div className="grid-12" style={{ marginTop: 10, gap: 10 }}>
             {/* WHAT HAPPENED */}
-            <div className="col-span-6" style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
+            <div className="col-span-6 border-accent-red" style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
                 <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>WHAT HAPPENED</span>
                 <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: EPISTEMIC_COLORS.OBSERVED, background: "rgba(16, 185, 129, 0.1)", border: "1px solid rgba(16, 185, 129, 0.25)", padding: "1px 5px", borderRadius: 2, fontWeight: 700 }}>
@@ -338,7 +362,7 @@ export default function Home() {
             </div>
 
             {/* WHY IT MAY MATTER */}
-            <div className="col-span-6" style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
+            <div className="col-span-6 border-accent-teal" style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 10px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
                 <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>WHY IT MAY MATTER (INDIA CHANNEL)</span>
                 <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: EPISTEMIC_COLORS.INFERRED, background: "rgba(56, 189, 248, 0.1)", border: "1px solid rgba(56, 189, 248, 0.25)", padding: "1px 5px", borderRadius: 2, fontWeight: 700 }}>
@@ -390,6 +414,15 @@ export default function Home() {
                 </Fragment>
               ))}
             </div>
+          </div>
+
+          {/* ── MACRO CHRONOLOGY & POLICY TRANSMISSION VISUALIZATION ── */}
+          <div style={{ marginTop: 10 }}>
+            <MacroChartWrapper
+              title="MACRO TRANSMISSION TIMELINE: NIFTY 50 VS. RBI POLICY & CPI DYNAMICS"
+              subtitle="HISTORICAL DIVERGENCE (2023 - 2026) · SYNCHRONIZED ACROSS MOSPI & RBI MPC ANNOUNCEMENTS"
+              height={320}
+            />
           </div>
 
           {/* ── QUANTIFIED INDIA EXPOSURE STRIP ── */}

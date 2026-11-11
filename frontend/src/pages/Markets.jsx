@@ -185,10 +185,10 @@ export default function Markets() {
                 </div>
 
                 <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
-                  <span style={{ fontSize: 13.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
+                  <span style={{ fontSize: 13.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", fontVariantNumeric: "tabular-nums" }}>
                     {typeof idx.price === "number" ? (idx.price > 1000 ? idx.price.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : idx.price.toFixed(2)) : idx.price}
                   </span>
-                  <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>
+                  <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", fontVariantNumeric: "tabular-nums" }}>
                     Δ {idx.chg >= 0 ? "+" : ""}{Number(idx.chg).toFixed(2)}
                   </span>
                 </div>
@@ -214,7 +214,7 @@ export default function Markets() {
           }}
         >
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-            <span style={{ fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em", marginRight: 8 }}>
+            <span style={{ fontSize: 11.5, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em", marginRight: 8 }}>
               MARKET MICROSTRUCTURE DESK
             </span>
             {[
@@ -234,9 +234,10 @@ export default function Markets() {
                     border: "none",
                     padding: "4px 10px",
                     borderRadius: 2,
-                    fontSize: 9,
-                    fontFamily: "var(--mono)",
+                    fontSize: 9.5,
+                    fontFamily: "var(--sans)",
                     fontWeight: 650,
+                    letterSpacing: "0.02em",
                     cursor: "pointer",
                     color: isActive ? "var(--text-primary)" : "var(--text-muted)",
                   }}

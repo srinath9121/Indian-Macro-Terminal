@@ -3,6 +3,7 @@ import Layout from "../components/layout/Layout";
 import { ACTIVE_CASE, CASE_QUEUE, ESTIMATIVE_BANDS, estimativeWord } from "../components/intel/investigationCases";
 import { fetchApi } from "../services/api";
 import TrustInspector from "../components/intel/TrustInspector";
+import { Search, FileText } from "lucide-react";
 
 /**
  * Investigation Desk — analyst workstation for AI-assisted investigations.
@@ -32,9 +33,10 @@ const FocusCtx = createContext({ focus: null, setFocus: () => {} });
 const useFocus = () => useContext(FocusCtx);
 
 // ── Primitives ────────────────────────────────────────────────────────────────
-function Panel({ title, meta, children, style, bodyStyle }) {
+function Panel({ title, meta, children, style, bodyStyle, accent }) {
+  const accentClass = accent ? `panel-card border-accent-${accent}` : "panel-card";
   return (
-    <section style={{ background: C.panel, border: "1px solid var(--border-default)", borderRadius: 2, display: "flex", flexDirection: "column", minWidth: 0, ...style }}>
+    <section className={accentClass} style={{ display: "flex", flexDirection: "column", minWidth: 0, ...style }}>
       <div className="panel-header">
         <span>{title}</span>
         {meta && <span style={{ color: "var(--text-micro)", fontWeight: 500 }}>{meta}</span>}
@@ -78,7 +80,7 @@ function Tag({ children, tone = C.muted }) {
 }
 
 const Label = ({ children, style }) => (
-  <div style={{ fontFamily: "var(--mono)", fontSize: 8.5, color: "var(--text-muted)", letterSpacing: "0.07em", textTransform: "uppercase", ...style }}>{children}</div>
+  <div style={{ fontFamily: "var(--sans)", fontSize: 9, color: "var(--text-muted)", letterSpacing: "0.05em", textTransform: "uppercase", fontWeight: 650, ...style }}>{children}</div>
 );
 
 const hitStyle = (hit, hasFocus) => {
@@ -120,7 +122,7 @@ function CaseHeader({ c, runNote, onRun }) {
   }, [c.question]);
 
   return (
-    <section style={{ background: C.panel, border: "1px solid var(--border-default)", borderRadius: 2 }}>
+    <section className="panel-card">
       <div className="panel-header">
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <span style={{ color: "var(--text-primary)" }}>{c.id}</span>
@@ -151,8 +153,10 @@ function CaseHeader({ c, runNote, onRun }) {
               style={{
                 background: "#141c28", border: "1px solid #2b374a", color: "var(--text-secondary)", borderRadius: 2,
                 fontFamily: "var(--mono)", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.06em", padding: "0 12px", cursor: "pointer",
+                display: "inline-flex", alignItems: "center", gap: 4,
               }}
             >
+              <Search size={11} style={{ color: "var(--accent-teal)" }} />
               RUN ▸
             </button>
           </div>
@@ -308,7 +312,7 @@ function ObservationRow({ o, onAudit }) {
 
 function Assessment({ a }) {
   return (
-    <Panel title="Assessment" meta="ICD-203 SCALE">
+    <Panel title="Assessment" meta="ICD-203 SCALE" accent="teal">
       <div style={{ padding: "8px 10px" }}>
         <div style={{ fontFamily: "var(--mono)", fontSize: 11.5, fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>{a.verdict}</div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 8 }}>
@@ -412,7 +416,11 @@ function EvidenceRow({ e, onAudit }) {
           <div style={{ height: "100%", width: `${(e.relevance ?? 0) * 100}%`, background: "#3f5873" }} />
         </div>
       </td>
-      <td style={{ textAlign: "center", fontWeight: 700, color: gradeTone }}>{e.grade}</td>
+      <td style={{ textAlign: "center", fontWeight: 700 }}>
+        <span style={{ border: `1px solid ${gradeTone}`, color: gradeTone, padding: "1px 5px", borderRadius: 2, fontSize: 8.5, fontFamily: "var(--mono)" }}>
+          {e.grade}
+        </span>
+      </td>
     </tr>
   );
 }
@@ -546,7 +554,7 @@ export default function Investigate() {
             {/* Assessment + contradictions */}
             <div className="col-span-3" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <Assessment a={c.assessment} />
-              <Panel title="Contradictions" meta={`${c.contradictions.length} TESTED`}>
+              <Panel title="Contradictions" meta={`${c.contradictions.length} TESTED`} accent="amber">
                 {c.contradictions.map((x, i) => (
                   <Contradiction key={i} x={x} last={i === c.contradictions.length - 1} onAudit={setInspectTargetId} />
                 ))}

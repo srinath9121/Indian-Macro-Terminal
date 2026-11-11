@@ -4,6 +4,65 @@ import Layout from "../components/layout/Layout";
 import { Link } from "react-router-dom";
 import { fetchApi } from "../services/api";
 import TrustInspector from "../components/intel/TrustInspector";
+import { 
+  Anchor, 
+  Landmark, 
+  TrendingUp, 
+  Activity, 
+  ShieldAlert, 
+  FileCheck2, 
+  Scale, 
+  Search 
+} from "lucide-react";
+
+function getAdmiraltyDescription(adm) {
+  if (!adm || typeof adm !== "string") return "Unrated";
+  const sourceRel = {
+    A: "Completely Reliable",
+    B: "Usually Reliable",
+    C: "Fairly Reliable",
+    D: "Not Usually Reliable",
+    E: "Unreliable",
+    F: "Unjudged"
+  }[adm[0]] || "Standard";
+
+  const infoCred = {
+    "1": "Confirmed",
+    "2": "Probably True",
+    "3": "Possibly True",
+    "4": "Doubtful",
+    "5": "Improbable",
+    "6": "Cannot Judge"
+  }[adm[1]] || "Telemetry";
+
+  return `${sourceRel} · ${infoCred}`;
+}
+
+function getAdmiraltyColor(adm) {
+  if (!adm) return "var(--text-muted)";
+  if (adm.startsWith("A")) return "var(--accent-green)";
+  if (adm.startsWith("B")) return "var(--accent-teal)";
+  if (adm.startsWith("C")) return "var(--accent-amber)";
+  return "var(--accent-red)";
+}
+
+function getEvidenceCategoryIcon(cat) {
+  switch (cat) {
+    case "MARITIME":
+      return <Anchor size={11} style={{ color: "#38bdf8" }} />;
+    case "PRICING":
+      return <TrendingUp size={11} style={{ color: "var(--accent-amber)" }} />;
+    case "EXCHANGE":
+      return <Activity size={11} style={{ color: "var(--accent-teal)" }} />;
+    case "REGULATORY":
+    case "GOVERNMENT":
+      return <Landmark size={11} style={{ color: "var(--accent-teal)" }} />;
+    case "GEOPOLITICAL":
+      return <ShieldAlert size={11} style={{ color: "var(--accent-red)" }} />;
+    default:
+      return <FileCheck2 size={11} style={{ color: "var(--text-muted)" }} />;
+  }
+}
 
 const EVIDENCE_VAULT = [
   { id: "EV-101", title: "AIS Chokepoint Telemetry · Strait of Hormuz", category: "MARITIME", adm: "A1", source: "Kpler / MarineTraffic Satellite Feed", date: "2026-10-05 21:40 UTC", verified: "VERIFIED", tone: "green", cases: "CASE-2026-0881", summary: "VLCC tanker transit speeds decreased by 4.2 knots in the eastbound shipping lane; 3 vessels turned back into Gulf of Oman." },
@@ -133,14 +192,14 @@ export default function Evidence() {
         >
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em" }}>
+              <span style={{ fontSize: 13, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>
                 EVIDENCE INTELLIGENCE & RETRIEVAL DESK
               </span>
               <span style={{ fontSize: 9, fontFamily: "var(--mono)", background: "#161b22", border: "1px solid var(--border-subtle)", padding: "2px 6px", borderRadius: 2, color: "var(--accent-teal)" }}>
                 PHASE 12 RAG ACTIVE
               </span>
             </div>
-            <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2 }}>
+            <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2, lineHeight: 1.4 }}>
               Point-in-Time calibrated evidence engine with lexical (FTS5 BM25) and semantic (TF-IDF vector space) hybrid candidate ranking.
             </div>
           </div>
@@ -155,9 +214,10 @@ export default function Evidence() {
                 background: "transparent",
                 border: `1px solid ${activeTab === "rag" ? "var(--accent-teal)" : "var(--border-default)"}`,
                 color: activeTab === "rag" ? "#000" : "var(--text-muted)",
-                fontFamily: "var(--mono)",
+                fontFamily: "var(--sans)",
                 fontSize: 10,
-                fontWeight: 700,
+                fontWeight: 650,
+                letterSpacing: "0.02em",
                 padding: "4px 12px",
                 borderRadius: 2,
                 cursor: "pointer",
@@ -390,10 +450,8 @@ export default function Evidence() {
             {/* DIAGNOSTIC / BENCHMARK BAR */}
             {diagnostics && (
               <div
+                className="panel-card border-dashed-derived"
                 style={{
-                  background: "#0a0e14",
-                  border: "1px solid var(--border-subtle)",
-                  borderRadius: 2,
                   padding: "6px 12px",
                   display: "flex",
                   justifyContent: "space-between",
@@ -492,7 +550,7 @@ export default function Evidence() {
               </div>
 
               {/* CHUNK PROVENANCE & CONTEXT DOSSIER (5 COLS) */}
-              <div className="col-span-5" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, display: "flex", flexDirection: "column" }}>
+              <div className="col-span-5 panel-card border-accent-teal" style={{ display: "flex", flexDirection: "column" }}>
                 <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span>Evidence Provenance & Verification</span>
                   <span style={{ fontFamily: "var(--mono)", color: "var(--accent-teal)", fontWeight: 700 }}>
@@ -652,13 +710,18 @@ export default function Evidence() {
                             {e.id}
                           </td>
                           <td style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
-                            {e.category}
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                              {getEvidenceCategoryIcon(e.category)}
+                              {e.category}
+                            </span>
                           </td>
                           <td style={{ fontWeight: 600, color: "var(--text-primary)" }}>
                             {e.title}
                           </td>
-                          <td style={{ textAlign: "center", fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)" }}>
-                            {e.adm}
+                          <td style={{ textAlign: "center", fontFamily: "var(--mono)", fontWeight: 700, color: getAdmiraltyColor(e.adm) }}>
+                            <span style={{ border: `1px solid ${getAdmiraltyColor(e.adm)}`, padding: "1px 5px", borderRadius: 2 }}>
+                              {e.adm}
+                            </span>
                           </td>
                           <td style={{ textAlign: "right" }}>
                             <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)" }}>
@@ -674,7 +737,7 @@ export default function Evidence() {
             </div>
 
             {/* EVIDENCE INSPECTOR TRAY (5 COLS) */}
-            <div className="col-span-5" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, display: "flex", flexDirection: "column" }}>
+            <div className="col-span-5 panel-card border-accent-teal" style={{ display: "flex", flexDirection: "column" }}>
               <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span>Evidence Detail Dossier</span>
                 <span style={{ fontFamily: "var(--mono)", color: "var(--accent-teal)", fontWeight: 700 }}>
@@ -697,7 +760,9 @@ export default function Evidence() {
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, background: "var(--bg-inset)", padding: "6px 8px", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
                     <div>
                       <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>ADMIRALTY RATING: </span>
-                      <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)" }}>{selectedEv.adm} (Completely Reliable)</span>
+                      <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: getAdmiraltyColor(selectedEv.adm) }}>
+                        {selectedEv.adm} ({getAdmiraltyDescription(selectedEv.adm)})
+                      </span>
                     </div>
                     <div>
                       <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>INGESTION TIMESTAMP: </span>

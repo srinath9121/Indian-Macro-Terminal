@@ -171,7 +171,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
                   transition={{ duration: 0.15, ease: [0.2, 0, 0, 1] }}
                   style={{ overflow: "hidden", whiteSpace: "nowrap" }}
                 >
-                  <div style={{ color: "var(--text-primary)", fontSize: 11, fontWeight: 700, fontFamily: "var(--mono)", letterSpacing: "0.06em", lineHeight: 1.1 }}>
+                  <div style={{ color: "var(--text-primary)", fontSize: 11, fontWeight: 700, fontFamily: "var(--sans)", letterSpacing: "0.04em", lineHeight: 1.1 }}>
                     INDIA INTEL
                   </div>
                   <div style={{ color: "var(--text-muted)", fontSize: 8.5, fontFamily: "var(--mono)", letterSpacing: "0.03em" }}>
@@ -221,10 +221,10 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
               <div
                 style={{
                   fontSize: 8.5,
-                  fontWeight: 700,
-                  fontFamily: "var(--mono)",
+                  fontWeight: 650,
+                  fontFamily: "var(--sans)",
                   color: "var(--text-micro)",
-                  letterSpacing: "0.09em",
+                  letterSpacing: "0.06em",
                   textTransform: "uppercase",
                   padding: "6px 8px 3px 8px",
                 }}
