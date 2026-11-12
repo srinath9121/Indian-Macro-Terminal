@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense } from "react";
+import TerminalDisclaimerManager from "./components/ui/TerminalDisclaimerManager";
 
 // Eager load — always needed
 import Home from "./pages/Home";
@@ -68,6 +69,7 @@ function PageLoader() {
 export default function App() {
   return (
     <BrowserRouter>
+      <TerminalDisclaimerManager />
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* CORE */}
