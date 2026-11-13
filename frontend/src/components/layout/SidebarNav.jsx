@@ -63,7 +63,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
     return () => window.removeEventListener("keydown", handler);
   }, [setCollapsed]);
 
-  const targetWidth = mobileOpen ? 220 : (collapsed ? 52 : 196);
+  const targetWidth = mobileOpen ? 230 : (collapsed ? 56 : 210);
 
   return (
     <>
@@ -220,13 +220,13 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
             {!collapsed ? (
               <div
                 style={{
-                  fontSize: 8.5,
-                  fontWeight: 650,
+                  fontSize: 9,
+                  fontWeight: 700,
                   fontFamily: "var(--sans)",
                   color: "var(--text-micro)",
                   letterSpacing: "0.06em",
                   textTransform: "uppercase",
-                  padding: "6px 8px 3px 8px",
+                  padding: "8px 10px 4px 10px",
                 }}
               >
                 {group.title}
@@ -248,10 +248,11 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
                     textDecoration: "none",
                     display: "flex",
                     alignItems: "center",
-                    gap: 8,
-                    padding: collapsed ? "7px 0" : "5px 8px",
+                    gap: 12,
+                    padding: collapsed ? "8px 0" : "7px 10px",
+                    margin: "1px 0",
                     justifyContent: collapsed ? "center" : "flex-start",
-                    borderRadius: 2,
+                    borderRadius: 9999,
                     background: isActive ? "rgba(17, 23, 34, 0.85)" : "transparent",
                     color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
                     transition: "background 0.1s ease",
@@ -266,8 +267,8 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
                       style={{
                         position: "absolute",
                         left: 0,
-                        top: 2,
-                        bottom: 2,
+                        top: 4,
+                        bottom: 4,
                         width: 2.5,
                         background: "var(--accent-teal)",
                         borderRadius: "0 2px 2px 0",
@@ -275,8 +276,8 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
                     />
                   )}
 
-                  <span style={{ width: 18, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, opacity: isActive ? 1 : 0.75 }}>
-                    <item.icon size={13} strokeWidth={1.8} style={{ color: isActive ? "var(--accent-teal)" : "var(--text-muted)" }} />
+                  <span style={{ width: 22, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, opacity: isActive ? 1 : 0.85 }}>
+                    <item.icon size={17} strokeWidth={isActive ? 2.1 : 1.8} style={{ color: isActive ? "var(--accent-teal)" : "var(--text-muted)" }} />
                   </span>
 
                   <AnimatePresence initial={false}>
@@ -288,10 +289,10 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
                         transition={{ duration: 0.15, ease: [0.2, 0, 0, 1] }}
                         style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", overflow: "hidden" }}
                       >
-                        <span style={{ fontSize: 11, fontFamily: "var(--sans)", fontWeight: isActive ? 600 : 450, letterSpacing: "0.01em", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" }}>
+                        <span style={{ fontSize: 15, fontFamily: "var(--sans)", fontWeight: isActive ? 650 : 450, letterSpacing: "-0.01em", lineHeight: "20px", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" }}>
                           {item.label}
                         </span>
-                        <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: isActive ? "var(--accent-teal)" : "var(--text-micro)", fontWeight: 600, marginLeft: 6 }}>
+                        <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: isActive ? "var(--accent-teal)" : "var(--text-micro)", fontWeight: 600, marginLeft: 6, padding: "1px 4px", borderRadius: 3, background: "rgba(255,255,255,0.03)" }}>
                           {item.code}
                         </span>
                       </motion.div>
