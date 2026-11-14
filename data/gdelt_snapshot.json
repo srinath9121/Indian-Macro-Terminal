@@ -1,46 +1,158 @@
 {
-  "snapshot_timestamp": "2026-10-15T08:20:53.115378+00:00",
-  "epoch": 1792052453.1154044,
+  "snapshot_timestamp": "2026-11-14T16:28:24.417316+00:00",
+  "epoch": 1794673704.4173303,
   "events_count": 25,
   "events": [
     {
-      "title": "\u5a92\u4f53 \uff1a \u5370\u5ea6\u5916\u4ea4\u90e8\u5c31\u8f7d\u6709\u5370\u5ea6\u516c\u6c11\u7684\u8239\u8236\u906d\u88ad\u53ec\u89c1\u4e4c\u514b\u5170\u5927\u4f7f",
-      "url": "https://sputniknews.cn/20260727/1072500390.html",
-      "domain": "sputniknews.cn",
-      "date": "20260727T144500Z",
+      "title": "\u090f\u092f\u0930 \u0907\u0902\u0921\u093f\u092f\u093e \u090f\u0915\u094d\u0938\u092a\u094d\u0930\u0947\u0938 \u0915\u094b \u0938\u093e\u0924 \u092e\u0939\u0940\u0928\u0947 \u0938\u0947 \u0928\u0939\u0940\u0902 \u092e\u093f\u0932\u093e CEO , \u0915\u094d\u092f\u093e \u0939\u0948 \u091f\u093e\u091f\u093e \u0917\u094d\u0930\u0941\u092a \u0915\u093e \u092a\u094d\u0932\u093e\u0928 ? ",
+      "url": "https://navbharattimes.indiatimes.com/business/business-news/air-india-and-air-india-express-could-have-a-single-ceo/articleshow/135696740.cms",
+      "domain": "navbharattimes.indiatimes.com",
+      "date": "20261110T030000Z",
+      "country": "India",
+      "tone": 0.0
+    },
+    {
+      "title": "\u0d06\u0d17\u0d4b\u0d33 \u0d15\u0d3e\u0d32\u0d3e\u0d35\u0d38\u0d4d\u0d25\u0d3e \u0d2a\u0d4d\u0d30\u0d35\u0d7c\u0d24\u0d4d\u0d24\u0d28 \u0d31\u0d3e\u0d19\u0d4d\u0d15\u0d3f\u0d19\u0d4d\u0d19\u0d3f\u0d7d \u0d07\u0d28\u0d4d\u0d24\u0d4d\u0d2f\u0d15\u0d4d\u0d15\u0d4d \u0d24\u0d3f\u0d30\u0d3f\u0d1a\u0d4d\u0d1a\u0d1f\u0d3f ; \u0d05\u0d1e\u0d4d\u0d1a\u0d4d \u0d38\u0d4d\u0d25\u0d3e\u0d28\u0d19\u0d4d\u0d19\u0d7e \u0d24\u0d3e\u0d34\u0d47\u0d15\u0d4d\u0d15\u0d4d , 28 - \u0d3e\u0d02 \u0d38\u0d4d\u0d25\u0d3e\u0d28\u0d24\u0d4d\u0d24\u0d4d | Setback for India in global climate action ranking ; drops five places to 28th position",
+      "url": "https://www.madhyamam.com/environment/setback-for-india-in-global-climate-action-ranking-1571547",
+      "domain": "madhyamam.com",
+      "date": "20261112T064500Z",
+      "country": "India",
+      "tone": 0.0
+    },
+    {
+      "title": "\u0d31\u0d3f\u0d2f\u0d3e\u0d26\u0d3f\u0d32\u0d47\u0d15\u0d4d\u0d15\u0d41\u0d02 \u0d26\u0d2e\u0d4d\u0d2e\u0d3e\u0d2e\u0d3f\u0d32\u0d47\u0d15\u0d4d\u0d15\u0d41\u0d2e\u0d41\u0d33\u0d4d\u0d33 \u0d0e\u0d2f\u0d7c \u0d07\u0d28\u0d4d\u0d24\u0d4d\u0d2f \u0d35\u0d3f\u0d2e\u0d3e\u0d28\u0d19\u0d4d\u0d19\u0d7e \u0d28\u0d35\u0d02\u0d2c\u0d7c 30 \u0d35\u0d30\u0d46 \u0d31\u0d26\u0d4d\u0d26\u0d3e\u0d15\u0d4d\u0d15\u0d3f | Air India flights to Riyadh and Dammam have been cancelled until November 30",
+      "url": "https://www.madhyamam.com/gulf-news/saudi-arabia/air-india-flights-to-riyadh-and-dammam-have-been-cancelled-until-november-30-1572045",
+      "domain": "madhyamam.com",
+      "date": "20261113T180000Z",
+      "country": "India",
+      "tone": 0.0
+    },
+    {
+      "title": "\u0d07\u0d28\u0d4d\u0d24\u0d4d\u0d2f\u0d2f\u0d41\u0d1f\u0d46 \u0d15\u0d4d\u0d37\u0d40\u0d30 \u0d24\u0d32\u0d38\u0d4d\u0d25\u0d3e\u0d28\u0d2e\u0d46\u0d28\u0d4d\u0d28\u0d31\u0d3f\u0d2f\u0d2a\u0d4d\u0d2a\u0d46\u0d1f\u0d41\u0d28\u0d4d\u0d28 \u0d28\u0d17\u0d30\u0d02 ; \u0d05\u0d31\u0d3f\u0d2f\u0d3e\u0d02 \u0d17\u0d41\u0d1c\u0d31\u0d3e\u0d24\u0d4d\u0d24\u0d3f\u0d32\u0d46 \u0d06\u0d28\u0d28\u0d4d\u0d26\u0d4d \u0d28\u0d17\u0d31\u0d3f\u0d32\u0d46 \u0d38\u0d35\u0d3f\u0d36\u0d47\u0d37\u0d24\u0d15\u0d7e | The Birthplace of Amul Dairy",
+      "url": "https://www.madhyamam.com/food/anand-indias-famous-milk-capital-1570867",
+      "domain": "madhyamam.com",
+      "date": "20261110T060000Z",
+      "country": "India",
+      "tone": 0.0
+    },
+    {
+      "title": "  \u092c\u093f\u0932\u094b \u0926 \u092c\u0947\u0932\u094d\u091f \u0939\u092e\u0932\u093e , \u0938\u094b\u0928\u093f\u092f\u093e \u0917\u093e\u0902\u0927\u0940 \u0915\u0940 \u0915\u093f\u0924\u093e\u092c \u092e\u0947\u0902 \u0928\u0940\u0924\u0940\u0936 \u0915\u0941\u092e\u093e\u0930 \u092a\u0930 \u0932\u093f\u0916\u0940 \u092c\u093e\u0924\u094b\u0902 \u0938\u0947 \u092d\u0921\u093c\u0915\u0947 \u0938\u0902\u091c\u092f \u091d\u093e",
+      "url": "https://navbharattimes.indiatimes.com/state/bihar/patna/sonia-gandhi-book-belonging-a-journey-of-love-creates-political-turmoil-in-bihar-nitish-kumar-party/articleshow/135726819.cms",
+      "domain": "navbharattimes.indiatimes.com",
+      "date": "20261111T063000Z",
+      "country": "India",
+      "tone": 0.0
+    },
+    {
+      "title": "T\u01b0ng b\u1eebng L\u1ec5 h\u1ed9i \u00c1nh s\u00e1ng Diwali 2026",
+      "url": "https://baotintuc.vn/an-do-ron-rang-don-le-hoi-anh-sang-diwali-2026-post1400935.html",
+      "domain": "baotintuc.vn",
+      "date": "20261108T093000Z",
+      "country": "Vietnam",
+      "tone": 0.0
+    },
+    {
+      "title": "\u0d38\u0d4b\u0d23\u0d3f\u0d2f \u0d17\u0d3e\u0d28\u0d4d\u0d27\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d02 \u0d07\u0d28\u0d4d\u0d24\u0d4d\u0d2f\u0d28\u0d4d\u200d \u0d2d\u0d15\u0d4d\u0d37\u0d23\u0d24\u0d4d\u0d24\u0d4b\u0d1f\u0d41\u0d2e\u0d41\u0d33\u0d4d\u0d33 \u0d2a\u0d4d\u0d30\u0d23\u0d2f\u0d02 ; \u0d30\u0d3e\u0d1c\u0d40\u0d35\u0d4d \u0d17\u0d3e\u0d28\u0d4d\u0d27\u0d3f\u0d15\u0d4d\u0d15\u0d4a\u0d2a\u0d4d\u0d2a\u0d2e\u0d41\u0d33\u0d4d\u0d33 \u0d13\u0d30\u0d4d\u200d\u0d2e\u0d15\u0d33\u0d4d\u200d | Sonia Gandhi Love for Indian Food & Rajiv Gandhi Romance",
+      "url": "https://grihalakshmi.mathrubhumi.com/taste-and-travel/sonia-gandhi-rajiv-gandhi-indian-food-memoir-belonging-ktpn599q",
+      "domain": "grihalakshmi.mathrubhumi.com",
+      "date": "20261112T070000Z",
+      "country": "India",
+      "tone": 0.0
+    },
+    {
+      "title": "Singapore Airline Air India bet takes a beating as profitability remains elusive",
+      "url": "https://www.moneycontrol.com/news/business/companies/singapore-airlines-air-india-bet-takes-a-beating-as-profitability-remains-elusive-14077926.html",
+      "domain": "moneycontrol.com",
+      "date": "20261112T070000Z",
+      "country": "India",
+      "tone": 0.0
+    },
+    {
+      "title": "\u0628\u06be\u0627\u0631\u062a \u06a9\u06d2 \u062e\u0644\u0627\u0641 \u0627\u0633\u06a9\u0648\u0631 \u06a9\u0631\u0646\u0627 \u06c1\u0645\u06cc\u0634\u06c1 \u0627\u0686\u06be\u0627 \u0644\u06af\u062a\u0627 \u06c1\u06d2 : \u062d\u0645\u0632\u06c1 \u0638\u06c1\u0648\u0631",
+      "url": "https://jang.com.pk/news/1631588",
+      "domain": "jang.com.pk",
+      "date": "20261108T183000Z",
+      "country": "Pakistan",
+      "tone": 0.0
+    },
+    {
+      "title": "India defence export boom must close its quality gap",
+      "url": "https://www.hindustantimes.com/opinion/indias-defence-export-boom-must-close-its-quality-gap-101794338987657.html",
+      "domain": "hindustantimes.com",
+      "date": "20261111T013000Z",
+      "country": "India",
+      "tone": 0.0
+    },
+    {
+      "title": "\u5f9e\u6cf0\u59ec\u746a\u54c8\u9675\u5230\u6e56\u4e0a\u7687\u5bae \u8d70\u9032\u5370\u5ea6\u7684\u5343\u5e74\u50b3\u5947\u8207\u738b\u5ba4\u98a8\u83ef | ETtoday\u65c5\u904a\u96f2",
+      "url": "https://travel.ettoday.net/article/3265365.htm",
+      "domain": "travel.ettoday.net",
+      "date": "20261108T170000Z",
+      "country": "Taiwan",
+      "tone": 0.0
+    },
+    {
+      "title": "\u1ea4n \u0110\u1ed9 c\u1ea5m xu\u1ea5t kh\u1ea9u ph\u1ebf li\u1ec7u pin lithium - ion",
+      "url": "http://vov.vn/kinh-te/an-do-cam-xuat-khau-phe-lieu-pin-lithium-ion-nham-bao-ve-nguon-khoang-san-post1349409.vov",
+      "domain": "vov.vn",
+      "date": "20261112T013000Z",
+      "country": "Vietnam",
+      "tone": 0.0
+    },
+    {
+      "title": "\u1ea4n \u0110\u1ed9 l\u1eadp l\u1ef1c l\u01b0\u1ee3ng \u0111\u1eb7c nhi\u1ec7m tu\u1ea7n tra bi\u00ean gi\u1edbi tranh ch\u1ea5p v\u1edbi Trung Qu\u1ed1c",
+      "url": "https://thanhnien.vn/an-do-lap-luc-luong-dac-nhiem-tuan-tra-bien-gioi-tranh-chap-voi-trung-quoc-185261112093407936.htm",
+      "domain": "thanhnien.vn",
+      "date": "20261112T040000Z",
+      "country": "Vietnam",
+      "tone": 0.0
+    },
+    {
+      "title": "\u0938\u092e\u0941\u0926\u094d\u0930 \u092e\u0947\u0902 \u0924\u0948\u0930 \u0930\u0939\u093e \u0939\u0948 \u0930\u093f\u0915\u0949\u0930\u094d\u0921 \u092e\u093e\u0924\u094d\u0930\u093e \u092e\u0947\u0902 \u0915\u091a\u094d\u091a\u093e \u0924\u0947\u0932 , \u092a\u0942\u0930\u0940 \u0939\u094b \u0938\u0915\u0924\u0940 \u0939\u0948 \u092d\u093e\u0930\u0924 \u0915\u0940 8 \u092e\u0939\u0940\u0928\u0947 \u0915\u0940 \u0921\u093f\u092e\u093e\u0902\u0921",
+      "url": "https://navbharattimes.indiatimes.com/business/commodity/global-crude-in-transit-is-all-time-high-can-meet-around-8-month-indian-demand/articleshow/135657117.cms",
+      "domain": "navbharattimes.indiatimes.com",
+      "date": "20261108T133000Z",
+      "country": "India",
+      "tone": 0.0
+    },
+    {
+      "title": "\u5168\u7403\u5e74\u9500\u4ec51 . 5\u4e07\u8f86 \uff0c \u6362\u4ea7\u5730\u5230\u5370\u5ea6\u80fd\u6cbb\u672c\u7530\u7535\u8f66\u7684\u75c5\u5417 \uff1f ",
+      "url": "https://k.sina.com.cn/article_7879996919_1d5af35f702002d292.html",
+      "domain": "k.sina.com.cn",
+      "date": "20261110T010000Z",
       "country": "China",
       "tone": 0.0
     },
     {
-      "title": " \u3010 \u4e2d\u56fd\u7f51\u8bc4 \u3011 \u5370\u5ea6\u653e\u677e\u5bf9\u534e\u7ecf\u8d38\u9650\u5236 \uff0c \u4e2d\u4f01\u7f18\u4f55\u4ecd\u8c28\u614e\u89c2\u671b \uff1f_ \u89c2\u70b9\u4e2d\u56fd _ \u4e2d\u56fd\u7f51",
-      "url": "http://www.china.com.cn/opinion/2026-08/20/content_118657059.html",
-      "domain": "china.com.cn",
-      "date": "20260820T101500Z",
-      "country": "China",
+      "title": "Qualcomm \u0928\u0947 \u092d\u093e\u0930\u0924 \u092e\u0947\u0902 \u0936\u0941\u0930\u0942 \u0915\u0940 \u091b\u0902\u091f\u0928\u0940 , 1 , 000 \u0938\u0947 \u091c\u094d\u092f\u093e\u0926\u093e \u0928\u094c\u0915\u0930\u093f\u092f\u094b\u0902 \u092a\u0930 \u092e\u0902\u0921\u0930\u093e \u0930\u0939\u093e \u0916\u0924\u0930\u093e ! ",
+      "url": "https://www.livehindustan.com/business/qualcomm-layoffs-india-1000-jobs-bengaluru-tech-restructuring-2026-check-all-details-201794375991134.html",
+      "domain": "livehindustan.com",
+      "date": "20261111T063000Z",
+      "country": "India",
       "tone": 0.0
     },
     {
-      "title": "\u5370\u5ea6\u62a5\u544a \uff1a \u5236\u9020\u4e1a\u6574\u4f53\u7ade\u4e89\u529b\u4ecd\u7136\u4e0d\u8db3",
-      "url": "https://baijiahao.baidu.com/s?id=1873913552024015440",
-      "domain": "baijiahao.baidu.com",
-      "date": "20260819T200000Z",
-      "country": "China",
+      "title": "\u0baa\u0ba3\u0bcd\u0ba3\u0bc2\u0ba9\u0bcd \u0bb5\u0bb4\u0b95\u0bcd\u0b95\u0bc1 : \u0b87\u0ba8\u0bcd\u0ba4\u0bbf\u0baf \u0b85\u0bb0\u0b9a\u0bc1\u0b95\u0bcd\u0b95\u0bc1 \u0b85\u0bae\u0bc6\u0bb0\u0bbf\u0b95\u0bcd\u0b95\u0bbe \u0ba8\u0bc0\u0ba4\u0bbf\u0bae\u0ba9\u0bcd\u0bb1\u0b9a\u0bcd \u0b9a\u0bae\u0bcd\u0bae\u0ba9\u0bcd - \u0b87\u0ba8\u0bcd\u0ba4\u0bbf\u0baf\u0bbe \u0b95\u0bc1\u0bb1\u0bcd\u0bb1\u0b9a\u0bcd\u0b9a\u0bbe\u0b9f\u0bcd\u0b9f\u0bc8 \u0bae\u0bb1\u0bc1\u0baa\u0bcd\u0baa\u0bc1|Ajit Doval Named in Pannun Lawsuit : India Response",
+      "url": "https://www.vikatan.com/government-and-politics/india-rejects-allegations-in-pannun-case-against-officials",
+      "domain": "vikatan.com",
+      "date": "20261111T063000Z",
+      "country": "India",
       "tone": 0.0
     },
     {
-      "title": "\u5370\u5ea6GDP\u5168\u7403\u6392\u540d\u4e0b\u6ed1\u81f3\u7b2c\u516d \uff0c \u8d85\u82f1\u8d76\u65e5  \u8ba1\u5212\u5361\u54ea\u513f\u4e86 \uff1f_ \u51e4\u51f0\u7f51",
-      "url": "https://news.ifeng.com/c/8vlxVqQtUki",
-      "domain": "news.ifeng.com",
-      "date": "20260821T090000Z",
-      "country": "China",
+      "title": "Defence and trade driving India - Poland partnership : Report",
+      "url": "https://www.prokerala.com/news/articles/a1834430.html",
+      "domain": "prokerala.com",
+      "date": "20261108T130000Z",
+      "country": "India",
       "tone": 0.0
     },
     {
-      "title": "\u79c1\u4f01\u706b\u7bad\u5165\u8f68 \uff0c \u5370\u5ea6\u5546\u4e1a\u822a\u5929\u8fce  SpaceX\u65f6\u523b \uff1f_ \u519b\u4e8b\u9891\u9053 _ \u4e2d\u534e\u7f51",
-      "url": "https://military.china.com/important/64/20260731/49646015.html",
-      "domain": "military.china.com",
-      "date": "20260731T061500Z",
-      "country": "China",
+      "title": "  \u092e\u0948\u0902 \u0905\u0930\u092c \u092e\u0941\u0938\u094d\u0932\u093f\u092e , \u092e\u0941\u091d\u0947 \u092d\u093e\u0930\u0924 \u0938\u0947 \u092a\u094d\u092f\u093e\u0930 , \u0930\u093e\u092e\u093e\u092f\u0923 \u0914\u0930 \u092e\u0939\u093e\u092d\u093e\u0930\u0924 \u092e\u0939\u093e\u0928 \u0917\u094d\u0930\u0902\u0925 , UAE \u0915\u0947 \u090f\u0915\u094d\u0938\u092a\u0930\u094d\u091f \u0928\u0947 \u0915\u0940 \u091c\u092e\u0915\u0930 \u0924\u093e\u0930\u0940\u092b",
+      "url": "https://navbharattimes.indiatimes.com/world/middle-east/uae-expert-hails-india-gita-ramayan-and-mahabharat-says-i-am-arab-muslim-but-love-india/articleshow/135061778.cms",
+      "domain": "navbharattimes.indiatimes.com",
+      "date": "20261020T060000Z",
+      "country": "India",
       "tone": 0.0
     },
     {
@@ -52,50 +164,18 @@
       "tone": 0.0
     },
     {
-      "title": "Indian Seafarers in Danger : The Rising Human Cost of Maritime Conflicts|\u0d07\u0d28\u0d4d\u0d24\u0d4d\u0d2f\u0d7b \u0d28\u0d3e\u0d35\u0d3f\u0d15\u0d7c\u0d15\u0d4d\u0d15\u0d4d \u0d15\u0d1f\u0d32\u0d3f\u0d7d \u0d38\u0d41\u0d30\u0d15\u0d4d\u0d37\u0d2f\u0d3f\u0d32\u0d4d\u0d32 : \u0d2f\u0d41\u0d26\u0d4d\u0d27 \u0d38\u0d3e\u0d39\u0d1a\u0d30\u0d4d\u0d2f\u0d19\u0d4d\u0d19\u0d33\u0d3f\u0d32\u0d46 \u0d2d\u0d40\u0d37\u0d23\u0d3f | Mathrubhumi",
-      "url": "https://www.mathrubhumi.com/news/world/indian-seafarers-maritime-conflict-risks-lcd3jjkz",
-      "domain": "mathrubhumi.com",
-      "date": "20260729T171500Z",
+      "title": "What the global AI rout means for India | Stock Market News",
+      "url": "https://www.livemint.com/market/stock-market-news/india-ai-trade-global-shares-it-firms-data-centre-11794200311059.html",
+      "domain": "livemint.com",
+      "date": "20261109T063000Z",
       "country": "India",
       "tone": 0.0
     },
     {
-      "title": "\u4eba\u5747GDP\u4e0d\u52303000\u7f8e\u5143 \uff0c \u5370\u5ea6\u51ed\u4ec0\u4e48\u572820\u5e74\u5185\u6210\u53d1\u8fbe\u56fd\u5bb6 \uff1f_ \u4e2d\u91d1\u5728\u7ebf\u8d22\u7ecf\u53f7",
-      "url": "http://mp.cnfol.com/36641/article/1787007071-142645683.html",
-      "domain": "mp.cnfol.com",
-      "date": "20260818T021500Z",
-      "country": "China",
-      "tone": 0.0
-    },
-    {
-      "title": "Air India , Ministry Of Tourism Join Hands To Promote India As A Global Tourism Destination , Attract International Travellers",
-      "url": "https://www.freepressjournal.in/business/air-india-ministry-of-tourism-join-hands-to-promote-india-as-a-global-tourism-destination-attract-international-travellers",
-      "domain": "freepressjournal.in",
-      "date": "20260727T190000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "\u5370\u5ea6\u52de\u5de5\u8f38\u51fa\u50d1\u532f\u5168\u7403\u6700\u9ad8 ! \u652f\u6490\u7d93\u6fdf\u537b\u5f15\u767c\u897f\u65b9\u53cd\u79fb\u6c11\u53cd\u5f48 | \u570b\u969b",
-      "url": "https://newtalk.tw/news/view/2026-07-28/1049836",
-      "domain": "newtalk.tw",
-      "date": "20260728T084500Z",
-      "country": "Taiwan",
-      "tone": 0.0
-    },
-    {
-      "title": "Which State Is the Largest Producer of Honey in India ? Know the Answer",
-      "url": "https://www.jagranjosh.com/general-knowledge/which-state-is-the-largest-producer-of-honey-in-india-1820011470-1",
-      "domain": "jagranjosh.com",
-      "date": "20260818T053000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "Russia India Trade , \u092f\u0942\u0915\u094d\u0930\u0947\u0928 \u092f\u0941\u0926\u094d\u0927 \u0915\u0947 \u092c\u0940\u091a \u092d\u093e\u0930\u0924 \u0928\u0947 \u0909\u0924\u093e\u0930\u093e \u0926\u094b\u0938\u094d\u200d\u0924 \u0930\u0942\u0938 \u0915\u093e \u0915\u0930\u094d\u091c , \u092a\u094d\u0930\u0924\u093f\u092c\u0902\u0927\u094b\u0902 \u0915\u0947 \u092c\u0940\u091a \u092c\u0928\u093e \u0924\u093e\u0930\u0923\u0939\u093e\u0930 , \u092d\u0921\u093c\u0915 \u0938\u0915\u0924\u093e \u0939\u0948 \u092f\u0942\u0930\u094b\u092a - russia importing sensitive united kingdom eu tech through india amid ukraine war us india oil sanctions - Rest of Europe...",
-      "url": "https://navbharattimes.indiatimes.com/world/rest-of-europe/russia-importing-sensitive-uk-eu-tech-through-india-amid-ukraine-war-us-india-oil-sanctions/articleshow/132783878.cms",
-      "domain": "navbharattimes.indiatimes.com",
-      "date": "20260801T080000Z",
+      "title": "India water management initiatives a model for developing nations : World Bank official",
+      "url": "https://www.hindustantimes.com/india-news/indias-water-management-initiatives-a-model-for-developing-nations-world-bank-official-101794284734986.html",
+      "domain": "hindustantimes.com",
+      "date": "20261110T053000Z",
       "country": "India",
       "tone": 0.0
     },
@@ -108,99 +188,19 @@
       "tone": 0.0
     },
     {
-      "title": "\u4e00\u76f4\u5728\u589e\u957f\u7684\u5370\u5ea6\u5e02\u573a - \u864e\u55c5\u7f51",
-      "url": "https://www.huxiu.com/article/4878188.html",
-      "domain": "huxiu.com",
-      "date": "20260726T064500Z",
-      "country": "China",
+      "title": "\u0e19\u0e32\u0e22\u0e01\u0e2f \u0e40\u0e1b\u0e34\u0e14\u0e07\u0e32\u0e19  \u0e14\u0e34\u0e27\u0e32\u0e25\u0e35 2026  \u0e2a\u0e48\u0e07\u0e40\u0e2a\u0e23\u0e34\u0e21\u0e17\u0e48\u0e2d\u0e07\u0e40\u0e17\u0e35\u0e48\u0e22\u0e27 \u0e44\u0e17\u0e22 \u2013 \u0e2d\u0e34\u0e19\u0e40\u0e14\u0e35\u0e22",
+      "url": "https://www.dailynews.co.th/news/6342174/",
+      "domain": "dailynews.co.th",
+      "date": "20261108T133000Z",
+      "country": "Thailand",
       "tone": 0.0
     },
     {
-      "title": "\u84dd\u5efa\u5b66 \uff1a GDP\u6392\u540d\u4e0b\u6ed1 \uff0c \u5370\u5ea6\u7ecf\u6d4e\u600e\u4e48\u4e86",
-      "url": "https://news.sina.com.cn/w/2026-08-21/doc-ininzpqz8290825.shtml",
-      "domain": "news.sina.com.cn",
-      "date": "20260821T000000Z",
-      "country": "China",
-      "tone": 0.0
-    },
-    {
-      "title": "\u0d07\u0d28\u0d4d\u0d24\u0d4d\u0d2f\u0d2f\u0d41\u0d1f\u0d46 \u0d38\u0d3e\u0d02\u0d38\u0d4d\u0d15\u0d3e\u0d30\u0d3f\u0d15 \u0d35\u0d48\u0d35\u0d3f\u0d27\u0d4d\u0d2f\u0d35\u0d41\u0d2e\u0d3e\u0d2f\u0d3f \u0d32\u0d41\u0d32\u0d41  \u0d07\u0d28\u0d4d\u0d24\u0d4d\u0d2f \u0d09\u0d24\u0d4d\u0d38\u0d35\u0d4d 2026  | lulu india uthsav 2026",
-      "url": "https://www.madhyamam.com/gulf-news/oman/lulu-india-uthsav-2026-1546568",
-      "domain": "madhyamam.com",
-      "date": "20260817T071500Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "\u5370\u5ea6GDP\u5168\u7403\u6392\u540d\u4e0b\u6ed1\u81f3\u7b2c\u516d \uff0c \u8d85\u82f1\u8d76\u65e5  \u8ba1\u5212\u5361\u54ea\u513f\u4e86 \uff1f |\u56fd\u9645\u8d27\u5e01\u57fa\u91d1\u7ec4\u7ec7|\u56fd\u5185\u751f\u4ea7\u603b\u503c|\u7ecf\u6d4e\u53d1\u5c55|\u5370\u5ea6\u7ecf\u6d4e",
-      "url": "https://news.sina.com.cn/w/2026-08-21/doc-inipakuq1358296.shtml",
-      "domain": "news.sina.com.cn",
-      "date": "20260821T091500Z",
-      "country": "China",
-      "tone": 0.0
-    },
-    {
-      "title": "India investor base jumps nearly 5x to 13 . 37 crore since FY19 ; UP , North India lead the shift",
-      "url": "https://www.moneycontrol.com/news/business/markets/india-s-investor-base-jumps-nearly-5x-to-13-37-crore-since-fy19-up-north-india-lead-the-shift-14011270.html",
-      "domain": "moneycontrol.com",
-      "date": "20260820T100000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "India Beats Pakistan 5 - 3 in Thrilling Hockey World Cup Clash : Check Match Highlights",
-      "url": "https://www.jagranjosh.com/general-knowledge/india-defeats-pakistan-and-makes-way-to-next-stage-of-the-tournament-check-the-key-highlights-of-the-match-1820011539-1",
-      "domain": "jagranjosh.com",
-      "date": "20260820T044500Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "\u8d22\u7ecf\u89c2\u5bdf \uff1a \u79c1\u4f01\u706b\u7bad\u5165\u8f68 \uff0c \u5370\u5ea6\u5546\u4e1a\u822a\u5929\u8fce  SpaceX\u65f6\u523b \uff1f |\u592a\u7a7a|\u706b\u7bad\u53d1\u5c04|\u8f7d\u4eba\u98de\u8239",
-      "url": "https://www.163.com/dy/article/L32KR12C0514R9OJ.html",
-      "domain": "163.com",
-      "date": "20260729T231500Z",
-      "country": "China",
-      "tone": 0.0
-    },
-    {
-      "title": "\u6c11\u8c03\u663e\u793a\u7f8e\u56fd\u4eba\u5bf9\u5370\u5ea6\u770b\u6cd5\u6076\u5316 \u597d\u611f\u5ea6\u964d\u81f314\u5e74\u6700\u4f4e _ \u519b\u4e8b\u9891\u9053 _ \u4e2d\u534e\u7f51",
-      "url": "https://military.china.com/news/13004177/20260819/49684184.html",
-      "domain": "military.china.com",
-      "date": "20260819T040000Z",
-      "country": "China",
-      "tone": 0.0
-    },
-    {
-      "title": "\u0d2b\u0d32\u0d38\u0d4d\u0d24\u0d40\u0d28\u0d41\u0d33\u0d4d\u0d33 \u0d2e\u0d3e\u0d28\u0d41\u0d37\u0d3f\u0d15 \u0d38\u0d39\u0d3e\u0d2f\u0d02 \u0d24\u0d41\u0d1f\u0d30\u0d41\u0d02 ; \u0d26\u0d4d\u0d35\u0d3f\u0d30\u0d3e\u0d37\u0d4d\u0d1f\u0d4d\u0d30 \u0d2a\u0d30\u0d3f\u0d39\u0d3e\u0d30\u0d24\u0d4d\u0d24\u0d3f\u0d28\u0d41\u0d02 \u0d07\u0d28\u0d4d\u0d24\u0d4d\u0d2f\u0d2f\u0d41\u0d1f\u0d46 \u0d09\u0d31\u0d1a\u0d4d\u0d1a \u0d2a\u0d3f\u0d28\u0d4d\u0d24\u0d41\u0d23 | India Reaffirms Support For Palestine , Backs Negotiated Two - State Solution",
-      "url": "https://www.madhyamam.com/world/india-reaffirms-support-for-palestine-backs-negotiated-two-state-solution-1547084",
-      "domain": "madhyamam.com",
-      "date": "20260819T044500Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "\u0d38\u0d4d\u0d35\u0d3e\u0d24\u0d28\u0d4d\u0d24\u0d4d\u0d30\u0d4d\u0d2f\u0d26\u0d3f\u0d28\u0d3e\u0d18\u0d4b\u0d37\u0d35\u0d41\u0d2e\u0d3e\u0d2f\u0d3f \u0d2a\u0d4d\u0d30\u0d35\u0d3e\u0d38\u0d3f \u0d38\u0d2e\u0d42\u0d39\u0d02 | indian diaspora independence day celebration",
-      "url": "https://www.madhyamam.com/gulf-news/oman/indian-diaspora-independence-day-celebration-1546565",
-      "domain": "madhyamam.com",
-      "date": "20260817T071500Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "\u0d15\u0d4d\u0d35\u0d3f\u0d31\u0d4d\u0d31\u0d4d \u0d07\u0d28\u0d4d\u0d24\u0d4d\u0d2f\u0d3e \u0d38\u0d2e\u0d30\u0d02 \u0d15\u0d4d\u0d35\u0d3f\u0d38\u0d3f\u0d7d \u0d35\u0d3f\u0d1c\u0d2f\u0d3f\u0d15\u0d33\u0d3e\u0d15\u0d23\u0d4d\u0d1f\u0d47 ? ",
-      "url": "https://www.mathrubhumi.com/kids/education/quit-india-movement-1942-facts-leaders-y56goaye",
-      "domain": "mathrubhumi.com",
-      "date": "20260806T070000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "\u092d\u093e\u0930\u0924 \u0930 \u092a\u093e\u0915\u093f\u0938\u094d\u0924\u093e\u0928 \u0924\u0928\u093e\u0935 : \u090f\u0915\u0905\u0930\u094d\u0915\u093e\u0915\u093e \u0909\u091a\u094d\u091a\u093e\u092f\u094b\u0917\u092c\u093e\u0939\u093f\u0930\u0915\u094b \u0938\u0941\u0930\u0915\u094d\u0937\u093e \u0918\u0947\u0930\u093e \u0939\u091f\u093e\u0909\u0901\u0926\u0948 | Nepal first 24 - hour updated news portal",
-      "url": "https://www.ratopati.com/story/586114/india-and-pakistan-tensions-removing-security-cordons-outside-each-others-high-commissions",
-      "domain": "ratopati.com",
-      "date": "20260820T100000Z",
-      "country": "Nepal",
+      "title": "\u5370\u5ea6\u92fc\u9435\u653f\u7b56\u63ed2047\u9858\u666f \u7522\u696d\u5e03\u5c40\u9396\u5b9a6 . 04\u5104\u5678\u7522\u80fd \u3001 \u7da0\u8272\u8f49\u578b | ETtoday\u8ca1\u7d93\u96f2",
+      "url": "https://finance.ettoday.net/news/3257651",
+      "domain": "finance.ettoday.net",
+      "date": "20261020T040000Z",
+      "country": "Taiwan",
       "tone": 0.0
     }
   ],

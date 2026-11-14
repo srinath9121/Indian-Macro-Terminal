@@ -194,8 +194,8 @@ export default function MacroChartWrapper({
       </div>
 
       {/* Primary Chart Area */}
-      <div style={{ flex: 1, minHeight: height - 60, width: "100%", position: "relative" }}>
-        <ResponsiveContainer width="100%" height="100%">
+      <div style={{ width: "100%", height: height - 60, minHeight: 240, position: "relative" }}>
+        <ResponsiveContainer width="100%" height={height - 60} minHeight={240}>
           <ComposedChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
             <defs>
               <linearGradient id="niftyGradient" x1="0" y1="0" x2="0" y2="1">

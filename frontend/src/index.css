@@ -663,7 +663,44 @@ a:focus:not(:focus-visible) {
   }
 }
 
-/* Home Pulse Strip */
+/* Home Pulse Strip & Continuous Ticker Marquee */
+.home-pulse-ticker-container {
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+
+.home-pulse-marquee {
+  display: flex;
+  width: max-content;
+  animation: ticker-slide 32s linear infinite;
+}
+
+.home-pulse-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes ticker-slide {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.home-pulse-item {
+  width: 220px;
+  min-width: 220px;
+  max-width: 220px;
+  padding: 8px 12px;
+  border-left: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
 .home-pulse-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));

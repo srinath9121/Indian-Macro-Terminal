@@ -5,7 +5,7 @@ import { fetchApi } from "../services/api";
 import TrustInspector from "../components/intel/TrustInspector";
 import TickValue from "../components/ui/TickValue";
 import MacroChartWrapper from "../components/MacroChartWrapper";
-import { Landmark, ShieldAlert, Anchor, Search, ExternalLink } from "lucide-react";
+import { Landmark, ShieldAlert, Anchor, Search, ExternalLink, TrendingUp, TrendingDown } from "lucide-react";
 
 const EPISTEMIC_COLORS = {
   OBSERVED: "var(--accent-green)",
@@ -158,121 +158,200 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="home-pulse-grid" style={{ divideX: "1px solid var(--border-subtle)" }}>
-            {/* NIFTY 50 */}
-            <div style={{ padding: "8px 10px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>NIFTY 50</span>
-                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230" }}>PRIMARY</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
-                <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
-                  <TickValue value={marketState?.indices?.NIFTY?.price ?? 24117.65} format={(p) => p.toLocaleString("en-IN", { maximumFractionDigits: 2 })} />
-                </span>
-                <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: (marketState?.indices?.NIFTY?.pChange ?? 0.76) >= 0 ? "var(--accent-green)" : "var(--accent-red)" }}>
-                  {(marketState?.indices?.NIFTY?.pChange ?? 0.76) >= 0 ? "+" : ""}{(marketState?.indices?.NIFTY?.pChange ?? 0.76).toFixed(2)}%
-                </span>
-              </div>
-              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
-                Δ {((marketState?.indices?.NIFTY?.change ?? 181.95) >= 0 ? "+" : "") + (marketState?.indices?.NIFTY?.change ?? 181.95).toFixed(2)} pts
-              </div>
-            </div>
+          <div className="home-pulse-ticker-container">
+            <div className="home-pulse-marquee">
+              {[0, 1].map((copyIdx) => (
+                <div key={copyIdx} style={{ display: "flex" }}>
+                  {/* NIFTY 50 */}
+                  {(() => {
+                    const pChange = marketState?.indices?.NIFTY?.pChange ?? -0.61;
+                    const isPositive = pChange >= 0;
+                    return (
+                      <div className="home-pulse-item">
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>NIFTY 50</span>
+                          <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230" }}>PRIMARY</span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
+                          <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
+                            <TickValue value={marketState?.indices?.NIFTY?.price ?? 25144.3} format={(p) => p.toLocaleString("en-IN", { maximumFractionDigits: 2 })} />
+                          </span>
+                          <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
+                            {isPositive ? (
+                              <TrendingUp size={12} strokeWidth={2.5} style={{ color: "var(--accent-green)" }} />
+                            ) : (
+                              <TrendingDown size={12} strokeWidth={2.5} style={{ color: "var(--accent-red)" }} />
+                            )}
+                            <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: isPositive ? "var(--accent-green)" : "var(--accent-red)" }}>
+                              {isPositive ? "+" : ""}{pChange.toFixed(2)}%
+                            </span>
+                          </div>
+                        </div>
+                        <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
+                          Δ {((marketState?.indices?.NIFTY?.change ?? -155.05) >= 0 ? "+" : "") + (marketState?.indices?.NIFTY?.change ?? -155.05).toFixed(2)} pts
+                        </div>
+                      </div>
+                    );
+                  })()}
 
-            {/* SENSEX */}
-            <div style={{ padding: "8px 10px", borderLeft: "1px solid var(--border-subtle)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>SENSEX</span>
-                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230" }}>BSE</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
-                <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
-                  <TickValue value={marketState?.indices?.SENSEX?.price ?? 79486.32} format={(p) => p.toLocaleString("en-IN", { maximumFractionDigits: 2 })} />
-                </span>
-                <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)" }}>
-                  +{(marketState?.indices?.SENSEX?.pChange ?? 0.74).toFixed(2)}%
-                </span>
-              </div>
-              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
-                Δ +{(marketState?.indices?.SENSEX?.change ?? 584.20).toFixed(2)} pts
-              </div>
-            </div>
+                  {/* SENSEX */}
+                  {(() => {
+                    const pChange = marketState?.indices?.SENSEX?.pChange ?? -0.39;
+                    const isPositive = pChange >= 0;
+                    return (
+                      <div className="home-pulse-item">
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>SENSEX</span>
+                          <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230" }}>BSE</span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
+                          <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
+                            <TickValue value={marketState?.indices?.SENSEX?.price ?? 81592.45} format={(p) => p.toLocaleString("en-IN", { maximumFractionDigits: 2 })} />
+                          </span>
+                          <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
+                            {isPositive ? (
+                              <TrendingUp size={12} strokeWidth={2.5} style={{ color: "var(--accent-green)" }} />
+                            ) : (
+                              <TrendingDown size={12} strokeWidth={2.5} style={{ color: "var(--accent-red)" }} />
+                            )}
+                            <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: isPositive ? "var(--accent-green)" : "var(--accent-red)" }}>
+                              {isPositive ? "+" : ""}{pChange.toFixed(2)}%
+                            </span>
+                          </div>
+                        </div>
+                        <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
+                          Δ {((marketState?.indices?.SENSEX?.change ?? -318.55) >= 0 ? "+" : "") + (marketState?.indices?.SENSEX?.change ?? -318.55).toFixed(2)} pts
+                        </div>
+                      </div>
+                    );
+                  })()}
 
-            {/* INDIA VIX */}
-            <div style={{ padding: "8px 10px", borderLeft: "1px solid var(--border-subtle)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>INDIA VIX</span>
-                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-green)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230" }}>
-                  {marketState?.volatility?.regime ?? "LOW"} REGIME
-                </span>
-              </div>
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
-                <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
-                  {(marketState?.volatility?.price ?? 14.20).toFixed(2)}
-                </span>
-                <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)" }}>
-                  {(marketState?.volatility?.pChange ?? -2.74).toFixed(2)}%
-                </span>
-              </div>
-              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
-                Vol Band: Normal (&lt;18)
-              </div>
-            </div>
+                  {/* INDIA VIX */}
+                  {(() => {
+                    const pChange = marketState?.volatility?.pChange ?? -6.74;
+                    const isPositive = pChange >= 0;
+                    return (
+                      <div className="home-pulse-item">
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>INDIA VIX</span>
+                          <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-green)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230" }}>
+                            {marketState?.volatility?.regime ?? "LOW"} REGIME
+                          </span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
+                          <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
+                            {(marketState?.volatility?.price ?? 15.50).toFixed(2)}
+                          </span>
+                          <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
+                            {isPositive ? (
+                              <TrendingUp size={12} strokeWidth={2.5} style={{ color: "var(--accent-green)" }} />
+                            ) : (
+                              <TrendingDown size={12} strokeWidth={2.5} style={{ color: "var(--accent-red)" }} />
+                            )}
+                            <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: isPositive ? "var(--accent-green)" : "var(--accent-red)" }}>
+                              {isPositive ? "+" : ""}{pChange.toFixed(2)}%
+                            </span>
+                          </div>
+                        </div>
+                        <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
+                          Vol Band: Normal (&lt;18)
+                        </div>
+                      </div>
+                    );
+                  })()}
 
-            {/* USD/INR */}
-            <div style={{ padding: "8px 10px", borderLeft: "1px solid var(--border-subtle)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>USD / INR</span>
-                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230" }}>RBI REF</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
-                <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
-                  {(marketState?.fx?.rate ?? 83.24).toFixed(2)}
-                </span>
-                <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-amber)" }}>
-                  +{(marketState?.fx?.pChange ?? 0.10).toFixed(2)}%
-                </span>
-              </div>
-              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
-                RBI Intervention Mode
-              </div>
-            </div>
+                  {/* USD / INR */}
+                  {(() => {
+                    const pChange = marketState?.fx?.pChange ?? 0.22;
+                    const isPositive = pChange >= 0;
+                    return (
+                      <div className="home-pulse-item">
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>USD / INR</span>
+                          <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-micro)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230" }}>RBI REF</span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
+                          <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
+                            {(marketState?.fx?.rate ?? 94.24).toFixed(2)}
+                          </span>
+                          <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
+                            {isPositive ? (
+                              <TrendingUp size={12} strokeWidth={2.5} style={{ color: "var(--accent-amber)" }} />
+                            ) : (
+                              <TrendingDown size={12} strokeWidth={2.5} style={{ color: "var(--accent-green)" }} />
+                            )}
+                            <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: isPositive ? "var(--accent-amber)" : "var(--accent-green)" }}>
+                              {isPositive ? "+" : ""}{pChange.toFixed(2)}%
+                            </span>
+                          </div>
+                        </div>
+                        <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
+                          RBI Intervention Mode
+                        </div>
+                      </div>
+                    );
+                  })()}
 
-            {/* BRENT CRUDE */}
-            <div style={{ padding: "8px 10px", borderLeft: "1px solid var(--border-subtle)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>BRENT CRUDE</span>
-                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-red)", background: "#1a0f12", padding: "1px 4px", border: "1px solid #3b1820" }}>SURGE</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
-                <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-red)" }}>
-                  ${(marketState?.commodities?.[0]?.price ?? 85.12).toFixed(2)}
-                </span>
-                <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-red)" }}>
-                  +{(marketState?.commodities?.[0]?.pct_change ?? 4.80).toFixed(2)}%
-                </span>
-              </div>
-              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
-                1D Shock: +$3.88/bbl
-              </div>
-            </div>
+                  {/* BRENT CRUDE */}
+                  {(() => {
+                    const pChange = marketState?.commodities?.[0]?.pct_change ?? 0.02;
+                    const isPositive = pChange >= 0;
+                    return (
+                      <div className="home-pulse-item">
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>BRENT CRUDE</span>
+                          <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-red)", background: "#1a0f12", padding: "1px 4px", border: "1px solid #3b1820" }}>OIL/USD</span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
+                          <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-red)" }}>
+                            ${(marketState?.commodities?.[0]?.price ?? 8050.56).toFixed(2)}
+                          </span>
+                          <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
+                            {isPositive ? (
+                              <TrendingUp size={12} strokeWidth={2.5} style={{ color: "var(--accent-green)" }} />
+                            ) : (
+                              <TrendingDown size={12} strokeWidth={2.5} style={{ color: "var(--accent-red)" }} />
+                            )}
+                            <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: isPositive ? "var(--accent-green)" : "var(--accent-red)" }}>
+                              {isPositive ? "+" : ""}{pChange.toFixed(2)}%
+                            </span>
+                          </div>
+                        </div>
+                        <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
+                          1D Shock: +$3.88/bbl
+                        </div>
+                      </div>
+                    );
+                  })()}
 
-            {/* INDIA 10Y G-SEC YIELD */}
-            <div style={{ padding: "8px 10px", borderLeft: "1px solid var(--border-subtle)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>10Y G-SEC</span>
-                <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230" }}>SOVEREIGN</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
-                <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
-                  7.08%
-                </span>
-                <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-secondary)" }}>
-                  -1.2 bps
-                </span>
-              </div>
-              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
-                Curve Spread: +58 bps
-              </div>
+                  {/* INDIA 10Y G-SEC YIELD */}
+                  {(() => {
+                    const isPositive = false;
+                    return (
+                      <div className="home-pulse-item">
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>10Y G-SEC</span>
+                          <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#06080c", padding: "1px 4px", border: "1px solid #1a2230" }}>SOVEREIGN</span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
+                          <span style={{ fontSize: 14, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
+                            7.08%
+                          </span>
+                          <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
+                            <TrendingDown size={12} strokeWidth={2.5} style={{ color: "var(--text-secondary)" }} />
+                            <span style={{ fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-secondary)" }}>
+                              -1.2 bps
+                            </span>
+                          </div>
+                        </div>
+                        <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", marginTop: 4 }}>
+                          Curve Spread: +58 bps
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -414,15 +493,6 @@ export default function Home() {
                 </Fragment>
               ))}
             </div>
-          </div>
-
-          {/* ── MACRO CHRONOLOGY & POLICY TRANSMISSION VISUALIZATION ── */}
-          <div style={{ marginTop: 10 }}>
-            <MacroChartWrapper
-              title="MACRO TRANSMISSION TIMELINE: NIFTY 50 VS. RBI POLICY & CPI DYNAMICS"
-              subtitle="HISTORICAL DIVERGENCE (2023 - 2026) · SYNCHRONIZED ACROSS MOSPI & RBI MPC ANNOUNCEMENTS"
-              height={320}
-            />
           </div>
 
           {/* ── QUANTIFIED INDIA EXPOSURE STRIP ── */}
