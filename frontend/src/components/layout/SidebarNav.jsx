@@ -98,9 +98,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
           mass: 0.8,
         }}
         style={{
-          background: "rgba(9, 12, 18, 0.96)",
-          backdropFilter: "blur(16px)",
-          WebkitBackdropFilter: "blur(16px)",
+          background: "var(--bg-card)",
           borderRight: "1px solid var(--border-default)",
           height: "100vh",
           position: "sticky",
@@ -253,11 +251,11 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
                     margin: "1px 0",
                     justifyContent: collapsed ? "center" : "flex-start",
                     borderRadius: 9999,
-                    background: isActive ? "rgba(17, 23, 34, 0.85)" : "transparent",
+                    background: isActive ? (isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(15, 118, 110, 0.08)") : "transparent",
                     color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
                     transition: "background 0.1s ease",
                   }}
-                  className="tactile-press-subtle hover:bg-[#0e131d]"
+                  className="tactile-press-subtle"
                 >
                   {/* Fluid sliding active rail pill indicator */}
                   {isActive && (
@@ -316,6 +314,35 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
           background: "var(--bg-darker)",
         }}
       >
+        {/* Theme Mode Toggle (Calm Editorial Light / Midnight Focus) */}
+        <button
+          onClick={toggleTheme}
+          className="tactile-press"
+          style={{
+            border: "1px solid var(--border-default)",
+            background: "var(--bg-inset)",
+            borderRadius: 2,
+            padding: "4px 6px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: collapsed ? "center" : "space-between",
+            cursor: "pointer",
+            color: "var(--text-secondary)",
+            width: "100%",
+            fontSize: 9.5,
+            fontFamily: "var(--mono)",
+          }}
+          title={`Switch to ${isDark ? "Calm Editorial Light" : "Midnight Focus Dark"}`}
+        >
+          <span>{isDark ? "☀" : "☾"}</span>
+          {!collapsed && (
+            <>
+              <span style={{ fontWeight: 600 }}>{isDark ? "LIGHT EDITORIAL" : "MIDNIGHT FOCUS"}</span>
+              <span style={{ fontSize: 8, color: "var(--text-micro)", textTransform: "uppercase" }}>THEME</span>
+            </>
+          )}
+        </button>
+
         <button
           onClick={() => setCollapsed(!collapsed)}
           className="tactile-press"

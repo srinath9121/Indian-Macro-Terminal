@@ -19,36 +19,44 @@
    ═══════════════════════════════════════════════════════ */
 
 :root {
-  /* ── Core Surface & Canvas Tokens (Mineral Graphite System) ── */
-  --bg-base:        #0b0e14; /* Refined graphite canvas (reduced halation) */
-  --bg-darker:      #07090d; /* Deeper recess for terminal strips & chrome */
-  --bg-card:        #10151f; /* Clear surface separation for analytical cards */
-  --bg-card-hover:  #161d2b; /* Subtle responsive hover surface */
-  --bg-panel-alt:   #141b27; /* Sub-panels, table headers, drawer trays */
-  --bg-inset:       #090d13; /* Inset wells for tabular metrics & formulas */
-  --nav:            #080b10; /* Clean framing chrome */
+  /* ══════════════════════════════════════════════════════════════════════
+     CALM EDITORIAL LIGHT SYSTEM (DEFAULT ROOT)
+     Warm neutrals, soft alabaster, muted slate, non-alarmist market semantics
+     ══════════════════════════════════════════════════════════════════════ */
+  --bg-base:        #F8F9FA; /* Soft Alabaster Primary Canvas — Reduces eye strain */
+  --bg-darker:      #F1F5F9; /* Subtle contrast chrome for top bars & footer */
+  --bg-card:        #FFFFFF; /* Crisp White surface separation for analytical cards */
+  --bg-card-hover:  #F8FAFC; /* Subtle responsive hover surface */
+  --bg-panel-alt:   #F1F5F9; /* Sub-panels, table headers, drawer trays */
+  --bg-inset:       #F8FAFC; /* Inset wells for tabular metrics & formulas */
+  --nav:            #FFFFFF; /* Clean framing chrome */
 
-  /* ── Crisp 1px Structural Borders ── */
-  --border-default: #1e2638; /* Crisp structural separation */
-  --border-subtle:  #151c2a; /* Quiet internal cell dividers */
-  --border-accent:  #0ea5e9; /* Active selection border */
-  --border-focus:   #38bdf8; /* Focused control border */
+  /* ── 1px Structural Neutral Borders ── */
+  --border-default: #E2E8F0; /* Clean structural separation */
+  --border-subtle:  #EDF2F7; /* Quiet internal cell dividers */
+  --border-accent:  #0F766E; /* Active selection border (Deep Teal) */
+  --border-focus:   #1D4ED8; /* Focused control border (Trust Royal Blue) */
 
-  /* ── High-Legibility Typography (WCAG AA Compliant) ── */
-  --text-primary:   #f8fafc; /* High-contrast figures and headlines */
-  --text-secondary: #cbd5e1; /* Clear secondary headers & metadata */
-  --text-muted:     #94a3b8; /* Fully legible muted text (>5.5:1 contrast) */
-  --text-micro:     #64748b; /* Readable timestamps, units, and tickers */
+  /* ── High-Legibility Typography ── */
+  --text-primary:   #0F172A; /* Deep Slate Navy — softer than pure black with high contrast */
+  --text-secondary: #475569; /* Muted Slate — keeps metadata readable */
+  --text-muted:     #64748B; /* Legible secondary captions */
+  --text-micro:     #94A3B8; /* Readable timestamps, units, and tickers */
 
-  /* ── Restrained Financial Data Accents (No blinding neon) ── */
-  --accent-primary: #0ea5e9; /* Terminal Steel Blue / Primary Action */
-  --accent-teal:    #0ea5e9; /* Terminal Steel Blue / Primary */
-  --accent-green:   #10b981; /* Bullish / Inflow / Expansion / Healthy */
-  --accent-amber:   #f59e0b; /* Alert / Warning / Neutral Stance */
-  --accent-red:     #f43f5e; /* Bearish / Outflow / Sovereign Stress */
-  --accent-blue:    #38bdf8; /* Reference / Global Benchmarks */
-  --accent-purple:  #94a3b8; /* Neutralized Slate / Sovereign Reference */
-  
+  /* ── Semantic Market Colors (Muted & Non-Alarmist) ── */
+  --accent-primary: #0F766E; /* Deep Teal / Primary Action */
+  --accent-teal:    #0F766E; /* Deep Teal Brand Highlight */
+  --accent-blue:    #1D4ED8; /* Trust Royal Blue */
+  --accent-green:   #15803D; /* Forest Green (Positive / Bullish / Expansion) */
+  --accent-red:     #B91C1C; /* Terracotta Red (Negative / Bearish / Risk Flag) */
+  --accent-amber:   #B45309; /* Warm Amber (Neutral / Watch Flag) */
+  --accent-purple:  #6D28D9; /* Sovereign / Academic Reference */
+
+  /* Semantic Badge Backgrounds */
+  --badge-green-bg: #F0FDF4; /* Soft Mint */
+  --badge-red-bg:   #FEF2F2; /* Soft Rose */
+  --badge-amber-bg: #FFFBEB; /* Soft Cream */
+
   --up-glow:        transparent;
   --down-glow:      transparent;
   --glass-blur:     none;
@@ -84,21 +92,44 @@
   --space-8:  32px;
 }
 
+/* ══════════════════════════════════════════════════════════════════════
+   MIDNIGHT FOCUS DARK MODE (ANTI-HALATION SYSTEM)
+   Deep Midnight canvas, Charcoal Slate cards, Soft Emerald & Soft Coral
+   ══════════════════════════════════════════════════════════════════════ */
 [data-theme="dark"] {
-  --bg-base:        #0b0e14;
-  --bg-darker:      #07090d;
-  --bg-card:        #10151f;
-  --bg-card-hover:  #161d2b;
-  --bg-panel-alt:   #141b27;
-  --bg-inset:       #090d13;
-  --nav:            #080b10;
-  --border-default: #1e2638;
-  --border-subtle:  #151c2a;
-  --border-accent:  #0ea5e9;
-  --text-primary:   #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted:     #94a3b8;
-  --text-micro:     #64748b;
+  --bg-base:        #0B0F19; /* Deep Midnight — avoids pure black halation */
+  --bg-darker:      #070A11; /* Recessed terminal strips & chrome */
+  --bg-card:        #111827; /* Charcoal Slate surface separation */
+  --bg-card-hover:  #182235; /* Subtle responsive hover surface */
+  --bg-panel-alt:   #151E2E; /* Sub-panels, table headers, drawer trays */
+  --bg-inset:       #0D131F; /* Inset wells for tabular metrics & formulas */
+  --nav:            #0B0F19; /* Deep Midnight framing chrome */
+
+  /* ── Structural Borders ── */
+  --border-default: #1F2937; /* Clean structural separation */
+  --border-subtle:  #16202E; /* Internal dividers */
+  --border-accent:  #38BDF8; /* Active selection border */
+  --border-focus:   #34D399; /* Focused control border */
+
+  /* ── High-Legibility Typography ── */
+  --text-primary:   #F1F5F9; /* Off-White figures and headlines */
+  --text-secondary: #CBD5E1; /* Muted Slate metadata */
+  --text-muted:     #94A3B8; /* Legible muted secondary */
+  --text-micro:     #64748B; /* Readable timestamps and tickers */
+
+  /* ── Midnight Semantic Market Colors ── */
+  --accent-primary: #38BDF8; /* Sky Blue Primary Action */
+  --accent-teal:    #34D399; /* Soft Emerald Highlight */
+  --accent-blue:    #38BDF8; /* Benchmark Blue */
+  --accent-green:   #34D399; /* Soft Emerald (Bullish / Positive) */
+  --accent-red:     #F87171; /* Soft Coral (Bearish / Negative) */
+  --accent-amber:   #FBBF24; /* Soft Warm Gold (Watch / Neutral) */
+  --accent-purple:  #A78BFA; /* Sovereign Reference */
+
+  /* Semantic Badge Backgrounds */
+  --badge-green-bg: rgba(52, 211, 153, 0.12);
+  --badge-red-bg:   rgba(248, 113, 113, 0.12);
+  --badge-amber-bg: rgba(251, 191, 36, 0.12);
 }
 
 [data-theme="dark"] body {
@@ -106,9 +137,18 @@
   background-image: none !important;
 }
 
-.card-hover {
-  border: 1px solid var(--border-default);
-  background: var(--bg-card) !important;
+/* ── Universal Financial Utilities ── */
+.tabular-price {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+.panel-card-editorial {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04);
 }
 
 .card-hover:hover {

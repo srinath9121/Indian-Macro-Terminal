@@ -4,8 +4,35 @@ export default {
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
+  darkMode: ['selector', '[data-theme="dark"]'],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        canvas: 'var(--bg-base)',
+        surface: 'var(--bg-card)',
+        'surface-hover': 'var(--bg-card-hover)',
+        'surface-inset': 'var(--bg-inset)',
+        'border-default': 'var(--border-default)',
+        'border-subtle': 'var(--border-subtle)',
+        'text-main': 'var(--text-primary)',
+        'text-muted': 'var(--text-muted)',
+        'text-secondary': 'var(--text-secondary)',
+        'brand-primary': 'var(--accent-primary)',
+        'market-bullish': 'var(--accent-green)',
+        'market-bullish-bg': 'var(--badge-green-bg)',
+        'market-bearish': 'var(--accent-red)',
+        'market-bearish-bg': 'var(--badge-red-bg)',
+        'market-neutral': 'var(--accent-amber)',
+        'market-neutral-bg': 'var(--badge-amber-bg)',
+      },
+      borderRadius: {
+        card: '4px',
+        pill: '9999px',
+      },
+      boxShadow: {
+        card: '0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05)',
+      },
+    },
   },
   plugins: [],
 }
