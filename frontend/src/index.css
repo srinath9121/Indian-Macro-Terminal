@@ -129,6 +129,8 @@ html, body, #root {
   background-image: none;
   color: var(--text-primary);
   font-family: var(--sans);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "zero" 1;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -361,12 +363,10 @@ a:focus:not(:focus-visible) {
    Optical sizing · Inverse leading · Strict tabular figures
    ═══════════════════════════════════════════════════════ */
 
-/* Global Tabular Figures for all Mono & Numerical readouts */
-.font-mono, [data-mono], .terminal-table, code, pre, .type-hero, .type-data, .type-delta, .hero-value, .supporting-value, .tabular-nums {
-  font-family: var(--mono);
+/* Global Tabular Figures for all Tables, Metrics, Numbers, & Inputs */
+table, tr, th, td, input, button, select, .font-mono, [data-mono], .terminal-table, code, pre, .type-hero, .type-data, .type-delta, .hero-value, .supporting-value, .tabular-nums {
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1, "zero" 1;
-  letter-spacing: -0.01em;
 }
 
 /* Primary Metric / Instrument Level (Restrained: 20px - 22px, weight 650) */
