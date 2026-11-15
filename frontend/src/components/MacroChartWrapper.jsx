@@ -14,7 +14,7 @@ import {
  * MacroChartWrapper
  * High-performance, time-series analytical charting component for Indian macro trends.
  * Built under /minimalist-ui and /full-output-enforcement constraints:
- * - Transparent background canvas with thin slate gridlines (#1A1D21).
+ * - Transparent background canvas with thin slate gridlines (var(--border-subtle)).
  * - Single-pixel telemetry lines matching index tokens.
  * - Non-crowded editorial typography with tabular numbers.
  * - Interactive hover crosshair tooltip with macro labels and absolute readings.
@@ -204,14 +204,14 @@ export default function MacroChartWrapper({
               </linearGradient>
             </defs>
 
-            <CartesianGrid strokeDasharray="2 2" stroke="#1A1D21" vertical={false} />
+            <CartesianGrid strokeDasharray="2 2" stroke="var(--border-subtle)" vertical={false} />
 
             <XAxis
               dataKey="date"
               stroke="var(--border-default)"
               tick={{ fill: "var(--text-muted)", fontSize: 9, fontFamily: "var(--mono)" }}
-              tickLine={{ stroke: "#1A1D21" }}
-              axisLine={{ stroke: "#1A1D21" }}
+              tickLine={{ stroke: "var(--border-subtle)" }}
+              axisLine={{ stroke: "var(--border-subtle)" }}
             />
 
             {/* Left Axis: Equity Index (Nifty 50) */}
@@ -222,8 +222,8 @@ export default function MacroChartWrapper({
               stroke="var(--border-default)"
               tick={{ fill: "var(--text-muted)", fontSize: 9, fontFamily: "var(--mono)" }}
               tickFormatter={(v) => Number(v).toLocaleString("en-IN")}
-              tickLine={{ stroke: "#1A1D21" }}
-              axisLine={{ stroke: "#1A1D21" }}
+              tickLine={{ stroke: "var(--border-subtle)" }}
+              axisLine={{ stroke: "var(--border-subtle)" }}
             />
 
             {/* Right Axis: Rates & Inflation (%) */}
@@ -234,8 +234,8 @@ export default function MacroChartWrapper({
               stroke="var(--border-default)"
               tick={{ fill: "var(--accent-amber)", fontSize: 9, fontFamily: "var(--mono)" }}
               tickFormatter={(v) => `${v}%`}
-              tickLine={{ stroke: "#1A1D21" }}
-              axisLine={{ stroke: "#1A1D21" }}
+              tickLine={{ stroke: "var(--border-subtle)" }}
+              axisLine={{ stroke: "var(--border-subtle)" }}
             />
 
             <Tooltip content={<ChartTooltip />} />
@@ -272,7 +272,7 @@ export default function MacroChartWrapper({
                 type="monotone"
                 dataKey="cpi"
                 name="CPI INFLATION"
-                stroke="#38bdf8"
+                stroke="var(--accent-teal)"
                 strokeWidth={1.5}
                 strokeDasharray="3 3"
                 dot={false}
@@ -299,7 +299,7 @@ export default function MacroChartWrapper({
         <div style={{ display: "flex", gap: 14 }}>
           <span><strong style={{ color: "var(--accent-green)" }}>—</strong> NIFTY 50 BENCHMARK (LEFT)</span>
           <span><strong style={{ color: "var(--accent-amber)" }}>—</strong> RBI REPO RATE (RIGHT)</span>
-          <span><strong style={{ color: "#38bdf8" }}>---</strong> CPI INFLATION % (RIGHT)</span>
+          <span><strong style={{ color: "var(--accent-teal)" }}>---</strong> CPI INFLATION % (RIGHT)</span>
         </div>
         <span>AUTOSCALING: POINT-IN-TIME ALIGNED</span>
       </div>

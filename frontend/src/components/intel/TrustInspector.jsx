@@ -3,16 +3,16 @@ import { motion, AnimatePresence } from "framer-motion";
 import { fetchApi } from "../../services/api";
 
 const C = {
-  panel: "rgba(13, 17, 23, 0.96)",
-  inset: "rgba(10, 14, 20, 0.85)",
-  border: "#243041",
-  hi: "#121a27",
-  hiBorder: "#5b7a9c",
-  green: "#10b981",
-  red: "#f43f5e",
-  amber: "#f59e0b",
-  steel: "#8fb3d9",
-  muted: "#64748b",
+  panel: "var(--bg-card)",
+  inset: "var(--bg-inset)",
+  border: "var(--border-subtle)",
+  hi: "var(--bg-panel-alt)",
+  hiBorder: "var(--border-default)",
+  green: "var(--accent-green)",
+  red: "var(--accent-red)",
+  amber: "var(--accent-amber)",
+  steel: "var(--accent-teal)",
+  muted: "var(--text-muted)",
 };
 
 const EPISTEMIC_TONES = {
@@ -20,7 +20,7 @@ const EPISTEMIC_TONES = {
   CALCULATED: C.steel,
   HISTORICALLY_ASSOCIATED: C.amber,
   MODELLED: C.steel,
-  INFERRED: "#38bdf8",
+  INFERRED: "var(--accent-teal)",
   HYPOTHESIS: C.amber,
   PREDICTION: C.red,
 };
@@ -166,7 +166,7 @@ export default function TrustInspector({ targetId, onClose, cutoff }) {
         )}
 
         {error && (
-          <div style={{ padding: 10, background: "#2a1215", border: `1px solid ${C.red}`, color: C.red, borderRadius: 2 }}>
+          <div style={{ padding: 10, background: "var(--badge-red-bg)", border: `1px solid ${C.red}`, color: C.red, borderRadius: 2 }}>
             Failed to resolve lineage: {error}
           </div>
         )}
@@ -281,12 +281,12 @@ export default function TrustInspector({ targetId, onClose, cutoff }) {
 
             {/* Discrepancies & Conflicts */}
             {report.conflicts && report.conflicts.length > 0 && (
-              <div style={{ background: "#23180c", padding: 10, border: `1px solid ${C.amber}`, borderRadius: 2 }}>
+              <div style={{ background: "var(--badge-amber-bg)", padding: 10, border: `1px solid ${C.amber}`, borderRadius: 2 }}>
                 <div style={{ fontFamily: "var(--mono)", fontSize: 8.5, color: C.amber, textTransform: "uppercase", fontWeight: 700 }}>
                   [CONFLICT] Recorded Source Conflict (Zero Artificial Averaging)
                 </div>
                 {report.conflicts.map((conf, i) => (
-                  <div key={i} style={{ marginTop: 6, fontSize: 10, color: "#fcd34d", lineHeight: 1.4 }}>
+                  <div key={i} style={{ marginTop: 6, fontSize: 10, color: "var(--accent-amber)", lineHeight: 1.4 }}>
                     <div><strong>{conf.metric}:</strong></div>
                     <div style={{ marginTop: 2 }}>• {conf.source_a}: {conf.value_a}</div>
                     <div>• {conf.source_b}: {conf.value_b}</div>

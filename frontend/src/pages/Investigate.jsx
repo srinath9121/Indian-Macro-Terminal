@@ -15,12 +15,12 @@ const C = {
   panel: "var(--bg-card)",
   inset: "var(--bg-inset)",
   hi: "var(--bg-panel-alt)",
-  hiBorder: "#5b7a9c",
-  green: "#10b981",
-  red: "#f43f5e",
-  amber: "#f59e0b",
-  steel: "#8fb3d9",
-  muted: "#64748b",
+  hiBorder: "var(--border-default)",
+  green: "var(--accent-green)",
+  red: "var(--accent-red)",
+  amber: "var(--accent-amber)",
+  steel: "var(--accent-teal)",
+  muted: "var(--text-muted)",
 };
 
 const STATUS_TONE = {
@@ -55,8 +55,8 @@ function Ref({ id }) {
       onClick={(e) => { e.stopPropagation(); setFocus(on ? null : id); }}
       title={`Highlight evidence ${id}`}
       style={{
-        border: `1px solid ${on ? C.hiBorder : "#243041"}`,
-        background: on ? "#16202e" : C.inset,
+        border: `1px solid ${on ? C.hiBorder : "var(--border-subtle)"}`,
+        background: on ? "var(--bg-inset)" : C.inset,
         color: on ? "#e6edf5" : C.steel,
         fontFamily: "var(--mono)", fontSize: 9, lineHeight: "13px",
         padding: "0 4px", borderRadius: 1, cursor: "pointer", marginRight: 3,
@@ -100,10 +100,10 @@ const useHitInfo = (refs) => {
 function ProbabilityScale({ p }) {
   return (
     <div>
-      <div style={{ position: "relative", height: 6, background: "#141b26", marginTop: 6 }}>
+      <div style={{ position: "relative", height: 6, background: "var(--bg-inset)", marginTop: 6 }}>
         <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${p * 100}%`, background: C.steel }} />
         {ESTIMATIVE_BANDS.slice(0, -1).map((b) => (
-          <div key={b.max} style={{ position: "absolute", left: `${b.max * 100}%`, top: -2, bottom: -2, width: 1, background: "#0d1117" }} />
+          <div key={b.max} style={{ position: "absolute", left: `${b.max * 100}%`, top: -2, bottom: -2, width: 1, background: "var(--bg-card)" }} />
         ))}
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "var(--mono)", fontSize: 8, color: "var(--text-micro)", marginTop: 3 }}>
@@ -143,7 +143,7 @@ function CaseHeader({ c, runNote, onRun }) {
               onKeyDown={(e) => { if (e.key === "Enter") onRun(q); }}
               spellCheck={false}
               style={{
-                flex: 1, minWidth: 0, background: C.inset, border: "1px solid #243041", borderRadius: 2,
+                flex: 1, minWidth: 0, background: C.inset, border: "1px solid var(--border-subtle)", borderRadius: 2,
                 color: "var(--text-primary)", fontFamily: "var(--sans)", fontSize: 12.5, padding: "6px 8px", outline: "none",
               }}
             />
@@ -151,7 +151,7 @@ function CaseHeader({ c, runNote, onRun }) {
               id="inv-run"
               onClick={() => onRun(q)}
               style={{
-                background: "#141c28", border: "1px solid #2b374a", color: "var(--text-secondary)", borderRadius: 2,
+                background: "var(--bg-panel-alt)", border: "1px solid var(--border-subtle)", color: "var(--text-secondary)", borderRadius: 2,
                 fontFamily: "var(--mono)", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.06em", padding: "0 12px", cursor: "pointer",
                 display: "inline-flex", alignItems: "center", gap: 4,
               }}
@@ -238,12 +238,12 @@ function Hypotheses({ list }) {
               </span>
               <span style={{ fontFamily: "var(--mono)", fontSize: 10.5, color: "var(--text-primary)", fontVariantNumeric: "tabular-nums", fontWeight: 700 }}>{Math.round(h.p * 100)}%</span>
             </div>
-            <div style={{ height: 3, background: "#141b26", marginTop: 4, borderRadius: 1, overflow: "hidden" }}>
+            <div style={{ height: 3, background: "var(--bg-inset)", marginTop: 4, borderRadius: 1, overflow: "hidden" }}>
               <div
                 style={{
                   height: "100%",
                   width: `${h.p * 100}%`,
-                  background: i === 0 ? "var(--accent-teal)" : "#3f5873",
+                  background: i === 0 ? "var(--accent-teal)" : "var(--accent-teal)",
                   transition: "width 0.5s cubic-bezier(0.16, 1, 0.3, 1)",
                 }}
               />
@@ -271,7 +271,7 @@ function Step({ s, n, last }) {
         <div style={{ fontFamily: "var(--mono)", fontSize: 13, fontWeight: 650, color: "var(--text-primary)", marginTop: 4, fontVariantNumeric: "tabular-nums" }}>
           {Math.round(s.conf * 100)}%
         </div>
-        <div style={{ height: 2, background: "#141b26", marginTop: 3 }}>
+        <div style={{ height: 2, background: "var(--bg-inset)", marginTop: 3 }}>
           <div style={{ height: "100%", width: `${s.conf * 100}%`, background: tone }} />
         </div>
       </div>
@@ -293,7 +293,7 @@ function ObservationRow({ o, onAudit }) {
               onClick={() => onAudit(o.calc_id || o.refs?.[0] || o.metric)}
               title="Inspect calculation & raw input provenance"
               style={{
-                background: "#16202e", border: "1px solid #2b3a4e", color: "var(--accent-teal, #8fb3d9)",
+                background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", color: "var(--accent-teal, var(--accent-teal))",
                 fontFamily: "var(--mono)", fontSize: 8, padding: "0 4px", borderRadius: 1, cursor: "pointer"
               }}
             >
@@ -361,7 +361,7 @@ function Contradiction({ x, last, onAudit }) {
               onClick={() => onAudit(x.refs?.[0] || "CONF-01-CRUDE-BASKET")}
               title="Inspect contradiction provenance & authority priority"
               style={{
-                background: "#16202e", border: "1px solid #2b3a4e", color: C.amber,
+                background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", color: C.amber,
                 fontFamily: "var(--mono)", fontSize: 8, padding: "0 4px", borderRadius: 1, cursor: "pointer"
               }}
             >
@@ -397,7 +397,7 @@ function EvidenceRow({ e, onAudit }) {
               onClick={(ev) => { ev.stopPropagation(); onAudit(e.id); }}
               title={`Audit provenance & PIT lineage for ${e.id}`}
               style={{
-                background: "#16202e", border: "1px solid #2b3a4e", color: "var(--accent-teal, #8fb3d9)",
+                background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", color: "var(--accent-teal, var(--accent-teal))",
                 fontFamily: "var(--mono)", fontSize: 8, padding: "0 3px", borderRadius: 1, cursor: "pointer"
               }}
             >
@@ -412,8 +412,8 @@ function EvidenceRow({ e, onAudit }) {
       <td style={{ fontFamily: "var(--sans)", color: "var(--text-secondary)", lineHeight: 1.45 }}>{e.excerpt}</td>
       <td style={{ textAlign: "right" }}>
         <div style={{ fontVariantNumeric: "tabular-nums" }}>{(e.relevance ?? 0).toFixed(2)}</div>
-        <div style={{ height: 2, background: "#141b26", marginTop: 2 }}>
-          <div style={{ height: "100%", width: `${(e.relevance ?? 0) * 100}%`, background: "#3f5873" }} />
+        <div style={{ height: 2, background: "var(--bg-inset)", marginTop: 2 }}>
+          <div style={{ height: "100%", width: `${(e.relevance ?? 0) * 100}%`, background: "var(--accent-teal)" }} />
         </div>
       </td>
       <td style={{ textAlign: "center", fontWeight: 700 }}>
@@ -431,7 +431,7 @@ function TimelineRow({ t, last }) {
     <div style={{ display: "grid", gridTemplateColumns: "82px 14px minmax(0,1fr)", padding: "0 10px", ...hitStyle(hit, hasFocus) }}>
       <div style={{ fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--text-muted)", padding: "6px 0" }}>{t.ts}</div>
       <div style={{ position: "relative" }}>
-        <div style={{ position: "absolute", left: 4, top: 0, bottom: last ? "50%" : 0, width: 1, background: "#243041" }} />
+        <div style={{ position: "absolute", left: 4, top: 0, bottom: last ? "50%" : 0, width: 1, background: "var(--border-subtle)" }} />
         <div style={{ position: "absolute", left: 2, top: 10, width: 5, height: 5, background: t.kind === "SOCIAL" ? C.red : C.steel }} />
       </div>
       <div style={{ padding: "5px 0", borderBottom: last ? "none" : "1px solid var(--border-subtle)" }}>
@@ -599,9 +599,9 @@ export default function Investigate() {
                   id="btn-inspect-focus"
                   onClick={() => setInspectTargetId(focus)}
                   style={{
-                    background: "#141c28",
-                    border: "1px solid var(--accent-teal, #8fb3d9)",
-                    color: "var(--accent-teal, #8fb3d9)",
+                    background: "var(--bg-panel-alt)",
+                    border: "1px solid var(--accent-teal, var(--accent-teal))",
+                    color: "var(--accent-teal, var(--accent-teal))",
                     fontFamily: "var(--mono)",
                     fontSize: 8.5,
                     fontWeight: 700,

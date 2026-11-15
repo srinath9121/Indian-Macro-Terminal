@@ -30,29 +30,29 @@ const MULTI_ASSET_DATA = [
 ];
 
 const MARKETS_TABLE_COLS = [
-  { key: "symbol",    label: "ASSET",       type: "ticker" },
-  { key: "sector",    label: "SECTOR",      align: "left" },
-  { key: "price",     label: "PRICE",       type: "price",    align: "right" },
-  { key: "pctChange", label: "1D",          type: "change",   align: "right" },
-  { key: "volumeZ",   label: "VOL (σ)",     type: "zScore",   align: "right" },
-  { key: "oiChange",  label: "OI (%)",      type: "oiChange", align: "right" },
-  { key: "deliveryPct", label: "DELIV %",   align: "right" },
-  { key: "severity",  label: "ANOMALY",     type: "severity", align: "center" },
-  { key: "timestamp", label: "TIMESTAMP",   type: "source",   align: "right" },
+  { key: "symbol",    label: "ASSET",             type: "ticker" },
+  { key: "sector",    label: "SECTOR",            align: "left" },
+  { key: "price",     label: "PRICE",             type: "price",    align: "right" },
+  { key: "pctChange", label: "1D CHANGE",         type: "change",   align: "right" },
+  { key: "volumeZ",   label: "UNUSUAL VOLUME",    type: "zScore",   align: "right" },
+  { key: "oiChange",  label: "OPEN INTEREST CHG", type: "oiChange", align: "right" },
+  { key: "deliveryPct", label: "DELIVERY %",      align: "right" },
+  { key: "severity",  label: "ANOMALY",           type: "severity", align: "center" },
+  { key: "timestamp", label: "TIMESTAMP",         type: "source",   align: "right" },
 ];
 
 const FO_TABLE_COLS = [
-  { key: "symbol",          label: "DERIVATIVE",     type: "ticker" },
-  { key: "underlying",      label: "SEGMENT",        align: "left" },
-  { key: "spot",            label: "SPOT (₹)",       type: "price",  align: "right" },
-  { key: "futures_price",   label: "FUTURES (₹)",    type: "price",  align: "right" },
-  { key: "basis_pts",       label: "BASIS (PTS)",    align: "right" },
-  { key: "basis_pct",       label: "BASIS (%)",      align: "right" },
-  { key: "oi_change_pct",   label: "Δ OI (%)",       type: "oiChange", align: "right" },
-  { key: "buildup",         label: "BUILDUP STATE",  align: "center" },
-  { key: "pcr",             label: "PCR",            align: "right" },
-  { key: "iv",              label: "IV (%)",         align: "right" },
-  { key: "delivery_pct",    label: "DELIV %",        align: "right" },
+  { key: "symbol",          label: "DERIVATIVE",             type: "ticker" },
+  { key: "underlying",      label: "SEGMENT",                align: "left" },
+  { key: "spot",            label: "SPOT (₹)",               type: "price",  align: "right" },
+  { key: "futures_price",   label: "FUTURES (₹)",            type: "price",  align: "right" },
+  { key: "basis_pts",       label: "BASIS (PTS)",            align: "right" },
+  { key: "basis_pct",       label: "BASIS (%)",              align: "right" },
+  { key: "oi_change_pct",   label: "OPEN INTEREST CHG",      type: "oiChange", align: "right" },
+  { key: "buildup",         label: "BUILDUP STATE",          align: "center" },
+  { key: "pcr",             label: "PUT-CALL RATIO (PCR)",   align: "right" },
+  { key: "iv",              label: "IMPLIED VOLATILITY (IV)",align: "right" },
+  { key: "delivery_pct",    label: "DELIVERY %",             align: "right" },
 ];
 
 const SECTORS_LIST = [
@@ -322,10 +322,10 @@ export default function Markets() {
 
         {/* ── CONDITIONAL SURFACE 1: CASH MULTI-ASSET MATRIX ── */}
         {activeTab === "multi_asset" && (
-          <div className="bg-surface border border-border-subtle rounded-card p-4 shadow-card">
+          <div className="bg-surface border border-border-subtle rounded-card shadow-card">
             <InstitutionalTable
               title="Top Traded Indian Equities"
-              subtitle="Real-time prices, delivery volumes, and statistical activity across benchmark constituents"
+              subtitle="Live pricing, institutional delivery volume, and statistical activity across benchmark constituents."
               data={multiAssetTableData}
               columns={MARKETS_TABLE_COLS}
               defaultSortKey="volumeZ"
@@ -340,12 +340,19 @@ export default function Markets() {
           <div className="bg-surface border border-border-subtle rounded-card p-4 shadow-card">
             <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ fontSize: 12, fontWeight: 700 }}>Futures & Options Positioning</span>
-                <span style={{ fontSize: 9.5, color: "var(--text-muted)", fontWeight: 400 }}>Spot vs. Futures Basis and Derivatives Open Interest</span>
+                <span style={{ fontSize: 12, fontWeight: 700 }}>Futures & Options Market Sentiment</span>
+                <span style={{ fontSize: 9.5, color: "var(--text-muted)", fontWeight: 400 }}>Derivatives open interest analysis identifying institutional accumulation and short defense.</span>
               </div>
-              <span style={{ fontSize: 8.5, background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "2px 8px", borderRadius: 3, color: "var(--accent-teal)", fontFamily: "var(--mono)", fontWeight: 600 }}>
-                {foData.length} Tracked Contracts
-              </span>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                {foData.some(r => r.is_synthetic || r.freshness === "SYNTHETIC_TEST_ONLY") && (
+                  <span style={{ fontSize: 8.5, background: "var(--badge-amber-bg)", border: "1px solid rgba(180, 83, 9, 0.25)", padding: "2px 8px", borderRadius: 3, color: "var(--accent-amber)", fontFamily: "var(--mono)", fontWeight: 600 }}>
+                    Simulated Baseline (EOD Reference)
+                  </span>
+                )}
+                <span style={{ fontSize: 8.5, background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "2px 8px", borderRadius: 3, color: "var(--accent-teal)", fontFamily: "var(--mono)", fontWeight: 600 }}>
+                  {foData.length} Tracked Contracts
+                </span>
+              </div>
             </div>
 
             <div style={{ overflowX: "auto" }}>
@@ -478,8 +485,8 @@ export default function Markets() {
           <div className="bg-surface border border-border-subtle rounded-card p-4 shadow-card">
             <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
-                <span style={{ fontSize: 12, fontWeight: 700 }}>High-Conviction Delivery Shares</span>
-                <span style={{ fontSize: 9.5, color: "var(--text-muted)", marginLeft: 8 }}>Cash market deliveries above 50% indicating institutional accumulation</span>
+                <span style={{ fontSize: 12, fontWeight: 700 }}>Institutional Delivery Insights</span>
+                <span style={{ fontSize: 9.5, color: "var(--text-muted)", marginLeft: 8 }}>Tracking real equity ownership transfers vs. intraday speculative noise.</span>
               </div>
               <span style={{ fontSize: 8.5, color: "var(--accent-green)", backgroundColor: "var(--badge-green-bg)", fontFamily: "var(--mono)", fontWeight: 700, padding: "2px 8px", borderRadius: 3 }}>
                 ● &gt;50% Delivery Filter

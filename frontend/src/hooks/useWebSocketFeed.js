@@ -17,6 +17,15 @@ import { useEffect, useRef, useCallback } from "react";
 import { useTerminalStore } from "../store/useTerminalStore";
 
 const WS_URL = (() => {
+  if (import.meta.env.VITE_WS_BASE_URL) {
+    const base = import.meta.env.VITE_WS_BASE_URL.replace(/\/$/, "");
+    return `${base}/ws/feed`;
+  }
+  if (import.meta.env.VITE_API_BASE_URL) {
+    const wsProto = import.meta.env.VITE_API_BASE_URL.startsWith("https") ? "wss:" : "ws:";
+    const cleanHost = import.meta.env.VITE_API_BASE_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
+    return `${wsProto}//${cleanHost}/ws/feed`;
+  }
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
   const host  = window.location.host;        // includes port
   return `${proto}//${host}/ws/feed`;
@@ -40,6 +49,7 @@ export function useWebSocketFeed() {
           marketData: signals.MARKET ?? useTerminalStore.getState().marketData,
           lastUpdated: signals.timestamp ?? new Date().toISOString(),
           wsConnected: true,
+          isBackendWaking: false,
         });
       }
       retryDelay.current = MIN_RECONNECT_MS;
@@ -85,7 +95,7 @@ export function useWebSocketFeed() {
 
     ws.onopen = () => {
       console.info("[WS] Connected →", WS_URL);
-      useTerminalStore.setState({ wsConnected: true });
+      useTerminalStore.setState({ wsConnected: true, isBackendWaking: false });
     };
 
     ws.onmessage = (evt) => {

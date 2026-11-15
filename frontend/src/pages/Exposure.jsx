@@ -97,7 +97,7 @@ export default function Exposure() {
             <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "2px 6px", borderRadius: 2, fontWeight: 700 }}>
               PIT AUDIT SAFE: known_at &le; t
             </span>
-            <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "#1b1408", border: "1px solid #3d2d10", padding: "2px 6px", borderRadius: 2, fontWeight: 700 }}>
+            <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "var(--badge-amber-bg)", border: "1px solid var(--border-subtle)", padding: "2px 6px", borderRadius: 2, fontWeight: 700 }}>
               SEBI CONSOLIDATED TTM
             </span>
           </div>
@@ -203,7 +203,7 @@ export default function Exposure() {
                     regime: snap.operating_margin_regime,
                   })}
                   style={{
-                    background: "#161b22",
+                    background: "var(--bg-inset)",
                     border: "1px solid var(--accent-teal)",
                     color: "var(--accent-teal)",
                     padding: "2px 6px",
@@ -240,7 +240,7 @@ export default function Exposure() {
                     calculation: "Sum of latest 4 quarterly reported operating revenues prior to point-in-time cutoff.",
                     regime: snap.revenue_growth_regime
                   })}
-                  style={{ background: "#161b22", border: "1px solid var(--border-default)", padding: "6px 8px", borderRadius: 2, cursor: "pointer" }}
+                  style={{ background: "var(--bg-inset)", border: "1px solid var(--border-default)", padding: "6px 8px", borderRadius: 2, cursor: "pointer" }}
                 >
                   <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>Revenue TTM</div>
                   <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", marginTop: 2 }}>
@@ -262,7 +262,7 @@ export default function Exposure() {
                     calculation: "(TTM Operating Profit + Depreciation) / TTM Revenue * 100",
                     regime: snap.operating_margin_regime
                   })}
-                  style={{ background: "#161b22", border: "1px solid var(--border-default)", padding: "6px 8px", borderRadius: 2, cursor: "pointer" }}
+                  style={{ background: "var(--bg-inset)", border: "1px solid var(--border-default)", padding: "6px 8px", borderRadius: 2, cursor: "pointer" }}
                 >
                   <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>EBITDA Margin</div>
                   <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)", marginTop: 2 }}>
@@ -284,7 +284,7 @@ export default function Exposure() {
                     calculation: "Total Gross Borrowings - (Cash & Cash Equivalents + Current Liquid Investments)",
                     regime: snap.leverage_regime
                   })}
-                  style={{ background: "#161b22", border: "1px solid var(--border-default)", padding: "6px 8px", borderRadius: 2, cursor: "pointer" }}
+                  style={{ background: "var(--bg-inset)", border: "1px solid var(--border-default)", padding: "6px 8px", borderRadius: 2, cursor: "pointer" }}
                 >
                   <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>Net Debt</div>
                   <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: (snap.net_debt_cr || 0) > 0 ? "var(--accent-amber)" : "var(--accent-green)", marginTop: 2 }}>
@@ -306,7 +306,7 @@ export default function Exposure() {
                     calculation: "EBIT_ttm / Finance Costs_ttm (guarded against zero/negative denominators; never defaulted to 0)",
                     regime: (snap.interest_coverage || 99) < 2.0 ? "VULNERABLE" : "SOUND"
                   })}
-                  style={{ background: "#161b22", border: "1px solid var(--border-default)", padding: "6px 8px", borderRadius: 2, cursor: "pointer" }}
+                  style={{ background: "var(--bg-inset)", border: "1px solid var(--border-default)", padding: "6px 8px", borderRadius: 2, cursor: "pointer" }}
                 >
                   <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>Interest Coverage</div>
                   <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: snap.interest_coverage === null ? "var(--accent-teal)" : snap.interest_coverage < 2.0 ? "var(--accent-red)" : "var(--accent-green)", marginTop: 2 }}>
@@ -328,7 +328,7 @@ export default function Exposure() {
                     calculation: "DSO (Receivables/Revenue*365) + DIO (Inventory/COGS*365) - DPO (Payables/COGS*365)",
                     regime: "WORKING_CAPITAL_EFFICIENCY"
                   })}
-                  style={{ background: "#161b22", border: "1px solid var(--border-default)", padding: "6px 8px", borderRadius: 2, cursor: "pointer" }}
+                  style={{ background: "var(--bg-inset)", border: "1px solid var(--border-default)", padding: "6px 8px", borderRadius: 2, cursor: "pointer" }}
                 >
                   <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>Working Capital CCC</div>
                   <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", marginTop: 2 }}>
@@ -350,7 +350,7 @@ export default function Exposure() {
                     calculation: "Market Capitalisation / TTM Consolidated PAT. EV = MktCap + NetDebt.",
                     regime: "VALUATION_CONTEXT"
                   })}
-                  style={{ background: "#161b22", border: "1px solid var(--border-default)", padding: "6px 8px", borderRadius: 2, cursor: "pointer" }}
+                  style={{ background: "var(--bg-inset)", border: "1px solid var(--border-default)", padding: "6px 8px", borderRadius: 2, cursor: "pointer" }}
                 >
                   <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>P/E Multiple</div>
                   <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)", marginTop: 2 }}>
@@ -390,7 +390,7 @@ export default function Exposure() {
               <div className="exposure-split-grid">
                 
                 {/* DISCLOSED FACTOR EXPOSURES */}
-                <div style={{ background: "#161b22", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+                <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
                   <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span>Audited Factor Exposures (Commodity, FX & Rate)</span>
                     <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>ANNUAL REPORT NOTES</span>
@@ -443,7 +443,7 @@ export default function Exposure() {
                 </div>
 
                 {/* BALANCE-SHEET TRANSMISSION EDGES */}
-                <div style={{ background: "#161b22", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+                <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
                   <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span>Financial Channel Transmission Edges</span>
                     <span style={{ fontSize: 8.5, color: "var(--text-muted)" }}>SHOCK &rarr; CHANNEL &rarr; TARGET</span>

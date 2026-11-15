@@ -823,7 +823,7 @@ class AnomalyEngine:
             {"sym": "USDINR-FUT", "price": 83.26,   "pct": 0.12, "vol": 3.8e6, "news": 3},
         ]
 
-        # Update with live Adani prices if available
+        # Update with live Adani and market prices if available
         for item in seed_universe:
             sym = item["sym"]
             if sym in adani_prices:
@@ -831,6 +831,15 @@ class AnomalyEngine:
                 if isinstance(p_data, dict):
                     item["price"] = p_data.get("price", item["price"])
                     item["pct"] = p_data.get("pct", item["pct"])
+                    item["freshness"] = "LIVE_EXCHANGE"
+            elif sym in market_state:
+                m_data = market_state[sym]
+                if isinstance(m_data, dict):
+                    item["price"] = m_data.get("price", item["price"])
+                    item["pct"] = m_data.get("pct_change", m_data.get("pChange", item["pct"]))
+                    item["freshness"] = "LIVE_EXCHANGE"
+            else:
+                item["freshness"] = "SEED_BASELINE"
 
         results = []
         for item in seed_universe:
@@ -873,11 +882,25 @@ class AnomalyEngine:
         nifty = mkt.get("NIFTY", {})
         mkt_ret = nifty.get("pChange", 0.0) if isinstance(nifty, dict) else 0.0
 
+        # Look up live price, pct_change, and volume if available
+        found_price = 1000.0
+        found_pct = 0.0
+        found_vol = profile["base_vol"]
+
+        adani_prices = mkt.get("adani_prices", {})
+        if symbol in adani_prices and isinstance(adani_prices[symbol], dict):
+            found_price = adani_prices[symbol].get("price", found_price)
+            found_pct = adani_prices[symbol].get("pct", found_pct)
+        elif symbol in mkt and isinstance(mkt[symbol], dict):
+            found_price = mkt[symbol].get("price", found_price)
+            found_pct = mkt[symbol].get("pct_change", mkt[symbol].get("pChange", found_pct))
+            found_vol = mkt[symbol].get("volume", found_vol)
+
         eval_res = self.evaluate_asset(
             symbol=symbol,
-            price=1000.0,
-            pct_change=0.0,
-            volume=profile["base_vol"],
+            price=found_price,
+            pct_change=found_pct,
+            volume=found_vol,
             market_return=mkt_ret
         )
 

@@ -26,9 +26,10 @@ export const useTerminalStore = create((set, get) => ({
   alertsData:   null,
 
   // ── Meta ──────────────────────────────────────────────────────────────────
-  isLoading:   true,
-  lastUpdated: null,
-  wsConnected: false,   // set true by useWebSocketFeed when socket is OPEN
+  isLoading:       true,
+  lastUpdated:     null,
+  wsConnected:     false,   // set true by useWebSocketFeed when socket is OPEN
+  isBackendWaking: false,   // set true when Render backend is waking up from cold start
 
   // ── HTTP fetch (fallback / initial load) ──────────────────────────────────
   fetchData: async () => {

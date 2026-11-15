@@ -107,45 +107,11 @@ MARKET_TICKERS = {
 
 # ─────────────────────────────────────────────────────
 # MODULE-LEVEL INDEX CACHE (Fix B)
-# Runs a background thread every 5 min via threading.Timer.
-# This prevents Render's 512MB RAM limit from killing the yfinance
-# process when called on a request — the cache is always warm.
+# Warm index cache populated directly by unified_sync_service()
+# (Consolidated to prevent overlapping yfinance loops and keep RAM well below 512MB)
 # ─────────────────────────────────────────────────────
 _INDEX_CACHE: dict = {}
 
-def _refresh_index_cache():
-    """Fetch all market-index tickers via yfinance and write to _INDEX_CACHE."""
-    global _INDEX_CACHE
-    _log = logging.getLogger(__name__)
-    try:
-        for sym in MARKET_TICKERS.values():
-            try:
-                hist = yf.Ticker(sym).history(period="5d")
-                if not hist.empty and len(hist) >= 1:
-                    curr = float(hist["Close"].iloc[-1])
-                    prev = float(hist["Close"].iloc[-2]) if len(hist) >= 2 else curr
-                    ch   = curr - prev
-                    p_ch = round(ch / prev * 100, 2) if prev > 0 else 0.0
-                    _INDEX_CACHE[sym] = {
-                        "price":   round(curr, 2),
-                        "change":  round(ch, 2),
-                        "pChange": p_ch,
-                        "is_up":   ch >= 0,
-                    }
-            except Exception as e:
-                _log.warning(f"Index cache: {sym} failed — {e}")
-        _log.info(f"Index cache refreshed ({len(_INDEX_CACHE)} tickers)")
-    except Exception as e:
-        _log.error(f"Index cache refresh error: {e}")
-    finally:
-        t = threading.Timer(300, _refresh_index_cache)   # reschedule every 5 min
-        t.daemon = True
-        t.start()
-
-# Start on import: wait 15s so uvicorn finishes binding first
-_t0 = threading.Timer(15, _refresh_index_cache)
-_t0.daemon = True
-_t0.start()
 
 # ─────────────────────────────────────────────────────
 # CACHE
@@ -290,13 +256,35 @@ async def unified_sync_service():
                 except Exception as e:
                     logger.warning(f"NSE fallback failed: {e}")
 
-            # ── _INDEX_CACHE merge (Fix B) ──
-            # For any index still missing after the batch download + NSE fallback,
-            # use the background-thread cache that's refreshed every 5 min.
+            # ── Warm _INDEX_CACHE directly from batch download / NSE ──
             for name, sym in MARKET_TICKERS.items():
-                if name not in m_res and sym in _INDEX_CACHE:
+                if name in m_res:
+                    _INDEX_CACHE[sym] = m_res[name]
+                elif sym in _INDEX_CACHE:
                     m_res[name] = _INDEX_CACHE[sym]
-                    logger.info(f"Using _INDEX_CACHE for {name} ({sym})")
+
+            # ── Render Free-Tier Fallback: Hydrate missing indices from EOD snapshot ──
+            if "NIFTY" not in m_res:
+                try:
+                    snap_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend", "public", "data", "indices.json")
+                    if os.path.exists(snap_path):
+                        with open(snap_path, "r", encoding="utf-8") as sf:
+                            snap_data = json.load(sf)
+                            for item in snap_data.get("data", []):
+                                iname = item.get("name", "")
+                                s_key = "NIFTY" if "NIFTY 50" in iname else "SENSEX" if "SENSEX" in iname else "BANKNIFTY" if "BANK" in iname else "INDIAVIX" if "VIX" in iname else iname
+                                if s_key not in m_res:
+                                    m_res[s_key] = {
+                                        "price": item.get("value"),
+                                        "change": item.get("change"),
+                                        "pChange": item.get("pChange"),
+                                        "is_up": (item.get("change") or 0) >= 0,
+                                        "freshness": "EOD_SNAPSHOT",
+                                        "timestamp": snap_data.get("timestamp")
+                                    }
+                            logger.info("Hydrated market indices from static EOD snapshot")
+                except Exception as e_snap:
+                    logger.warning(f"Static EOD hydration failed: {e_snap}")
 
 
             # ── Run Data Validation (Block C) ──
@@ -629,8 +617,21 @@ async def unified_sync_service():
             logger.info("Sync complete.")
         except Exception as e:
             logger.error(f"Sync failed: {e}")
+        finally:
+            try:
+                del df
+            except Exception:
+                pass
+            import gc
+            gc.collect()
 
-        await asyncio.sleep(60)     # 1-minute interval (Every Minute Update)
+        # Dynamic sleep: 180s during market hours, 900s off-hours / weekend (512MB RAM & rate limit protection)
+        now_ist = datetime.now(IST)
+        is_market_hours = (now_ist.weekday() < 5) and (
+            now_ist.replace(hour=9, minute=15, second=0, microsecond=0) <= now_ist <= now_ist.replace(hour=15, minute=30, second=0, microsecond=0)
+        )
+        sleep_interval = 180 if is_market_hours else 900
+        await asyncio.sleep(sleep_interval)
 
 # ─────────────────────────────────────────────────────
 # LIFESPAN & APP
@@ -1001,23 +1002,6 @@ async def api_adani():
         })
     return {"stocks": stocks, "count": len(stocks), "timestamp": GLOBAL_STATE.get("last_sync")}
 
-@app.get("/api/alerts")
-async def api_alerts():
-    alerts = GLOBAL_STATE.get("minute_alerts", [])
-    return {"alerts": alerts, "count": len(alerts), "timestamp": GLOBAL_STATE.get("last_sync")}
-
-@app.get("/api/fii-history")
-async def api_fii_history():
-    flows = get_live_fii_dii()
-    fii = flows.get("fii", {})
-    dii = flows.get("dii", {})
-    return {
-        "fii": {"net": fii.get("net_value", 0.0), "buy": fii.get("buy_value", 0.0), "sell": fii.get("sell_value", 0.0), "date": fii.get("date", "")},
-        "dii": {"net": dii.get("net_value", 0.0), "buy": dii.get("buy_value", 0.0), "sell": dii.get("sell_value", 0.0), "date": dii.get("date", "")},
-        "unavailable": flows.get("unavailable", False),
-        "provenance": flows.get("provenance", "NSE Official Daily EOD")
-    }
-
 @app.get("/api/india-risk-score")
 async def api_irs():
     cached = get_cached("irs_endpoint")
@@ -1311,7 +1295,7 @@ async def api_research_phase10_audit(event_id: Optional[str] = None):
 @app.get("/api/anomalies/scan")
 async def api_anomalies_scan():
     """Returns generalized multi-asset statistical anomaly scan rankings with cluster links and alert density."""
-    market_data = GLOBAL_STATE.get("market", {})
+    market_data = {**GLOBAL_STATE.get("market", {}), "adani_prices": GLOBAL_STATE.get("adani_prices", {})}
     results = anomaly_engine.scan_monitored_universe(market_data)
     clusters = anomaly_engine.detect_anomaly_clusters(results)
     diagnostics = anomaly_engine.get_alert_density_diagnostics(results)
@@ -1326,7 +1310,7 @@ async def api_anomalies_scan():
 @app.get("/api/anomalies/clusters")
 async def api_anomalies_clusters():
     """Returns active macroeconomic anomaly clusters."""
-    market_data = GLOBAL_STATE.get("market", {})
+    market_data = {**GLOBAL_STATE.get("market", {}), "adani_prices": GLOBAL_STATE.get("adani_prices", {})}
     results = anomaly_engine.scan_monitored_universe(market_data)
     clusters = anomaly_engine.detect_anomaly_clusters(results)
     return {"clusters": clusters, "count": len(clusters), "timestamp": datetime.now(IST).isoformat()}
@@ -1334,7 +1318,7 @@ async def api_anomalies_clusters():
 @app.get("/api/anomalies/diagnostics")
 async def api_anomalies_diagnostics():
     """Returns alert density and multiple testing diagnostics."""
-    market_data = GLOBAL_STATE.get("market", {})
+    market_data = {**GLOBAL_STATE.get("market", {}), "adani_prices": GLOBAL_STATE.get("adani_prices", {})}
     results = anomaly_engine.scan_monitored_universe(market_data)
     return anomaly_engine.get_alert_density_diagnostics(results)
 
@@ -1605,16 +1589,6 @@ async def api_scenarios_get(scenario_id: str):
     if defn:
         return defn
     return JSONResponse(status_code=404, content={"error": "SCENARIO_NOT_FOUND", "scenario_id": scenario_id})
-
-@app.get("/api/evidence/all")
-async def api_evidence_all():
-    """Returns all verified evidence records with provenance tags."""
-    return {"evidence": evidence_engine.get_all_evidence(), "count": len(evidence_engine.get_all_evidence())}
-
-@app.get("/api/evidence/search")
-async def api_evidence_search(q: str = "", category: str = "", tag: str = ""):
-    """RAG Evidence retrieval by query string, category or tag (backward compatibility)."""
-    return {"results": evidence_engine.search_evidence(query=q, category=category, tag=tag)}
 
 # ─────────────────────────────────────────────────────
 # PHASE 12: RAG / EVIDENCE RETRIEVAL ENDPOINTS
@@ -2299,24 +2273,25 @@ async def api_sentiment(request: Request, text: str):
     
     # HuggingFace FinBERT Inference API
     API_URL = "https://api-inference.huggingface.co/models/ProsusAI/finbert"
-    # Using a public default key or none since this is an open model but rate limited
     hf_token = os.environ.get("HF_TOKEN", "")
     headers = {"Authorization": f"Bearer {hf_token}"} if hf_token else {}
     
     try:
-        async with aiohttp.ClientSession() as session:
-            async with session.post(API_URL, headers=headers, json={"inputs": text}) as response:
-                if response.status == 200:
-                    data = await response.json()
-                    # data is [[{'label': 'positive', 'score': 0.9}, ...]]
-                    if data and isinstance(data, list) and len(data) > 0:
-                        top = sorted(data[0], key=lambda x: x['score'], reverse=True)[0]
-                        label = top['label']
-                        score = top['score']
-                        bias = "bullish" if label == "positive" else "bearish" if label == "negative" else "neutral"
-                        res = {"label": label, "score": score, "bias": bias}
-                        set_cached(cache_key, res, 3600)
-                        return res
+        loop = asyncio.get_event_loop()
+        def _call_finbert():
+            return requests.post(API_URL, headers=headers, json={"inputs": text}, timeout=4.0)
+        
+        response = await loop.run_in_executor(None, _call_finbert)
+        if response.status_code == 200:
+            data = response.json()
+            if data and isinstance(data, list) and len(data) > 0:
+                top = sorted(data[0], key=lambda x: x['score'], reverse=True)[0]
+                label = top['label']
+                score = top['score']
+                bias = "bullish" if label == "positive" else "bearish" if label == "negative" else "neutral"
+                res = {"label": label, "score": score, "bias": bias}
+                set_cached(cache_key, res, 3600)
+                return res
     except Exception as e:
         pass
         
@@ -2534,6 +2509,7 @@ async def api_alerts():
         "medium_count": medium,
         "low_count":    low,
         "total":        len(structured),
+        "count":        len(structured[:50]),
         "timestamp":    datetime.now(IST).isoformat(),
     }
 

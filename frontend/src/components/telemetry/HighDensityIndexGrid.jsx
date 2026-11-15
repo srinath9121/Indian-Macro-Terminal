@@ -4,8 +4,8 @@ import TickValue from "../ui/TickValue";
 import { useTelemetry } from "./TelemetryContext";
 
 /**
- * HighDensityIndexGrid
- * Compact 6-cell horizontal monitor grid tracking major Indian indices and commodities
+ * HighDensityIndexGrid - Calm Editorial System
+ * Compact horizontal monitor grid tracking major Indian indices and commodities
  * with zero layout shifts and strict tabular figures.
  */
 export default function HighDensityIndexGrid() {
@@ -22,10 +22,9 @@ export default function HighDensityIndexGrid() {
 
   return (
     <div
+      className="grid gap-2"
       style={{
-        display: "grid",
-        gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
-        gap: 6,
+        gridTemplateColumns: `repeat(${items.length || 5}, minmax(0, 1fr))`,
       }}
     >
       {items.map((idx) => {
@@ -35,28 +34,19 @@ export default function HighDensityIndexGrid() {
         return (
           <div
             key={idx.symbol}
-            className="tactile-press-subtle"
-            style={{
-              background: "var(--bg-card)",
-              border: "1px solid var(--border-default)",
-              borderRadius: 2,
-              padding: "6px 8px",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-            }}
+            className="bg-surface border border-border-subtle rounded-card p-3 shadow-card flex flex-col justify-between hover:bg-surface-hover/30 transition-colors"
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>
+            <div className="flex justify-between items-center">
+              <span className="text-[11px] font-mono font-bold text-text-secondary">
                 {idx.symbol}
               </span>
-              <span style={{ fontSize: 8, fontFamily: "var(--mono)", color, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+              <span className={`text-[10px] font-mono font-bold tabular-nums ${isUp ? "text-market-bullish" : "text-market-bearish"}`}>
                 {formatTabular.percent(idx.pctChange, 2)}
               </span>
             </div>
 
-            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
-              <span style={{ fontSize: 13.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", fontVariantNumeric: "tabular-nums" }}>
+            <div className="flex items-baseline justify-between mt-1.5">
+              <span className="text-sm font-mono font-bold text-text-primary tabular-nums tabular-price">
                 <TickValue
                   value={idx.price}
                   format={(val) =>
@@ -66,18 +56,18 @@ export default function HighDensityIndexGrid() {
                   }
                 />
               </span>
-              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", fontVariantNumeric: "tabular-nums" }}>
+              <span className="text-[10px] font-mono text-text-muted tabular-nums tabular-price">
                 Δ {idx.change >= 0 ? "+" : ""}{formatTabular.price(idx.change, 2)}
               </span>
             </div>
 
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-muted)", marginTop: 4 }}>
+            <div className="flex justify-between text-[10px] font-mono text-text-muted mt-1.5">
               <span>L: {formatTabular.price(idx.low, 2)}</span>
               <span>H: {formatTabular.price(idx.high, 2)}</span>
             </div>
 
-            <div style={{ width: "100%", height: 14, marginTop: 4, paddingTop: 2, borderTop: "1px solid var(--border-subtle)" }}>
-              <Sparkline points={idx.sparkline} color={color} height={14} width={160} />
+            <div className="w-full h-4 mt-1.5 pt-1 border-t border-border-subtle">
+              <Sparkline points={idx.sparkline} color={color} height={14} width={150} />
             </div>
           </div>
         );

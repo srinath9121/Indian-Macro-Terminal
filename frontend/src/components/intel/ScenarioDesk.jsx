@@ -84,7 +84,7 @@ export default function ScenarioDesk() {
       {/* ── TOP TELEMETRY & SEMANTIC SEPARATION BANNER (Directive 30) ── */}
       <div
         style={{
-          background: "#080c12",
+          background: "var(--bg-inset)",
           border: "1px solid var(--border-default)",
           borderRadius: 2,
           padding: "8px 12px",
@@ -122,16 +122,16 @@ export default function ScenarioDesk() {
         </div>
 
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", background: "#1c120c", color: "var(--accent-amber)", border: "1px solid #4a2e15", padding: "3px 8px", borderRadius: 2 }}>
+          <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", background: "var(--badge-amber-bg)", color: "var(--accent-amber)", border: "1px solid var(--border-subtle)", padding: "3px 8px", borderRadius: 2 }}>
             HORIZON: {scenarioResult?.horizon || horizon} ({scenarioResult?.horizon === "20D" ? "Medium-Term" : scenarioResult?.horizon})
           </span>
-          <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", background: "#180d0d", color: "var(--accent-red)", border: "1px solid #4a1919", padding: "3px 8px", borderRadius: 2, fontWeight: 700 }}>
+          <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", background: "var(--badge-red-bg)", color: "var(--accent-red)", border: "1px solid var(--border-subtle)", padding: "3px 8px", borderRadius: 2, fontWeight: 700 }}>
             SIMULATION ONLY · NO BUY/SELL
           </span>
           <button
             onClick={openInspector}
             style={{
-              background: "#0c1824",
+              background: "var(--bg-panel-alt)",
               border: "1px solid var(--accent-teal)",
               color: "var(--accent-teal)",
               padding: "4px 10px",
@@ -148,7 +148,7 @@ export default function ScenarioDesk() {
       </div>
 
       {/* ── INTERACTIVE SHOCK CONTROL CONSOLE (Directives 4, 6) ── */}
-      <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
+      <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
         
         {/* TEMPLATE QUICK PRESETS */}
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10, borderBottom: "1px solid var(--border-subtle)", paddingBottom: 8 }}>
@@ -158,7 +158,7 @@ export default function ScenarioDesk() {
               key={tpl.id}
               onClick={() => handleApplyTemplate(tpl)}
               style={{
-                background: shockVariable === tpl.shock_variable && shockValue === tpl.shock_value ? "var(--accent-teal)" : "#070a0f",
+                background: shockVariable === tpl.shock_variable && shockValue === tpl.shock_value ? "var(--accent-teal)" : "var(--bg-inset)",
                 color: shockVariable === tpl.shock_variable && shockValue === tpl.shock_value ? "#04070c" : "var(--text-secondary)",
                 border: "1px solid var(--border-default)",
                 borderRadius: 2,
@@ -187,7 +187,7 @@ export default function ScenarioDesk() {
               onChange={(e) => setShockVariable(e.target.value)}
               style={{
                 width: "100%",
-                background: "#06090e",
+                background: "var(--bg-inset)",
                 color: "var(--text-primary)",
                 border: "1px solid var(--border-default)",
                 padding: "5px 8px",
@@ -220,7 +220,7 @@ export default function ScenarioDesk() {
                 onChange={(e) => setShockValue(parseFloat(e.target.value) || 0)}
                 style={{
                   width: "100%",
-                  background: "#06090e",
+                  background: "var(--bg-inset)",
                   color: "var(--text-primary)",
                   border: "1px solid var(--border-default)",
                   padding: "5px 8px",
@@ -243,7 +243,7 @@ export default function ScenarioDesk() {
               onChange={(e) => setShockUnit(e.target.value)}
               style={{
                 width: "100%",
-                background: "#06090e",
+                background: "var(--bg-inset)",
                 color: "var(--text-primary)",
                 border: "1px solid var(--border-default)",
                 padding: "5px 8px",
@@ -269,7 +269,7 @@ export default function ScenarioDesk() {
               onChange={(e) => setBaselineMethod(e.target.value)}
               style={{
                 width: "100%",
-                background: "#06090e",
+                background: "var(--bg-inset)",
                 color: "var(--text-primary)",
                 border: "1px solid var(--border-default)",
                 padding: "5px 8px",
@@ -293,7 +293,7 @@ export default function ScenarioDesk() {
               onChange={(e) => setHorizon(e.target.value)}
               style={{
                 width: "100%",
-                background: "#06090e",
+                background: "var(--bg-inset)",
                 color: "var(--text-primary)",
                 border: "1px solid var(--border-default)",
                 padding: "5px 8px",
@@ -335,7 +335,7 @@ export default function ScenarioDesk() {
       </div>
 
       {/* ── 3-STAGE BOUNDED TRANSMISSION PATHWAYS (Directives 10, 11, 12) ── */}
-      <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
+      <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, borderBottom: "1px solid var(--border-subtle)", paddingBottom: 4 }}>
           <span style={{ fontSize: 10, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
             BOUNDED 3-STAGE ECONOMIC TRANSMISSION MECHANISM (MAX DEPTH = 3)
@@ -347,12 +347,12 @@ export default function ScenarioDesk() {
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
           {scenarioResult?.transmission_stages?.map((st) => (
-            <div key={st.stage_number} style={{ background: "#06090e", border: "1px solid var(--border-default)", borderRadius: 2, padding: 8 }}>
+            <div key={st.stage_number} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 8 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
                 <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
                   STAGE {st.stage_number}: {st.channel_type}
                 </span>
-                <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: st.direction === "NEGATIVE" ? "var(--accent-red)" : (st.direction === "POSITIVE" ? "var(--accent-green)" : "var(--accent-amber)"), background: "#0f1520", padding: "1px 5px", border: "1px solid #1a2538" }}>
+                <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: st.direction === "NEGATIVE" ? "var(--accent-red)" : (st.direction === "POSITIVE" ? "var(--accent-green)" : "var(--accent-amber)"), background: "var(--bg-panel-alt)", padding: "1px 5px", border: "1px solid var(--border-subtle)" }}>
                   {st.direction}
                 </span>
               </div>
@@ -382,7 +382,7 @@ export default function ScenarioDesk() {
             key={tab.id}
             onClick={() => setActiveSubTab(tab.id)}
             style={{
-              background: activeSubTab === tab.id ? "#131b26" : "transparent",
+              background: activeSubTab === tab.id ? "var(--bg-panel-alt)" : "transparent",
               color: activeSubTab === tab.id ? "var(--accent-teal)" : "var(--text-secondary)",
               border: `1px solid ${activeSubTab === tab.id ? "var(--accent-teal)" : "var(--border-default)"}`,
               borderRadius: 2,
@@ -400,7 +400,7 @@ export default function ScenarioDesk() {
 
       {/* ── SUB-TAB 1: SECTOR SENSITIVITY TABLE (Directives 8, 16) ── */}
       {activeSubTab === "sectors" && (
-        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
           <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span>Modelled Sector Return Impacts (Historical Beta Elasticity)</span>
             <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>90% CONFIDENCE INTERVALS SHOWN</span>
@@ -437,7 +437,7 @@ export default function ScenarioDesk() {
                       [{sec.lower_bound_pct.toFixed(1)}%, {sec.upper_bound_pct.toFixed(1)}%]
                     </td>
                     <td style={{ textAlign: "center" }}>
-                      <span style={{ fontSize: 8, fontFamily: "var(--mono)", padding: "1px 5px", borderRadius: 2, background: sec.uncertainty === "LOW" ? "#0f2415" : (sec.uncertainty === "MEDIUM" ? "#261d0f" : "#2a1012"), color: sec.uncertainty === "LOW" ? "var(--accent-green)" : (sec.uncertainty === "MEDIUM" ? "var(--accent-amber)" : "var(--accent-red)") }}>
+                      <span style={{ fontSize: 8, fontFamily: "var(--mono)", padding: "1px 5px", borderRadius: 2, background: sec.uncertainty === "LOW" ? "var(--badge-green-bg)" : (sec.uncertainty === "MEDIUM" ? "var(--badge-amber-bg)" : "var(--badge-red-bg)"), color: sec.uncertainty === "LOW" ? "var(--accent-green)" : (sec.uncertainty === "MEDIUM" ? "var(--accent-amber)" : "var(--accent-red)") }}>
                         {sec.uncertainty}
                       </span>
                     </td>
@@ -454,7 +454,7 @@ export default function ScenarioDesk() {
 
       {/* ── SUB-TAB 2: COMPANY BALANCE-SHEET & DERIVATIVE TRANSMISSION (Directives 26, 27, 28, 29) ── */}
       {activeSubTab === "companies" && (
-        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
           <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span>Company Financial Statement Transmission & F&O / Anomaly Context</span>
             <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>AUDITED DISCLOSURES ONLY · NO FABRICATED VALUES</span>
@@ -525,7 +525,7 @@ export default function ScenarioDesk() {
                       )}
                     </td>
                     <td style={{ textAlign: "center" }}>
-                      <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", padding: "1px 4px", borderRadius: 2, background: c.evidence_state === "OBSERVED" ? "#0d2015" : (c.evidence_state === "NOT_MEASURED" ? "#1a1a1a" : "#1a2538"), color: c.evidence_state === "OBSERVED" ? "var(--accent-green)" : (c.evidence_state === "NOT_MEASURED" ? "var(--text-muted)" : "var(--accent-teal)") }}>
+                      <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", padding: "1px 4px", borderRadius: 2, background: c.evidence_state === "OBSERVED" ? "#0d2015" : (c.evidence_state === "NOT_MEASURED" ? "#1a1a1a" : "var(--border-subtle)"), color: c.evidence_state === "OBSERVED" ? "var(--accent-green)" : (c.evidence_state === "NOT_MEASURED" ? "var(--text-muted)" : "var(--accent-teal)") }}>
                         {c.evidence_state}
                       </span>
                     </td>
@@ -539,13 +539,13 @@ export default function ScenarioDesk() {
 
       {/* ── SUB-TAB 3: SENSITIVITY LADDER (Directive 17) ── */}
       {activeSubTab === "sensitivity" && (
-        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: 12 }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 12 }}>
           <div style={{ fontSize: 10, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", marginBottom: 8 }}>
             SCENARIO SENSITIVITY LADDER (+10% / +20% / +30% MAGNITUDE RESPONSE)
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
             {scenarioResult?.sensitivity_analysis?.map((pt, idx) => (
-              <div key={idx} style={{ background: "#06090e", border: "1px solid var(--border-default)", borderRadius: 2, padding: 10 }}>
+              <div key={idx} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 10 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-subtle)", paddingBottom: 4, marginBottom: 8 }}>
                   <span style={{ fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
                     SHOCK: {pt.shock_magnitude_pct > 0 ? "+" : ""}{pt.shock_magnitude_pct}%
@@ -572,13 +572,13 @@ export default function ScenarioDesk() {
 
       {/* ── SUB-TAB 4: HISTORICAL BACKTEST ANALOGUES (Directive 22) ── */}
       {activeSubTab === "analogues" && (
-        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: 12 }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 12 }}>
           <div style={{ fontSize: 10, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", marginBottom: 8 }}>
             HISTORICAL SHOCK EPISODES & MODEL CALIBRATION BACKTEST
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             {scenarioResult?.historical_analogues?.map((ep, idx) => (
-              <div key={idx} style={{ background: "#06090e", border: "1px solid var(--border-default)", borderRadius: 2, padding: 10 }}>
+              <div key={idx} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-default)", borderRadius: 2, padding: 10 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                   <span style={{ fontSize: 10.5, fontWeight: 700, color: "var(--accent-teal)" }}>
                     {ep.episode_name}
@@ -613,7 +613,7 @@ export default function ScenarioDesk() {
       {inspectorOpen && inspectorData && (
         <div
           style={{
-            background: "#080c14",
+            background: "var(--bg-inset)",
             border: "1px solid var(--accent-teal)",
             borderRadius: 2,
             padding: 12,
@@ -647,7 +647,7 @@ export default function ScenarioDesk() {
           <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr", gap: 10, fontSize: 9 }}>
             
             {/* Box 1: Mathematical Specification */}
-            <div style={{ background: "#05070a", border: "1px solid var(--border-default)", padding: 8, borderRadius: 2 }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", padding: 8, borderRadius: 2 }}>
               <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", fontWeight: 700, marginBottom: 4 }}>
                 MATHEMATICAL TRANSMISSION FORMULA
               </div>
@@ -660,7 +660,7 @@ export default function ScenarioDesk() {
             </div>
 
             {/* Box 2: Documented Assumptions */}
-            <div style={{ background: "#05070a", border: "1px solid var(--border-default)", padding: 8, borderRadius: 2 }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", padding: 8, borderRadius: 2 }}>
               <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-amber)", fontWeight: 700, marginBottom: 4 }}>
                 EXPLICIT MODEL ASSUMPTIONS
               </div>
@@ -672,7 +672,7 @@ export default function ScenarioDesk() {
             </div>
 
             {/* Box 3: Model Limitations */}
-            <div style={{ background: "#05070a", border: "1px solid var(--border-default)", padding: 8, borderRadius: 2 }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", padding: 8, borderRadius: 2 }}>
               <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-red)", fontWeight: 700, marginBottom: 4 }}>
                 DOCUMENTED MODEL LIMITATIONS
               </div>

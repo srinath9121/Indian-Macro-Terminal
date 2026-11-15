@@ -424,12 +424,12 @@ export default function Anomalies() {
                     )}
                   </div>
                 </div>
-                <div style={{ background: "var(--bg-inset)", border: "1px solid #3d2b12", padding: 6, borderRadius: 2 }}>
+                <div style={{ background: "var(--bg-inset)", border: "1px solid rgba(180, 83, 9, 0.25)", padding: 6, borderRadius: 2 }}>
                   <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--accent-amber)", fontWeight: 700 }}>CONTRADICTING SIGNALS ({selectedInspector.contradicting_signals?.length || 0})</div>
                   <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
                     {selectedInspector.contradicting_signals?.length ? (
                       selectedInspector.contradicting_signals.map((s) => (
-                        <span key={s} style={{ fontSize: 8, fontFamily: "var(--mono)", background: "#241808", color: "var(--accent-amber)", border: "1px solid #543912", padding: "1px 5px" }}>
+                        <span key={s} style={{ fontSize: 8, fontFamily: "var(--mono)", background: "var(--badge-amber-bg)", color: "var(--accent-amber)", border: "1px solid rgba(180, 83, 9, 0.25)", padding: "1px 5px" }}>
                           ⚡ {s}
                         </span>
                       ))
@@ -438,12 +438,12 @@ export default function Anomalies() {
                     )}
                   </div>
                 </div>
-                <div style={{ background: "var(--bg-inset)", border: "1px solid #252830", padding: 6, borderRadius: 2 }}>
+                <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: 6, borderRadius: 2 }}>
                   <div style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>UNAVAILABLE DIMENSIONS ({selectedInspector.unavailable_signals?.length || 0})</div>
                   <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
                     {selectedInspector.unavailable_signals?.length ? (
                       selectedInspector.unavailable_signals.map((s) => (
-                        <span key={s} style={{ fontSize: 8, fontFamily: "var(--mono)", background: "#11141a", color: "var(--text-muted)", border: "1px solid #2a2f3d", padding: "1px 5px" }}>
+                        <span key={s} style={{ fontSize: 8, fontFamily: "var(--mono)", background: "var(--bg-inset)", color: "var(--text-muted)", border: "1px solid var(--border-subtle)", padding: "1px 5px" }}>
                           ? {s}
                         </span>
                       ))
@@ -462,7 +462,7 @@ export default function Anomalies() {
                       <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-secondary)" }}>
                         {d.dimension_name}
                       </span>
-                      <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: d.status === "TRIGGERED" ? "var(--accent-red)" : (d.status === "CONTRADICTING" ? "var(--accent-amber)" : "var(--text-muted)"), background: "#0f1622", padding: "1px 4px", border: "1px solid #1a2538" }}>
+                      <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: d.status === "TRIGGERED" ? "var(--accent-red)" : (d.status === "CONTRADICTING" ? "var(--accent-amber)" : "var(--text-muted)"), background: "var(--bg-inset)", padding: "1px 4px", border: "1px solid var(--border-subtle)" }}>
                         {d.status}
                       </span>
                     </div>

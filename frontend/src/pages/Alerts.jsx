@@ -168,7 +168,7 @@ export default function Alerts() {
                     accentColor: "var(--accent-teal)",
                     cursor: "ew-resize",
                     height: 4,
-                    background: "#1a2230",
+                    background: "var(--bg-inset)",
                   }}
                 />
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 8, color: "var(--text-micro)", marginTop: 2, fontFamily: "var(--mono)" }}>
@@ -314,8 +314,8 @@ export default function Alerts() {
                               }}
                               title="Acknowledge and dismiss alert"
                               style={{
-                                background: "#161b22",
-                                border: "1px solid #283548",
+                                background: "var(--bg-inset)",
+                                border: "1px solid var(--border-subtle)",
                                 color: "var(--text-muted)",
                                 fontSize: 8,
                                 fontFamily: "var(--mono)",

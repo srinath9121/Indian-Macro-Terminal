@@ -17,16 +17,16 @@ import React, { useMemo, useState } from "react";
 const LAYERS = ["EVENT", "COMMODITY", "CURRENCY", "MACRO", "SECTOR", "COMPANY", "ASSET", "REACTION"];
 
 const TONE = {
-  green: "#10b981",
-  red: "#f43f5e",
-  amber: "#f59e0b",
-  neutral: "#64748b",
+  green: "var(--accent-green)",
+  red: "var(--accent-red)",
+  amber: "var(--accent-amber)",
+  neutral: "var(--text-muted)",
 };
 
 const EDGE = {
-  pos: "#3f5873",
+  pos: "var(--accent-teal)",
   neg: "#6e4550",
-  posActive: "#8fb3d9",
+  posActive: "var(--accent-teal)",
   negActive: "#d48a96",
 };
 
@@ -300,7 +300,7 @@ export default function TransmissionGraph() {
             const x = PAD_X + i * STEP;
             return (
               <g key={l}>
-                <text x={x} y={16} fontSize={8.5} fill="#64748b" style={{ fontFamily: "var(--mono)", letterSpacing: "0.08em" }}>
+                <text x={x} y={16} fontSize={8.5} fill="var(--text-muted)" style={{ fontFamily: "var(--mono)", letterSpacing: "0.08em" }}>
                   <tspan fill="#3b4656">{String(i + 1).padStart(2, "0")}</tspan>
                   {"  "}
                   {l}
@@ -358,7 +358,7 @@ export default function TransmissionGraph() {
                   y={8.6}
                   textAnchor="middle"
                   fontSize={8.5}
-                  fill={e.beta < 0 ? "#d48a96" : "#8fb3d9"}
+                  fill={e.beta < 0 ? "#d48a96" : "var(--accent-teal)"}
                   style={{ fontFamily: "var(--mono)", fontVariantNumeric: "tabular-nums" }}
                 >
                   {text}
@@ -390,7 +390,7 @@ export default function TransmissionGraph() {
                   width={NW}
                   height={NH}
                   fill={isActive ? "#121a27" : "#0c1018"}
-                  stroke={isActive ? "#5b7a9c" : n.id === selectedId ? "#3f5873" : "#222c3b"}
+                  stroke={isActive ? "var(--border-default)" : n.id === selectedId ? "var(--accent-teal)" : "#222c3b"}
                   strokeWidth={1}
                   rx={1}
                 />
@@ -446,7 +446,7 @@ export default function TransmissionGraph() {
                     <span style={{ color: "var(--text-secondary)" }}>{nodeById[e.to].label}</span>
                   </td>
                   <td style={{ color: "var(--text-muted)", fontFamily: "var(--sans)", fontSize: 10.5 }}>{e.channel}</td>
-                  <td style={{ textAlign: "right", color: e.beta < 0 ? "#d48a96" : "#8fb3d9", fontWeight: 600 }}>{fmtBeta(e.beta)}</td>
+                  <td style={{ textAlign: "right", color: e.beta < 0 ? "#d48a96" : "var(--accent-teal)", fontWeight: 600 }}>{fmtBeta(e.beta)}</td>
                   <td style={{ textAlign: "right", color: "var(--text-secondary)" }}>{e.lag}</td>
                   <td style={{ textAlign: "right", color: e.conf < 65 ? "var(--accent-amber)" : "var(--text-secondary)" }}>{e.conf}%</td>
                 </tr>
@@ -549,7 +549,7 @@ function Legend() {
     <span style={{ display: "inline-flex", gap: 10, color: "var(--text-muted)", fontWeight: 500, fontSize: 8.5, textTransform: "none" }}>
       {item(EDGE.posActive, "β > 0")}
       {item(EDGE.negActive, "β < 0")}
-      {item("#64748b", "conf < 65%", true)}
+      {item("var(--text-muted)", "conf < 65%", true)}
     </span>
   );
 }

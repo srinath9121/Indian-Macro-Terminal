@@ -49,7 +49,7 @@ function getAdmiraltyColor(adm) {
 function getEvidenceCategoryIcon(cat) {
   switch (cat) {
     case "MARITIME":
-      return <Anchor size={11} style={{ color: "#38bdf8" }} />;
+      return <Anchor size={11} style={{ color: "var(--accent-teal)" }} />;
     case "PRICING":
       return <TrendingUp size={11} style={{ color: "var(--accent-amber)" }} />;
     case "EXCHANGE":
@@ -195,7 +195,7 @@ export default function Evidence() {
               <span style={{ fontSize: 13, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>
                 EVIDENCE INTELLIGENCE & RETRIEVAL DESK
               </span>
-              <span style={{ fontSize: 9, fontFamily: "var(--mono)", background: "#161b22", border: "1px solid var(--border-subtle)", padding: "2px 6px", borderRadius: 2, color: "var(--accent-teal)" }}>
+              <span style={{ fontSize: 9, fontFamily: "var(--mono)", background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "2px 6px", borderRadius: 2, color: "var(--accent-teal)" }}>
                 PHASE 12 RAG ACTIVE
               </span>
             </div>
@@ -276,7 +276,7 @@ export default function Evidence() {
             <Link
               to="/investigate"
               style={{
-                background: "#0e1824",
+                background: "var(--bg-inset)",
                 border: "1px solid var(--accent-teal)",
                 color: "var(--accent-teal)",
                 fontFamily: "var(--mono)",
@@ -431,7 +431,7 @@ export default function Evidence() {
                   type="submit"
                   disabled={isSearching}
                   style={{
-                    background: isSearching ? "#162032" : "#0f2838",
+                    background: isSearching ? "var(--bg-panel-alt)" : "var(--bg-card)",
                     border: "1px solid var(--accent-teal)",
                     color: "var(--accent-teal)",
                     fontFamily: "var(--mono)",
@@ -502,14 +502,14 @@ export default function Evidence() {
                       {ragResponse?.results && ragResponse.results.length > 0 ? (
                         ragResponse.results.map((c) => {
                           const isSelected = selectedChunk?.citation_id === c.citation_id;
-                          const authColor = c.authority_level === "PRIMARY" ? "var(--accent-green)" : "var(--accent-amber, #d29922)";
+                          const authColor = c.authority_level === "PRIMARY" ? "var(--accent-green)" : "var(--accent-amber, var(--accent-amber))";
                           return (
                             <tr
                               key={c.citation_id}
                               onClick={() => setSelectedChunk(c)}
                               style={{
                                 cursor: "pointer",
-                                background: isSelected ? "#121a28" : undefined,
+                                background: isSelected ? "var(--bg-panel-alt)" : undefined,
                               }}
                             >
                               <td style={{ fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
@@ -573,7 +573,7 @@ export default function Evidence() {
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, background: "var(--bg-inset)", padding: "6px 8px", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
                       <div>
                         <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>AUTHORITY LEVEL: </span>
-                        <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: selectedChunk.authority_level === "PRIMARY" ? "var(--accent-green)" : "#d29922" }}>
+                        <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: selectedChunk.authority_level === "PRIMARY" ? "var(--accent-green)" : "var(--accent-amber)" }}>
                           {selectedChunk.authority_level}
                         </span>
                       </div>
@@ -598,7 +598,7 @@ export default function Evidence() {
                     </div>
 
                     {/* SCORE BREAKDOWN */}
-                    <div style={{ display: "flex", gap: 12, fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", background: "#080a0f", padding: "4px 8px", borderRadius: 2 }}>
+                    <div style={{ display: "flex", gap: 12, fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", background: "var(--bg-inset)", padding: "4px 8px", borderRadius: 2 }}>
                       <span>Lexical Score: <strong style={{ color: "var(--text-secondary)" }}>{(selectedChunk.lexical_score ?? 0).toFixed(3)}</strong></span>
                       <span>Semantic Score: <strong style={{ color: "var(--text-secondary)" }}>{(selectedChunk.semantic_score ?? 0).toFixed(3)}</strong></span>
                       <span>Chunk Pos: <strong style={{ color: "var(--text-secondary)" }}>#{selectedChunk.chunk_position}</strong></span>
@@ -614,7 +614,7 @@ export default function Evidence() {
                           fontSize: 10.5,
                           color: "var(--text-secondary)",
                           lineHeight: 1.5,
-                          background: "#080a0f",
+                          background: "var(--bg-inset)",
                           padding: "8px 10px",
                           border: "1px solid var(--border-subtle)",
                           borderRadius: 2,
@@ -635,14 +635,14 @@ export default function Evidence() {
                         PHASE 13 REASONING CONTEXT PACKET · PHASE 14 AUDIT
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 2, gap: 6 }}>
-                        <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#0d1824", border: "1px solid var(--accent-teal)", padding: "4px 8px", borderRadius: 2, flex: 1 }}>
+                        <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "var(--bg-panel-alt)", border: "1px solid var(--accent-teal)", padding: "4px 8px", borderRadius: 2, flex: 1 }}>
                           [{selectedChunk.citation_id}] {selectedChunk.source_name} · {selectedChunk.document_title} (Known: {selectedChunk.known_at?.substring(0, 10)})
                         </div>
                         <button
                           id="btn-inspect-chunk-trust"
                           onClick={() => setInspectTargetId(selectedChunk.citation_id || selectedChunk.evidence_id || selectedChunk.chunk_id)}
                           style={{
-                            background: "#16202e",
+                            background: "var(--bg-inset)",
                             border: "1px solid var(--accent-teal)",
                             color: "var(--accent-teal)",
                             fontFamily: "var(--mono)",
@@ -703,7 +703,7 @@ export default function Evidence() {
                           onClick={() => setSelectedEv(e)}
                           style={{
                             cursor: "pointer",
-                            background: isSelected ? "#121a28" : undefined,
+                            background: isSelected ? "var(--bg-panel-alt)" : undefined,
                           }}
                         >
                           <td style={{ fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
@@ -785,7 +785,7 @@ export default function Evidence() {
                           key={cId}
                           to="/investigate"
                           style={{
-                            background: "#0d1824",
+                            background: "var(--bg-panel-alt)",
                             border: "1px solid var(--accent-teal)",
                             color: "var(--accent-teal)",
                             padding: "3px 8px",
@@ -808,7 +808,7 @@ export default function Evidence() {
                       onClick={() => setInspectTargetId(selectedEv.id)}
                       style={{
                         width: "100%",
-                        background: "#16202e",
+                        background: "var(--bg-inset)",
                         border: "1px solid var(--accent-teal)",
                         color: "var(--accent-teal)",
                         fontFamily: "var(--mono)",

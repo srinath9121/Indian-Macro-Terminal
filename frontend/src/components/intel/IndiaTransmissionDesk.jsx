@@ -9,16 +9,16 @@ const EVENT_PRESETS = [
 ];
 
 const EVIDENCE_COLORS = {
-  PRIMARY_DISCLOSURE: { bg: "#0d2818", text: "#10b981", border: "#164e2e" },
-  OFFICIAL_MACRO_DATA: { bg: "#082f49", text: "#38bdf8", border: "#0c4a6e" },
-  HISTORICAL_STATISTICAL_EVIDENCE: { bg: "#1e1b4b", text: "#a5b4fc", border: "#312e81" },
-  COMPANY_DISCLOSURE: { bg: "#132d46", text: "#2dd4bf", border: "#155e75" },
-  CALCULATED: { bg: "#2e1065", text: "#c084fc", border: "#581c87" },
-  MODELLED: { bg: "#422006", text: "#f59e0b", border: "#78350f" },
-  STRUCTURAL_HYPOTHESIS: { bg: "#451a03", text: "#fb923c", border: "#7c2d12" },
-  NOT_MEASURED: { bg: "#450a0a", text: "#f43f5e", border: "#7f1d1d" },
-  BROKEN: { bg: "#450a0a", text: "#f43f5e", border: "#7f1d1d" },
-  OBSERVED: { bg: "#0d2818", text: "#10b981", border: "#164e2e" },
+  PRIMARY_DISCLOSURE: { bg: "var(--badge-green-bg)", text: "var(--accent-green)", border: "rgba(21, 128, 61, 0.25)" },
+  OFFICIAL_MACRO_DATA: { bg: "var(--bg-inset)", text: "var(--accent-teal)", border: "var(--border-subtle)" },
+  HISTORICAL_STATISTICAL_EVIDENCE: { bg: "var(--bg-inset)", text: "var(--accent-purple)", border: "var(--border-subtle)" },
+  COMPANY_DISCLOSURE: { bg: "var(--bg-inset)", text: "var(--accent-teal)", border: "var(--border-subtle)" },
+  CALCULATED: { bg: "var(--bg-inset)", text: "var(--accent-purple)", border: "var(--border-subtle)" },
+  MODELLED: { bg: "var(--badge-amber-bg)", text: "var(--accent-amber)", border: "rgba(180, 83, 9, 0.25)" },
+  STRUCTURAL_HYPOTHESIS: { bg: "var(--badge-amber-bg)", text: "var(--accent-amber)", border: "rgba(180, 83, 9, 0.25)" },
+  NOT_MEASURED: { bg: "var(--badge-red-bg)", text: "var(--accent-red)", border: "rgba(185, 28, 28, 0.25)" },
+  BROKEN: { bg: "var(--badge-red-bg)", text: "var(--accent-red)", border: "rgba(185, 28, 28, 0.25)" },
+  OBSERVED: { bg: "var(--badge-green-bg)", text: "var(--accent-green)", border: "rgba(21, 128, 61, 0.25)" },
 };
 
 export default function IndiaTransmissionDesk() {
@@ -137,9 +137,9 @@ export default function IndiaTransmissionDesk() {
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--mono)", fontSize: 10 }}>
               <span style={{ color: "var(--text-muted)" }}>CHAIN STATUS:</span>
               <span style={{
-                background: chainData.status === "COMPLETE" ? "#0d2818" : chainData.status === "BROKEN" ? "#450a0a" : "#422006",
-                color: chainData.status === "COMPLETE" ? "#10b981" : chainData.status === "BROKEN" ? "#f43f5e" : "#f59e0b",
-                border: `1px solid ${chainData.status === "COMPLETE" ? "#164e2e" : chainData.status === "BROKEN" ? "#7f1d1d" : "#78350f"}`,
+                background: chainData.status === "COMPLETE" ? "var(--badge-green-bg)" : chainData.status === "BROKEN" ? "var(--badge-red-bg)" : "var(--badge-amber-bg)",
+                color: chainData.status === "COMPLETE" ? "var(--accent-green)" : chainData.status === "BROKEN" ? "var(--accent-red)" : "var(--accent-amber)",
+                border: `1px solid ${chainData.status === "COMPLETE" ? "rgba(21, 128, 61, 0.25)" : chainData.status === "BROKEN" ? "rgba(185, 28, 28, 0.25)" : "rgba(180, 83, 9, 0.25)"}`,
                 padding: "2px 8px",
                 borderRadius: 2,
                 fontWeight: 800
@@ -160,8 +160,8 @@ export default function IndiaTransmissionDesk() {
         {chainData?.status === "BROKEN" && (
           <div style={{
             marginTop: 10,
-            background: "#450a0a",
-            border: "1px solid #7f1d1d",
+            background: "var(--badge-red-bg)",
+            border: "1px solid rgba(185, 28, 28, 0.25)",
             color: "#fecdd3",
             padding: "8px 12px",
             fontSize: 11,
@@ -206,12 +206,12 @@ export default function IndiaTransmissionDesk() {
           }}>
           {[
             { key: "EVENT", title: "1. GLOBAL EVENT", color: "#60a5fa" },
-            { key: "CHANNEL", title: "2. MECHANISM", color: "#c084fc" },
-            { key: "RESOURCE", title: "3. RESOURCE / FX", color: "#38bdf8" },
-            { key: "INDIA_EXPOSURE", title: "4. INDIA EXPOSURE", color: "#f59e0b" },
+            { key: "CHANNEL", title: "2. MECHANISM", color: "var(--accent-purple)" },
+            { key: "RESOURCE", title: "3. RESOURCE / FX", color: "var(--accent-teal)" },
+            { key: "INDIA_EXPOSURE", title: "4. INDIA EXPOSURE", color: "var(--accent-amber)" },
             { key: "SECTOR", title: "5. SECTOR", color: "#a3e635" },
-            { key: "COMPANY", title: "6. COMPANY", color: "#2dd4bf" },
-            { key: "FINANCIAL_VARIABLE", title: "7. FINANCIAL VAR", color: "#f43f5e" }
+            { key: "COMPANY", title: "6. COMPANY", color: "var(--accent-teal)" },
+            { key: "FINANCIAL_VARIABLE", title: "7. FINANCIAL VAR", color: "var(--accent-red)" }
           ].map((col) => (
             <div key={col.key} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", borderRadius: 2, padding: "8px 6px" }}>
               <div style={{
@@ -240,7 +240,7 @@ export default function IndiaTransmissionDesk() {
                         key={node.node_id}
                         style={{
                           background: "var(--bg-card)",
-                          border: `1px solid ${node.evidence_state === "NOT_MEASURED" ? "#7f1d1d" : "var(--border-subtle)"}`,
+                          border: `1px solid ${node.evidence_state === "NOT_MEASURED" ? "rgba(185, 28, 28, 0.25)" : "var(--border-subtle)"}`,
                           padding: "6px 8px",
                           borderRadius: 2
                         }}
@@ -250,7 +250,7 @@ export default function IndiaTransmissionDesk() {
                             fontFamily: "var(--mono)",
                             fontSize: 9.5,
                             fontWeight: 700,
-                            color: node.evidence_state === "NOT_MEASURED" ? "#f43f5e" : "var(--text-primary)"
+                            color: node.evidence_state === "NOT_MEASURED" ? "var(--accent-red)" : "var(--text-primary)"
                           }}>
                             {node.node_id.replace("EVT_", "").replace("RES_", "").replace("MACRO_", "").replace("EXP_", "").replace("SEC_", "")}
                           </span>
@@ -328,7 +328,7 @@ export default function IndiaTransmissionDesk() {
                 return (
                   <tr
                     key={edge.edge_id}
-                    style={{ background: isSelected ? "#132337" : undefined, cursor: "pointer" }}
+                    style={{ background: isSelected ? "var(--bg-panel-alt)" : undefined, cursor: "pointer" }}
                     onClick={() => handleInspectEdge(edge.edge_id)}
                   >
                     <td style={{ fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>{edge.source_node}</td>
@@ -364,7 +364,7 @@ export default function IndiaTransmissionDesk() {
                       <button
                         onClick={(e) => { e.stopPropagation(); handleInspectEdge(edge.edge_id); }}
                         style={{
-                          background: "#161b22",
+                          background: "var(--bg-inset)",
                           border: "1px solid var(--border-subtle)",
                           color: "var(--accent-teal)",
                           fontFamily: "var(--mono)",
@@ -484,7 +484,7 @@ export default function IndiaTransmissionDesk() {
                   key={shk}
                   onClick={() => setSelectedShockVar(shk)}
                   style={{
-                    background: selectedShockVar === shk ? "var(--accent-amber)" : "#161b22",
+                    background: selectedShockVar === shk ? "var(--accent-amber)" : "var(--bg-inset)",
                     color: selectedShockVar === shk ? "#04070c" : "var(--text-muted)",
                     border: `1px solid ${selectedShockVar === shk ? "var(--accent-amber)" : "var(--border-subtle)"}`,
                     padding: "2px 6px",

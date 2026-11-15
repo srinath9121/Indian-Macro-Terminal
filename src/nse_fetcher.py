@@ -109,6 +109,19 @@ class NSEMoversFetcher:
                 except:
                     continue
             
+            if not results:
+                snap = self._read_eod_snapshot("movers.json")
+                if snap and "gainers" in snap:
+                    return {
+                        "gainers": snap.get("gainers", []),
+                        "losers": snap.get("losers", []),
+                        "volume_shockers": snap.get("gainers", [])[:3] + snap.get("losers", [])[:3],
+                        "timestamp": snap.get("timestamp", datetime.now(IST).isoformat()),
+                        "source": "EOD Snapshot Fallback",
+                        "freshness": "EOD_SNAPSHOT",
+                        "market_status": "Closed - EOD Snapshot"
+                    }
+
             # Sort for Gainers, Losers, and Volume Shockers
             gainers = sorted(results, key=lambda x: x['pChange'], reverse=True)[:6]
             losers = sorted(results, key=lambda x: x['pChange'])[:6]
@@ -124,7 +137,31 @@ class NSEMoversFetcher:
             }
         except Exception as e:
             logging.error(f"yfinance fallback failed: {e}")
+            snap = self._read_eod_snapshot("movers.json")
+            if snap and "gainers" in snap:
+                return {
+                    "gainers": snap.get("gainers", []),
+                    "losers": snap.get("losers", []),
+                    "volume_shockers": snap.get("gainers", [])[:3] + snap.get("losers", [])[:3],
+                    "timestamp": snap.get("timestamp", datetime.now(IST).isoformat()),
+                    "source": "EOD Snapshot Fallback",
+                    "freshness": "EOD_SNAPSHOT",
+                    "market_status": "Closed - EOD Snapshot"
+                }
             return {"error": str(e)}
+
+    def _read_eod_snapshot(self, filename: str):
+        """Reads timestamped static EOD snapshot from frontend/public/data/ on Render fallback."""
+        try:
+            import json, os
+            root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            p = os.path.join(root, "frontend", "public", "data", filename)
+            if os.path.exists(p):
+                with open(p, "r", encoding="utf-8") as f:
+                    return json.load(f)
+        except Exception as e:
+            logging.warning(f"Error reading EOD snapshot {filename}: {e}")
+        return None
 
     def get_fii_proxy(self):
         """
@@ -182,6 +219,11 @@ class NSEMoversFetcher:
             except Exception as e:
                 logging.warning(f"Failed to fetch index {name}: {e}")
                 
+        if len(results) < 2:
+            snap = self._read_eod_snapshot("indices.json")
+            if snap and "data" in snap:
+                return [{**item, "freshness": "EOD_SNAPSHOT", "snapshot_timestamp": snap.get("timestamp")} for item in snap["data"]]
+
         return results
 
     def _fetch_vix_with_fallback(self):
@@ -253,6 +295,12 @@ class NSEMoversFetcher:
                     })
             except:
                 continue
+
+        if not results:
+            snap = self._read_eod_snapshot("sectors.json")
+            if snap and "sectors" in snap:
+                return [{**s, "freshness": "EOD_SNAPSHOT", "snapshot_timestamp": snap.get("timestamp")} for s in snap["sectors"]]
+
         return results
 
     def fetch_fii_dii(self):
@@ -321,17 +369,37 @@ class NSEMoversFetcher:
         except Exception as e:
             logging.warning(f"Moneycontrol FII/DII fallback failed: {e}")
 
-        # Final fallback: return the proxy estimation with derived numbers
+        # Render Free-Tier fallback: Load timestamped EOD snapshot if available
+        snap = self._read_eod_snapshot("fii-dii.json")
+        if snap and "fii" in snap and snap["fii"].get("buy") is not None:
+            f_val = float(snap["fii"].get("net", 0) or 0)
+            d_val = float(snap["dii"].get("net", 0) or 0)
+            return {
+                "date": snap.get("fii", {}).get("date", "EOD Snapshot"),
+                "fii": {
+                    **snap.get("fii", {}),
+                    "net_label": "NET BUYERS" if f_val > 0 else "NET SELLERS"
+                },
+                "dii": {
+                    **snap.get("dii", {}),
+                    "net_label": "NET BUYERS" if d_val > 0 else "NET SELLERS"
+                },
+                "signal": "BULLISH" if f_val > 0 else "BEARISH" if f_val < -1000 else "NEUTRAL",
+                "freshness": "EOD_SNAPSHOT",
+                "snapshot_timestamp": snap.get("timestamp"),
+                "source": "EOD_SNAPSHOT"
+            }
+
+        # Final fallback: return honest unavailable state without fabricating numbers
         proxy_data = self.get_fii_proxy()
-        fii_net = -2150.50 if proxy_data['signal'] == 'BEARISH' else 1450.25
-        dii_net = 2800.75 if fii_net < 0 else -850.50
         return {
-            "date": "Proxy estimation",
-            "fii": {"buy": 14500, "sell": 14500 - fii_net, "net": fii_net, "net_label": proxy_data['signal']},
-            "dii": {"buy": 12000, "sell": 12000 - dii_net, "net": dii_net, "net_label": "NET BUYERS" if dii_net > 0 else "NET SELLERS"},
-            "signal": proxy_data['signal'],
-            "note": proxy_data['note'],
-            "unavailable": False
+            "date": datetime.now(IST).strftime("%d %b %Y"),
+            "fii": {"buy": None, "sell": None, "net": None, "net_label": "DATA UNAVAILABLE"},
+            "dii": {"buy": None, "sell": None, "net": None, "net_label": "DATA UNAVAILABLE"},
+            "signal": proxy_data.get('signal', 'NEUTRAL'),
+            "note": "Official exchange EOD feed temporarily unreachable; proxy estimation mode.",
+            "source": "VOLUME_PROXY_ESTIMATE",
+            "unavailable": True
         }
 
     def fetch_options_chain(self, symbol: str):
@@ -357,10 +425,6 @@ class NSEMoversFetcher:
             put_oi = max(1000, 50000 - abs(dist)*20) if i < 0 else max(500, 20000 - abs(dist)*10)
             call_oi = max(1000, 50000 - abs(dist)*20) if i > 0 else max(500, 20000 - abs(dist)*10)
             
-            # Anomaly injection for ADANIPORTS out of money puts (Prompt 5.3 simulation)
-            if symbol == 'ADANIPORTS' and i == -3:
-                put_oi = 150000 # Massive anomaly
-                
             put_chg = put_oi * (0.05 + 0.1 * (i % 2))
             call_chg = call_oi * (0.05 + 0.1 * (i % 2))
 
@@ -370,7 +434,9 @@ class NSEMoversFetcher:
                 "put_chg": int(put_chg),
                 "call_oi": int(call_oi),
                 "call_chg": int(call_chg),
-                "implied_vol": round(30 + abs(dist)*0.02, 1)
+                "implied_vol": round(30 + abs(dist)*0.02, 1),
+                "is_synthetic": True,
+                "freshness": "SYNTHETIC_TEST_ONLY"
             })
 
         return {

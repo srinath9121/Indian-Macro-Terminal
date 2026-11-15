@@ -50,7 +50,7 @@ export default function ResearchDesk() {
       {/* 1. TOP TELEMETRY & STATUS BAR */}
       <div
         style={{
-          background: "#0d1117",
+          background: "var(--bg-card)",
           border: "1px solid var(--border-default)",
           borderRadius: 2,
           padding: "8px 12px",
@@ -90,7 +90,7 @@ export default function ResearchDesk() {
           }}
         >
           {/* TOTAL HYPOTHESES */}
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
             <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>
               Tested Hypotheses
             </div>
@@ -103,7 +103,7 @@ export default function ResearchDesk() {
           </div>
 
           {/* VERDICT BREAKDOWN */}
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
             <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>
               Supported vs Fragile
             </div>
@@ -116,7 +116,7 @@ export default function ResearchDesk() {
           </div>
 
           {/* STATISTICAL SIGNIFICANCE (NOMINAL VS FDR) */}
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
             <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>
               Significance (Nominal / FDR)
             </div>
@@ -129,7 +129,7 @@ export default function ResearchDesk() {
           </div>
 
           {/* ROBUSTNESS SCORE */}
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
             <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>
               Robustness Status
             </div>
@@ -146,7 +146,7 @@ export default function ResearchDesk() {
       {/* 3. EPISTEMIC DISCIPLINE BANNER */}
       <div
         style={{
-          background: "#161b22",
+          background: "var(--bg-inset)",
           border: "1px solid #30363d",
           borderRadius: 2,
           padding: "8px 12px",
@@ -183,7 +183,7 @@ export default function ResearchDesk() {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             style={{
-              background: activeTab === tab.id ? "var(--accent-teal)" : "#0d1117",
+              background: activeTab === tab.id ? "var(--accent-teal)" : "var(--bg-card)",
               color: activeTab === tab.id ? "#04070c" : "var(--text-secondary)",
               border: `1px solid ${activeTab === tab.id ? "var(--accent-teal)" : "var(--border-default)"}`,
               borderRadius: 2,
@@ -201,7 +201,7 @@ export default function ResearchDesk() {
 
       {/* 5. EVALUATION TABLE VIEW */}
       {activeTab !== "PHASE10_AUDIT" && (
-        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
           <div className="panel-header" style={{ display: "flex", justifyContent: "space-between" }}>
             <span>EMPIRICAL RESEARCH EVALUATIONS</span>
             <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
@@ -342,7 +342,7 @@ export default function ResearchDesk() {
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, fontSize: 9.5 }}>
             {/* IN-SAMPLE VS OUT-OF-SAMPLE */}
-            <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", padding: 6, borderRadius: 2 }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", padding: 6, borderRadius: 2 }}>
               <div style={{ color: "var(--text-muted)", fontFamily: "var(--mono)", fontWeight: 700 }}>
                 1. Sample Separation
               </div>
@@ -358,7 +358,7 @@ export default function ResearchDesk() {
             </div>
 
             {/* RISK & DOWNSIDE PROFILE */}
-            <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", padding: 6, borderRadius: 2 }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", padding: 6, borderRadius: 2 }}>
               <div style={{ color: "var(--text-muted)", fontFamily: "var(--mono)", fontWeight: 700 }}>
                 2. Risk & Failure Profile
               </div>
@@ -371,7 +371,7 @@ export default function ResearchDesk() {
             </div>
 
             {/* REGIME ROBUSTNESS */}
-            <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", padding: 6, borderRadius: 2 }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", padding: 6, borderRadius: 2 }}>
               <div style={{ color: "var(--text-muted)", fontFamily: "var(--mono)", fontWeight: 700 }}>
                 3. Volatility Regimes
               </div>
@@ -386,7 +386,7 @@ export default function ResearchDesk() {
 
           {/* METHODOLOGICAL SEPARATION: MEASURED FINDING VS HYPOTHESIZED MECHANISM */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 4 }}>
-            <div style={{ background: "#0d1117", border: "1px solid rgba(14, 165, 233, 0.3)", padding: "8px 10px", borderRadius: 2 }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid rgba(14, 165, 233, 0.3)", padding: "8px 10px", borderRadius: 2 }}>
               <div style={{ fontSize: 9, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)", marginBottom: 3 }}>
                 [MEASURED] EMPIRICAL OBSERVATION:
               </div>
@@ -394,7 +394,7 @@ export default function ResearchDesk() {
                 {selectedEval.measured_empirical_finding || "Empirical co-movement measured over time series."}
               </div>
             </div>
-            <div style={{ background: "#0d1117", border: "1px solid rgba(245, 158, 11, 0.3)", padding: "8px 10px", borderRadius: 2 }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid rgba(245, 158, 11, 0.3)", padding: "8px 10px", borderRadius: 2 }}>
               <div style={{ fontSize: 9, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-amber)", marginBottom: 3 }}>
                 [HYPOTHESIZED] ECONOMIC MECHANISM:
               </div>
@@ -406,7 +406,7 @@ export default function ResearchDesk() {
 
           {/* ECONOMIC SIGNIFICANCE & STATISTICAL ASSUMPTIONS */}
           {selectedEval.economic_significance_assessment && (
-            <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", padding: "6px 10px", borderRadius: 2 }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", padding: "6px 10px", borderRadius: 2 }}>
               <div style={{ fontSize: 9, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)", marginBottom: 2 }}>
                 ECONOMIC SIGNIFICANCE VS STATISTICAL SIGNIFICANCE:
               </div>
@@ -417,7 +417,7 @@ export default function ResearchDesk() {
           )}
 
           {/* EXTERNAL FACTUAL VERIFICATION DRAWER */}
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", padding: "6px 10px", borderRadius: 2, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", padding: "6px 10px", borderRadius: 2, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>
                 EXTERNAL FACTUAL VERIFICATION:
@@ -459,7 +459,7 @@ export default function ResearchDesk() {
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <div
             style={{
-              background: "#0d1117",
+              background: "var(--bg-card)",
               border: "1px solid var(--border-default)",
               borderRadius: 2,
               padding: "10px 14px",
@@ -475,14 +475,14 @@ export default function ResearchDesk() {
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 10 }}>
             {/* ITEM 1 */}
-            <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
               <div style={{ fontSize: 10, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
                 ITEM 1 — Expected Return Model Specification
               </div>
               <div style={{ fontSize: 9, color: "var(--text-secondary)", marginTop: 4 }}>
                 Zero-alpha Market Model vs Constant Mean Baseline:
               </div>
-              <div style={{ background: "#161b22", padding: 6, borderRadius: 2, fontFamily: "var(--mono)", fontSize: 9, marginTop: 4 }}>
+              <div style={{ background: "var(--bg-inset)", padding: 6, borderRadius: 2, fontFamily: "var(--mono)", fontSize: 9, marginTop: 4 }}>
                 <div>Zero-Alpha E[R]: {auditData.item1_expected_return_model?.specification_comparison?.zero_alpha_market_model_ER}%</div>
                 <div>Full OLS with Alpha E[R]: {auditData.item1_expected_return_model?.specification_comparison?.full_ols_market_model_with_alpha_ER}%</div>
                 <div>Constant Mean E[R]: {auditData.item1_expected_return_model?.specification_comparison?.constant_mean_baseline_ER}%</div>
@@ -493,14 +493,14 @@ export default function ResearchDesk() {
             </div>
 
             {/* ITEM 2 */}
-            <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
               <div style={{ fontSize: 10, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
                 ITEM 2 — CAR vs Window Abnormal Return
               </div>
               <div style={{ fontSize: 9, color: "var(--text-secondary)", marginTop: 4 }}>
                 Compounding Curvature Drift Audit:
               </div>
-              <div style={{ background: "#161b22", padding: 6, borderRadius: 2, fontFamily: "var(--mono)", fontSize: 9, marginTop: 4 }}>
+              <div style={{ background: "var(--bg-inset)", padding: 6, borderRadius: 2, fontFamily: "var(--mono)", fontSize: 9, marginTop: 4 }}>
                 <div>Window AR (3D): {auditData.item2_car_vs_window_ar?.window_abnormal_return}%</div>
                 <div>True Summed CAR: {auditData.item2_car_vs_window_ar?.true_summed_car}%</div>
                 <div>Drift Discrepancy: {auditData.item2_car_vs_window_ar?.compounding_drift_delta} pp</div>
@@ -511,14 +511,14 @@ export default function ResearchDesk() {
             </div>
 
             {/* ITEM 3 */}
-            <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
               <div style={{ fontSize: 10, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-amber)" }}>
                 ITEM 3 — Horizon-Matched Empirical Distributions
               </div>
               <div style={{ fontSize: 9, color: "var(--text-secondary)", marginTop: 4 }}>
                 Percentile Distortion Safeguard (1D vs 3D):
               </div>
-              <div style={{ background: "#161b22", padding: 6, borderRadius: 2, fontFamily: "var(--mono)", fontSize: 9, marginTop: 4 }}>
+              <div style={{ background: "var(--bg-inset)", padding: 6, borderRadius: 2, fontFamily: "var(--mono)", fontSize: 9, marginTop: 4 }}>
                 <div>Tested Reaction: {auditData.item3_horizon_matched_distributions?.tested_reaction_magnitude}%</div>
                 <div>Rank on 1D Distribution: {auditData.item3_horizon_matched_distributions?.percentile_against_1d_distribution}th pctl</div>
                 <div>Rank on Matched 3D Distribution: {auditData.item3_horizon_matched_distributions?.percentile_against_horizon_matched_3d_distribution}th pctl</div>
@@ -529,14 +529,14 @@ export default function ResearchDesk() {
             </div>
 
             {/* ITEM 4 */}
-            <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 12px" }}>
               <div style={{ fontSize: 10, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
                 ITEM 4 — Z-Score Operational Bands vs Fat Tails
               </div>
               <div style={{ fontSize: 9, color: "var(--text-secondary)", marginTop: 4 }}>
                 Excess Kurtosis Tail Coverage Audit:
               </div>
-              <div style={{ background: "#161b22", padding: 6, borderRadius: 2, fontFamily: "var(--mono)", fontSize: 9, marginTop: 4 }}>
+              <div style={{ background: "var(--bg-inset)", padding: 6, borderRadius: 2, fontFamily: "var(--mono)", fontSize: 9, marginTop: 4 }}>
                 <div>Excess Kurtosis: {auditData.item4_z_score_threshold_realism?.excess_kurtosis}</div>
                 <div>Gaussian 2σ: 95.4% → Empirical Actual: {auditData.item4_z_score_threshold_realism?.empirical_actual_coverage?.["2_sigma"]}</div>
                 <div>Gaussian 3σ: 99.7% → Empirical Actual: {auditData.item4_z_score_threshold_realism?.empirical_actual_coverage?.["3_sigma"]}</div>

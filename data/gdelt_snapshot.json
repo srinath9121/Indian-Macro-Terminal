@@ -1,6 +1,6 @@
 {
-  "snapshot_timestamp": "2026-11-14T16:38:53.118447+00:00",
-  "epoch": 1794674333.1184618,
+  "snapshot_timestamp": "2026-11-15T15:42:31.622747+00:00",
+  "epoch": 1794757351.6227593,
   "events_count": 25,
   "events": [
     {
@@ -148,26 +148,18 @@
       "tone": 0.0
     },
     {
-      "title": "  \u092e\u0948\u0902 \u0905\u0930\u092c \u092e\u0941\u0938\u094d\u0932\u093f\u092e , \u092e\u0941\u091d\u0947 \u092d\u093e\u0930\u0924 \u0938\u0947 \u092a\u094d\u092f\u093e\u0930 , \u0930\u093e\u092e\u093e\u092f\u0923 \u0914\u0930 \u092e\u0939\u093e\u092d\u093e\u0930\u0924 \u092e\u0939\u093e\u0928 \u0917\u094d\u0930\u0902\u0925 , UAE \u0915\u0947 \u090f\u0915\u094d\u0938\u092a\u0930\u094d\u091f \u0928\u0947 \u0915\u0940 \u091c\u092e\u0915\u0930 \u0924\u093e\u0930\u0940\u092b",
-      "url": "https://navbharattimes.indiatimes.com/world/middle-east/uae-expert-hails-india-gita-ramayan-and-mahabharat-says-i-am-arab-muslim-but-love-india/articleshow/135061778.cms",
-      "domain": "navbharattimes.indiatimes.com",
-      "date": "20261020T060000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "\u5370\u5b66\u8005 \uff1a \u4e2d\u5370\u5173\u7cfb\u867d\u6709\u7f13\u548c \uff0c \u4f46\u4e2d\u56fd\u4eba\u5374\u4e0d\u613f\u518d\u9ad8\u770b\u5370\u5ea6 - \u864e\u55c5\u7f51",
-      "url": "https://www.huxiu.com/article/4884720.html",
-      "domain": "huxiu.com",
-      "date": "20260822T110000Z",
-      "country": "China",
-      "tone": 0.0
-    },
-    {
       "title": "What the global AI rout means for India | Stock Market News",
       "url": "https://www.livemint.com/market/stock-market-news/india-ai-trade-global-shares-it-firms-data-centre-11794200311059.html",
       "domain": "livemint.com",
       "date": "20261109T063000Z",
+      "country": "India",
+      "tone": 0.0
+    },
+    {
+      "title": "  \u092e\u0948\u0902 \u0905\u0930\u092c \u092e\u0941\u0938\u094d\u0932\u093f\u092e , \u092e\u0941\u091d\u0947 \u092d\u093e\u0930\u0924 \u0938\u0947 \u092a\u094d\u092f\u093e\u0930 , \u0930\u093e\u092e\u093e\u092f\u0923 \u0914\u0930 \u092e\u0939\u093e\u092d\u093e\u0930\u0924 \u092e\u0939\u093e\u0928 \u0917\u094d\u0930\u0902\u0925 , UAE \u0915\u0947 \u090f\u0915\u094d\u0938\u092a\u0930\u094d\u091f \u0928\u0947 \u0915\u0940 \u091c\u092e\u0915\u0930 \u0924\u093e\u0930\u0940\u092b",
+      "url": "https://navbharattimes.indiatimes.com/world/middle-east/uae-expert-hails-india-gita-ramayan-and-mahabharat-says-i-am-arab-muslim-but-love-india/articleshow/135061778.cms",
+      "domain": "navbharattimes.indiatimes.com",
+      "date": "20261020T060000Z",
       "country": "India",
       "tone": 0.0
     },
@@ -177,14 +169,6 @@
       "domain": "hindustantimes.com",
       "date": "20261110T053000Z",
       "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "\u5370\u5ea6GDP\u5168\u7403\u6392\u540d\u4e0b\u6ed1\u81f3\u7b2c\u516d \uff0c \u8d85\u82f1\u8d76\u65e5  \u4e0d\u63d0\u4e86 \uff1f ",
-      "url": "https://www.wenxuecity.com/news/2026/08/21/126749995.html",
-      "domain": "wenxuecity.com",
-      "date": "20260822T044500Z",
-      "country": "China",
       "tone": 0.0
     },
     {
@@ -201,6 +185,22 @@
       "domain": "finance.ettoday.net",
       "date": "20261020T040000Z",
       "country": "Taiwan",
+      "tone": 0.0
+    },
+    {
+      "title": "\u7f8e\u5370\u7f13\u548c \uff0c \u5370\u5ea6\u8fd8\u80fd\u5b88\u4f4f\u6218\u7565\u81ea\u4e3b\u5417",
+      "url": "http://www.china.com.cn/opinion2020/2026-10/20/content_118740659.shtml",
+      "domain": "china.com.cn",
+      "date": "20261020T073000Z",
+      "country": "China",
+      "tone": 0.0
+    },
+    {
+      "title": "IND vs PAK U19 Asia Cup 2026 Highlights",
+      "url": "https://www.jagranjosh.com/general-knowledge/india-vs-pakistan-u19-asia-cup-2026-match-highlights-hamza-zahoor-century-1820013698-1",
+      "domain": "jagranjosh.com",
+      "date": "20261108T153000Z",
+      "country": "India",
       "tone": 0.0
     }
   ],

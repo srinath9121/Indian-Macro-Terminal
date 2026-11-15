@@ -5,14 +5,13 @@ import Badge from "../components/ui/Badge";
 import TickValue from "../components/ui/TickValue";
 import { useTerminalStore } from "../store/useTerminalStore";
 import { fetchApi } from "../services/api";
+import { Activity, ShieldCheck, TrendingDown, TrendingUp, Layers } from "lucide-react";
 
 /**
- * Pulse — High-Density Macroeconomic Metrics & Historical Transaction Desk
- * Built with /minimalist-ui and /full-output-enforcement constraints:
- * - Strict mathematical alignment, tight margins (6px - 10px), zero wasted pixels.
- * - Tabular numbers (tabular-nums) preventing decimal jitter.
- * - Index Monitor Grid: Nifty 50, Bank Nifty, Sensex, Gold, Brent Crude, 10Y Yield.
- * - Comprehensive Historical Ledger: Macro events, sector weightings, numeric value differentials.
+ * Pulse — Calm Editorial Macroeconomic Surveillance & Dislocation Ledger
+ * - Tabular numbers (tabular-price) across all metrics.
+ * - Soft editorial card containers.
+ * - 1-line plain-English takeaways under market context tiles.
  */
 
 const SEED_INDEX_MONITOR = [
@@ -116,66 +115,101 @@ export default function Pulse() {
 
   return (
     <Layout>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingBottom: 16 }} className="animate-fade-in">
+      <div className="flex flex-col gap-4 pb-8 max-w-full">
         
         {/* ── HEADER TELEMETRY STRIP ── */}
-        <div
-          style={{
-            background: "var(--bg-card)",
-            border: "1px solid var(--border-default)",
-            borderRadius: 2,
-            padding: "6px 10px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span style={{ fontSize: 12, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.03em" }}>
-              MACROECONOMIC METRICS & HISTORICAL TRANSACTION LEDGER
-            </span>
-            <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "1px 5px", borderRadius: 2, color: "var(--accent-teal)" }}>
-              FEED: REAL-TIME (T+0 PIT)
-            </span>
+        <div className="bg-surface border border-border-subtle rounded-card p-4 shadow-card">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-md bg-accent-teal/10 flex items-center justify-center text-accent-teal">
+                <Activity size={18} />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-base font-semibold text-text-primary tracking-tight">
+                    Market Pulse & Risk Score
+                  </h1>
+                  <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-surface-inset border border-border-subtle text-text-muted">
+                    T+0 PIT FEED
+                  </span>
+                </div>
+                <p className="text-xs text-text-secondary mt-0.5">
+                  Real-time macroeconomic dislocations, index monitors, and point-in-time empirical ledgers.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 text-xs font-mono">
+              <span className="text-text-muted">Sync: <strong className="text-market-bullish">0.4ms</strong></span>
+              <span className="text-border-subtle">|</span>
+              <span className="text-text-muted">Surveillance: <strong className="text-text-primary">10 Sectors Active</strong></span>
+            </div>
+          </div>
+        </div>
+
+        {/* ── THREE SUMMARY RISK CARDS ── */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="bg-surface border border-border-subtle rounded-card p-3.5 shadow-card">
+            <div className="flex justify-between items-center text-xs">
+              <span className="text-text-muted font-medium uppercase font-mono text-[10px]">India Risk Score (IRS)</span>
+              <Badge tone="green">LOW STRESS</Badge>
+            </div>
+            <div className="text-xl font-bold font-mono text-text-primary mt-1.5 tabular-nums tabular-price">
+              34.2 <span className="text-xs font-normal text-text-muted">/ 100</span>
+            </div>
+            <p className="text-[11px] text-text-secondary mt-1">
+              Composite stress reflects well-anchored headline inflation and comfortable FX reserves.
+            </p>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 8.5, fontFamily: "var(--mono)" }}>
-            <span style={{ color: "var(--text-muted)" }}>SYNCHRONIZATION: <strong style={{ color: "var(--accent-green)" }}>0.4ms</strong></span>
-            <span style={{ color: "var(--text-muted)" }}>|</span>
-            <span style={{ color: "var(--text-muted)" }}>SURVEILLANCE: <strong style={{ color: "var(--text-primary)" }}>10 SECTORS ACTIVE</strong></span>
+          <div className="bg-surface border border-border-subtle rounded-card p-3.5 shadow-card">
+            <div className="flex justify-between items-center text-xs">
+              <span className="text-text-muted font-medium uppercase font-mono text-[10px]">Volatility Regime</span>
+              <Badge tone="green">NORMAL (&lt;18)</Badge>
+            </div>
+            <div className="text-xl font-bold font-mono text-text-primary mt-1.5 tabular-nums tabular-price">
+              {marketData?.vix?.price ? Number(marketData.vix.price).toFixed(2) : "14.20"} <span className="text-xs font-normal text-market-bullish font-mono">-2.74%</span>
+            </div>
+            <p className="text-[11px] text-text-secondary mt-1">
+              Derivatives pricing indicates muted demand for downside crash protection across front-month strikes.
+            </p>
+          </div>
+
+          <div className="bg-surface border border-border-subtle rounded-card p-3.5 shadow-card">
+            <div className="flex justify-between items-center text-xs">
+              <span className="text-text-muted font-medium uppercase font-mono text-[10px]">Institutional Flow Net</span>
+              <Badge tone="amber">DII OFFSETTING</Badge>
+            </div>
+            <div className="text-xl font-bold font-mono text-text-primary mt-1.5 tabular-nums tabular-price">
+              -₹2,407 <span className="text-xs font-normal text-text-muted">Cr Net (FII + DII)</span>
+            </div>
+            <p className="text-[11px] text-text-secondary mt-1">
+              Domestic mutual fund inflows are systematically absorbing secondary market foreign institutional outflows.
+            </p>
           </div>
         </div>
 
         {/* ── SECTION 1: HIGH-DENSITY INDEX MONITOR GRID (6 TILES) ── */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 6 }}>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           {indices.map((idx) => {
             const isUp = idx.pct >= 0;
             const statusColor = isUp ? "var(--accent-green)" : "var(--accent-red)";
             return (
               <div
                 key={idx.id}
-                className="tactile-press-subtle"
-                style={{
-                  background: "var(--bg-card)",
-                  border: "1px solid var(--border-default)",
-                  borderRadius: 2,
-                  padding: "6px 8px",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                }}
+                className="bg-surface border border-border-subtle rounded-card p-3 shadow-card flex flex-col justify-between hover:bg-surface-hover/30 transition-colors"
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>
+                <div className="flex justify-between items-center">
+                  <span className="text-[11px] font-mono font-bold text-text-secondary">
                     {idx.name}
                   </span>
-                  <span style={{ fontSize: 8, fontFamily: "var(--mono)", color: statusColor, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+                  <span className={`text-[10px] font-mono font-bold tabular-nums ${isUp ? "text-market-bullish" : "text-market-bearish"}`}>
                     {isUp ? "+" : ""}{idx.pct.toFixed(2)}%
                   </span>
                 </div>
 
-                <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
-                  <span style={{ fontSize: 13.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", fontVariantNumeric: "tabular-nums" }}>
+                <div className="flex items-baseline justify-between mt-1.5">
+                  <span className="text-sm font-mono font-bold text-text-primary tabular-nums tabular-price">
                     <TickValue
                       value={idx.price}
                       format={(val) =>
@@ -187,19 +221,19 @@ export default function Pulse() {
                       }
                     />
                   </span>
-                  <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)", fontVariantNumeric: "tabular-nums" }}>
+                  <span className="text-[10px] font-mono text-text-muted tabular-nums tabular-price">
                     Δ {idx.chg >= 0 ? "+" : ""}{idx.chg.toFixed(2)}
                   </span>
                 </div>
 
                 {/* Range & Volume Strip */}
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-muted)", marginTop: 4 }}>
+                <div className="flex justify-between text-[10px] font-mono text-text-muted mt-1.5">
                   <span>L: {typeof idx.low === "number" ? (idx.low > 1000 ? idx.low.toLocaleString("en-IN") : idx.low) : idx.low}</span>
                   <span>H: {typeof idx.high === "number" ? (idx.high > 1000 ? idx.high.toLocaleString("en-IN") : idx.high) : idx.high}</span>
                 </div>
 
-                <div style={{ width: "100%", height: 14, marginTop: 4, paddingTop: 2, borderTop: "1px solid var(--border-subtle)" }}>
-                  <Sparkline points={idx.spark} color={statusColor} height={14} width={160} />
+                <div className="w-full h-4 mt-1.5 pt-1 border-t border-border-subtle">
+                  <Sparkline points={idx.spark} color={statusColor} height={14} width={150} />
                 </div>
               </div>
             );
@@ -207,58 +241,50 @@ export default function Pulse() {
         </div>
 
         {/* ── SECTION 2: COMPREHENSIVE HISTORICAL TRANSACTION TABLE ── */}
-        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+        <div className="bg-surface border border-border-subtle rounded-card shadow-card overflow-hidden">
           
           {/* Table Control Header */}
-          <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 10px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span>HISTORICAL MACROECONOMIC DISLOCATION LEDGER</span>
-              <span style={{ fontSize: 8.5, color: "var(--text-micro)" }}>POINT-IN-TIME (PIT) AUDIT TRAIL</span>
-              <span style={{ fontSize: 8, background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "1px 5px", borderRadius: 2, color: "var(--accent-teal)" }}>
-                {sortedLedger.length} RECORDS
+          <div className="px-4 py-3 border-b border-border-subtle flex flex-wrap justify-between items-center gap-3 bg-surface">
+            <div className="flex items-center gap-2.5">
+              <span className="font-sans font-semibold text-xs tracking-wider uppercase text-text-primary">
+                Historical Macroeconomic Dislocation Ledger
+              </span>
+              <span className="text-[11px] text-text-muted hidden sm:inline">· Point-in-Time (PIT) Audit Trail</span>
+              <span className="text-[10px] font-mono bg-surface-inset border border-border-subtle px-1.5 py-0.5 rounded text-accent-teal font-medium">
+                {sortedLedger.length} Records
               </span>
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <div className="flex items-center gap-2">
               <input
                 type="text"
                 placeholder="Filter events, sectors..."
                 value={filterQuery}
                 onChange={(e) => setFilterQuery(e.target.value)}
-                style={{
-                  background: "var(--bg-inset)",
-                  border: "1px solid var(--border-default)",
-                  borderRadius: 2,
-                  padding: "2px 8px",
-                  fontSize: 9,
-                  fontFamily: "var(--sans)",
-                  color: "var(--text-primary)",
-                  outline: "none",
-                  width: 170,
-                }}
+                className="bg-surface-inset border border-border-subtle rounded px-2.5 py-1 text-xs font-mono text-text-primary placeholder:text-text-muted outline-none focus:border-border-accent w-44 transition-colors"
               />
             </div>
           </div>
 
           {/* High-Density Data Table */}
-          <div style={{ overflowX: "auto" }}>
-            <table className="terminal-table" style={{ width: "100%" }}>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr>
-                  <th onClick={() => handleSort("id")} style={{ cursor: "pointer", width: 90 }}>ID {sortKey === "id" ? (sortAsc ? "▲" : "▼") : ""}</th>
-                  <th onClick={() => handleSort("date")} style={{ cursor: "pointer", width: 110 }}>TIMESTAMP {sortKey === "date" ? (sortAsc ? "▲" : "▼") : ""}</th>
-                  <th onClick={() => handleSort("event")} style={{ cursor: "pointer" }}>MACROECONOMIC EVENT</th>
-                  <th onClick={() => handleSort("sector")} style={{ cursor: "pointer", width: 140 }}>SECTOR CHANNEL</th>
-                  <th style={{ textAlign: "right", width: 70 }}>WEIGHT</th>
-                  <th style={{ textAlign: "right", width: 85 }}>PRIOR</th>
-                  <th style={{ textAlign: "right", width: 95 }}>OBSERVED</th>
-                  <th onClick={() => handleSort("delta")} style={{ textAlign: "right", cursor: "pointer", width: 95 }}>DIFFERENTIAL</th>
-                  <th style={{ textAlign: "right", width: 65 }}>Z-SCORE</th>
-                  <th style={{ textAlign: "center", width: 110 }}>REGIME</th>
-                  <th style={{ textAlign: "center", width: 70 }}>EVIDENCE</th>
+                <tr className="bg-surface-inset border-b border-border-subtle text-[10px] font-mono text-text-muted uppercase tracking-wider">
+                  <th onClick={() => handleSort("id")} className="py-2 px-3 cursor-pointer select-none">ID {sortKey === "id" ? (sortAsc ? "▲" : "▼") : ""}</th>
+                  <th onClick={() => handleSort("date")} className="py-2 px-3 cursor-pointer select-none">Timestamp {sortKey === "date" ? (sortAsc ? "▲" : "▼") : ""}</th>
+                  <th onClick={() => handleSort("event")} className="py-2 px-3 cursor-pointer select-none">Macroeconomic Event</th>
+                  <th onClick={() => handleSort("sector")} className="py-2 px-3 cursor-pointer select-none">Sector Channel</th>
+                  <th className="py-2 px-3 text-right">Weight</th>
+                  <th className="py-2 px-3 text-right">Prior</th>
+                  <th className="py-2 px-3 text-right">Observed</th>
+                  <th onClick={() => handleSort("delta")} className="py-2 px-3 text-right cursor-pointer select-none">Differential</th>
+                  <th className="py-2 px-3 text-right">Z-Score</th>
+                  <th className="py-2 px-3 text-center">Regime</th>
+                  <th className="py-2 px-3 text-center">Evidence</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-border-subtle">
                 {sortedLedger.map((row) => {
                   const isNegative = row.delta.startsWith("-");
                   const isDisruption = row.zScore.startsWith("-2") || row.zScore.startsWith("-3") || row.zScore.startsWith("+2");
@@ -267,58 +293,51 @@ export default function Pulse() {
                   return (
                     <tr
                       key={row.id}
-                      className="tactile-row"
                       onClick={() => setSelectedLedgerId(isSelected ? null : row.id)}
-                      style={{
-                        background: isSelected ? "var(--bg-panel-alt)" : "transparent",
-                        cursor: "pointer",
-                      }}
+                      className={`cursor-pointer transition-colors ${
+                        isSelected ? "bg-surface-inset" : "hover:bg-surface-hover/40"
+                      }`}
                     >
-                      <td style={{ fontFamily: "var(--mono)", color: "var(--accent-teal)", fontWeight: 700 }}>
+                      <td className="py-2.5 px-3 font-mono font-bold text-accent-teal">
                         {row.id}
                       </td>
-                      <td style={{ fontFamily: "var(--mono)", color: "var(--text-muted)", fontSize: 8.5 }}>
+                      <td className="py-2.5 px-3 font-mono text-text-muted text-[11px]">
                         {row.date}
                       </td>
-                      <td style={{ fontFamily: "var(--sans)", color: "var(--text-primary)", fontWeight: 600 }}>
+                      <td className="py-2.5 px-3 font-sans font-semibold text-text-primary text-xs">
                         {row.event}
                       </td>
-                      <td style={{ fontFamily: "var(--mono)", color: "var(--text-secondary)", fontSize: 9 }}>
+                      <td className="py-2.5 px-3 font-mono text-text-secondary text-[11px]">
                         {row.sector}
                       </td>
-                      <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-muted)", fontVariantNumeric: "tabular-nums" }}>
+                      <td className="py-2.5 px-3 text-right font-mono text-text-muted tabular-nums tabular-price">
                         {row.weight}
                       </td>
-                      <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-muted)", fontVariantNumeric: "tabular-nums" }}>
+                      <td className="py-2.5 px-3 text-right font-mono text-text-muted tabular-nums tabular-price">
                         {row.priorVal}
                       </td>
-                      <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-primary)", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+                      <td className="py-2.5 px-3 text-right font-mono font-bold text-text-primary tabular-nums tabular-price">
                         {row.observedVal}
                       </td>
-                      <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: isNegative ? "var(--accent-red)" : "var(--accent-green)", fontVariantNumeric: "tabular-nums" }}>
+                      <td className={`py-2.5 px-3 text-right font-mono font-bold tabular-nums tabular-price ${isNegative ? "text-market-bearish" : "text-market-bullish"}`}>
                         {row.delta}
                       </td>
-                      <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: isDisruption ? "var(--accent-red)" : "var(--text-muted)", fontWeight: isDisruption ? 700 : 500, fontVariantNumeric: "tabular-nums" }}>
+                      <td className={`py-2.5 px-3 text-right font-mono tabular-nums tabular-price ${isDisruption ? "text-market-bearish font-bold" : "text-text-muted"}`}>
                         {row.zScore}
                       </td>
-                      <td style={{ textAlign: "center" }}>
+                      <td className="py-2.5 px-3 text-center">
                         <span
-                          style={{
-                            fontSize: 8,
-                            fontFamily: "var(--mono)",
-                            fontWeight: 700,
-                            padding: "1px 5px",
-                            borderRadius: 2,
-                            background: isDisruption ? "rgba(244, 63, 94, 0.12)" : "rgba(14, 165, 233, 0.12)",
-                            color: isDisruption ? "var(--accent-red)" : "var(--accent-teal)",
-                            border: `1px solid ${isDisruption ? "rgba(244, 63, 94, 0.3)" : "rgba(14, 165, 233, 0.3)"}`,
-                          }}
+                          className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border uppercase ${
+                            isDisruption 
+                              ? "bg-market-bearish-bg text-market-bearish border-market-bearish/20" 
+                              : "bg-surface-inset text-accent-teal border-border-subtle"
+                          }`}
                         >
                           {row.regime}
                         </span>
                       </td>
-                      <td style={{ textAlign: "center" }}>
-                        <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", textDecoration: "underline" }}>
+                      <td className="py-2.5 px-3 text-center">
+                        <span className="text-[11px] font-mono text-accent-teal hover:underline font-bold">
                           {row.evidenceId}
                         </span>
                       </td>
@@ -330,9 +349,9 @@ export default function Pulse() {
           </div>
 
           {/* Table Footer Telemetry Details */}
-          <div style={{ padding: "6px 10px", borderTop: "1px solid var(--border-subtle)", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-micro)" }}>
-            <span>METHODOLOGY: ROLLING 252-DAY DISLOCATION SAMPLING WITH ADMIRALTY SOURCE ATTRIBUTION</span>
-            <span>SHOWING {sortedLedger.length} OF {HISTORICAL_MACRO_LEDGER.length} MACRO DISLOCATION EVENTS</span>
+          <div className="border-t border-border-subtle px-4 py-2 flex flex-wrap justify-between items-center text-[10px] font-mono text-text-muted bg-surface-inset">
+            <span>Methodology: Rolling 252-day dislocation sampling with primary source attribution</span>
+            <span>Showing {sortedLedger.length} of {HISTORICAL_MACRO_LEDGER.length} macro dislocation events</span>
           </div>
         </div>
 

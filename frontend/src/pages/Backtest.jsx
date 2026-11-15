@@ -291,7 +291,7 @@ export default function Backtest() {
                                   if (targetIdx >= 0) setScrubIndex(targetIdx);
                                 }}
                                 style={{
-                                  background: isCurrent ? 'var(--accent-teal)' : '#161b22',
+                                  background: isCurrent ? 'var(--accent-teal)' : 'var(--bg-inset)',
                                   color: isCurrent ? '#000' : 'var(--text-secondary)',
                                   border: `1px solid ${isCurrent ? 'var(--accent-teal)' : 'var(--border-default)'}`,
                                   padding: '2px 7px',

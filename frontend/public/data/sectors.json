@@ -1,1 +1,48 @@
-{"data":[{"name":"Banks","pChange":0.19,"value":51548.75},{"name":"IT","pChange":2.6,"value":30441.45},{"name":"Auto","pChange":-0.62,"value":24089.65},{"name":"Pharma","pChange":-0.92,"value":21808.4},{"name":"FMCG","pChange":0.21,"value":46232.15},{"name":"Metal","pChange":0.39,"value":11456.6},{"name":"Realty","pChange":1.07,"value":672.1},{"name":"Energy","pChange":-0.29,"value":35299.4},{"name":"Infra","pChange":-0.45,"value":8630.1},{"name":"Media","pChange":-0.39,"value":1303.35}],"timestamp":"2026-04-04T11:25:31.396127"}
+{
+  "sectors": [
+    {
+      "sector": "METAL",
+      "name": "NIFTY METAL",
+      "pChange": 1.6,
+      "value": 9480.3
+    },
+    {
+      "sector": "IT",
+      "name": "NIFTY IT",
+      "pChange": 1.25,
+      "value": 41850.2
+    },
+    {
+      "sector": "PHARMA",
+      "name": "NIFTY PHARMA",
+      "pChange": 0.82,
+      "value": 22410.15
+    },
+    {
+      "sector": "BANK",
+      "name": "NIFTY BANK",
+      "pChange": 0.19,
+      "value": 51548.75
+    },
+    {
+      "sector": "FMCG",
+      "name": "NIFTY FMCG",
+      "pChange": -0.3,
+      "value": 61240.8
+    },
+    {
+      "sector": "AUTO",
+      "name": "NIFTY AUTO",
+      "pChange": -0.45,
+      "value": 26120.4
+    },
+    {
+      "sector": "ENERGY",
+      "name": "NIFTY ENERGY",
+      "pChange": -1.15,
+      "value": 39850.6
+    }
+  ],
+  "freshness": "EOD_SNAPSHOT",
+  "timestamp": "2026-11-15T14:59:04.702258+00:00"
+}

@@ -73,7 +73,7 @@ export default function NotFound() {
         {/* Diagnostic Block */}
         <div
           style={{
-            background: "#080b10",
+            background: "var(--bg-card)",
             border: "1px solid var(--border-subtle)",
             padding: "12px 14px",
             borderRadius: 2,
@@ -124,7 +124,7 @@ export default function NotFound() {
                 to={item.path}
                 style={{
                   textDecoration: "none",
-                  background: "#0a0e14",
+                  background: "var(--bg-inset)",
                   border: "1px solid var(--border-default)",
                   borderRadius: 2,
                   padding: "8px 10px",
@@ -133,7 +133,7 @@ export default function NotFound() {
                   gap: 3,
                   transition: "border-color 0.15s ease",
                 }}
-                className="hover:border-[#38bdf8]"
+                className="hover:border-[var(--accent-teal)]"
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span
@@ -187,8 +187,8 @@ export default function NotFound() {
               display: "inline-flex",
               alignItems: "center",
               gap: 6,
-              background: "#0ea5e9",
-              color: "#05070a",
+              background: "var(--accent-primary)",
+              color: "#ffffff",
               fontFamily: "var(--mono)",
               fontSize: 10.5,
               fontWeight: 800,

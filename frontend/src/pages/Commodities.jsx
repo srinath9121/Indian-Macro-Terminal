@@ -328,7 +328,7 @@ export default function Commodities() {
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "#1c1408", border: "1px solid #3d2a08", padding: "2px 6px", borderRadius: 2 }}>
+            <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "var(--badge-amber-bg)", border: "1px solid var(--border-subtle)", padding: "2px 6px", borderRadius: 2 }}>
               CANONICAL BENCHMARKS VERIFIED
             </span>
             <Badge color="green">ONLINE</Badge>
@@ -396,7 +396,7 @@ export default function Commodities() {
               )}
             </div>
 
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8, paddingTop: 6, borderTop: "1px solid #141c28" }}>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8, paddingTop: 6, borderTop: "1px solid var(--border-subtle)" }}>
               <Link
                 to="/transmission"
                 style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", textDecoration: "none", fontWeight: 700 }}
@@ -618,7 +618,7 @@ export default function Commodities() {
                       {item.benchmark}
                     </div>
                   </div>
-                  <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: item.primary_source_status === "PRIMARY_AVAILABLE" ? "var(--accent-teal)" : "#f97316", background: item.primary_source_status === "PRIMARY_AVAILABLE" ? "#061f18" : "#1c1408", border: `1px solid ${item.primary_source_status === "PRIMARY_AVAILABLE" ? "#0f5132" : "#3d2a08"}`, padding: "1px 5px", borderRadius: 2 }}>
+                  <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: item.primary_source_status === "PRIMARY_AVAILABLE" ? "var(--accent-teal)" : "#f97316", background: item.primary_source_status === "PRIMARY_AVAILABLE" ? "var(--badge-green-bg)" : "var(--badge-amber-bg)", border: `1px solid ${item.primary_source_status === "PRIMARY_AVAILABLE" ? "var(--border-subtle)" : "var(--border-subtle)"}`, padding: "1px 5px", borderRadius: 2 }}>
                     {item.primary_source_status === "PRIMARY_AVAILABLE" ? `${item.primary_source} · PRIMARY` : `VIA ${item.secondary_source?.toUpperCase() || "YAHOO"} (SECONDARY)`}
                   </span>
                 </div>
@@ -656,7 +656,7 @@ export default function Commodities() {
                   <div style={{ background: "var(--bg-inset)", border: "1px dashed var(--border-subtle)", borderRadius: 2, padding: "3px 6px", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 8.5, fontFamily: "var(--mono)" }}>
                     <span style={{ color: "var(--text-muted)" }}>LANDED (INR PARITY):</span>
                     <span style={{ color: "var(--text-secondary)", fontWeight: 700 }}>
-                      ₹{Number(item.inr_price).toLocaleString("en-IN", { maximumFractionDigits: 0 })} {item.india_unit || "₹/unit"} <span style={{ color: "#38bdf8", fontSize: 7.5 }}>[CALCULATED]</span>
+                      ₹{Number(item.inr_price).toLocaleString("en-IN", { maximumFractionDigits: 0 })} {item.india_unit || "₹/unit"} <span style={{ color: "var(--accent-teal)", fontSize: 7.5 }}>[CALCULATED]</span>
                     </span>
                   </div>
                 )}

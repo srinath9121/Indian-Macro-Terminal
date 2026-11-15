@@ -33,7 +33,9 @@ function formatReturnVal(val) {
 }
 
 function formatSignedChange(val, suffix = "") {
-  const num = typeof val === "number" ? val : parseFloat(val);
+  if (val === null || val === undefined) return `0.00${suffix}`;
+  const cleanStr = String(val).replace(/[^\d.-]/g, "");
+  const num = parseFloat(cleanStr);
   if (isNaN(num)) return `0.00${suffix}`;
   const sign = num > 0 ? "+" : "";
   return `${sign}${num.toFixed(2)}${suffix}`;

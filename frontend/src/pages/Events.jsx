@@ -131,7 +131,7 @@ export default function Events() {
             <button
               onClick={loadData}
               style={{
-                background: "#161b22",
+                background: "var(--bg-inset)",
                 border: "1px solid var(--border-default)",
                 color: "var(--text-primary)",
                 padding: "3px 8px",
@@ -149,13 +149,13 @@ export default function Events() {
         {/* NON-CAUSAL DISCLAIMER BANNER */}
         <div
           style={{
-            background: "#121d2f",
-            border: "1px solid #1f3b64",
+            background: "var(--bg-inset)",
+            border: "1px solid var(--border-subtle)",
             borderRadius: 2,
             padding: "5px 10px",
             fontSize: 9,
             fontFamily: "var(--mono)",
-            color: "#93c5fd",
+            color: "var(--accent-teal)",
             display: "flex",
             justifyContent: "space-between"
           }}
@@ -326,7 +326,7 @@ export default function Events() {
                           className="tactile-row"
                           onClick={() => setSelectedEvent(e)}
                           style={{
-                            background: isSelected ? "#16202e" : undefined,
+                            background: isSelected ? "var(--bg-inset)" : undefined,
                             boxShadow: isSelected ? "inset 2px 0 0 var(--accent-teal)" : undefined,
                             cursor: "pointer"
                           }}
@@ -341,7 +341,7 @@ export default function Events() {
                               {e.title}
                             </div>
                             {e.market_context?.temporal_co_movement_note && (
-                              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "#7dd3fc", marginTop: 2 }}>
+                              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", marginTop: 2 }}>
                                 {e.market_context.temporal_co_movement_note}
                               </div>
                             )}
@@ -370,7 +370,7 @@ export default function Events() {
                           </td>
 
                           <td style={{ textAlign: "center", fontFamily: "var(--mono)", fontSize: 9.5 }}>
-                            <span style={{ background: "#21262d", padding: "1px 4px", borderRadius: 2 }}>
+                            <span style={{ background: "var(--bg-card)", padding: "1px 4px", borderRadius: 2 }}>
                               {e.source_count} {e.source_count > 1 ? "reps" : "rep"}
                             </span>
                           </td>
@@ -382,7 +382,7 @@ export default function Events() {
                                 setSelectedEvent(e);
                               }}
                               style={{
-                                background: isSelected ? "var(--accent-teal)" : "#21262d",
+                                background: isSelected ? "var(--accent-teal)" : "var(--bg-card)",
                                 border: "none",
                                 color: isSelected ? "#000" : "var(--accent-teal)",
                                 fontSize: 8.5,
@@ -415,7 +415,7 @@ export default function Events() {
                   <div style={{ fontFamily: "var(--mono)", fontSize: 11, fontWeight: 700, color: "var(--accent-teal)" }}>
                     WHY? TRUST & EVIDENCE INSPECTOR
                   </div>
-                  <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", background: "#1f2937", padding: "1px 5px", borderRadius: 2 }}>
+                  <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", background: "var(--border-subtle)", padding: "1px 5px", borderRadius: 2 }}>
                     ID: {selectedEvent.event_id}
                   </span>
                 </div>
@@ -462,17 +462,17 @@ export default function Events() {
                   </div>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", fontSize: 8.5, fontFamily: "var(--mono)" }}>
                     {selectedEvent.commodities?.length > 0 && (
-                      <span style={{ background: "#27272a", padding: "1px 4px", borderRadius: 2, color: "#fef08a" }}>
+                      <span style={{ background: "var(--bg-inset)", padding: "1px 4px", borderRadius: 2, color: "var(--accent-amber)" }}>
                         COMMODITY: {selectedEvent.commodities.join(", ")}
                       </span>
                     )}
                     {selectedEvent.currencies?.length > 0 && (
-                      <span style={{ background: "#27272a", padding: "1px 4px", borderRadius: 2, color: "#93c5fd" }}>
+                      <span style={{ background: "var(--bg-inset)", padding: "1px 4px", borderRadius: 2, color: "var(--accent-teal)" }}>
                         FX: {selectedEvent.currencies.join(", ")}
                       </span>
                     )}
                     {selectedEvent.sectors?.length > 0 && (
-                      <span style={{ background: "#27272a", padding: "1px 4px", borderRadius: 2, color: "#86efac" }}>
+                      <span style={{ background: "var(--bg-inset)", padding: "1px 4px", borderRadius: 2, color: "var(--accent-green)" }}>
                         SECTORS: {selectedEvent.sectors.slice(0, 3).join(", ")}
                       </span>
                     )}

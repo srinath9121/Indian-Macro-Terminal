@@ -1,30 +1,35 @@
 import React from "react";
 
 /**
- * Section — matches monolith: card with header row & action buttons
+ * Section — Calm Editorial System
+ * Structured card with clear editorial header, subtitle, and action buttons.
  */
-export default function Section({ title, children, action, actionLabel = "View All", className = "", actionNode, style = {} }) {
+export default function Section({ title, subtitle, children, action, actionLabel = "View All", className = "", actionNode, style = {} }) {
   return (
     <div
-      className={`border border-[var(--border-default)] transition-colors duration-150 ${className}`}
+      className={`bg-surface border border-border-subtle rounded-card p-4 shadow-card transition-colors duration-150 ${className}`}
       style={{
         background: "var(--bg-card)",
-        borderRadius: "2px",
-        padding: "12px 14px",
         ...style,
       }}
     >
-      <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-        <div style={{ fontFamily: "var(--sans)", fontSize: 10.5, fontWeight: 650, letterSpacing: "0.04em", color: "var(--text-secondary)", textTransform: "uppercase" }}>
-          {title}
+      <div className="mb-3 flex items-center justify-between border-b border-border-subtle pb-2.5">
+        <div>
+          <div className="font-sans text-xs font-semibold tracking-wider text-text-primary uppercase">
+            {title}
+          </div>
+          {subtitle && (
+            <div className="text-[11px] text-text-muted mt-0.5">
+              {subtitle}
+            </div>
+          )}
         </div>
         {actionNode ? (
           actionNode
         ) : action ? (
           <button
             onClick={action}
-            style={{ fontFamily: "var(--sans)" }}
-            className="border-none bg-transparent text-[10px] text-[var(--accent-teal)] cursor-pointer hover:underline font-semibold"
+            className="border-none bg-transparent text-xs text-accent-teal hover:underline font-semibold cursor-pointer"
           >
             {actionLabel}
           </button>

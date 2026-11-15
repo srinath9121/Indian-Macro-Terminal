@@ -1,23 +1,86 @@
 // Base fetch wrapper to standardize API calls and handle errors
-const BASE_URL = "/api"; // Assuming a Vite proxy or relative path for backend
+import { useTerminalStore } from "../store/useTerminalStore";
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL ? import.meta.env.VITE_API_BASE_URL.replace(/\/$/, "") : "";
+const BASE_URL = `${API_BASE}/api`;
+
+const STATIC_FALLBACK_MAP = {
+  "/indices": "/data/indices.json",
+  "/sectors": "/data/sectors.json",
+  "/movers": "/data/movers.json",
+  "/fii-dii": "/data/fii-dii.json",
+  "/signals": "/data/signals.json",
+  "/rbi": "/data/rbi.json",
+};
 
 export async function fetchApi(endpoint, options = {}) {
+  const timeoutMs = options.timeout || 4000;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
   try {
     const response = await fetch(`${BASE_URL}${endpoint}`, {
       headers: {
         "Content-Type": "application/json",
         ...options.headers,
       },
+      signal: controller.signal,
       ...options,
     });
+    clearTimeout(timer);
+
+    if (response.status === 502 || response.status === 503 || response.status === 504) {
+      throw new Error(`ColdStart: ${response.status}`);
+    }
 
     if (!response.ok) {
       throw new Error(`API Error: ${response.status} ${response.statusText}`);
     }
 
-    return await response.json();
+    const data = await response.json();
+    // Live response succeeded -> clear waking state
+    useTerminalStore.setState({ isBackendWaking: false });
+    return data;
   } catch (error) {
-    console.error(`[API] Fetch failed for ${endpoint}:`, error);
+    clearTimeout(timer);
+    console.warn(`[API] Fetch failed or timed out for ${endpoint}:`, error.message);
+
+    // Flag that backend is waking up or temporarily unreachable
+    useTerminalStore.setState({ isBackendWaking: true });
+
+    // Fallback: Attempt hydrating from static EOD JSON snapshot in public/data
+    const staticPath = STATIC_FALLBACK_MAP[endpoint];
+    if (staticPath) {
+      try {
+        const staticResp = await fetch(staticPath);
+        if (staticResp.ok) {
+          const staticData = await staticResp.json();
+          console.info(`[API] Hydrated ${endpoint} from static EOD fallback ${staticPath}`);
+          return staticData;
+        }
+      } catch (staticErr) {
+        console.warn(`[API] Static fallback failed for ${endpoint}:`, staticErr);
+      }
+    }
+
+    // Special fallback for /market endpoint
+    if (endpoint === "/market" || endpoint === "/home") {
+      try {
+        const staticResp = await fetch("/data/indices.json");
+        if (staticResp.ok) {
+          const indicesData = await staticResp.json();
+          return {
+            indices: indicesData.data || {},
+            freshness: "EOD_SNAPSHOT",
+            timestamp: indicesData.timestamp,
+            data_quality: "EOD_SNAPSHOT"
+          };
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+
     return null; // Return null on failure to prevent crashing the UI
   }
 }

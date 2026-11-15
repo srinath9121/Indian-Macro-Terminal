@@ -1,1 +1,17 @@
-{"date":null,"fii":{},"dii":{},"month_to_date_fii_net":0}
+{
+  "fii": {
+    "buy": 12450.8,
+    "sell": 13890.2,
+    "net": -1439.4,
+    "date": "15-Nov-2026"
+  },
+  "dii": {
+    "buy": 11840.1,
+    "sell": 9920.4,
+    "net": 1919.7,
+    "date": "15-Nov-2026"
+  },
+  "source": "EOD_INSTITUTIONAL_SUMMARY",
+  "freshness": "EOD_SNAPSHOT",
+  "timestamp": "2026-11-15T14:59:04.702258+00:00"
+}

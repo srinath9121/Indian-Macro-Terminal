@@ -7,22 +7,22 @@ const fmtIdx = (v) => Number(v).toLocaleString("en-IN", { maximumFractionDigits:
 const fmt2 = (v) => Number(v).toFixed(2);
 
 const PAGE_NAMES = {
-  "/": "HOME",
-  "/markets": "MULTI-ASSET MARKETS & SECTORS",
-  "/events": "CATALYST & GEOPOLITICAL EVENTS",
-  "/pulse": "MARKET PULSE & MACRO BIAS",
-  "/transmission": "GLOBAL → INDIA TRANSMISSION MAP",
-  "/exposure": "SOVEREIGN & SECTORAL EXPOSURE DESK",
-  "/macro": "MACRO INDICATORS & RBI LIQUIDITY",
-  "/geo-map": "GLOBAL GEOPOLITICAL RISK GLOBE",
-  "/anomalies": "CROSS-ASSET & COMPANY ANOMALY SURVEILLANCE",
-  "/adani-intel": "ADANI FORENSIC INTELLIGENCE DESK",
-  "/investigate": "INVESTIGATION DESK · CASE FILE",
-  "/evidence": "INTELLIGENCE EVIDENCE REPOSITORY",
-  "/alerts": "PARAMETRIC SIGNALS & RULE ENGINE",
-  "/backtest": "HISTORICAL REGIME BACKTESTER",
-  "/commodities": "COMMODITIES & INDIA IMPACT TRANSMISSION",
-  "/risk-radar": "MULTI-FACTOR INDIA STRESS INDEX (IMSI)",
+  "/": "Overview & Macro Surveillance",
+  "/markets": "Top Traded Equities & Derivatives",
+  "/events": "Geopolitical & Economic Catalysts",
+  "/pulse": "Market Pulse & Risk Score",
+  "/transmission": "Global → India Transmission Pipeline",
+  "/exposure": "Sovereign & Sectoral Sensitivity Desk",
+  "/macro": "Macro Indicators & Monetary Policy",
+  "/geo-map": "Geopolitical Risk & Maritime Corridors",
+  "/anomalies": "Cross-Asset Anomaly Surveillance",
+  "/adani-intel": "Forensic Intelligence Desk",
+  "/investigate": "AI Investigator & Case Files",
+  "/evidence": "Evidence Vault & Lineage Inspector",
+  "/alerts": "Intelligence Alerts & Rule Engine",
+  "/backtest": "Historical Regime Backtester",
+  "/commodities": "Commodities & Landed Price Transmission",
+  "/risk-radar": "Multi-Factor Stress Index (IMSI)",
 };
 
 function LiveClock() {
@@ -43,14 +43,15 @@ function LiveClock() {
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, []);
-  return <span className="navbar-clock" style={{ color: "var(--text-secondary)", fontSize: 10.5, fontFamily: "var(--mono)", letterSpacing: "0.04em" }}>{time}</span>;
+  return <span className="text-text-secondary text-xs font-mono tracking-wider">{time}</span>;
 }
 
 export default function Navbar({ onToggleMobileNav = null }) {
   const location  = useLocation();
-  const pageTitle  = PAGE_NAMES[location.pathname] || "SYSTEM TERMINAL";
+  const pageTitle  = PAGE_NAMES[location.pathname] || "Institutional Terminal";
   const lastUpdated = useTerminalStore((s) => s.lastUpdated);
   const wsConnected = useTerminalStore((s) => s.wsConnected);
+  const isBackendWaking = useTerminalStore((s) => s.isBackendWaking);
   const marketData  = useTerminalStore((s) => s.marketData);
 
   const indices = marketData?.indices || {};
@@ -61,61 +62,38 @@ export default function Navbar({ onToggleMobileNav = null }) {
   const usdInr = indices.usd_inr;
 
   return (
-    <nav
-      className="material-chrome"
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "0 12px",
-        height: 36,
-        position: "sticky",
-        top: 0,
-        zIndex: 100,
-        fontSize: 11,
-      }}
-    >
+    <header className="sticky top-0 z-50 flex flex-col">
+      {isBackendWaking && !wsConnected && (
+        <div className="bg-market-neutral-bg border-b border-market-neutral/20 text-market-neutral text-[11px] font-mono px-3 py-1 flex items-center justify-between transition-all">
+          <div className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-market-neutral animate-pulse" />
+            <span className="font-semibold tracking-wide">Waking Live Compute Engine — Showing Latest EOD Snapshot</span>
+          </div>
+          <span className="text-[10px] text-text-muted hidden sm:inline">Render free-tier cold start (~30-50s) · Static datasets active</span>
+        </div>
+      )}
+      <nav
+        className="bg-surface border-b border-border-subtle flex items-center justify-between px-3 h-9 text-xs transition-colors duration-150"
+      >
       {/* ── LEFT: BREADCRUMB & SESSION STATUS ── */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: "auto", flexShrink: 0 }}>
+      <div className="flex items-center gap-2.5 shrink-0">
         {/* Mobile menu trigger */}
         <button
           onClick={onToggleMobileNav}
-          className="mobile-nav-btn tactile-press"
+          className="mobile-nav-btn md:hidden bg-surface-inset border border-border-subtle text-accent-teal font-mono text-[10px] px-2 py-0.5 rounded cursor-pointer flex items-center gap-1"
           aria-label="Open Navigation Menu"
-          style={{
-            background: "rgba(12, 16, 24, 0.75)",
-            border: "1px solid rgba(255, 255, 255, 0.08)",
-            color: "var(--accent-teal)",
-            fontFamily: "var(--mono)",
-            fontSize: 10,
-            padding: "2px 7px",
-            borderRadius: 2,
-            cursor: "pointer",
-            display: "none",
-            alignItems: "center",
-            gap: 4,
-          }}
         >
           <span>☰</span>
-          <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.04em" }}>NAV</span>
+          <span className="font-bold">NAV</span>
         </button>
 
-        <div
-          className="material-badge"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 5,
-            padding: "2px 6px",
-            borderRadius: 2,
-          }}
-        >
-          <span style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--accent-green)", flexShrink: 0 }} />
-          <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)", letterSpacing: "0.06em" }}>NSE LIVE</span>
+        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-market-bullish-bg border border-market-bullish/20">
+          <span className="w-1.5 h-1.5 rounded-full bg-market-bullish animate-pulse" />
+          <span className="text-[10px] font-mono font-bold text-market-bullish tracking-wider">NSE LIVE</span>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-          <span style={{ color: "var(--text-muted)", fontSize: 9, fontFamily: "var(--sans)", letterSpacing: "0.04em", fontWeight: 600 }}>VIEW:</span>
-          <span style={{ color: "var(--text-primary)", fontSize: 11, fontWeight: 650, fontFamily: "var(--sans)", letterSpacing: "0.02em" }}>
+        <div className="flex items-center gap-1.5">
+          <span className="text-text-muted text-[10px] uppercase font-mono font-medium hidden sm:inline">VIEW:</span>
+          <span className="text-text-primary text-xs font-semibold tracking-tight">
             {pageTitle}
           </span>
         </div>
@@ -123,63 +101,58 @@ export default function Navbar({ onToggleMobileNav = null }) {
 
       {/* ── CENTER: COMPACT STREAMING TICKER STRIP ── */}
       <div
-        className="navbar-ticker-strip"
+        className="navbar-ticker-strip flex items-center gap-3.5 overflow-x-auto px-2"
         style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 14,
-          overflowX: "auto",
           scrollbarWidth: "none",
-          maskImage: "linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent)",
-          WebkitMaskImage: "linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent)",
-          padding: "0 8px",
+          maskImage: "linear-gradient(to right, transparent, black 8px, black calc(100% - 8px), transparent)",
+          WebkitMaskImage: "linear-gradient(to right, transparent, black 8px, black calc(100% - 8px), transparent)",
         }}
       >
         {nifty && (
-          <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "var(--mono)", fontSize: 10, fontVariantNumeric: "tabular-nums" }}>
-            <span style={{ color: "var(--text-muted)", fontWeight: 650, letterSpacing: "0.04em" }}>NIFTY</span>
-            <span style={{ color: "var(--text-primary)", fontWeight: 700, letterSpacing: "-0.01em" }}><TickValue value={nifty.price} format={fmtIdx} /></span>
-            <span style={{ color: Number(nifty.pct_change) >= 0 ? "var(--accent-green)" : "var(--accent-red)", fontSize: 9.5, letterSpacing: "-0.01em" }}>
+          <div className="flex items-center gap-1 font-mono text-xs tabular-nums tabular-price">
+            <span className="text-text-muted text-[10px] font-medium">NIFTY</span>
+            <span className="text-text-primary font-bold"><TickValue value={nifty.price} format={fmtIdx} /></span>
+            <span className={`text-[11px] font-semibold ${Number(nifty.pct_change) >= 0 ? "text-market-bullish" : "text-market-bearish"}`}>
               {Number(nifty.pct_change) >= 0 ? "+" : ""}{Number(nifty.pct_change).toFixed(2)}%
             </span>
           </div>
         )}
 
         {sensex && (
-          <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "var(--mono)", fontSize: 10, fontVariantNumeric: "tabular-nums" }}>
-            <span style={{ color: "var(--text-muted)", fontWeight: 650, letterSpacing: "0.04em" }}>SENSEX</span>
-            <span style={{ color: "var(--text-primary)", fontWeight: 700, letterSpacing: "-0.01em" }}><TickValue value={sensex.price} format={fmtIdx} /></span>
-            <span style={{ color: Number(sensex.pct_change) >= 0 ? "var(--accent-green)" : "var(--accent-red)", fontSize: 9.5, letterSpacing: "-0.01em" }}>
+          <div className="flex items-center gap-1 font-mono text-xs tabular-nums tabular-price">
+            <span className="text-text-muted text-[10px] font-medium">SENSEX</span>
+            <span className="text-text-primary font-bold"><TickValue value={sensex.price} format={fmtIdx} /></span>
+            <span className={`text-[11px] font-semibold ${Number(sensex.pct_change) >= 0 ? "text-market-bullish" : "text-market-bearish"}`}>
               {Number(sensex.pct_change) >= 0 ? "+" : ""}{Number(sensex.pct_change).toFixed(2)}%
             </span>
           </div>
         )}
 
         {bankNifty && (
-          <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "var(--mono)", fontSize: 10, fontVariantNumeric: "tabular-nums" }}>
-            <span style={{ color: "var(--text-muted)", fontWeight: 650, letterSpacing: "0.04em" }}>BANK</span>
-            <span style={{ color: "var(--text-primary)", fontWeight: 700, letterSpacing: "-0.01em" }}><TickValue value={bankNifty.price} format={fmtIdx} /></span>
-            <span style={{ color: Number(bankNifty.pct_change) >= 0 ? "var(--accent-green)" : "var(--accent-red)", fontSize: 9.5, letterSpacing: "-0.01em" }}>
+          <div className="flex items-center gap-1 font-mono text-xs tabular-nums tabular-price">
+            <span className="text-text-muted text-[10px] font-medium">BANK</span>
+            <span className="text-text-primary font-bold"><TickValue value={bankNifty.price} format={fmtIdx} /></span>
+            <span className={`text-[11px] font-semibold ${Number(bankNifty.pct_change) >= 0 ? "text-market-bullish" : "text-market-bearish"}`}>
               {Number(bankNifty.pct_change) >= 0 ? "+" : ""}{Number(bankNifty.pct_change).toFixed(2)}%
             </span>
           </div>
         )}
 
         {usdInr && (
-          <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "var(--mono)", fontSize: 10, fontVariantNumeric: "tabular-nums" }}>
-            <span style={{ color: "var(--text-muted)", fontWeight: 650, letterSpacing: "0.04em" }}>USD/INR</span>
-            <span style={{ color: "var(--text-primary)", fontWeight: 700, letterSpacing: "-0.01em" }}><TickValue value={usdInr.price} format={fmt2} /></span>
-            <span style={{ color: Number(usdInr.pct_change) >= 0 ? "var(--accent-red)" : "var(--accent-green)", fontSize: 9.5, letterSpacing: "-0.01em" }}>
+          <div className="flex items-center gap-1 font-mono text-xs tabular-nums tabular-price">
+            <span className="text-text-muted text-[10px] font-medium">USD/INR</span>
+            <span className="text-text-primary font-bold"><TickValue value={usdInr.price} format={fmt2} /></span>
+            <span className={`text-[11px] font-semibold ${Number(usdInr.pct_change) >= 0 ? "text-market-neutral" : "text-market-bullish"}`}>
               {Number(usdInr.pct_change) >= 0 ? "+" : ""}{Number(usdInr.pct_change).toFixed(2)}%
             </span>
           </div>
         )}
 
         {vix && (
-          <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "var(--mono)", fontSize: 10, fontVariantNumeric: "tabular-nums" }}>
-            <span style={{ color: "var(--text-muted)", fontWeight: 650, letterSpacing: "0.04em" }}>VIX</span>
-            <span style={{ color: "var(--text-primary)", fontWeight: 700, letterSpacing: "-0.01em" }}><TickValue value={vix.price} format={fmt2} /></span>
-            <span style={{ color: Number(vix.pct_change) >= 0 ? "var(--accent-red)" : "var(--accent-green)", fontSize: 9.5, letterSpacing: "-0.01em" }}>
+          <div className="flex items-center gap-1 font-mono text-xs tabular-nums tabular-price">
+            <span className="text-text-muted text-[10px] font-medium">VIX</span>
+            <span className="text-text-primary font-bold"><TickValue value={vix.price} format={fmt2} /></span>
+            <span className={`text-[11px] font-semibold ${Number(vix.pct_change) >= 0 ? "text-market-bearish" : "text-market-bullish"}`}>
               {Number(vix.pct_change) >= 0 ? "+" : ""}{Number(vix.pct_change).toFixed(2)}%
             </span>
           </div>
@@ -187,39 +160,29 @@ export default function Navbar({ onToggleMobileNav = null }) {
       </div>
 
       {/* ── RIGHT: TELEMETRY & SYSTEM SYNC ── */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <div
-          className="material-badge"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 5,
-            padding: "2px 7px",
-            borderRadius: 2,
-          }}
-        >
+      <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-inset border border-border-subtle">
           <span
-            style={{
-              width: 5,
-              height: 5,
-              borderRadius: "50%",
-              background: wsConnected ? "var(--accent-green)" : "var(--accent-amber)",
-              display: "inline-block",
-            }}
+            className={`w-1.5 h-1.5 rounded-full ${
+              wsConnected ? "bg-market-bullish" : "bg-market-neutral"
+            }`}
           />
-          <span style={{ color: wsConnected ? "var(--accent-green)" : "var(--accent-amber)", fontSize: 9, fontWeight: 700, fontFamily: "var(--mono)", letterSpacing: "0.04em" }}>
-            {wsConnected ? "WS:5s" : "HTTP:POLL"}
+          <span className={`text-[10px] font-mono font-bold ${
+            wsConnected ? "text-market-bullish" : "text-market-neutral"
+          }`}>
+            {wsConnected ? "WS:5s" : "POLL"}
           </span>
         </div>
 
         <LiveClock />
 
         {lastUpdated && (
-          <span className="navbar-sync-timestamp" style={{ color: "var(--text-micro)", fontSize: 8.5, fontFamily: "var(--mono)", letterSpacing: "0.02em" }}>
+          <span className="text-text-muted text-[10px] font-mono hidden md:inline">
             SYNC {new Date(lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}
           </span>
         )}
       </div>
     </nav>
+  </header>
   );
 }
