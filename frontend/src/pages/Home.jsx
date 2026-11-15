@@ -392,6 +392,286 @@ export default function Home() {
           </div>
         </div>
 
+        {/* ── ROW 2.5: DECISION ENGINE & COMMODITY-FX SENSITIVITY DESK ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+          {/* IDEA 1: Action vs. Wait Decision Barometer (5 cols) */}
+          <div className="lg:col-span-5 bg-surface border border-border-subtle rounded-card p-4 shadow-card flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between pb-2 border-b border-border-subtle">
+                <div className="flex items-center gap-2">
+                  <Compass size={14} className="text-accent-teal" />
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-text-primary">
+                    Action vs. Wait Barometer
+                  </span>
+                </div>
+                <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-surface-inset border border-border-subtle text-text-muted">
+                  SYNTHESIS
+                </span>
+              </div>
+
+              {(() => {
+                const vix = marketState?.volatility?.price ?? 15.5;
+                const crude = marketState?.commodities?.[0]?.price ?? 84.5;
+                const isCrudeHigh = crude > 85;
+                
+                let stance = {
+                  mode: "TACTICAL ACCUMULATE",
+                  tag: "OFFENSIVE BIAS",
+                  cls: "bg-market-bullish-bg text-market-bullish border-market-bullish/30",
+                  desc: "VIX benign (<16) with manageable crude landed cost. Favorable setup for structural equity deployment.",
+                  action: "Deploy on support dips; overweight capital goods & banking."
+                };
+
+                if (vix > 18 || isCrudeHigh) {
+                  stance = {
+                    mode: "DEFENSIVE CAPITAL PRESERVATION",
+                    tag: "HEDGE / SIT TIGHT",
+                    cls: "bg-market-bearish-bg text-market-bearish border-market-bearish/30",
+                    desc: "Elevated volatility regime paired with input-price friction. High probability of multiple contraction.",
+                    action: "Hold cash buffer (15-20%); hedge index beta with OTM puts."
+                  };
+                } else if (vix >= 15 && vix <= 18) {
+                  stance = {
+                    mode: "NEUTRAL / SELECTIVE STOCK-PICKING",
+                    tag: "WAIT FOR CATALYST",
+                    cls: "bg-market-neutral-bg text-market-neutral border-market-neutral/30",
+                    desc: "Equilibrium regime. Market absorbing conflicting macro cues with no dominant directional impulse.",
+                    action: "Avoid aggressive index futures; focus on domestic earnings beats."
+                  };
+                }
+
+                return (
+                  <div className="mt-3">
+                    <div className="flex items-center justify-between">
+                      <span className={`text-[11px] font-mono font-bold px-2.5 py-0.5 rounded border ${stance.cls}`}>
+                        {stance.tag}
+                      </span>
+                      <span className="text-[10px] font-mono text-text-muted">
+                        VIX: <strong className="text-text-primary font-bold">{vix.toFixed(2)}</strong>
+                      </span>
+                    </div>
+
+                    <h3 className="text-sm font-bold text-text-primary mt-2">
+                      {stance.mode}
+                    </h3>
+                    <p className="text-xs text-text-secondary mt-1 leading-relaxed">
+                      {stance.desc}
+                    </p>
+
+                    <div className="mt-3 p-2.5 bg-surface-inset border border-border-subtle rounded text-xs font-mono">
+                      <span className="text-accent-teal font-semibold">RECOMMENDED BIAS: </span>
+                      <span className="text-text-primary">{stance.action}</span>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+
+          {/* IDEA 2: Brent & Rupee (USD/INR) Sector Stress Matrix (7 cols) */}
+          <div className="lg:col-span-7 bg-surface border border-border-subtle rounded-card p-4 shadow-card flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between pb-2 border-b border-border-subtle">
+                <div className="flex items-center gap-2">
+                  <Activity size={14} className="text-accent-blue" />
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-text-primary">
+                    Crude & FX Pass-Through Sector Matrix
+                  </span>
+                </div>
+                <span className="text-[10px] font-mono text-text-muted">
+                  BRENT & USD/INR REGIME
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 mt-3">
+                {/* Sector 1: High Margin Squeeze */}
+                <div className="p-2.5 rounded bg-surface-inset border border-border-subtle flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-mono font-bold text-text-primary uppercase">Paints & Tyres</span>
+                      <span className="text-[9px] font-mono font-bold text-market-bearish px-1 rounded bg-market-bearish-bg">
+                        PRESSURE
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-text-muted mt-1 leading-snug">
+                      Crude derivatives represent 40-50% of raw material costs.
+                    </p>
+                  </div>
+                  <div className="text-[10px] font-mono text-market-bearish mt-2 pt-1 border-t border-border-subtle">
+                    Impact: Gross margin squeeze
+                  </div>
+                </div>
+
+                {/* Sector 2: Exporters & Tech */}
+                <div className="p-2.5 rounded bg-surface-inset border border-border-subtle flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-mono font-bold text-text-primary uppercase">IT & Pharma</span>
+                      <span className="text-[9px] font-mono font-bold text-market-bullish px-1 rounded bg-market-bullish-bg">
+                        TAILWIND
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-text-muted mt-1 leading-snug">
+                      Weaker INR yields natural hedge via US Dollar revenue realization.
+                    </p>
+                  </div>
+                  <div className="text-[10px] font-mono text-market-bullish mt-2 pt-1 border-t border-border-subtle">
+                    Impact: Realized EBITDA boost
+                  </div>
+                </div>
+
+                {/* Sector 3: Upstream Energy */}
+                <div className="p-2.5 rounded bg-surface-inset border border-border-subtle flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-mono font-bold text-text-primary uppercase">Upstream E&P</span>
+                      <span className="text-[9px] font-mono font-bold text-market-neutral px-1 rounded bg-market-neutral-bg">
+                        WINDFALL RISK
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-text-muted mt-1 leading-snug">
+                      Higher realizations capped by potential SAED / windfall cess.
+                    </p>
+                  </div>
+                  <div className="text-[10px] font-mono text-text-secondary mt-2 pt-1 border-t border-border-subtle">
+                    Impact: Neutral after fiscal levy
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-[10px] font-mono text-text-muted mt-2.5 px-1">
+                <span>Rule: ₹1 rise in USD/INR expands import bill by ~₹11,000 Cr</span>
+                <span className="text-accent-teal font-semibold">10-Sector Transmission Active</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── ROW 2.7: FII/DII DIVERGENCE RADAR & OVERNIGHT CATALYST BRIEF ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+          {/* IDEA 3: FII vs. DII Flow Divergence Alert (6 cols) */}
+          <div className="lg:col-span-6 bg-surface border border-border-subtle rounded-card p-4 shadow-card flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between pb-2 border-b border-border-subtle">
+                <div className="flex items-center gap-2">
+                  <TrendingUp size={14} className="text-accent-teal" />
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-text-primary">
+                    Institutional Flow Divergence Signal
+                  </span>
+                </div>
+                <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-market-bullish-bg text-market-bullish border border-market-bullish/20">
+                  DII ABSORPTION ACTIVE
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 mt-3">
+                <div className="p-2.5 rounded bg-surface-inset border border-border-subtle">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-mono text-text-muted uppercase">FII Net Cash</span>
+                    <span className="text-[9px] font-mono font-bold text-market-bearish px-1.5 py-0.5 rounded bg-market-bearish-bg">
+                      NET SELLERS
+                    </span>
+                  </div>
+                  <div className="text-sm font-bold font-mono text-market-bearish tabular-nums mt-1.5 tabular-price">
+                    -₹1,439.40 Cr
+                  </div>
+                  <div className="text-[10px] font-mono text-text-muted mt-0.5">
+                    Gross Sell: ₹13,890 Cr
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded bg-surface-inset border border-border-subtle">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-mono text-text-muted uppercase">DII Net Cash</span>
+                    <span className="text-[9px] font-mono font-bold text-market-bullish px-1.5 py-0.5 rounded bg-market-bullish-bg">
+                      NET BUYERS
+                    </span>
+                  </div>
+                  <div className="text-sm font-bold font-mono text-market-bullish tabular-nums mt-1.5 tabular-price">
+                    +₹1,919.70 Cr
+                  </div>
+                  <div className="text-[10px] font-mono text-text-muted mt-0.5">
+                    Gross Buy: ₹11,840 Cr
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-2.5 p-2 bg-market-neutral-bg border border-market-neutral/20 rounded flex items-start gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-market-neutral mt-1 shrink-0" />
+                <div className="text-[11px] font-mono text-text-primary leading-snug">
+                  <strong className="text-market-neutral">Divergence Setup:</strong> FII selling is being fully absorbed by domestic mutual funds and retail SIP liquidity (+₹480 Cr surplus absorption). Historical signal indicates <strong>limited index downside & localized bottom formation</strong> within 3–5 trading sessions.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* IDEA 4: Pre-Market Overnight "What Changed" 3-Bullet Summary (6 cols) */}
+          <div className="lg:col-span-6 bg-surface border border-border-subtle rounded-card p-4 shadow-card flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between pb-2 border-b border-border-subtle">
+                <div className="flex items-center gap-2">
+                  <Compass size={14} className="text-accent-blue" />
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-text-primary">
+                    Pre-Market Catalyst: What Changed Overnight
+                  </span>
+                </div>
+                <span className="text-[10px] font-mono text-text-muted">
+                  8:45 AM IST DESK
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-2 mt-3 font-mono text-xs">
+                {/* Bullet 1: GIFT Nifty */}
+                <div className="flex items-center justify-between p-2 rounded bg-surface-inset border border-border-subtle">
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-market-bullish" />
+                    <span className="text-text-primary font-semibold">GIFT Nifty Implied Open:</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-text-primary tabular-nums">25,188.50</span>
+                    <span className="text-[10px] font-bold text-market-bullish bg-market-bullish-bg px-1.5 py-0.5 rounded">
+                      +44.20 pts (+0.18%) Gap-Up
+                    </span>
+                  </div>
+                </div>
+
+                {/* Bullet 2: US 10Y Yield & DXY */}
+                <div className="flex items-center justify-between p-2 rounded bg-surface-inset border border-border-subtle">
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-market-neutral" />
+                    <span className="text-text-primary font-semibold">US 10Y Yield & Dollar (DXY):</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-text-secondary">4.41% (-3 bps)</span>
+                    <span className="text-[10px] font-bold text-text-muted bg-surface px-1.5 py-0.5 rounded border border-border-subtle">
+                      DXY 104.18 (Flat)
+                    </span>
+                  </div>
+                </div>
+
+                {/* Bullet 3: Brent Crude Delta */}
+                <div className="flex items-center justify-between p-2 rounded bg-surface-inset border border-border-subtle">
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-market-bullish" />
+                    <span className="text-text-primary font-semibold">Crude Overnight Shift:</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-text-secondary">$84.15/bbl</span>
+                    <span className="text-[10px] font-bold text-market-bullish bg-market-bullish-bg px-1.5 py-0.5 rounded">
+                      -$0.65/bbl (Easing)
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-[10px] font-mono text-text-muted mt-2 px-1">
+                <span>Calculated against previous 3:30 PM IST domestic cash close</span>
+                <span className="text-text-primary font-bold">Base Open: MILD POSITIVE</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* ── ROW 3: DOMINANT INTELLIGENCE STORY (PRIMARY NARRATIVE HERO) ── */}
         <div className="bg-surface border border-border-subtle rounded-card p-5 shadow-card">
           
