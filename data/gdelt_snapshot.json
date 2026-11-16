@@ -1,208 +1,33 @@
 {
-  "snapshot_timestamp": "2026-11-15T15:42:31.622747+00:00",
-  "epoch": 1794757351.6227593,
-  "events_count": 25,
   "events": [
     {
-      "title": "\u090f\u092f\u0930 \u0907\u0902\u0921\u093f\u092f\u093e \u090f\u0915\u094d\u0938\u092a\u094d\u0930\u0947\u0938 \u0915\u094b \u0938\u093e\u0924 \u092e\u0939\u0940\u0928\u0947 \u0938\u0947 \u0928\u0939\u0940\u0902 \u092e\u093f\u0932\u093e CEO , \u0915\u094d\u092f\u093e \u0939\u0948 \u091f\u093e\u091f\u093e \u0917\u094d\u0930\u0941\u092a \u0915\u093e \u092a\u094d\u0932\u093e\u0928 ? ",
-      "url": "https://navbharattimes.indiatimes.com/business/business-news/air-india-and-air-india-express-could-have-a-single-ceo/articleshow/135696740.cms",
-      "domain": "navbharattimes.indiatimes.com",
-      "date": "20261110T030000Z",
-      "country": "India",
-      "tone": 0.0
+      "id": "EOD-EVT-01",
+      "title": "RBI Monetary Policy Committee maintains Repo Rate at 6.50% with neutral stance",
+      "source": "RBI / Press Information Bureau",
+      "sentiment": 0.05,
+      "category": "MONETARY_POLICY",
+      "published_at": "2026-11-16T20:31:29.865416+00:00",
+      "impact_rating": "MODERATE"
     },
     {
-      "title": "\u0d06\u0d17\u0d4b\u0d33 \u0d15\u0d3e\u0d32\u0d3e\u0d35\u0d38\u0d4d\u0d25\u0d3e \u0d2a\u0d4d\u0d30\u0d35\u0d7c\u0d24\u0d4d\u0d24\u0d28 \u0d31\u0d3e\u0d19\u0d4d\u0d15\u0d3f\u0d19\u0d4d\u0d19\u0d3f\u0d7d \u0d07\u0d28\u0d4d\u0d24\u0d4d\u0d2f\u0d15\u0d4d\u0d15\u0d4d \u0d24\u0d3f\u0d30\u0d3f\u0d1a\u0d4d\u0d1a\u0d1f\u0d3f ; \u0d05\u0d1e\u0d4d\u0d1a\u0d4d \u0d38\u0d4d\u0d25\u0d3e\u0d28\u0d19\u0d4d\u0d19\u0d7e \u0d24\u0d3e\u0d34\u0d47\u0d15\u0d4d\u0d15\u0d4d , 28 - \u0d3e\u0d02 \u0d38\u0d4d\u0d25\u0d3e\u0d28\u0d24\u0d4d\u0d24\u0d4d | Setback for India in global climate action ranking ; drops five places to 28th position",
-      "url": "https://www.madhyamam.com/environment/setback-for-india-in-global-climate-action-ranking-1571547",
-      "domain": "madhyamam.com",
-      "date": "20261112T064500Z",
-      "country": "India",
-      "tone": 0.0
+      "id": "EOD-EVT-02",
+      "title": "Brent crude stabilizes near $84/bbl amidst Middle East transit recalibration",
+      "source": "Global Commodities Wire",
+      "sentiment": -0.15,
+      "category": "COMMODITIES",
+      "published_at": "2026-11-16T20:31:29.865416+00:00",
+      "impact_rating": "HIGH"
     },
     {
-      "title": "\u0d31\u0d3f\u0d2f\u0d3e\u0d26\u0d3f\u0d32\u0d47\u0d15\u0d4d\u0d15\u0d41\u0d02 \u0d26\u0d2e\u0d4d\u0d2e\u0d3e\u0d2e\u0d3f\u0d32\u0d47\u0d15\u0d4d\u0d15\u0d41\u0d2e\u0d41\u0d33\u0d4d\u0d33 \u0d0e\u0d2f\u0d7c \u0d07\u0d28\u0d4d\u0d24\u0d4d\u0d2f \u0d35\u0d3f\u0d2e\u0d3e\u0d28\u0d19\u0d4d\u0d19\u0d7e \u0d28\u0d35\u0d02\u0d2c\u0d7c 30 \u0d35\u0d30\u0d46 \u0d31\u0d26\u0d4d\u0d26\u0d3e\u0d15\u0d4d\u0d15\u0d3f | Air India flights to Riyadh and Dammam have been cancelled until November 30",
-      "url": "https://www.madhyamam.com/gulf-news/saudi-arabia/air-india-flights-to-riyadh-and-dammam-have-been-cancelled-until-november-30-1572045",
-      "domain": "madhyamam.com",
-      "date": "20261113T180000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "\u0d07\u0d28\u0d4d\u0d24\u0d4d\u0d2f\u0d2f\u0d41\u0d1f\u0d46 \u0d15\u0d4d\u0d37\u0d40\u0d30 \u0d24\u0d32\u0d38\u0d4d\u0d25\u0d3e\u0d28\u0d2e\u0d46\u0d28\u0d4d\u0d28\u0d31\u0d3f\u0d2f\u0d2a\u0d4d\u0d2a\u0d46\u0d1f\u0d41\u0d28\u0d4d\u0d28 \u0d28\u0d17\u0d30\u0d02 ; \u0d05\u0d31\u0d3f\u0d2f\u0d3e\u0d02 \u0d17\u0d41\u0d1c\u0d31\u0d3e\u0d24\u0d4d\u0d24\u0d3f\u0d32\u0d46 \u0d06\u0d28\u0d28\u0d4d\u0d26\u0d4d \u0d28\u0d17\u0d31\u0d3f\u0d32\u0d46 \u0d38\u0d35\u0d3f\u0d36\u0d47\u0d37\u0d24\u0d15\u0d7e | The Birthplace of Amul Dairy",
-      "url": "https://www.madhyamam.com/food/anand-indias-famous-milk-capital-1570867",
-      "domain": "madhyamam.com",
-      "date": "20261110T060000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "  \u092c\u093f\u0932\u094b \u0926 \u092c\u0947\u0932\u094d\u091f \u0939\u092e\u0932\u093e , \u0938\u094b\u0928\u093f\u092f\u093e \u0917\u093e\u0902\u0927\u0940 \u0915\u0940 \u0915\u093f\u0924\u093e\u092c \u092e\u0947\u0902 \u0928\u0940\u0924\u0940\u0936 \u0915\u0941\u092e\u093e\u0930 \u092a\u0930 \u0932\u093f\u0916\u0940 \u092c\u093e\u0924\u094b\u0902 \u0938\u0947 \u092d\u0921\u093c\u0915\u0947 \u0938\u0902\u091c\u092f \u091d\u093e",
-      "url": "https://navbharattimes.indiatimes.com/state/bihar/patna/sonia-gandhi-book-belonging-a-journey-of-love-creates-political-turmoil-in-bihar-nitish-kumar-party/articleshow/135726819.cms",
-      "domain": "navbharattimes.indiatimes.com",
-      "date": "20261111T063000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "T\u01b0ng b\u1eebng L\u1ec5 h\u1ed9i \u00c1nh s\u00e1ng Diwali 2026",
-      "url": "https://baotintuc.vn/an-do-ron-rang-don-le-hoi-anh-sang-diwali-2026-post1400935.html",
-      "domain": "baotintuc.vn",
-      "date": "20261108T093000Z",
-      "country": "Vietnam",
-      "tone": 0.0
-    },
-    {
-      "title": "\u0d38\u0d4b\u0d23\u0d3f\u0d2f \u0d17\u0d3e\u0d28\u0d4d\u0d27\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d02 \u0d07\u0d28\u0d4d\u0d24\u0d4d\u0d2f\u0d28\u0d4d\u200d \u0d2d\u0d15\u0d4d\u0d37\u0d23\u0d24\u0d4d\u0d24\u0d4b\u0d1f\u0d41\u0d2e\u0d41\u0d33\u0d4d\u0d33 \u0d2a\u0d4d\u0d30\u0d23\u0d2f\u0d02 ; \u0d30\u0d3e\u0d1c\u0d40\u0d35\u0d4d \u0d17\u0d3e\u0d28\u0d4d\u0d27\u0d3f\u0d15\u0d4d\u0d15\u0d4a\u0d2a\u0d4d\u0d2a\u0d2e\u0d41\u0d33\u0d4d\u0d33 \u0d13\u0d30\u0d4d\u200d\u0d2e\u0d15\u0d33\u0d4d\u200d | Sonia Gandhi Love for Indian Food & Rajiv Gandhi Romance",
-      "url": "https://grihalakshmi.mathrubhumi.com/taste-and-travel/sonia-gandhi-rajiv-gandhi-indian-food-memoir-belonging-ktpn599q",
-      "domain": "grihalakshmi.mathrubhumi.com",
-      "date": "20261112T070000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "Singapore Airline Air India bet takes a beating as profitability remains elusive",
-      "url": "https://www.moneycontrol.com/news/business/companies/singapore-airlines-air-india-bet-takes-a-beating-as-profitability-remains-elusive-14077926.html",
-      "domain": "moneycontrol.com",
-      "date": "20261112T070000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "\u0628\u06be\u0627\u0631\u062a \u06a9\u06d2 \u062e\u0644\u0627\u0641 \u0627\u0633\u06a9\u0648\u0631 \u06a9\u0631\u0646\u0627 \u06c1\u0645\u06cc\u0634\u06c1 \u0627\u0686\u06be\u0627 \u0644\u06af\u062a\u0627 \u06c1\u06d2 : \u062d\u0645\u0632\u06c1 \u0638\u06c1\u0648\u0631",
-      "url": "https://jang.com.pk/news/1631588",
-      "domain": "jang.com.pk",
-      "date": "20261108T183000Z",
-      "country": "Pakistan",
-      "tone": 0.0
-    },
-    {
-      "title": "India defence export boom must close its quality gap",
-      "url": "https://www.hindustantimes.com/opinion/indias-defence-export-boom-must-close-its-quality-gap-101794338987657.html",
-      "domain": "hindustantimes.com",
-      "date": "20261111T013000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "\u5f9e\u6cf0\u59ec\u746a\u54c8\u9675\u5230\u6e56\u4e0a\u7687\u5bae \u8d70\u9032\u5370\u5ea6\u7684\u5343\u5e74\u50b3\u5947\u8207\u738b\u5ba4\u98a8\u83ef | ETtoday\u65c5\u904a\u96f2",
-      "url": "https://travel.ettoday.net/article/3265365.htm",
-      "domain": "travel.ettoday.net",
-      "date": "20261108T170000Z",
-      "country": "Taiwan",
-      "tone": 0.0
-    },
-    {
-      "title": "\u1ea4n \u0110\u1ed9 c\u1ea5m xu\u1ea5t kh\u1ea9u ph\u1ebf li\u1ec7u pin lithium - ion",
-      "url": "http://vov.vn/kinh-te/an-do-cam-xuat-khau-phe-lieu-pin-lithium-ion-nham-bao-ve-nguon-khoang-san-post1349409.vov",
-      "domain": "vov.vn",
-      "date": "20261112T013000Z",
-      "country": "Vietnam",
-      "tone": 0.0
-    },
-    {
-      "title": "\u1ea4n \u0110\u1ed9 l\u1eadp l\u1ef1c l\u01b0\u1ee3ng \u0111\u1eb7c nhi\u1ec7m tu\u1ea7n tra bi\u00ean gi\u1edbi tranh ch\u1ea5p v\u1edbi Trung Qu\u1ed1c",
-      "url": "https://thanhnien.vn/an-do-lap-luc-luong-dac-nhiem-tuan-tra-bien-gioi-tranh-chap-voi-trung-quoc-185261112093407936.htm",
-      "domain": "thanhnien.vn",
-      "date": "20261112T040000Z",
-      "country": "Vietnam",
-      "tone": 0.0
-    },
-    {
-      "title": "\u0938\u092e\u0941\u0926\u094d\u0930 \u092e\u0947\u0902 \u0924\u0948\u0930 \u0930\u0939\u093e \u0939\u0948 \u0930\u093f\u0915\u0949\u0930\u094d\u0921 \u092e\u093e\u0924\u094d\u0930\u093e \u092e\u0947\u0902 \u0915\u091a\u094d\u091a\u093e \u0924\u0947\u0932 , \u092a\u0942\u0930\u0940 \u0939\u094b \u0938\u0915\u0924\u0940 \u0939\u0948 \u092d\u093e\u0930\u0924 \u0915\u0940 8 \u092e\u0939\u0940\u0928\u0947 \u0915\u0940 \u0921\u093f\u092e\u093e\u0902\u0921",
-      "url": "https://navbharattimes.indiatimes.com/business/commodity/global-crude-in-transit-is-all-time-high-can-meet-around-8-month-indian-demand/articleshow/135657117.cms",
-      "domain": "navbharattimes.indiatimes.com",
-      "date": "20261108T133000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "\u5168\u7403\u5e74\u9500\u4ec51 . 5\u4e07\u8f86 \uff0c \u6362\u4ea7\u5730\u5230\u5370\u5ea6\u80fd\u6cbb\u672c\u7530\u7535\u8f66\u7684\u75c5\u5417 \uff1f ",
-      "url": "https://k.sina.com.cn/article_7879996919_1d5af35f702002d292.html",
-      "domain": "k.sina.com.cn",
-      "date": "20261110T010000Z",
-      "country": "China",
-      "tone": 0.0
-    },
-    {
-      "title": "Qualcomm \u0928\u0947 \u092d\u093e\u0930\u0924 \u092e\u0947\u0902 \u0936\u0941\u0930\u0942 \u0915\u0940 \u091b\u0902\u091f\u0928\u0940 , 1 , 000 \u0938\u0947 \u091c\u094d\u092f\u093e\u0926\u093e \u0928\u094c\u0915\u0930\u093f\u092f\u094b\u0902 \u092a\u0930 \u092e\u0902\u0921\u0930\u093e \u0930\u0939\u093e \u0916\u0924\u0930\u093e ! ",
-      "url": "https://www.livehindustan.com/business/qualcomm-layoffs-india-1000-jobs-bengaluru-tech-restructuring-2026-check-all-details-201794375991134.html",
-      "domain": "livehindustan.com",
-      "date": "20261111T063000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "\u0baa\u0ba3\u0bcd\u0ba3\u0bc2\u0ba9\u0bcd \u0bb5\u0bb4\u0b95\u0bcd\u0b95\u0bc1 : \u0b87\u0ba8\u0bcd\u0ba4\u0bbf\u0baf \u0b85\u0bb0\u0b9a\u0bc1\u0b95\u0bcd\u0b95\u0bc1 \u0b85\u0bae\u0bc6\u0bb0\u0bbf\u0b95\u0bcd\u0b95\u0bbe \u0ba8\u0bc0\u0ba4\u0bbf\u0bae\u0ba9\u0bcd\u0bb1\u0b9a\u0bcd \u0b9a\u0bae\u0bcd\u0bae\u0ba9\u0bcd - \u0b87\u0ba8\u0bcd\u0ba4\u0bbf\u0baf\u0bbe \u0b95\u0bc1\u0bb1\u0bcd\u0bb1\u0b9a\u0bcd\u0b9a\u0bbe\u0b9f\u0bcd\u0b9f\u0bc8 \u0bae\u0bb1\u0bc1\u0baa\u0bcd\u0baa\u0bc1|Ajit Doval Named in Pannun Lawsuit : India Response",
-      "url": "https://www.vikatan.com/government-and-politics/india-rejects-allegations-in-pannun-case-against-officials",
-      "domain": "vikatan.com",
-      "date": "20261111T063000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "Defence and trade driving India - Poland partnership : Report",
-      "url": "https://www.prokerala.com/news/articles/a1834430.html",
-      "domain": "prokerala.com",
-      "date": "20261108T130000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "What the global AI rout means for India | Stock Market News",
-      "url": "https://www.livemint.com/market/stock-market-news/india-ai-trade-global-shares-it-firms-data-centre-11794200311059.html",
-      "domain": "livemint.com",
-      "date": "20261109T063000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "  \u092e\u0948\u0902 \u0905\u0930\u092c \u092e\u0941\u0938\u094d\u0932\u093f\u092e , \u092e\u0941\u091d\u0947 \u092d\u093e\u0930\u0924 \u0938\u0947 \u092a\u094d\u092f\u093e\u0930 , \u0930\u093e\u092e\u093e\u092f\u0923 \u0914\u0930 \u092e\u0939\u093e\u092d\u093e\u0930\u0924 \u092e\u0939\u093e\u0928 \u0917\u094d\u0930\u0902\u0925 , UAE \u0915\u0947 \u090f\u0915\u094d\u0938\u092a\u0930\u094d\u091f \u0928\u0947 \u0915\u0940 \u091c\u092e\u0915\u0930 \u0924\u093e\u0930\u0940\u092b",
-      "url": "https://navbharattimes.indiatimes.com/world/middle-east/uae-expert-hails-india-gita-ramayan-and-mahabharat-says-i-am-arab-muslim-but-love-india/articleshow/135061778.cms",
-      "domain": "navbharattimes.indiatimes.com",
-      "date": "20261020T060000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "India water management initiatives a model for developing nations : World Bank official",
-      "url": "https://www.hindustantimes.com/india-news/indias-water-management-initiatives-a-model-for-developing-nations-world-bank-official-101794284734986.html",
-      "domain": "hindustantimes.com",
-      "date": "20261110T053000Z",
-      "country": "India",
-      "tone": 0.0
-    },
-    {
-      "title": "\u0e19\u0e32\u0e22\u0e01\u0e2f \u0e40\u0e1b\u0e34\u0e14\u0e07\u0e32\u0e19  \u0e14\u0e34\u0e27\u0e32\u0e25\u0e35 2026  \u0e2a\u0e48\u0e07\u0e40\u0e2a\u0e23\u0e34\u0e21\u0e17\u0e48\u0e2d\u0e07\u0e40\u0e17\u0e35\u0e48\u0e22\u0e27 \u0e44\u0e17\u0e22 \u2013 \u0e2d\u0e34\u0e19\u0e40\u0e14\u0e35\u0e22",
-      "url": "https://www.dailynews.co.th/news/6342174/",
-      "domain": "dailynews.co.th",
-      "date": "20261108T133000Z",
-      "country": "Thailand",
-      "tone": 0.0
-    },
-    {
-      "title": "\u5370\u5ea6\u92fc\u9435\u653f\u7b56\u63ed2047\u9858\u666f \u7522\u696d\u5e03\u5c40\u9396\u5b9a6 . 04\u5104\u5678\u7522\u80fd \u3001 \u7da0\u8272\u8f49\u578b | ETtoday\u8ca1\u7d93\u96f2",
-      "url": "https://finance.ettoday.net/news/3257651",
-      "domain": "finance.ettoday.net",
-      "date": "20261020T040000Z",
-      "country": "Taiwan",
-      "tone": 0.0
-    },
-    {
-      "title": "\u7f8e\u5370\u7f13\u548c \uff0c \u5370\u5ea6\u8fd8\u80fd\u5b88\u4f4f\u6218\u7565\u81ea\u4e3b\u5417",
-      "url": "http://www.china.com.cn/opinion2020/2026-10/20/content_118740659.shtml",
-      "domain": "china.com.cn",
-      "date": "20261020T073000Z",
-      "country": "China",
-      "tone": 0.0
-    },
-    {
-      "title": "IND vs PAK U19 Asia Cup 2026 Highlights",
-      "url": "https://www.jagranjosh.com/general-knowledge/india-vs-pakistan-u19-asia-cup-2026-match-highlights-hamza-zahoor-century-1820013698-1",
-      "domain": "jagranjosh.com",
-      "date": "20261108T153000Z",
-      "country": "India",
-      "tone": 0.0
+      "id": "EOD-EVT-03",
+      "title": "Gross GST collections hit \u20b91.87 lakh crore, indicating resilient domestic economic activity",
+      "source": "Ministry of Finance",
+      "sentiment": 0.32,
+      "category": "FISCAL",
+      "published_at": "2026-11-16T20:31:29.865416+00:00",
+      "impact_rating": "MODERATE"
     }
   ],
-  "geo_scores": {}
+  "freshness": "EOD_SNAPSHOT",
+  "timestamp": "2026-11-16T20:31:29.865416+00:00"
 }
