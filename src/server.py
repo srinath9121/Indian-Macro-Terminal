@@ -55,44 +55,8 @@ IST = pytz.timezone('Asia/Kolkata')
 # ─────────────────────────────────────────────────────
 # CONFIGS — full set matching frontend expectations
 # ─────────────────────────────────────────────────────
-COMMODITIES_CONFIG = [
-  {"id":"gold",      "ticker":"GC=F",  "name":"GOLD",      "unit":"₹/10g",    "category":"precious",
-   "formula": lambda usd, fx: (usd/31.1035)*10*fx*1.06*1.03,
-   "duty_note":"6% BCD + 3% GST", "india_note":"India imports 800–900T/year."},
-  {"id":"silver",    "ticker":"SI=F",  "name":"SILVER",    "unit":"₹/kg",     "category":"precious",
-   "formula": lambda usd, fx: (usd/31.1035)*1000*fx*1.06*1.03,
-   "duty_note":"6% BCD + 3% GST", "india_note":"Solar, EV, jewellery demand."},
-  {"id":"platinum",  "ticker":"PL=F",  "name":"PLATINUM",  "unit":"₹/10g",    "category":"precious",
-   "formula": lambda usd, fx: (usd/31.1035)*10*fx*1.10*1.03,
-   "duty_note":"10% BCD + 3% GST", "india_note":"Auto catalytic converters."},
-  {"id":"palladium", "ticker":"PA=F",  "name":"PALLADIUM", "unit":"₹/10g",    "category":"precious",
-   "formula": lambda usd, fx: (usd/31.1035)*10*fx*1.10*1.03,
-   "duty_note":"10% BCD + 3% GST", "india_note":"Emission control systems."},
-  {"id":"brent",     "ticker":"BZ=F",  "name":"BRENT",     "unit":"₹/barrel", "category":"energy",
-   "formula": lambda usd, fx: usd*fx,
-   "duty_note":"No import duty on crude", "india_note":"India imports 85% via sea."},
-  {"id":"wti",       "ticker":"CL=F",  "name":"WTI",       "unit":"₹/barrel", "category":"energy",
-   "formula": lambda usd, fx: usd*fx,
-   "duty_note":"No import duty", "india_note":"Global crude benchmark."},
-  {"id":"natgas",    "ticker":"NG=F",  "name":"NAT GAS",   "unit":"₹/mmBtu",  "category":"energy",
-   "formula": lambda usd, fx: usd*fx*1.05,
-   "duty_note":"5% Import duty", "india_note":"Power and fertilizer sectors."},
-  {"id":"copper",    "ticker":"HG=F",  "name":"COPPER",    "unit":"₹/kg",     "category":"base_metals",
-   "formula": lambda usd, fx: (usd/0.4536)*fx*1.05*1.18,
-   "duty_note":"5% BCD + 18% GST", "india_note":"Infra, EVs, power cables."},
-  {"id":"aluminium", "ticker":"ALI=F", "name":"ALUMINIUM","unit":"₹/kg",     "category":"base_metals",
-   "formula": lambda usd, fx: (usd/1000)*fx*1.075*1.18,
-   "duty_note":"7.5% BCD + 18% GST", "india_note":"Construction and packaging."},
-  {"id":"zinc",      "ticker":"ZNC=F", "name":"ZINC",      "unit":"₹/kg",     "category":"base_metals",
-   "formula": lambda usd, fx: (usd/1000)*fx*1.0*1.18,
-   "duty_note":"0% BCD + 18% GST", "india_note":"Galvanising for infra."},
-  {"id":"nickel",    "ticker":"NI=F",  "name":"NICKEL",    "unit":"₹/kg",     "category":"base_metals",
-   "formula": lambda usd, fx: (usd/1000)*fx*1.025*1.18,
-   "duty_note":"2.5% BCD + 18% GST", "india_note":"Stainless steel production."},
-  {"id":"lead",      "ticker":"LED=F", "name":"LEAD",      "unit":"₹/kg",     "category":"base_metals",
-   "formula": lambda usd, fx: (usd/1000)*fx*1.0*1.18,
-   "duty_note":"0% BCD + 18% GST", "india_note":"Battery manufacturing."},
-]
+# COMMODITIES_CONFIG removed — use src.commodities (typed module with dated duty schedule)
+from src.commodities import build_commodity_items, COMMODITIES as _COMMODITIES_TYPED
 
 MARKET_TICKERS = {
     "NIFTY":     "^NSEI",
@@ -203,7 +167,7 @@ async def unified_sync_service():
     while True:
         try:
             logger.info("Syncing macro data (batch)…")
-            all_syms = list(MARKET_TICKERS.values()) + [c["ticker"] for c in COMMODITIES_CONFIG] + [s + ".NS" for s in ADANI_STOCKS]
+            all_syms = list(MARKET_TICKERS.values()) + [c.ticker for c in _COMMODITIES_TYPED] + [s + ".NS" for s in ADANI_STOCKS]
             loop = asyncio.get_event_loop()
             df = await loop.run_in_executor(
                 None,
@@ -300,103 +264,19 @@ async def unified_sync_service():
             # We can store the data quality flag in the global state so the UI knows if data is STALE/LIVE
             pulse_extra = {'data_quality': validation['data_quality']}
 
-            # ── Commodities (Fix A) ──
-            # Use batch-download data where available. For any ticker where
-            # batch close is null/missing, fall back to yf.Ticker.history(period='1d')
-            # which is more reliable for CMX/ICE front-month futures.
-            c_res = []
-            for c in COMMODITIES_CONFIG:
-                try:
-                    sym  = c["ticker"]
-                    close = None
+            # ── Commodities: typed module with dated duty schedule, ex-GST pricing ──
+            c_res = build_commodity_items(df, market_status().get("is_open", False))
 
-                    # --- Primary: use the batch download result ---
-                    try:
-                        if sym in df.columns.levels[0]:
-                            _close = df[sym]["Close"].dropna()
-                            if len(_close) >= 2 and not _close.isna().any():
-                                close = _close
-                    except Exception:
-                        pass
-
-                    # --- Fallback: per-ticker history() (Fix A) ---
-                    if close is None or len(close) < 2:
-                        try:
-                            logger.info(f"Batch data missing for {sym}, using history() fallback")
-                            hist = yf.Ticker(sym).history(period="30d")
-                            if not hist.empty:
-                                close = hist["Close"].dropna()
-                        except Exception as fe:
-                            logger.warning(f"history() fallback failed for {sym}: {fe}")
-
-                    if close is None or len(close) < 2:
-                        logger.warning(f"Commodity {sym} has no active provider feed")
-                        c_res.append({
-                            "id":         c["id"],
-                            "name":       c["name"],
-                            "inr_price":  0.0,
-                            "inr_change": 0.0,
-                            "pct_change": 0.0,
-                            "direction":  "flat",
-                            "sparkline":  [],
-                            "category":   c["category"],
-                            "unit":       c["unit"],
-                            "usd_price":  0.0,
-                            "duty_note":  c["duty_note"],
-                            "india_note": c["india_note"],
-                            "rsi14":      50.0,
-                            "rsi_label":  "N/A",
-                            "status":     "UNAVAILABLE",
-                            "freshness":  "OFFLINE",
-                        })
-                        continue
-
-                    curr, prev = float(close.iloc[-1]), float(close.iloc[-2])
-
-                    # Sanity check for Brent (should be between $50-$150)
-                    if c["id"] == "brent":
-                        if not (50 <= curr <= 150):
-                            logger.warning(f"Brent price {curr} outside valid range — data quality flagged")
-                            validation['data_quality'] = 'BLOCKED'
-
-                    inr_curr = round(c["formula"](curr, fx), 2)
-                    inr_prev = round(c["formula"](prev, fx), 2)
-                    inr_ch   = inr_curr - inr_prev
-                    pct      = round((curr - prev) / prev * 100, 2)
-                    spark    = [round(c["formula"](float(v), fx), 2) for v in close.tail(7).values]
-
-                    item = {
-                        "id":         c["id"],
-                        "name":       c["name"],
-                        "inr_price":  inr_curr,
-                        "inr_change": round(inr_ch, 2),
-                        "pct_change": pct,
-                        "direction":  "up" if inr_ch >= 0 else "down",
-                        "sparkline":  spark,
-                        "category":   c["category"],
-                        "unit":       c["unit"],
-                        "usd_price":  round(curr, 2),
-                        "duty_note":  c["duty_note"],
-                        "india_note": c["india_note"],
-                        "rsi14":      _compute_rsi(close),
-                        "rsi_label":  _rsi_label(_compute_rsi(close)),
-                        "status":     "LIVE",
-                        "freshness":  "REALTIME" if market_status().get("is_open") else "EOD",
+            # Pulse dashboard expects Gold/Silver/Copper entries
+            for item in c_res:
+                if item["id"].upper() in ("GOLD", "SILVER", "COPPER"):
+                    pulse_extra[item["id"].upper()] = {
+                        "price":     item["inr_price"],
+                        "change":    item["inr_change"],
+                        "pChange":   item["pct_change"],
+                        "direction": item["direction"],
+                        "is_up":     item["inr_change"] >= 0,
                     }
-                    c_res.append(item)
-
-                    # Pulse dashboard also expects Gold/Silver/Copper in MARKET key
-                    if c["id"].upper() in ("GOLD", "SILVER", "COPPER"):
-                        pulse_extra[c["id"].upper()] = {
-                            "price":   inr_curr,
-                            "change":  round(inr_ch, 2),
-                            "pChange": pct,
-                            "direction": item["direction"],
-                            "is_up":   inr_ch >= 0,
-                        }
-                except Exception as ce:
-                    logger.warning(f"Commodity processing failed for {c.get('id', '?')}: {ce}")
-                    continue
 
             # ── BRENT for Pulse ──
             for item in c_res:
