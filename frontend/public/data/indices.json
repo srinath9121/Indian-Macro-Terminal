@@ -3,56 +3,56 @@
     {
       "name": "NIFTY 50",
       "symbol": "^NSEI",
-      "value": 25514.3,
-      "change": 286.35,
-      "pChange": 1.14,
+      "value": 25800.6,
+      "change": 286.3,
+      "pChange": 1.12,
       "sparkline": [
-        25291.1,
         25387.4,
         25227.95,
-        25514.3
+        25514.3,
+        25800.6
       ]
     },
     {
       "name": "SENSEX",
       "symbol": "^BSESN",
-      "value": 83021.75,
-      "change": 989.94,
-      "pChange": 1.21,
+      "value": 83919.71,
+      "change": 897.96,
+      "pChange": 1.08,
       "sparkline": [
-        82104.79,
         82532.19,
         82031.81,
-        83021.75
+        83021.75,
+        83919.71
       ]
     },
     {
       "name": "BANKNIFTY",
       "symbol": "^NSEBANK",
-      "value": 63063.0,
-      "change": 1024.35,
-      "pChange": 1.65,
+      "value": 64635.2,
+      "change": 1572.2,
+      "pChange": 2.49,
       "sparkline": [
-        61575.9,
         62273.25,
         62038.65,
-        63063.0
+        63063.0,
+        64635.2
       ]
     },
     {
       "name": "INDIA VIX",
       "symbol": "^INDIAVIX",
-      "value": 16.11,
-      "change": 0.54,
-      "pChange": 3.47,
+      "value": 17.32,
+      "change": 1.21,
+      "pChange": 7.51,
       "sparkline": [
-        15.68,
         15.52,
         15.57,
-        16.11
+        16.11,
+        17.32
       ]
     }
   ],
   "freshness": "EOD_SNAPSHOT",
-  "timestamp": "2026-11-20T18:38:04.115219+00:00"
+  "timestamp": "2026-11-23T22:04:44.657820+00:00"
 }
