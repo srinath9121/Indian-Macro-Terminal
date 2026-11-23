@@ -566,7 +566,6 @@ async def api_key_auth_middleware(request: Request, call_next):
     return await call_next(request)
 
 @app.get("/health")
-@limiter.limit("30/minute")
 async def health(request: Request):
     return {
         "status": "ok",
@@ -609,7 +608,6 @@ async def api_home_snapshot(cutoff: Optional[str] = None):
 
 
 @app.get("/api/market-status")
-@limiter.limit("60/minute")
 async def api_market_status(request: Request): return market_status()
 
 @app.get("/api/signals")
