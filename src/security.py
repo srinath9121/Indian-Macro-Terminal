@@ -1,5 +1,5 @@
 """
-Institutional Security & Hardening Module for India Macro Terminal.
+Institutional Security, Telemetry & Hardening Module for India Macro Terminal.
 
 Provides:
 1. Security Headers Middleware (OWASP recommended headers).
@@ -7,20 +7,26 @@ Provides:
 3. API Key / Bearer Authentication with zero-friction development fallback.
 4. Input validation and sanitization helpers for tickers, dates, and query limits.
 5. WebSocket connection security & origin checking.
+6. Continuous Security Audit Logger & Structured Request Telemetry.
+7. Cloudflare / WAF-aware IP detection (CF-Connecting-IP, X-Forwarded-For).
 """
 
 from __future__ import annotations
 
 import os
 import re
+import time
+import json
 import logging
-from typing import Optional, Set
+from collections import deque
+from typing import Optional, Set, Dict, Any, List
 from fastapi import Request, HTTPException, Security, WebSocket, status
 from fastapi.security.api_key import APIKeyHeader
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
 
 logger = logging.getLogger("terminal.security")
+telemetry_logger = logging.getLogger("terminal.audit")
 
 # ─────────────────────────────────────────────────────────────────────────────
 # CONFIGURATION
@@ -52,21 +58,161 @@ EXEMPT_PATHS = {
     "/redoc",
     "/openapi.json",
     "/api/market-status",
+    "/api/security/audit",
     "/favicon.ico",
 }
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 1. SECURITY HEADERS MIDDLEWARE
+# CONTINUOUS SECURITY AUDIT & TELEMETRY LEDGER
+# ─────────────────────────────────────────────────────────────────────────────
+class SecurityAuditLedger:
+    """
+    In-memory circular telemetry buffer tracking security incidents,
+    WAF headers, status anomalies, and client latency.
+    """
+
+    def __init__(self, capacity: int = 500):
+        self.capacity = capacity
+        self.recent_events: deque = deque(maxlen=capacity)
+        self.stats = {
+            "total_requests": 0,
+            "blocked_401": 0,
+            "rate_limited_429": 0,
+            "client_errors_400": 0,
+            "server_errors_500": 0,
+            "waf_cf_requests": 0,
+            "start_time": time.time(),
+        }
+
+    def record_request(
+        self,
+        ip: str,
+        method: str,
+        path: str,
+        status_code: int,
+        duration_ms: float,
+        cf_ray: Optional[str] = None,
+        cf_country: Optional[str] = None,
+        user_agent: Optional[str] = None,
+    ):
+        self.stats["total_requests"] += 1
+        if cf_ray:
+            self.stats["waf_cf_requests"] += 1
+
+        is_incident = False
+        incident_type = None
+
+        if status_code == 401:
+            self.stats["blocked_401"] += 1
+            is_incident = True
+            incident_type = "UNAUTHORIZED_ACCESS_ATTEMPT"
+        elif status_code == 429:
+            self.stats["rate_limited_429"] += 1
+            is_incident = True
+            incident_type = "RATE_LIMIT_EXCEEDED"
+        elif status_code == 400:
+            self.stats["client_errors_400"] += 1
+            is_incident = True
+            incident_type = "MALFORMED_INPUT"
+        elif status_code >= 500:
+            self.stats["server_errors_500"] += 1
+            is_incident = True
+            incident_type = "SERVER_FAULT"
+
+        event = {
+            "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "ip": ip,
+            "method": method,
+            "path": path,
+            "status": status_code,
+            "latency_ms": round(duration_ms, 2),
+            "cf_ray": cf_ray,
+            "country": cf_country,
+            "user_agent": user_agent[:120] if user_agent else None,
+            "is_incident": is_incident,
+            "incident_type": incident_type,
+        }
+
+        self.recent_events.append(event)
+
+        # Output structured JSON log for external collectors (Axiom, BetterStack, CloudWatch)
+        if is_incident or status_code >= 400:
+            telemetry_logger.warning(json.dumps(event))
+
+    def get_summary(self) -> Dict[str, Any]:
+        uptime_sec = round(time.time() - self.stats["start_time"])
+        incidents = [e for e in self.recent_events if e["is_incident"]]
+        return {
+            "telemetry_status": "ACTIVE",
+            "uptime_seconds": uptime_sec,
+            "metrics": self.stats,
+            "recent_incident_count": len(incidents),
+            "latest_incidents": list(incidents)[-20:],
+        }
+
+
+audit_ledger = SecurityAuditLedger(capacity=1000)
+
+
+def extract_client_ip(request: Request) -> str:
+    """
+    Extracts real client IP prioritizing trusted WAF / reverse proxy headers:
+    1. CF-Connecting-IP (Cloudflare)
+    2. True-Client-IP (Cloudflare Enterprise / Akamai)
+    3. X-Forwarded-For (standard proxy)
+    4. Client host
+    """
+    cf_ip = request.headers.get("cf-connecting-ip")
+    if cf_ip:
+        return cf_ip.strip()
+
+    true_ip = request.headers.get("true-client-ip")
+    if true_ip:
+        return true_ip.strip()
+
+    x_forwarded = request.headers.get("x-forwarded-for")
+    if x_forwarded:
+        return x_forwarded.split(",")[0].strip()
+
+    if request.client:
+        return request.client.host
+    return "unknown"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 1. SECURITY HEADERS & TELEMETRY MIDDLEWARE
 # ─────────────────────────────────────────────────────────────────────────────
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """
-    Applies strict institutional defense headers to all HTTP responses.
-    Mitigates Clickjacking, MIME sniffing, XSS, and unapproved framing.
+    Applies strict institutional defense headers to all HTTP responses
+    and logs request performance & security incidents into the audit ledger.
     """
 
     async def dispatch(self, request: Request, call_next) -> Response:
-        response: Response = await call_next(request)
+        t0 = time.time()
+        client_ip = extract_client_ip(request)
+        cf_ray = request.headers.get("cf-ray")
+        cf_country = request.headers.get("cf-ipcountry")
+        user_agent = request.headers.get("user-agent")
+
+        try:
+            response: Response = await call_next(request)
+        except Exception as exc:
+            duration = (time.time() - t0) * 1000
+            audit_ledger.record_request(
+                ip=client_ip,
+                method=request.method,
+                path=request.url.path,
+                status_code=500,
+                duration_ms=duration,
+                cf_ray=cf_ray,
+                country=cf_country,
+                user_agent=user_agent,
+            )
+            raise exc
+
+        duration = (time.time() - t0) * 1000
 
         # Protect against MIME sniffing
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -85,11 +231,23 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "geolocation=(), camera=(), microphone=(), payment=(), usb=()"
         )
 
-        # Basic Content Security Policy for API JSON payloads and terminal safety
+        # Basic Content Security Policy
         if "content-security-policy" not in response.headers:
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; frame-ancestors 'none';"
             )
+
+        # Log into continuous audit telemetry
+        audit_ledger.record_request(
+            ip=client_ip,
+            method=request.method,
+            path=request.url.path,
+            status_code=response.status_code,
+            duration_ms=duration,
+            cf_ray=cf_ray,
+            country=cf_country,
+            user_agent=user_agent,
+        )
 
         return response
 
@@ -130,8 +288,9 @@ async def verify_api_key(
         key = request.query_params.get("api_key")
 
     if not key or key != TERMINAL_API_KEY:
+        client_ip = extract_client_ip(request)
         logger.warning(
-            f"Unauthorized request to {request.url.path} from {request.client.host if request.client else 'unknown'}"
+            f"Unauthorized request to {request.url.path} from {client_ip}"
         )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -147,7 +306,7 @@ async def verify_api_key(
 def validate_websocket_origin(websocket: WebSocket) -> bool:
     """
     Validates WebSocket origin header against the allowed origins set.
-    Allows connections with missing Origin (e.g. native apps/cli/scripts) in dev mode.
+    Allows connections with missing Origin in dev mode.
     """
     if ALLOW_ALL_ORIGINS or not TERMINAL_API_KEY:
         return True
@@ -176,7 +335,6 @@ def validate_websocket_auth(websocket: WebSocket) -> bool:
 
     token = websocket.query_params.get("token") or websocket.query_params.get("api_key")
     if not token:
-        # Check subprotocols
         proto = websocket.headers.get("sec-websocket-protocol", "")
         if proto:
             parts = [p.strip() for p in proto.split(",")]
@@ -229,5 +387,4 @@ def sanitize_string(text: Optional[str], max_len: int = 500) -> Optional[str]:
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Query string exceeds maximum length of {max_len} characters.",
         )
-    # Strip dangerous HTML/control characters for terminal safety
     return re.sub(r"[<>]", "", cleaned)

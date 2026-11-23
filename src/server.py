@@ -539,6 +539,7 @@ from src.security import (
     sanitize_symbol,
     sanitize_date,
     sanitize_string,
+    audit_ledger,
 )
 
 # 1. Institutional Security Headers
@@ -574,7 +575,17 @@ async def health(request: Request):
         "cache_keys": len(_CACHE),
         "last_sync": GLOBAL_STATE.get("last_sync"),
         "market_status": market_status(),
+        "security_telemetry": {
+            "total_requests": audit_ledger.stats.get("total_requests", 0),
+            "incidents_blocked": audit_ledger.stats.get("blocked_401", 0) + audit_ledger.stats.get("rate_limited_429", 0),
+        }
     }
+
+@app.get("/api/security/audit")
+@limiter.limit("20/minute")
+async def api_security_audit(request: Request):
+    """Returns continuous security telemetry, WAF indicators, and incident ledger."""
+    return audit_ledger.get_summary()
 
 # ─────────────────────────────────────────────────────
 # ROUTES

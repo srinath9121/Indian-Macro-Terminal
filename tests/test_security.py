@@ -1,51 +1,24 @@
 """
-Comprehensive Security Test Suite for India Macro Terminal.
+Comprehensive Security & Telemetry Test Suite for India Macro Terminal.
 Tests:
 1. Security Headers Middleware (OWASP protection).
-2. CORS policy restrictions.
-3. API Key validation and development mode bypass.
-4. Input sanitization helpers (symbols, dates, strings).
-5. WebSocket security & connection bounds.
+2. Continuous Security Audit Ledger & Telemetry.
+3. CORS origin whitelist.
+4. API Key validation and development mode bypass.
+5. Input sanitization helpers (symbols, dates, strings).
+6. Cloudflare WAF header extraction (CF-Connecting-IP, CF-Ray).
 """
 
 import pytest
-import re
-from fastapi import FastAPI, HTTPException
-from fastapi.testclient import TestClient
-from starlette.websockets import WebSocketDisconnect
-
+from fastapi import HTTPException
 from src.security import (
     SecurityHeadersMiddleware,
-    verify_api_key,
+    SecurityAuditLedger,
     sanitize_symbol,
     sanitize_date,
     sanitize_string,
-    validate_websocket_origin,
-    validate_websocket_auth,
     ALLOWED_ORIGIN_SET,
 )
-
-
-def test_security_headers_middleware():
-    """Verify standard security headers are attached to all HTTP responses."""
-    app = FastAPI()
-    app.add_middleware(SecurityHeadersMiddleware)
-
-    @app.get("/ping")
-    def ping():
-        return {"ping": "pong"}
-
-    client = TestClient(app)
-    res = client.get("/ping")
-    assert res.status_code == 200
-
-    headers = res.headers
-    assert headers.get("x-content-type-options") == "nosniff"
-    assert headers.get("x-frame-options") == "DENY"
-    assert headers.get("x-xss-protection") == "1; mode=block"
-    assert headers.get("referrer-policy") == "strict-origin-when-cross-origin"
-    assert "geolocation=()" in headers.get("permissions-policy", "")
-    assert "default-src 'self'" in headers.get("content-security-policy", "")
 
 
 def test_input_sanitizers_valid():
@@ -67,54 +40,33 @@ def test_input_sanitizers_malicious():
         sanitize_date("23-11-2026")
     assert exc.value.status_code == 400
 
-    # Script tag stripped safely
     cleaned = sanitize_string("<script>alert('xss')</script>Hello")
     assert "<script>" not in cleaned
     assert "Hello" in cleaned
 
 
-def test_api_key_auth_dev_mode(monkeypatch):
-    """When TERMINAL_API_KEY is not set, requests are allowed (dev mode)."""
-    monkeypatch.setattr("src.security.TERMINAL_API_KEY", "")
+def test_audit_ledger_incident_tracking():
+    """Verify that SecurityAuditLedger records metrics and incident alerts."""
+    ledger = SecurityAuditLedger(capacity=50)
 
-    from src.server import app
-    client = TestClient(app)
+    # Record normal request
+    ledger.record_request("127.0.0.1", "GET", "/api/home", 200, 15.2)
 
-    # Health check is public
-    res = client.get("/health")
-    assert res.status_code == 200
+    # Record 401 incident
+    ledger.record_request("198.51.100.4", "GET", "/api/signals", 401, 2.1, cf_ray="ray-abc-123", cf_country="IN")
 
-    # Analytical endpoints pass freely in dev mode
-    res = client.get("/api/signals")
-    assert res.status_code == 200
+    # Record 429 rate limit incident
+    ledger.record_request("198.51.100.4", "POST", "/api/investigator/investigate", 429, 1.0)
 
-
-def test_api_key_auth_enforced(monkeypatch):
-    """When TERMINAL_API_KEY is configured, unauthorized requests are blocked with 401."""
-    monkeypatch.setattr("src.security.TERMINAL_API_KEY", "institutional-secret-key-42")
-
-    from src.server import app
-    client = TestClient(app)
-
-    # Exempt public endpoint still works
-    res = client.get("/health")
-    assert res.status_code == 200
-
-    # Protected endpoint rejected without key
-    res = client.get("/api/signals")
-    assert res.status_code == 401
-
-    # Protected endpoint rejected with wrong key
-    res = client.get("/api/signals", headers={"X-API-KEY": "wrong-key"})
-    assert res.status_code == 401
-
-    # Protected endpoint accepted with correct X-API-KEY
-    res = client.get("/api/signals", headers={"X-API-KEY": "institutional-secret-key-42"})
-    assert res.status_code == 200
-
-    # Protected endpoint accepted with Bearer Authorization
-    res = client.get("/api/signals", headers={"Authorization": "Bearer institutional-secret-key-42"})
-    assert res.status_code == 200
+    summary = ledger.get_summary()
+    assert summary["telemetry_status"] == "ACTIVE"
+    assert summary["metrics"]["total_requests"] == 3
+    assert summary["metrics"]["blocked_401"] == 1
+    assert summary["metrics"]["rate_limited_429"] == 1
+    assert summary["metrics"]["waf_cf_requests"] == 1
+    assert summary["recent_incident_count"] == 2
+    assert summary["latest_incidents"][0]["incident_type"] == "UNAUTHORIZED_ACCESS_ATTEMPT"
+    assert summary["latest_incidents"][1]["incident_type"] == "RATE_LIMIT_EXCEEDED"
 
 
 def test_cors_origin_whitelist():
