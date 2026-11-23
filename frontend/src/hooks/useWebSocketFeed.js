@@ -17,18 +17,19 @@ import { useEffect, useRef, useCallback } from "react";
 import { useTerminalStore } from "../store/useTerminalStore";
 
 const WS_URL = (() => {
+  const apiKey = import.meta.env.VITE_TERMINAL_API_KEY ? `?api_key=${encodeURIComponent(import.meta.env.VITE_TERMINAL_API_KEY)}` : "";
   if (import.meta.env.VITE_WS_BASE_URL) {
     const base = import.meta.env.VITE_WS_BASE_URL.replace(/\/$/, "");
-    return `${base}/ws/feed`;
+    return `${base}/ws/feed${apiKey}`;
   }
   if (import.meta.env.VITE_API_BASE_URL) {
     const wsProto = import.meta.env.VITE_API_BASE_URL.startsWith("https") ? "wss:" : "ws:";
     const cleanHost = import.meta.env.VITE_API_BASE_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
-    return `${wsProto}//${cleanHost}/ws/feed`;
+    return `${wsProto}//${cleanHost}/ws/feed${apiKey}`;
   }
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
   const host  = window.location.host;        // includes port
-  return `${proto}//${host}/ws/feed`;
+  return `${proto}//${host}/ws/feed${apiKey}`;
 })();
 
 const MIN_RECONNECT_MS = 1_000;

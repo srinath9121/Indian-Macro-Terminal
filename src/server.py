@@ -527,7 +527,42 @@ limiter = Limiter(key_func=get_remote_address)
 app = FastAPI(lifespan=lifespan)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+# ── Security & Hardening Layers ──
+from src.security import (
+    SecurityHeadersMiddleware,
+    ALLOWED_ORIGIN_SET,
+    ALLOW_ALL_ORIGINS,
+    verify_api_key,
+    validate_websocket_origin,
+    validate_websocket_auth,
+    sanitize_symbol,
+    sanitize_date,
+    sanitize_string,
+)
+
+# 1. Institutional Security Headers
+app.add_middleware(SecurityHeadersMiddleware)
+
+# 2. Hardened CORS Configuration
+cors_origins = ["*"] if ALLOW_ALL_ORIGINS else list(ALLOWED_ORIGIN_SET)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["*"],
+)
+
+# 3. Global API Key dependency hook (checks X-API-KEY / Bearer if configured)
+@app.middleware("http")
+async def api_key_auth_middleware(request: Request, call_next):
+    try:
+        await verify_api_key(request)
+    except HTTPException as exc:
+        from starlette.responses import JSONResponse
+        return JSONResponse(status_code=exc.status_code, content={"error": exc.detail}, headers=exc.headers)
+    return await call_next(request)
 
 @app.get("/health")
 @limiter.limit("30/minute")
@@ -1333,6 +1368,7 @@ def _serialize_scenario_record(rec) -> Dict[str, Any]:
     }
 
 @app.post("/api/scenarios/run")
+@limiter.limit("20/minute")
 async def api_scenarios_run(request: Request):
     """Executes a hypothetical macro scenario shock simulation."""
     try:
@@ -1340,8 +1376,8 @@ async def api_scenarios_run(request: Request):
     except Exception:
         body = {}
 
-    name = body.get("scenario_name", "")
-    var = body.get("shock_variable", "BRENT_CRUDE")
+    name = sanitize_string(body.get("scenario_name", ""), max_len=100) or ""
+    var = sanitize_symbol(body.get("shock_variable", "BRENT_CRUDE"))
     val = float(body.get("shock_value", 20.0))
     unit = body.get("shock_unit", "PERCENT")
     baseline_method = body.get("baseline_method", "LATEST_OBSERVED")
@@ -1835,6 +1871,7 @@ async def api_investigator_query(
 
 
 @app.post("/api/investigator/investigate")
+@limiter.limit("15/minute")
 async def api_investigator_post(request: Request):
     """Canonical Phase 13 POST investigator endpoint accepting InvestigationRequest."""
     market_data = GLOBAL_STATE.get("market", {})
@@ -1842,11 +1879,13 @@ async def api_investigator_post(request: Request):
         body = await request.json()
     except Exception:
         body = {}
-    q = body.get("question", "What matters in Indian markets right now?")
-    cutoff = body.get("cutoff_datetime")
-    symbols = body.get("symbols")
-    max_steps = body.get("max_steps", 8)
-    mode = body.get("mode", "DEEP")
+    raw_q = body.get("question", "What matters in Indian markets right now?")
+    q = sanitize_string(raw_q, max_len=1000) or "What matters in Indian markets right now?"
+    cutoff = sanitize_string(body.get("cutoff_datetime"), max_len=50)
+    raw_symbols = body.get("symbols")
+    symbols = [sanitize_symbol(s) for s in raw_symbols if isinstance(s, str)] if isinstance(raw_symbols, list) else None
+    max_steps = min(int(body.get("max_steps", 8)), 16)
+    mode = sanitize_string(body.get("mode", "DEEP"), max_len=20) or "DEEP"
     return investigator_engine.investigate(
         query=q,
         market_state=market_data,
@@ -3755,6 +3794,19 @@ else:
 @app.websocket("/ws/live")
 @app.websocket("/ws/feed")
 async def ws_route(websocket: WebSocket):
+    # Security: check origin and auth
+    if not validate_websocket_origin(websocket):
+        await websocket.close(code=1008, reason="Policy Violation: Untrusted Origin")
+        return
+    if not validate_websocket_auth(websocket):
+        await websocket.close(code=1008, reason="Policy Violation: Unauthorized")
+        return
+
+    # Maximum 100 concurrent clients to protect server capacity
+    if len(ws_clients) >= 100:
+        await websocket.close(code=1013, reason="Service Overload: Too Many Connections")
+        return
+
     await websocket.accept()
     ws_clients.add(websocket)
     if GLOBAL_STATE["last_sync"]:

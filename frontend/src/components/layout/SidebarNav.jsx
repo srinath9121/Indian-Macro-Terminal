@@ -101,8 +101,10 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
           background: "var(--bg-card)",
           borderRight: "1px solid var(--border-default)",
           height: "100vh",
+          maxHeight: "100vh",
           position: "sticky",
           top: 0,
+          alignSelf: "flex-start",
           zIndex: mobileOpen ? 999 : 110,
           display: "flex",
           flexDirection: "column",
@@ -206,11 +208,13 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
       <div
         style={{
           flex: 1,
+          minHeight: 0,
           padding: "6px 4px",
           display: "flex",
           flexDirection: "column",
           gap: 2,
           overflowY: "auto",
+          overflowX: "hidden",
         }}
       >
         {NAV_GROUPS.map((group, gIdx) => (
@@ -307,11 +311,13 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
       <div
         style={{
           borderTop: "1px solid var(--border-default)",
-          padding: "6px 8px",
+          padding: "8px 8px 10px 8px",
           display: "flex",
           flexDirection: "column",
-          gap: 4,
+          gap: 5,
           background: "var(--bg-darker)",
+          marginTop: "auto",
+          flexShrink: 0,
         }}
       >
         {/* Theme Mode Toggle (Calm Editorial Light / Midnight Focus) */}

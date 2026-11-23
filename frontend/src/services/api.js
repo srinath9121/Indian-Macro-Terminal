@@ -3,6 +3,7 @@ import { useTerminalStore } from "../store/useTerminalStore";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ? import.meta.env.VITE_API_BASE_URL.replace(/\/$/, "") : "";
 const BASE_URL = `${API_BASE}/api`;
+const API_KEY = import.meta.env.VITE_TERMINAL_API_KEY || "";
 
 const STATIC_FALLBACK_MAP = {
   "/indices": "/data/indices.json",
@@ -18,10 +19,16 @@ export async function fetchApi(endpoint, options = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
+  const authHeaders = {};
+  if (API_KEY) {
+    authHeaders["X-API-KEY"] = API_KEY;
+  }
+
   try {
     const response = await fetch(`${BASE_URL}${endpoint}`, {
       headers: {
         "Content-Type": "application/json",
+        ...authHeaders,
         ...options.headers,
       },
       signal: controller.signal,
