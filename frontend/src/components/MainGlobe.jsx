@@ -250,13 +250,6 @@ const MainGlobe = ({
         arcDashAnimateTime={d => d.speed || 1500}
         arcAltitude={d => (d.id === selectedArcId || d.isSelected) ? 0.38 : (d.altitude || 0.28)}
         arcStroke={d => (d.id === selectedArcId || d.isSelected) ? 2.8 : (d.thickness || 1.6)}
-        arcLabel={d => `
-          <div style="background:rgba(10,14,20,0.92);backdrop-filter:blur(10px);border:1px solid ${d.color};padding:6px 10px;border-radius:4px;font-family:'Departure Mono',monospace;font-size:10px;color:#f8fafc;box-shadow:0 8px 24px rgba(0,0,0,0.6);">
-            <div style="font-weight:700;color:${d.color}">${d.label || 'Corridor'} → INDIA</div>
-            <div style="color:#94a3b8;font-size:9.5px;margin-top:2px;">Flow: <b>${d.flow || 'Transmission'}</b> ${d.status ? `· [${d.status}]` : ''}</div>
-            ${d.mechanism ? `<div style="color:#cbd5e1;font-size:9px;margin-top:3px;max-width:240px;line-height:1.35">${d.mechanism}</div>` : ''}
-          </div>
-        `}
         onArcClick={d => {
           if (onArcClick) onArcClick(d);
         }}

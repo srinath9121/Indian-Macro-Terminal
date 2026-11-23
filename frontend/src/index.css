@@ -615,6 +615,13 @@ table, tr, th, td, input, button, select, .font-mono, [data-mono], .terminal-tab
   background: var(--bg-inset);
 }
 
+/* Globe tooltips (react-globe.gl) clean styling & layer control */
+.scene-tooltip {
+  pointer-events: none !important;
+  z-index: 100 !important;
+  font-family: var(--mono) !important;
+}
+
 /* ═══════════════════════════════════════════════════════
    RESPONSIVE HARDENING & MOBILE VIEWPORT SYSTEM
    ═══════════════════════════════════════════════════════ */
