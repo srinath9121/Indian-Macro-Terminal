@@ -94,7 +94,9 @@ class SecurityAuditLedger:
         duration_ms: float,
         cf_ray: Optional[str] = None,
         cf_country: Optional[str] = None,
+        country: Optional[str] = None,
         user_agent: Optional[str] = None,
+        **kwargs: Any,
     ):
         self.stats["total_requests"] += 1
         if cf_ray:
@@ -120,6 +122,7 @@ class SecurityAuditLedger:
             is_incident = True
             incident_type = "SERVER_FAULT"
 
+        resolved_country = cf_country or country
         event = {
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "ip": ip,
@@ -128,7 +131,7 @@ class SecurityAuditLedger:
             "status": status_code,
             "latency_ms": round(duration_ms, 2),
             "cf_ray": cf_ray,
-            "country": cf_country,
+            "country": resolved_country,
             "user_agent": user_agent[:120] if user_agent else None,
             "is_incident": is_incident,
             "incident_type": incident_type,
@@ -200,16 +203,20 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             response: Response = await call_next(request)
         except Exception as exc:
             duration = (time.time() - t0) * 1000
-            audit_ledger.record_request(
-                ip=client_ip,
-                method=request.method,
-                path=request.url.path,
-                status_code=500,
-                duration_ms=duration,
-                cf_ray=cf_ray,
-                country=cf_country,
-                user_agent=user_agent,
-            )
+            try:
+                audit_ledger.record_request(
+                    ip=client_ip,
+                    method=request.method,
+                    path=request.url.path,
+                    status_code=500,
+                    duration_ms=duration,
+                    cf_ray=cf_ray,
+                    cf_country=cf_country,
+                    country=cf_country,
+                    user_agent=user_agent,
+                )
+            except Exception as audit_err:
+                logger.debug("Audit ledger logging error on exception: %s", audit_err)
             raise exc
 
         duration = (time.time() - t0) * 1000
@@ -237,17 +244,21 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
                 "default-src 'self'; frame-ancestors 'none';"
             )
 
-        # Log into continuous audit telemetry
-        audit_ledger.record_request(
-            ip=client_ip,
-            method=request.method,
-            path=request.url.path,
-            status_code=response.status_code,
-            duration_ms=duration,
-            cf_ray=cf_ray,
-            country=cf_country,
-            user_agent=user_agent,
-        )
+        # Log into continuous audit telemetry (safeguarded)
+        try:
+            audit_ledger.record_request(
+                ip=client_ip,
+                method=request.method,
+                path=request.url.path,
+                status_code=response.status_code,
+                duration_ms=duration,
+                cf_ray=cf_ray,
+                cf_country=cf_country,
+                country=cf_country,
+                user_agent=user_agent,
+            )
+        except Exception as audit_err:
+            logger.debug("Audit ledger logging error: %s", audit_err)
 
         return response
 
