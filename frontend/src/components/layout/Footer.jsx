@@ -40,6 +40,11 @@ export default function Footer() {
       >
         {/* Terminal Identifier & Status */}
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <img
+            src="/logo.png"
+            alt="Logo"
+            style={{ width: 14, height: 14, objectFit: "contain", display: "block" }}
+          />
           <span style={{ color: "var(--accent-teal)", fontWeight: 700, letterSpacing: "0.04em", fontFamily: "var(--sans)" }}>
             INDIA INTEL TERMINAL v4.2
           </span>

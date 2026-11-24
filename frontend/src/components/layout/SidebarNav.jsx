@@ -150,16 +150,22 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: 10.5,
-                color: "var(--accent-teal)",
                 cursor: "pointer",
                 flexShrink: 0,
-                fontFamily: "var(--mono)",
-                fontWeight: 800,
-                letterSpacing: "0.05em",
+                overflow: "hidden",
+                padding: 2,
               }}
             >
-              IN
+              <img
+                src="/logo.png"
+                alt="Logo"
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "contain",
+                  display: "block",
+                }}
+              />
             </div>
 
             <AnimatePresence initial={false}>
