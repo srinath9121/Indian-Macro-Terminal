@@ -265,8 +265,8 @@ const MainGlobe = ({
         ringRepeatPeriod={d => d.repeatPeriod || 1600}
       />
 
-      {/* Relocated Arc Hover Info: Fixed Center-Bottom Telemetry Status Strip */}
-      {hoverArc && (
+      {/* Fixed Center-Bottom Telemetry Status Strip: Arc or Country Hover */}
+      {hoverArc ? (
         <div
           role="status"
           aria-live="polite"
@@ -329,7 +329,72 @@ const MainGlobe = ({
             </span>
           )}
         </div>
-      )}
+      ) : hoverD ? (
+        (() => {
+          const score = getCountryScore(hoverD, countryScores);
+          const name = hoverD.properties?.ADMIN || hoverD.properties?.name || hoverD.properties?.NAME || 'Country';
+          const col = getRiskColor(score);
+          const riskLevel = score >= 80 ? 'CRITICAL' : score >= 60 ? 'HIGH' : score >= 35 ? 'ELEVATED' : 'LOW';
+
+          return (
+            <div
+              role="status"
+              aria-live="polite"
+              style={{
+                position: 'absolute',
+                bottom: bottomOffset,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                zIndex: 25,
+                pointerEvents: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 9,
+                background: 'rgba(10, 15, 29, 0.94)',
+                backdropFilter: 'blur(12px)',
+                WebkitBackdropFilter: 'blur(12px)',
+                border: `1px solid ${col.replace(/[\d\.]+\)$/, '0.45)')}`,
+                borderLeft: `3px solid ${col}`,
+                padding: '5px 14px',
+                borderRadius: 2,
+                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.75)',
+                fontFamily: "var(--mono, 'JetBrains Mono', monospace)",
+                fontSize: 11,
+                letterSpacing: '0.02em',
+                whiteSpace: 'nowrap',
+                color: '#f8fafc',
+              }}
+            >
+              <span
+                style={{
+                  color: col,
+                  fontWeight: 700,
+                  fontSize: 10,
+                  letterSpacing: '0.06em',
+                }}
+              >
+                [ COUNTRY SURVEILLANCE ]
+              </span>
+
+              <span style={{ fontWeight: 600, color: 'var(--text-primary, #f8fafc)' }}>
+                {name}
+              </span>
+
+              <span style={{ color: 'rgba(255, 255, 255, 0.35)' }}>·</span>
+
+              <span>
+                Risk Score: <b style={{ color: col, fontWeight: 700 }}>{score}</b> ({riskLevel})
+              </span>
+
+              <span style={{ color: 'rgba(255, 255, 255, 0.35)' }}>·</span>
+
+              <span style={{ color: 'var(--text-muted, #94a3b8)', fontSize: 10 }}>
+                Click to inspect regional exposure
+              </span>
+            </div>
+          );
+        })()
+      ) : null}
     </div>
   );
 };
