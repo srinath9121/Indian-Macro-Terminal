@@ -1,3 +1,13 @@
+---
+title: India Macro Intelligence Terminal
+emoji: 🦅
+colorFrom: red
+colorTo: gray
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # India Intelligence Terminal
 
 > Institutional economic, geopolitical, and cross-asset market intelligence platform for the Indian financial ecosystem. Built on a **Calm Editorial** design philosophy with verifiable evidence ledgers, deterministic transmission pipelines, and free-tier deployment resilience.
