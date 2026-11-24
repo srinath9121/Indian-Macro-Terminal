@@ -122,53 +122,40 @@ export default function Home() {
     <Layout>
       <div className="flex flex-col gap-4 pb-8 max-w-full">
         
-        {/* ── ROW 1: HEADER & SYSTEM HEALTH TELEMETRY STRIP ── */}
-        <div className="bg-surface border border-border-subtle rounded-card p-4 shadow-card">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-md bg-surface-inset border border-border-subtle flex items-center justify-center p-1.5 shrink-0">
-                <img src="/logo.png" alt="India Intel Logo" className="w-full h-full object-contain" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-base font-semibold text-text-primary tracking-tight">
-                    Macro Intelligence Overview
-                  </h1>
-                  <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-surface-inset border border-border-subtle text-text-muted">
-                    SYNTHESIS v16.0
-                  </span>
-                </div>
-                <p className="text-xs text-text-secondary mt-0.5">
-                  Primary analyst workstation synthesizing cross-asset signals, transmission pathways, and risk exposures.
-                </p>
-              </div>
-            </div>
+        {/* ── ROW 1: COMPACT INSTITUTIONAL TELEMETRY STRIP ── */}
+        <div className="bg-surface border border-border-subtle rounded-card px-3 py-2 shadow-card flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-xs font-semibold text-text-primary tracking-tight font-mono uppercase">
+              Macro Intelligence Overview
+            </h1>
+            <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-surface-inset border border-border-subtle text-text-muted">
+              SYNTHESIS v16.0
+            </span>
+          </div>
 
-            {/* System Health Indicators */}
-            <div className="flex items-center gap-3 text-xs font-mono">
-              <span className="text-[11px] uppercase tracking-wider text-text-muted font-medium">Telemetry:</span>
-              {systemHealth && (
-                <div className="flex items-center gap-3 bg-surface-inset px-2.5 py-1 rounded border border-border-subtle text-[11px]">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full" style={{ background: HEALTH_COLORS[systemHealth.market_data] || HEALTH_COLORS.HEALTHY }} />
-                    <span className="text-text-secondary font-medium">Market Data</span>
-                  </div>
-                  <span className="text-border-subtle">|</span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full" style={{ background: HEALTH_COLORS[systemHealth.macro] || HEALTH_COLORS.HEALTHY }} />
-                    <span className="text-text-secondary font-medium">Macro</span>
-                  </div>
-                  <span className="text-border-subtle">|</span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full" style={{ background: HEALTH_COLORS[systemHealth.news] || HEALTH_COLORS.HEALTHY }} />
-                    <span className="text-text-secondary font-medium">News Feeds</span>
-                  </div>
+          {/* System Health Indicators */}
+          <div className="flex items-center gap-2.5 text-xs font-mono ml-auto">
+            {systemHealth && (
+              <div className="flex items-center gap-2.5 bg-surface-inset px-2.5 py-1 rounded border border-border-subtle text-[10px]">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: HEALTH_COLORS[systemHealth.market_data] || HEALTH_COLORS.HEALTHY }} />
+                  <span className="text-text-secondary font-medium">Market Data</span>
                 </div>
-              )}
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-surface-inset border border-border-subtle text-accent-teal font-medium">
-                PIT VALID
-              </span>
-            </div>
+                <span className="text-border-subtle">|</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: HEALTH_COLORS[systemHealth.macro] || HEALTH_COLORS.HEALTHY }} />
+                  <span className="text-text-secondary font-medium">Macro</span>
+                </div>
+                <span className="text-border-subtle">|</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: HEALTH_COLORS[systemHealth.news] || HEALTH_COLORS.HEALTHY }} />
+                  <span className="text-text-secondary font-medium">News Feeds</span>
+                </div>
+              </div>
+            )}
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface-inset border border-border-subtle text-accent-teal font-medium">
+              PIT VALID
+            </span>
           </div>
         </div>
 
