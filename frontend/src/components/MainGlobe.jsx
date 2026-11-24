@@ -219,14 +219,7 @@ const MainGlobe = ({
         }}
         polygonSideColor={d => d === hoverD ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.2)'}
         polygonStrokeColor={d => d === hoverD ? '#38bdf8' : 'rgba(255, 255, 255, 0.12)'}
-        polygonLabel={d => {
-          const score = getCountryScore(d, countryScores);
-          const name = d.properties?.ADMIN || d.properties?.name || d.properties?.NAME || 'Unknown';
-          return `<div style="background:rgba(15, 23, 42, 0.92);backdrop-filter:blur(8px);border:1px solid #38bdf8;padding:8px 12px;border-radius:6px;font-family:'Departure Mono',monospace;font-size:11px;color:#f8fafc;box-shadow:0 8px 24px rgba(0,0,0,0.5);">
-            <div style="font-weight:700;font-size:12px;margin-bottom:2px;">${name}</div>
-            <div style="color:#94a3b8;font-size:10px;">Risk Score: <b style="color:${getRiskColor(score)};font-size:12px;">${score}</b></div>
-          </div>`;
-        }}
+        polygonLabel={() => ''}
         onPolygonHover={d => {
           setHoverD(d);
           isHovering.current = !!d;
