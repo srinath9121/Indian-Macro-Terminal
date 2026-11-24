@@ -492,6 +492,7 @@ export default function GeoMap() {
               focusCoords={focusCoords}
               onArcClick={handleArcClick}
               onCountryClick={(name) => setSelectedCountry(name)}
+              bottomOffset={selectedCountry ? 58 : 20}
             />
           </ErrorBoundary>
         </div>

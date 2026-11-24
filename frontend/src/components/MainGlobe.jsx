@@ -38,14 +38,17 @@ const MainGlobe = ({
   ringsData = [],
   onCountryClick,
   onArcClick,
+  onArcHover,
   selectedArcId = null,
   focusCoords = null,
+  bottomOffset = 20,
 }) => {
   const containerRef = useRef(null);
   const globeEl = useRef();
   const [dimensions, setDimensions] = useState({ width: 700, height: 500 });
   const [countries, setCountries] = useState({ features: [] });
   const [hoverD, setHoverD] = useState(null);
+  const [hoverArc, setHoverArc] = useState(null);
   const isHovering = useRef(false);
 
   // ResizeObserver to adapt smoothly to desktop layout
@@ -240,6 +243,7 @@ const MainGlobe = ({
 
         // Trade & geopolitical flow arcs
         arcsData={arcsData}
+        arcLabel={() => ''}
         arcStartLat={d => d.startLat}
         arcStartLng={d => d.startLng}
         arcEndLat={d => d.endLat}
@@ -250,6 +254,10 @@ const MainGlobe = ({
         arcDashAnimateTime={d => d.speed || 1500}
         arcAltitude={d => (d.id === selectedArcId || d.isSelected) ? 0.38 : (d.altitude || 0.28)}
         arcStroke={d => (d.id === selectedArcId || d.isSelected) ? 2.8 : (d.thickness || 1.6)}
+        onArcHover={d => {
+          setHoverArc(d || null);
+          if (onArcHover) onArcHover(d || null);
+        }}
         onArcClick={d => {
           if (onArcClick) onArcClick(d);
         }}
@@ -263,6 +271,72 @@ const MainGlobe = ({
         ringPropagationSpeed={d => d.propagationSpeed || 1.8}
         ringRepeatPeriod={d => d.repeatPeriod || 1600}
       />
+
+      {/* Relocated Arc Hover Info: Fixed Center-Bottom Telemetry Status Strip */}
+      {hoverArc && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: 'absolute',
+            bottom: bottomOffset,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 25,
+            pointerEvents: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 9,
+            background: 'rgba(10, 15, 29, 0.94)',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+            border: `1px solid ${hoverArc.color ? hoverArc.color.replace(/[\d\.]+\)$/, '0.45)') : 'rgba(255, 255, 255, 0.2)'}`,
+            borderLeft: `3px solid ${hoverArc.color || 'var(--accent-teal, #14b8a6)'}`,
+            padding: '5px 14px',
+            borderRadius: 2,
+            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.75)',
+            fontFamily: "var(--mono, 'JetBrains Mono', monospace)",
+            fontSize: 11,
+            letterSpacing: '0.02em',
+            whiteSpace: 'nowrap',
+            color: '#f8fafc',
+          }}
+        >
+          <span
+            style={{
+              color: hoverArc.color || 'var(--accent-amber, #f59e0b)',
+              fontWeight: 700,
+              fontSize: 10,
+              letterSpacing: '0.06em',
+            }}
+          >
+            [ {(hoverArc.channel ? hoverArc.channel.replace(/_/g, ' ') : hoverArc.flow || 'CORRIDOR').toUpperCase()} ]
+          </span>
+
+          <span style={{ fontWeight: 600, color: 'var(--text-primary, #f8fafc)' }}>
+            {hoverArc.originName || 'Origin'} → {hoverArc.destinationName || 'India'}
+          </span>
+
+          <span style={{ color: 'rgba(255, 255, 255, 0.35)' }}>·</span>
+
+          <span
+            style={{
+              color: (hoverArc.status === 'ELEVATED' || hoverArc.status === 'CRITICAL')
+                ? 'var(--accent-red, #ef4444)'
+                : 'var(--accent-teal, #14b8a6)',
+              fontWeight: 600,
+            }}
+          >
+            Transit Risk: {hoverArc.status ? (hoverArc.status.charAt(0).toUpperCase() + hoverArc.status.slice(1).toLowerCase()) : 'Elevated'}
+          </span>
+
+          {hoverArc.beta && (
+            <span style={{ color: 'var(--text-muted, #94a3b8)', fontSize: 10 }}>
+              (β = {typeof hoverArc.beta === 'number' ? hoverArc.beta.toFixed(2) : hoverArc.beta})
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 };
