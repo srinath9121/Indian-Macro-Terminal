@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useTerminalStore } from "../../store/useTerminalStore";
 import TickValue from "../ui/TickValue";
 
@@ -75,7 +75,7 @@ export default function Navbar({ onToggleMobileNav = null }) {
       <nav
         className="bg-surface border-b border-border-subtle flex items-center justify-between px-3 h-9 text-xs transition-colors duration-150"
       >
-      {/* ── LEFT: BREADCRUMB & SESSION STATUS ── */}
+      {/* ── LEFT: BRAND LOGO, BREADCRUMB & SESSION STATUS ── */}
       <div className="flex items-center gap-2.5 shrink-0">
         {/* Mobile menu trigger */}
         <button
@@ -86,6 +86,22 @@ export default function Navbar({ onToggleMobileNav = null }) {
           <span>☰</span>
           <span className="font-bold">NAV</span>
         </button>
+
+        {/* Main Logo */}
+        <Link
+          to="/"
+          className="flex items-center gap-1.5 no-underline hover:opacity-85 transition-opacity"
+          title="India Macro Terminal Home"
+        >
+          <img
+            src="/logo.png"
+            alt="India Intel"
+            className="w-5 h-5 object-contain"
+          />
+          <span className="font-mono text-[11px] font-bold tracking-wider text-text-primary hidden sm:inline">
+            INDIA INTEL
+          </span>
+        </Link>
 
         <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-market-bullish-bg border border-market-bullish/20">
           <span className="w-1.5 h-1.5 rounded-full bg-market-bullish animate-pulse" />

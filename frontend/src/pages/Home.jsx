@@ -126,8 +126,8 @@ export default function Home() {
         <div className="bg-surface border border-border-subtle rounded-card p-4 shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-md bg-accent-teal/10 flex items-center justify-center text-accent-teal">
-                <Landmark size={18} />
+              <div className="w-10 h-10 rounded-md bg-surface-inset border border-border-subtle flex items-center justify-center p-1.5 shrink-0">
+                <img src="/logo.png" alt="India Intel Logo" className="w-full h-full object-contain" />
               </div>
               <div>
                 <div className="flex items-center gap-2">

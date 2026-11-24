@@ -142,9 +142,9 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
             <div
               className="tactile-press"
               style={{
-                width: 24,
-                height: 24,
-                borderRadius: 2,
+                width: 28,
+                height: 28,
+                borderRadius: 3,
                 background: "var(--bg-card)",
                 border: "1px solid var(--border-default)",
                 display: "flex",
@@ -153,7 +153,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
                 cursor: "pointer",
                 flexShrink: 0,
                 overflow: "hidden",
-                padding: 2,
+                padding: 3,
               }}
             >
               <img
