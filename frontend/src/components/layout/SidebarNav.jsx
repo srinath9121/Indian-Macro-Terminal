@@ -51,7 +51,7 @@ const NAV_GROUPS = [
 
 export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, onMobileClose = null }) {
   const location = useLocation();
-  const { theme, cycleTheme, currentThemeConfig } = useTheme();
+  const { theme, cycleTheme, currentThemeConfig, isDark = true } = useTheme();
 
   useEffect(() => {
     const handler = (e) => {
