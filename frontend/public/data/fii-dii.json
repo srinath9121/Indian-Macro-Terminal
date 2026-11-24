@@ -3,15 +3,15 @@
     "buy": 12450.8,
     "sell": 13890.2,
     "net": -1439.4,
-    "date": "23-Nov-2026"
+    "date": "24-Nov-2026"
   },
   "dii": {
     "buy": 11840.1,
     "sell": 9920.4,
     "net": 1919.7,
-    "date": "23-Nov-2026"
+    "date": "24-Nov-2026"
   },
   "source": "EOD_INSTITUTIONAL_SUMMARY",
   "freshness": "EOD_SNAPSHOT",
-  "timestamp": "2026-11-23T22:04:44.657820+00:00"
+  "timestamp": "2026-11-24T20:41:11.142785+00:00"
 }
