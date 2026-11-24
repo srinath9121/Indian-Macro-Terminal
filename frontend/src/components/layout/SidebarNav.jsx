@@ -51,7 +51,7 @@ const NAV_GROUPS = [
 
 export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, onMobileClose = null }) {
   const location = useLocation();
-  const { toggleTheme, isDark } = useTheme();
+  const { theme, cycleTheme, currentThemeConfig } = useTheme();
 
   useEffect(() => {
     const handler = (e) => {
@@ -326,9 +326,9 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
           flexShrink: 0,
         }}
       >
-        {/* Theme Mode Toggle (Calm Editorial Light / Midnight Focus) */}
+        {/* Triple Dark Mode Switcher (Midnight Focus, Bloomberg Amber, OLED Obsidian) */}
         <button
-          onClick={toggleTheme}
+          onClick={cycleTheme}
           className="tactile-press"
           style={{
             border: "1px solid var(--border-default)",
@@ -344,13 +344,15 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
             fontSize: 9.5,
             fontFamily: "var(--mono)",
           }}
-          title={`Switch to ${isDark ? "Calm Editorial Light" : "Midnight Focus Dark"}`}
+          title={`Active: ${currentThemeConfig.label} (Click to cycle themes)`}
         >
-          <span>{isDark ? "☀" : "☾"}</span>
+          <span style={{ color: "var(--accent-primary)", fontSize: 11 }}>{currentThemeConfig.icon}</span>
           {!collapsed && (
             <>
-              <span style={{ fontWeight: 600 }}>{isDark ? "LIGHT EDITORIAL" : "MIDNIGHT FOCUS"}</span>
-              <span style={{ fontSize: 8, color: "var(--text-micro)", textTransform: "uppercase" }}>THEME</span>
+              <span style={{ fontWeight: 600, color: "var(--text-primary)" }}>{currentThemeConfig.label.toUpperCase()}</span>
+              <span style={{ fontSize: 8, color: "var(--accent-primary)", fontWeight: 700 }}>
+                {currentThemeConfig.code}
+              </span>
             </>
           )}
         </button>
