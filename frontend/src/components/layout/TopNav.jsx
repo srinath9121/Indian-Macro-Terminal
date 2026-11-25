@@ -1,13 +1,13 @@
-import { useState, useEffect, useMemo } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
-import { motion } from "framer-motion";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import { useTerminalStore } from "../../store/useTerminalStore";
 import { useTheme } from "../../hooks/useTheme";
 import TickValue from "../ui/TickValue";
 import {
   Home, TrendingUp, BarChart3, Globe, Flame, Shuffle,
   Activity, Search, Crosshair, Radio, FileText, Bell,
-  FlaskConical, Gauge, ShieldAlert,
+  FlaskConical, Gauge, ShieldAlert, Sliders, X, Terminal
 } from "lucide-react";
 
 const fmtIdx = (v) => Number(v).toLocaleString("en-IN", { maximumFractionDigits: 1 });
@@ -24,7 +24,7 @@ const NAV_CATEGORIES = [
     icon: Home,
     defaultPath: "/",
     tabs: [
-      { path: "/", label: "Overview", code: "HOM" },
+      { path: "/", label: "Overview & Intelligence", code: "HOM", desc: "Real-time macro surveillance and sovereign risk gauges" },
     ],
   },
   {
@@ -33,10 +33,10 @@ const NAV_CATEGORIES = [
     icon: TrendingUp,
     defaultPath: "/markets",
     tabs: [
-      { path: "/markets", label: "Equities & F&O", code: "MKT" },
-      { path: "/pulse", label: "Market Pulse", code: "PLS" },
-      { path: "/adani-intel", label: "Adani Intel", code: "ADN" },
-      { path: "/backtest", label: "Backtester", code: "BKT" },
+      { path: "/markets", label: "Equities & F&O", code: "MKT", desc: "Top traded equities and derivatives positioning" },
+      { path: "/pulse", label: "Market Pulse", code: "PLS", desc: "Institutional order bias and composite market momentum" },
+      { path: "/adani-intel", label: "Adani Intel", code: "ADN", desc: "Conglomerate debt and forensic exposure tracking" },
+      { path: "/backtest", label: "Backtester", code: "BKT", desc: "Historical regime backtesting and event replay" },
     ],
   },
   {
@@ -45,9 +45,9 @@ const NAV_CATEGORIES = [
     icon: BarChart3,
     defaultPath: "/macro",
     tabs: [
-      { path: "/macro", label: "Macro & RBI", code: "MAC" },
-      { path: "/transmission", label: "Transmission", code: "TRX" },
-      { path: "/exposure", label: "Exposure Desk", code: "EXP" },
+      { path: "/macro", label: "Macro & RBI", code: "MAC", desc: "Monetary policy, yield curves, and systemic liquidity" },
+      { path: "/transmission", label: "Transmission", code: "TRX", desc: "7-stage global catalyst propagation network" },
+      { path: "/exposure", label: "Exposure Desk", code: "EXP", desc: "Point-in-time audited corporate commodity sensitivities" },
     ],
   },
   {
@@ -56,10 +56,10 @@ const NAV_CATEGORIES = [
     icon: Globe,
     defaultPath: "/geo-map",
     tabs: [
-      { path: "/geo-map", label: "Global Risk", code: "GEO" },
-      { path: "/anomalies", label: "Anomalies", code: "ANM" },
-      { path: "/risk-radar", label: "Risk Radar", code: "RSK" },
-      { path: "/alerts", label: "Live Alerts", code: "ALT" },
+      { path: "/geo-map", label: "Global Risk", code: "GEO", desc: "Geopolitical corridors, trade routes, and chokepoints" },
+      { path: "/anomalies", label: "Anomalies", code: "ANM", desc: "Cross-asset volume and statistical anomaly scan" },
+      { path: "/risk-radar", label: "Risk Radar", code: "RSK", desc: "Multi-factor India Stress Index (IMSI) monitor" },
+      { path: "/alerts", label: "Live Alerts", code: "ALT", desc: "Rule engine alerts and real-time triggers" },
     ],
   },
   {
@@ -68,7 +68,7 @@ const NAV_CATEGORIES = [
     icon: Flame,
     defaultPath: "/commodities",
     tabs: [
-      { path: "/commodities", label: "Commodities", code: "COM" },
+      { path: "/commodities", label: "Energy & Metals", code: "COM", desc: "Brent crude, Gold, Silver landed price transmission" },
     ],
   },
   {
@@ -77,18 +77,21 @@ const NAV_CATEGORIES = [
     icon: Search,
     defaultPath: "/investigate",
     tabs: [
-      { path: "/investigate", label: "AI Investigator", code: "INV" },
-      { path: "/evidence", label: "Evidence Vault", code: "EVD" },
-      { path: "/events", label: "Catalyst Feed", code: "EVT" },
+      { path: "/investigate", label: "AI Investigator", code: "INV", desc: "Hypothesis testing, case files, and evidentiary audit" },
+      { path: "/evidence", label: "Evidence Vault", code: "EVD", desc: "Immutable intelligence lineage and regulatory filings" },
+      { path: "/events", label: "Catalyst Feed", code: "EVT", desc: "Real-time regulatory and macro event stream" },
     ],
   },
 ];
 
-/* Find which category the current route belongs to */
+/* Robust matching: supports exact path, sub-paths, and prefix */
 function findActiveCategory(pathname) {
+  const cleanPath = pathname.split("?")[0].split("#")[0];
   for (const cat of NAV_CATEGORIES) {
     for (const tab of cat.tabs) {
-      if (tab.path === pathname) return cat;
+      if (tab.path === cleanPath || (tab.path !== "/" && cleanPath.startsWith(tab.path))) {
+        return cat;
+      }
     }
   }
   return NAV_CATEGORIES[0];
@@ -118,12 +121,71 @@ function LiveClock() {
    ───────────────────────────────────────────────────── */
 export default function TopNav() {
   const location = useLocation();
+  const navigate = useNavigate();
   const marketData = useTerminalStore((s) => s.marketData);
   const globalSignal = useTerminalStore((s) => s.globalSignal);
   const wsConnected = useTerminalStore((s) => s.wsConnected);
   const isBackendWaking = useTerminalStore((s) => s.isBackendWaking);
   const lastUpdated = useTerminalStore((s) => s.lastUpdated);
   const { cycleTheme, currentThemeConfig } = useTheme();
+
+  /* Command Palette State */
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef(null);
+
+  /* Terminal Mode Toggle state (local preference for density) */
+  const [terminalMode, setTerminalMode] = useState(() => localStorage.getItem("imt-terminal-mode") === "true");
+
+  const toggleTerminalMode = () => {
+    setTerminalMode((prev) => {
+      const next = !prev;
+      localStorage.setItem("imt-terminal-mode", String(next));
+      document.body.classList.toggle("terminal-dense", next);
+      return next;
+    });
+  };
+
+  /* Global Keyboard Listener for Ctrl+K */
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+      } else if (e.key === "Escape") {
+        setCommandPaletteOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  /* Focus input when palette opens */
+  useEffect(() => {
+    if (commandPaletteOpen) {
+      setTimeout(() => searchInputRef.current?.focus(), 50);
+    } else {
+      setSearchQuery("");
+    }
+  }, [commandPaletteOpen]);
+
+  /* Mobile menu state & Body Scroll Lock */
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setCommandPaletteOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (mobileMenuOpen || commandPaletteOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileMenuOpen, commandPaletteOpen]);
 
   /* Normalize market data across HTTP / WS / fallback shapes */
   const rawIndices = marketData?.indices && !Array.isArray(marketData.indices) ? marketData.indices : {};
@@ -141,11 +203,25 @@ export default function TopNav() {
 
   const activeCategory = useMemo(() => findActiveCategory(location.pathname), [location.pathname]);
   const activeTabs = activeCategory.tabs;
-  const showSubTabs = activeTabs.length > 1;
 
-  /* Mobile menu state */
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  useEffect(() => setMobileMenuOpen(false), [location.pathname]);
+  /* Filter items for Command Palette */
+  const allRoutes = useMemo(() => {
+    return NAV_CATEGORIES.flatMap((c) =>
+      c.tabs.map((t) => ({ ...t, category: c.label, icon: c.icon }))
+    );
+  }, []);
+
+  const filteredCommands = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return allRoutes;
+    return allRoutes.filter(
+      (r) =>
+        r.label.toLowerCase().includes(q) ||
+        r.code.toLowerCase().includes(q) ||
+        r.category.toLowerCase().includes(q) ||
+        (r.desc && r.desc.toLowerCase().includes(q))
+    );
+  }, [searchQuery, allRoutes]);
 
   /* Render a ticker item */
   const TickerItem = ({ label, data, format = fmtIdx, invertColor = false }) => {
@@ -167,130 +243,132 @@ export default function TopNav() {
   };
 
   return (
-    <header className="sticky top-0 z-50 flex flex-col">
-      {/* ── BACKEND WAKING BANNER ── */}
-      {isBackendWaking && !wsConnected && (
-        <div className="bg-market-neutral-bg border-b border-market-neutral/20 text-market-neutral text-[11px] font-mono px-3 py-1 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-market-neutral" />
-            <span className="font-semibold tracking-wide">Waking Live Compute Engine — Showing Latest EOD Snapshot</span>
+    <>
+      <header className="sticky top-0 z-50 flex flex-col select-none">
+        {/* ── BACKEND WAKING BANNER ── */}
+        {isBackendWaking && !wsConnected && (
+          <div className="bg-market-neutral-bg border-b border-market-neutral/20 text-market-neutral text-[11px] font-mono px-3 py-1 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-market-neutral" />
+              <span className="font-semibold tracking-wide">Waking Live Compute Engine — Showing Latest EOD Snapshot</span>
+            </div>
+            <span className="text-[10px] text-text-muted hidden sm:inline">Render free-tier cold start (~30-50s) · Static datasets active</span>
           </div>
-          <span className="text-[10px] text-text-muted hidden sm:inline">Render free-tier cold start (~30-50s) · Static datasets active</span>
-        </div>
-      )}
+        )}
 
-      {/* ══════════ ROW 1: PRIMARY NAVBAR (Global Header) ══════════ */}
-      <nav className="bg-surface border-b border-border-subtle flex items-center justify-between px-3 h-10 text-xs transition-colors duration-150">
-        {/* ── LEFT: Brand + Category Links ── */}
-        <div className="flex items-center gap-1 min-w-0">
-          {/* Mobile hamburger */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden bg-surface-inset border border-border-subtle text-accent-teal font-mono text-[10px] px-2 py-0.5 rounded cursor-pointer flex items-center gap-1 mr-1"
-            aria-label="Toggle Navigation Menu"
-          >
-            <span>{mobileMenuOpen ? "✕" : "☰"}</span>
-          </button>
+        {/* ══════════ ROW 1: PRIMARY NAVBAR (Global Header) ══════════ */}
+        <nav className="bg-surface border-b border-border-subtle flex items-center justify-between px-3 h-10 text-xs transition-colors duration-150">
+          {/* ── LEFT: Brand + Category Switcher ── */}
+          <div className="flex items-center gap-1 min-w-0">
+            {/* Mobile hamburger */}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="md:hidden bg-surface-inset border border-border-subtle text-accent-teal font-mono text-[10px] px-2 py-0.5 rounded cursor-pointer flex items-center gap-1 mr-1"
+              aria-label="Toggle Navigation Menu"
+            >
+              <span>{mobileMenuOpen ? "✕" : "☰"}</span>
+            </button>
 
-          {/* Brand Logo */}
-          <Link
-            to="/"
-            className="flex items-center gap-1.5 no-underline hover:opacity-85 transition-opacity shrink-0 mr-3"
-            title="India Macro Terminal Home"
-          >
-            <img src="/logo.png" alt="India Intel" className="w-5 h-5 object-contain" />
-            <span className="font-mono text-[11px] font-bold tracking-wider text-text-primary hidden sm:inline">
-              INDIA INTEL
-            </span>
-          </Link>
+            {/* Brand Logo */}
+            <Link
+              to="/"
+              className="flex items-center gap-1.5 no-underline hover:opacity-85 transition-opacity shrink-0 mr-3"
+              title="India Macro Terminal Home"
+            >
+              <img src="/logo.png" alt="India Intel" className="w-5 h-5 object-contain" />
+              <span className="font-mono text-[11px] font-bold tracking-wider text-text-primary hidden sm:inline">
+                INDIA INTEL
+              </span>
+            </Link>
 
-          {/* Category Links (desktop) */}
-          <div className="hidden md:flex items-center gap-0.5">
-            {NAV_CATEGORIES.map((cat) => {
-              const isActive = activeCategory.id === cat.id;
-              return (
-                <NavLink
-                  key={cat.id}
-                  to={cat.defaultPath}
-                  className={`relative flex items-center gap-1.5 px-2.5 py-1.5 rounded text-[12px] font-medium transition-colors no-underline ${
-                    isActive
-                      ? "text-text-primary bg-surface-inset"
-                      : "text-text-muted hover:text-text-primary hover:bg-surface-inset/50"
-                  }`}
-                >
-                  <cat.icon size={14} strokeWidth={isActive ? 2.2 : 1.8} />
-                  <span className="font-sans">{cat.label}</span>
-                </NavLink>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* ── CENTER: Ticker Strip ── */}
-        <div
-          className="hidden lg:flex items-center gap-3 overflow-x-auto px-3 mx-2"
-          style={{
-            scrollbarWidth: "none",
-            maskImage: "linear-gradient(to right, transparent, black 8px, black calc(100% - 8px), transparent)",
-            WebkitMaskImage: "linear-gradient(to right, transparent, black 8px, black calc(100% - 8px), transparent)",
-          }}
-        >
-          <TickerItem label="NIFTY" data={nifty} />
-          <TickerItem label="SENSEX" data={sensex} />
-          <TickerItem label="BANK" data={bankNifty} />
-          <TickerItem label="USD/INR" data={usdInr} format={fmt2} invertColor />
-          <TickerItem label="VIX" data={vix} format={fmt2} invertColor />
-        </div>
-
-        {/* ── RIGHT: Session Status + Telemetry ── */}
-        <div className="flex items-center gap-2 shrink-0">
-          {/* Session badge */}
-          <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded border shrink-0 ${
-            isMarketOpen ? "bg-market-bullish-bg border-market-bullish/20" : "bg-surface-inset border-border-subtle"
-          }`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${isMarketOpen ? "bg-market-bullish" : "bg-text-muted"}`} />
-            <span className={`text-[10px] font-mono font-bold tracking-wider ${
-              isMarketOpen ? "text-market-bullish" : "text-text-muted"
-            }`}>{sessionLabel}</span>
+            {/* Category Links (Desktop 6-Vertical Switcher) */}
+            <div className="hidden md:flex items-center gap-0.5">
+              {NAV_CATEGORIES.map((cat) => {
+                const isActive = activeCategory.id === cat.id;
+                return (
+                  <NavLink
+                    key={cat.id}
+                    to={cat.defaultPath}
+                    className={`relative flex items-center gap-1.5 px-2.5 py-1.5 rounded text-[12px] font-medium transition-colors no-underline ${
+                      isActive
+                        ? "text-text-primary bg-surface-inset"
+                        : "text-text-muted hover:text-text-primary hover:bg-surface-inset/50"
+                    }`}
+                  >
+                    <cat.icon size={13} strokeWidth={isActive ? 2.2 : 1.8} />
+                    <span className="font-sans">{cat.label}</span>
+                  </NavLink>
+                );
+              })}
+            </div>
           </div>
 
-          {/* WS / Poll indicator */}
-          <div className="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-inset border border-border-subtle">
-            <span className={`w-1.5 h-1.5 rounded-full ${wsConnected ? "bg-market-bullish" : "bg-market-neutral"}`} />
-            <span className={`text-[10px] font-mono font-bold ${wsConnected ? "text-market-bullish" : "text-market-neutral"}`}>
-              {wsConnected ? "WS:5s" : "POLL"}
-            </span>
+          {/* ── CENTER: Ctrl + K Command Search Bar ── */}
+          <div className="flex items-center justify-center flex-1 max-w-xs mx-2">
+            <button
+              onClick={() => setCommandPaletteOpen(true)}
+              className="w-full flex items-center justify-between px-2.5 py-1 rounded bg-surface-inset border border-border-subtle hover:border-accent-teal/40 text-text-muted hover:text-text-primary transition-all cursor-pointer group text-[11px]"
+              title="Quick Search (Ctrl + K)"
+            >
+              <div className="flex items-center gap-1.5 truncate">
+                <Search size={12} className="text-text-muted group-hover:text-accent-teal transition-colors" />
+                <span className="font-sans truncate">Search terminal...</span>
+              </div>
+              <kbd className="hidden sm:inline-flex items-center gap-0.5 font-mono text-[9px] px-1 py-0.2 rounded bg-surface border border-border-subtle text-text-muted font-semibold">
+                Ctrl K
+              </kbd>
+            </button>
           </div>
 
-          {/* Theme switcher */}
-          <button
-            onClick={cycleTheme}
-            className="hidden sm:flex items-center gap-1 px-2 py-0.5 rounded bg-surface-inset border border-border-subtle cursor-pointer text-text-secondary hover:text-text-primary transition-colors"
-            title={`Theme: ${currentThemeConfig.label} (Click to cycle)`}
-            style={{ fontSize: 10, fontFamily: "var(--mono)" }}
-          >
-            <span style={{ color: "var(--accent-primary)", fontSize: 12 }}>{currentThemeConfig.icon}</span>
-            <span className="font-semibold hidden xl:inline">{currentThemeConfig.code}</span>
-          </button>
+          {/* ── RIGHT: Session Status + Telemetry Strip ── */}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Session badge */}
+            <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded border shrink-0 ${
+              isMarketOpen ? "bg-market-bullish-bg border-market-bullish/20" : "bg-surface-inset border-border-subtle"
+            }`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${isMarketOpen ? "bg-market-bullish" : "bg-text-muted"}`} />
+              <span className={`text-[10px] font-mono font-bold tracking-wider ${
+                isMarketOpen ? "text-market-bullish" : "text-text-muted"
+              }`}>{sessionLabel}</span>
+            </div>
 
-          {/* Clock */}
-          <div className="hidden md:block">
-            <LiveClock />
+            {/* WS / Poll indicator */}
+            <div className="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-inset border border-border-subtle">
+              <span className={`w-1.5 h-1.5 rounded-full ${wsConnected ? "bg-market-bullish" : "bg-market-neutral"}`} />
+              <span className={`text-[10px] font-mono font-bold ${wsConnected ? "text-market-bullish" : "text-market-neutral"}`}>
+                {wsConnected ? "WS:5s" : "POLL"}
+              </span>
+            </div>
+
+            {/* Theme switcher */}
+            <button
+              onClick={cycleTheme}
+              className="hidden sm:flex items-center gap-1 px-2 py-0.5 rounded bg-surface-inset border border-border-subtle cursor-pointer text-text-secondary hover:text-text-primary transition-colors"
+              title={`Theme: ${currentThemeConfig.label} (Click to cycle)`}
+              style={{ fontSize: 10, fontFamily: "var(--mono)" }}
+            >
+              <span style={{ color: "var(--accent-primary)", fontSize: 12 }}>{currentThemeConfig.icon}</span>
+              <span className="font-semibold hidden xl:inline">{currentThemeConfig.code}</span>
+            </button>
+
+            {/* Clock */}
+            <div className="hidden lg:block">
+              <LiveClock />
+            </div>
+
+            {lastUpdated && (
+              <span className="text-text-muted text-[10px] font-mono hidden 2xl:inline">
+                SYNC {new Date(lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}
+              </span>
+            )}
           </div>
+        </nav>
 
-          {lastUpdated && (
-            <span className="text-text-muted text-[10px] font-mono hidden xl:inline">
-              SYNC {new Date(lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}
-            </span>
-          )}
-        </div>
-      </nav>
-
-      {/* ══════════ ROW 2: SECONDARY SUB-TABS (Context-Specific) ══════════ */}
-      {showSubTabs && (
-        <nav className="bg-surface border-b border-border-subtle flex items-center justify-between px-3 h-8">
+        {/* ══════════ ROW 2: PERSISTENT SECONDARY TABS & STREAMING TICKER ══════════ */}
+        <nav className="bg-surface border-b border-border-subtle flex items-center justify-between px-3 h-8.5">
+          {/* Left: Secondary Context Tabs */}
           <div
-            className="flex items-center gap-0 overflow-x-auto"
+            className="flex items-center gap-0 overflow-x-auto min-w-0"
             style={{ scrollbarWidth: "none" }}
           >
             {activeTabs.map((tab) => {
@@ -299,7 +377,7 @@ export default function TopNav() {
                 <NavLink
                   key={tab.path}
                   to={tab.path}
-                  className="relative px-3 py-1.5 text-[12px] font-medium no-underline shrink-0 transition-colors"
+                  className="relative px-3 py-1 text-[12px] font-medium no-underline shrink-0 transition-colors"
                   style={{ color: isActive ? "var(--text-primary)" : "var(--text-muted)" }}
                 >
                   <span className="font-sans">{tab.label}</span>
@@ -316,63 +394,201 @@ export default function TopNav() {
             })}
           </div>
 
-          {/* Right side: compact code badge */}
-          <span className="text-[9px] font-mono text-text-muted tracking-wider hidden sm:inline shrink-0 ml-2">
-            {activeCategory.label.toUpperCase()} DOMAIN
-          </span>
-        </nav>
-      )}
-
-      {/* ══════════ MOBILE DROPDOWN MENU ══════════ */}
-      {mobileMenuOpen && (
-        <div className="md:hidden bg-surface border-b border-border-subtle shadow-lg max-h-[70vh] overflow-y-auto">
-          {NAV_CATEGORIES.map((cat) => (
-            <div key={cat.id} className="border-b border-border-subtle last:border-b-0">
-              <div className="px-3 py-1.5 text-[9px] font-mono font-bold text-text-muted tracking-wider uppercase bg-surface-inset">
-                {cat.label}
-              </div>
-              {cat.tabs.map((tab) => {
-                const isActive = location.pathname === tab.path;
-                return (
-                  <NavLink
-                    key={tab.path}
-                    to={tab.path}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center justify-between px-4 py-2.5 text-[13px] no-underline transition-colors ${
-                      isActive
-                        ? "text-text-primary bg-surface-inset font-medium"
-                        : "text-text-secondary hover:bg-surface-inset/50"
-                    }`}
-                  >
-                    <span className="font-sans">{tab.label}</span>
-                    <span className="text-[9px] font-mono text-text-muted">{tab.code}</span>
-                  </NavLink>
-                );
-              })}
-            </div>
-          ))}
-
-          {/* Mobile ticker strip */}
-          <div className="px-3 py-2 bg-surface-inset border-t border-border-subtle flex flex-wrap gap-3">
-            <TickerItem label="NIFTY" data={nifty} />
-            <TickerItem label="SENSEX" data={sensex} />
-            <TickerItem label="VIX" data={vix} format={fmt2} invertColor />
-          </div>
-
-          {/* Mobile theme + status */}
-          <div className="px-3 py-2 bg-surface-inset border-t border-border-subtle flex items-center justify-between">
-            <button
-              onClick={cycleTheme}
-              className="flex items-center gap-1.5 px-2 py-1 rounded bg-surface border border-border-subtle cursor-pointer text-text-secondary"
-              style={{ fontSize: 10, fontFamily: "var(--mono)" }}
+          {/* Right: Embedded Ticker Strip + Mode Toggle (Matches Groww's Terminal Switch) */}
+          <div className="flex items-center gap-3 shrink-0 ml-3">
+            {/* Inline Benchmark Ticker */}
+            <div
+              className="hidden lg:flex items-center gap-3 overflow-x-auto"
+              style={{ scrollbarWidth: "none" }}
             >
-              <span style={{ color: "var(--accent-primary)", fontSize: 12 }}>{currentThemeConfig.icon}</span>
-              <span className="font-semibold">{currentThemeConfig.label.toUpperCase()}</span>
+              <TickerItem label="NIFTY" data={nifty} />
+              <TickerItem label="SENSEX" data={sensex} />
+              <TickerItem label="VIX" data={vix} format={fmt2} invertColor />
+            </div>
+
+            {/* Groww-style Terminal Mode Action Button */}
+            <button
+              onClick={toggleTerminalMode}
+              className={`flex items-center gap-1.5 px-2 py-0.5 rounded border text-[11px] font-medium transition-colors cursor-pointer ${
+                terminalMode
+                  ? "bg-accent-teal/10 border-accent-teal text-accent-teal"
+                  : "bg-surface-inset border-border-subtle text-text-secondary hover:text-text-primary"
+              }`}
+              title="Toggle Institutional Terminal Workspace density"
+            >
+              <Sliders size={11} />
+              <span className="hidden sm:inline font-sans">Terminal</span>
             </button>
-            <LiveClock />
           </div>
-        </div>
-      )}
-    </header>
+        </nav>
+
+        {/* ══════════ MOBILE DROPDOWN DRAWER ══════════ */}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <>
+              {/* Semi-transparent backdrop */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setMobileMenuOpen(false)}
+                className="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 md:hidden"
+              />
+
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.15 }}
+                className="md:hidden bg-surface border-b border-border-subtle shadow-xl max-h-[75vh] overflow-y-auto z-50 relative"
+              >
+                {NAV_CATEGORIES.map((cat) => (
+                  <div key={cat.id} className="border-b border-border-subtle last:border-b-0">
+                    <div className="px-3 py-1.5 text-[9px] font-mono font-bold text-text-muted tracking-wider uppercase bg-surface-inset">
+                      {cat.label}
+                    </div>
+                    {cat.tabs.map((tab) => {
+                      const isActive = location.pathname === tab.path;
+                      return (
+                        <NavLink
+                          key={tab.path}
+                          to={tab.path}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className={`flex items-center justify-between px-4 py-2.5 text-[13px] no-underline transition-colors ${
+                            isActive
+                              ? "text-text-primary bg-surface-inset font-medium"
+                              : "text-text-secondary hover:bg-surface-inset/50"
+                          }`}
+                        >
+                          <span className="font-sans">{tab.label}</span>
+                          <span className="text-[9px] font-mono text-text-muted">{tab.code}</span>
+                        </NavLink>
+                      );
+                    })}
+                  </div>
+                ))}
+
+                {/* Mobile ticker strip */}
+                <div className="px-3 py-2 bg-surface-inset border-t border-border-subtle flex flex-wrap gap-3">
+                  <TickerItem label="NIFTY" data={nifty} />
+                  <TickerItem label="SENSEX" data={sensex} />
+                  <TickerItem label="VIX" data={vix} format={fmt2} invertColor />
+                </div>
+
+                {/* Mobile theme + status */}
+                <div className="px-3 py-2 bg-surface-inset border-t border-border-subtle flex items-center justify-between">
+                  <button
+                    onClick={cycleTheme}
+                    className="flex items-center gap-1.5 px-2 py-1 rounded bg-surface border border-border-subtle cursor-pointer text-text-secondary"
+                    style={{ fontSize: 10, fontFamily: "var(--mono)" }}
+                  >
+                    <span style={{ color: "var(--accent-primary)", fontSize: 12 }}>{currentThemeConfig.icon}</span>
+                    <span className="font-semibold">{currentThemeConfig.label.toUpperCase()}</span>
+                  </button>
+                  <LiveClock />
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+      </header>
+
+      {/* ══════════ GLOBAL COMMAND PALETTE (CTRL + K) ══════════ */}
+      <AnimatePresence>
+        {commandPaletteOpen && (
+          <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 px-4">
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setCommandPaletteOpen(false)}
+              className="fixed inset-0 bg-black/75 backdrop-blur-xs"
+            />
+
+            {/* Modal Dialog */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: -10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: -10 }}
+              transition={{ duration: 0.15 }}
+              className="relative w-full max-w-xl bg-surface border border-border-default rounded-md shadow-2xl overflow-hidden z-10"
+            >
+              {/* Input Header */}
+              <div className="flex items-center px-3.5 py-2.5 border-b border-border-subtle bg-surface-inset">
+                <Search size={15} className="text-accent-teal mr-2.5 shrink-0" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Jump to route, benchmark, model, or tool (e.g. Markets, Crude, RBI)..."
+                  className="w-full bg-transparent border-none outline-hidden text-text-primary placeholder:text-text-muted text-xs font-sans"
+                />
+                <button
+                  onClick={() => setCommandPaletteOpen(false)}
+                  className="text-text-muted hover:text-text-primary p-0.5 rounded cursor-pointer"
+                  title="Close (Esc)"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+
+              {/* Filtered Commands List */}
+              <div className="max-h-72 overflow-y-auto p-1.5 divide-y divide-border-subtle/50">
+                {filteredCommands.length === 0 ? (
+                  <div className="py-6 text-center text-xs text-text-muted font-sans">
+                    No matching routes or indicators found for "{searchQuery}"
+                  </div>
+                ) : (
+                  filteredCommands.map((item) => (
+                    <button
+                      key={item.path}
+                      onClick={() => {
+                        navigate(item.path);
+                        setCommandPaletteOpen(false);
+                      }}
+                      className="w-full flex items-center justify-between px-3 py-2 rounded hover:bg-surface-inset text-left transition-colors cursor-pointer group"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <item.icon size={14} className="text-text-muted group-hover:text-accent-teal transition-colors shrink-0" />
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium text-text-primary font-sans truncate">
+                            {item.label}
+                          </div>
+                          {item.desc && (
+                            <div className="text-[10px] text-text-muted truncate font-sans">
+                              {item.desc}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0 ml-2">
+                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-surface border border-border-subtle text-text-muted font-semibold">
+                          {item.code}
+                        </span>
+                        <span className="text-[10px] font-mono text-text-muted">
+                          {item.category}
+                        </span>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+
+              {/* Footer Shortcut Hints */}
+              <div className="px-3 py-1.5 bg-surface-inset border-t border-border-subtle flex items-center justify-between text-[10px] text-text-muted font-mono">
+                <div className="flex items-center gap-3">
+                  <span>↑↓ Navigate</span>
+                  <span>↵ Select</span>
+                  <span>ESC Close</span>
+                </div>
+                <span>16 Terminal Modules</span>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
