@@ -1,6 +1,5 @@
-import { useState, useEffect } from "react";
-import Navbar from "./Navbar";
-import SidebarNav from "./SidebarNav";
+import { useEffect } from "react";
+import TopNav from "./TopNav";
 import Footer from "./Footer";
 import { useTerminalStore } from "../../store/useTerminalStore";
 import { useLocation } from "react-router-dom";
@@ -74,13 +73,10 @@ const ROUTE_META = {
 };
 
 /**
- * Layout — wraps every page.
- * Starts data polling on mount.
- * Option 3: Collapsible Left Sidebar Rail + Top status bar + Terminal Footer.
+ * Layout — Full-width canvas with double-tier top navigation.
+ * No sidebar. Content gets 100% horizontal width.
  */
 export default function Layout({ children, noPadding = false }) {
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const startPolling = useTerminalStore((s) => s.startPolling);
   const location = useLocation();
 
@@ -103,40 +99,30 @@ export default function Layout({ children, noPadding = false }) {
     if (metaDesc) {
       metaDesc.setAttribute("content", meta.desc);
     }
-    setMobileOpen(false); // Close mobile drawer when route changes
   }, [location.pathname]);
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: "var(--bg)", overflowX: "hidden" }}>
-      {/* ── OPTION 3: VERTICAL LEFT SIDEBAR ── */}
-      <SidebarNav
-        collapsed={collapsed}
-        setCollapsed={setCollapsed}
-        mobileOpen={mobileOpen}
-        onMobileClose={() => setMobileOpen(false)}
-      />
+    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh", background: "var(--bg)", overflowX: "hidden" }}>
+      {/* ── DOUBLE-TIER TOP NAVIGATION ── */}
+      <TopNav />
 
-      {/* ── RIGHT MAIN CONTENT AREA ── */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
-        <Navbar onToggleMobileNav={() => setMobileOpen(true)} />
-        <main
-          key={location.pathname}
-          className="page-enter"
-          style={{
-            ...(noPadding
-              ? { padding: 0, height: "calc(100vh - 42px - 28px)", maxHeight: "calc(100vh - 42px - 28px)", overflow: "hidden" }
-              : { padding: "10px 12px" }),
-            flex: 1,
-            width: "100%",
-            maxWidth: "100%",
-            boxSizing: "border-box",
-          }}
-        >
-          {children}
-        </main>
-        <Footer />
-      </div>
+      {/* ── FULL-WIDTH MAIN CONTENT ── */}
+      <main
+        key={location.pathname}
+        className="page-enter"
+        style={{
+          ...(noPadding
+            ? { padding: 0, flex: 1, overflow: "hidden" }
+            : { padding: "10px 16px", flex: 1 }),
+          width: "100%",
+          maxWidth: "100%",
+          boxSizing: "border-box",
+        }}
+      >
+        {children}
+      </main>
+
+      <Footer />
     </div>
   );
 }
-

@@ -694,27 +694,9 @@ table, tr, th, td, input, button, select, .font-mono, [data-mono], .terminal-tab
    RESPONSIVE HARDENING & MOBILE VIEWPORT SYSTEM
    ═══════════════════════════════════════════════════════ */
 
-/* Mobile Off-Canvas Sidebar */
+/* Mobile Off-Canvas Sidebar — REMOVED (using TopNav mobile dropdown now) */
+/* Legacy sidebar styles kept minimal for backwards compatibility */
 @media (max-width: 767px) {
-  .sidebar-nav {
-    position: fixed !important;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    height: 100vh !important;
-    max-height: 100vh !important;
-    display: flex !important;
-    flex-direction: column !important;
-    z-index: 999 !important;
-    width: 220px !important;
-    transform: translateX(-100%);
-    box-shadow: none;
-    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-  }
-  .sidebar-nav.mobile-open {
-    transform: translateX(0) !important;
-    box-shadow: 4px 0 28px rgba(0, 0, 0, 0.85) !important;
-  }
   .mobile-nav-btn {
     display: inline-flex !important;
   }
