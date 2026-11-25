@@ -257,13 +257,13 @@ export default function TopNav() {
         )}
 
         {/* ══════════ ROW 1: PRIMARY NAVBAR (Global Header) ══════════ */}
-        <nav className="bg-surface border-b border-border-subtle flex items-center justify-between px-3 h-10 text-xs transition-colors duration-150">
+        <nav className="bg-surface border-b border-border-subtle flex items-center justify-between px-4 h-12 text-sm transition-colors duration-150">
           {/* ── LEFT: Brand + Category Switcher ── */}
-          <div className="flex items-center gap-1 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             {/* Mobile hamburger */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden bg-surface-inset border border-border-subtle text-accent-teal font-mono text-[10px] px-2 py-0.5 rounded cursor-pointer flex items-center gap-1 mr-1"
+              className="md:hidden bg-surface-inset border border-border-subtle text-accent-teal font-mono text-xs px-2.5 py-1 rounded cursor-pointer flex items-center gap-1 mr-1"
               aria-label="Toggle Navigation Menu"
             >
               <span>{mobileMenuOpen ? "✕" : "☰"}</span>
@@ -272,30 +272,30 @@ export default function TopNav() {
             {/* Brand Logo */}
             <Link
               to="/"
-              className="flex items-center gap-1.5 no-underline hover:opacity-85 transition-opacity shrink-0 mr-3"
+              className="flex items-center gap-2 no-underline hover:opacity-85 transition-opacity shrink-0 mr-4"
               title="India Macro Terminal Home"
             >
-              <img src="/logo.png" alt="India Intel" className="w-5 h-5 object-contain" />
-              <span className="font-mono text-[11px] font-bold tracking-wider text-text-primary hidden sm:inline">
+              <img src="/logo.png" alt="India Intel" className="w-6 h-6 object-contain" />
+              <span className="font-mono text-xs font-bold tracking-wider text-text-primary hidden sm:inline">
                 INDIA INTEL
               </span>
             </Link>
 
             {/* Category Links (Desktop 6-Vertical Switcher) */}
-            <div className="hidden md:flex items-center gap-0.5">
+            <div className="hidden md:flex items-center gap-1">
               {NAV_CATEGORIES.map((cat) => {
                 const isActive = activeCategory.id === cat.id;
                 return (
                   <NavLink
                     key={cat.id}
                     to={cat.defaultPath}
-                    className={`relative flex items-center gap-1.5 px-2.5 py-1.5 rounded text-[12px] font-medium transition-colors no-underline ${
+                    className={`relative flex items-center gap-2 px-3 py-1.5 rounded text-[13.5px] font-medium transition-colors no-underline ${
                       isActive
-                        ? "text-text-primary bg-surface-inset"
+                        ? "text-text-primary bg-surface-inset font-semibold"
                         : "text-text-muted hover:text-text-primary hover:bg-surface-inset/50"
                     }`}
                   >
-                    <cat.icon size={13} strokeWidth={isActive ? 2.2 : 1.8} />
+                    <cat.icon size={15} strokeWidth={isActive ? 2.3 : 1.8} />
                     <span className="font-sans">{cat.label}</span>
                   </NavLink>
                 );
@@ -304,36 +304,36 @@ export default function TopNav() {
           </div>
 
           {/* ── CENTER: Ctrl + K Command Search Bar ── */}
-          <div className="flex items-center justify-center flex-1 max-w-xs mx-2">
+          <div className="flex items-center justify-center flex-1 max-w-sm mx-4">
             <button
               onClick={() => setCommandPaletteOpen(true)}
-              className="w-full flex items-center justify-between px-2.5 py-1 rounded bg-surface-inset border border-border-subtle hover:border-accent-teal/40 text-text-muted hover:text-text-primary transition-all cursor-pointer group text-[11px]"
+              className="w-full flex items-center justify-between px-3 py-1.5 rounded bg-surface-inset border border-border-subtle hover:border-accent-teal/40 text-text-muted hover:text-text-primary transition-all cursor-pointer group text-xs"
               title="Quick Search (Ctrl + K)"
             >
-              <div className="flex items-center gap-1.5 truncate">
-                <Search size={12} className="text-text-muted group-hover:text-accent-teal transition-colors" />
+              <div className="flex items-center gap-2 truncate">
+                <Search size={14} className="text-text-muted group-hover:text-accent-teal transition-colors" />
                 <span className="font-sans truncate">Search terminal...</span>
               </div>
-              <kbd className="hidden sm:inline-flex items-center gap-0.5 font-mono text-[9px] px-1 py-0.2 rounded bg-surface border border-border-subtle text-text-muted font-semibold">
+              <kbd className="hidden sm:inline-flex items-center gap-1 font-mono text-[10px] px-1.5 py-0.5 rounded bg-surface border border-border-subtle text-text-muted font-semibold">
                 Ctrl K
               </kbd>
             </button>
           </div>
 
           {/* ── RIGHT: Session Status + Telemetry Strip ── */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             {/* Session badge */}
-            <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded border shrink-0 ${
+            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded border shrink-0 ${
               isMarketOpen ? "bg-market-bullish-bg border-market-bullish/20" : "bg-surface-inset border-border-subtle"
             }`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${isMarketOpen ? "bg-market-bullish" : "bg-text-muted"}`} />
-              <span className={`text-[10px] font-mono font-bold tracking-wider ${
+              <span className={`w-2 h-2 rounded-full ${isMarketOpen ? "bg-market-bullish" : "bg-text-muted"}`} />
+              <span className={`text-[11px] font-mono font-bold tracking-wider ${
                 isMarketOpen ? "text-market-bullish" : "text-text-muted"
               }`}>{sessionLabel}</span>
             </div>
 
             {/* WS / Poll indicator */}
-            <div className="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-inset border border-border-subtle">
+            <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded bg-surface-inset border border-border-subtle">
               <span className={`w-1.5 h-1.5 rounded-full ${wsConnected ? "bg-market-bullish" : "bg-market-neutral"}`} />
               <span className={`text-[10px] font-mono font-bold ${wsConnected ? "text-market-bullish" : "text-market-neutral"}`}>
                 {wsConnected ? "WS:5s" : "POLL"}
@@ -343,16 +343,16 @@ export default function TopNav() {
             {/* Theme switcher */}
             <button
               onClick={cycleTheme}
-              className="hidden sm:flex items-center gap-1 px-2 py-0.5 rounded bg-surface-inset border border-border-subtle cursor-pointer text-text-secondary hover:text-text-primary transition-colors"
-              title={`Theme: ${currentThemeConfig.label} (Click to cycle)`}
-              style={{ fontSize: 10, fontFamily: "var(--mono)" }}
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-inset border border-border-subtle hover:border-accent-primary/40 cursor-pointer text-text-secondary hover:text-text-primary transition-all shadow-xs"
+              title={`Active Theme: ${currentThemeConfig.label} (Click to switch)`}
+              style={{ fontSize: 11, fontFamily: "var(--mono)" }}
             >
-              <span style={{ color: "var(--accent-primary)", fontSize: 12 }}>{currentThemeConfig.icon}</span>
-              <span className="font-semibold hidden xl:inline">{currentThemeConfig.code}</span>
+              <span style={{ color: "var(--accent-primary)", fontSize: 14 }}>{currentThemeConfig.icon}</span>
+              <span className="font-bold tracking-wide">{currentThemeConfig.code}</span>
             </button>
 
             {/* Clock */}
-            <div className="hidden lg:block">
+            <div className="hidden lg:block text-xs">
               <LiveClock />
             </div>
 
@@ -365,10 +365,10 @@ export default function TopNav() {
         </nav>
 
         {/* ══════════ ROW 2: PERSISTENT SECONDARY TABS & STREAMING TICKER ══════════ */}
-        <nav className="bg-surface border-b border-border-subtle flex items-center justify-between px-3 h-8.5">
+        <nav className="bg-surface border-b border-border-subtle flex items-center justify-between px-4 h-9">
           {/* Left: Secondary Context Tabs */}
           <div
-            className="flex items-center gap-0 overflow-x-auto min-w-0"
+            className="flex items-center gap-1 overflow-x-auto min-w-0"
             style={{ scrollbarWidth: "none" }}
           >
             {activeTabs.map((tab) => {
@@ -377,7 +377,7 @@ export default function TopNav() {
                 <NavLink
                   key={tab.path}
                   to={tab.path}
-                  className="relative px-3 py-1 text-[12px] font-medium no-underline shrink-0 transition-colors"
+                  className="relative px-3 py-1.5 text-[13px] font-medium no-underline shrink-0 transition-colors"
                   style={{ color: isActive ? "var(--text-primary)" : "var(--text-muted)" }}
                 >
                   <span className="font-sans">{tab.label}</span>
@@ -398,7 +398,7 @@ export default function TopNav() {
           <div className="flex items-center gap-3 shrink-0 ml-3">
             {/* Inline Benchmark Ticker */}
             <div
-              className="hidden lg:flex items-center gap-3 overflow-x-auto"
+              className="hidden lg:flex items-center gap-3.5 overflow-x-auto"
               style={{ scrollbarWidth: "none" }}
             >
               <TickerItem label="NIFTY" data={nifty} />
@@ -409,14 +409,14 @@ export default function TopNav() {
             {/* Groww-style Terminal Mode Action Button */}
             <button
               onClick={toggleTerminalMode}
-              className={`flex items-center gap-1.5 px-2 py-0.5 rounded border text-[11px] font-medium transition-colors cursor-pointer ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs font-medium transition-colors cursor-pointer ${
                 terminalMode
-                  ? "bg-accent-teal/10 border-accent-teal text-accent-teal"
+                  ? "bg-accent-teal/10 border-accent-teal text-accent-teal font-semibold"
                   : "bg-surface-inset border-border-subtle text-text-secondary hover:text-text-primary"
               }`}
               title="Toggle Institutional Terminal Workspace density"
             >
-              <Sliders size={11} />
+              <Sliders size={12} />
               <span className="hidden sm:inline font-sans">Terminal</span>
             </button>
           </div>
