@@ -257,10 +257,10 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
                     display: "flex",
                     alignItems: "center",
                     gap: 12,
-                    padding: collapsed ? "8px 0" : "7px 10px",
+                    padding: collapsed ? "6px 0" : "5px 8px",
                     margin: "1px 0",
                     justifyContent: collapsed ? "center" : "flex-start",
-                    borderRadius: 9999,
+                    borderRadius: 4,
                     background: isActive ? (isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(15, 118, 110, 0.08)") : "transparent",
                     color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
                     transition: "background 0.1s ease",
@@ -297,7 +297,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
                         transition={{ duration: 0.15, ease: [0.2, 0, 0, 1] }}
                         style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", overflow: "hidden" }}
                       >
-                        <span style={{ fontSize: 15, fontFamily: "var(--sans)", fontWeight: isActive ? 650 : 450, letterSpacing: "-0.01em", lineHeight: "20px", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" }}>
+                        <span style={{ fontSize: 12, fontFamily: "var(--sans)", fontWeight: isActive ? 650 : 450, letterSpacing: "-0.01em", lineHeight: "16px", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" }}>
                           {item.label}
                         </span>
                         <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: isActive ? "var(--accent-teal)" : "var(--text-micro)", fontWeight: 600, marginLeft: 6, padding: "1px 4px", borderRadius: 3, background: "rgba(255,255,255,0.03)" }}>

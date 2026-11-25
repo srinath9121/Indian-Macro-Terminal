@@ -19,13 +19,17 @@ from typing import Dict, List, Any, Optional
 
 logger = logging.getLogger(__name__)
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "../data/baselines.db")
+DB_PATH = os.environ.get(
+    "BASELINE_DB_PATH",
+    os.path.join(os.path.dirname(__file__), "../data/baselines.db"),
+)
 
 
 class BaselineStore:
     def __init__(self, db_path: str = DB_PATH):
         self.db_path = db_path
-        os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
+        if self.db_path != ":memory:":
+            os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
         self._init_db()
         self._seed_default_baselines()
 
@@ -33,7 +37,10 @@ class BaselineStore:
     def _get_conn(self):
         conn = sqlite3.connect(self.db_path, timeout=30.0)
         try:
-            conn.execute("PRAGMA journal_mode=WAL;")
+            try:
+                conn.execute("PRAGMA journal_mode=WAL;")
+            except sqlite3.OperationalError:
+                pass
             conn.execute("PRAGMA synchronous=NORMAL;")
             conn.execute("PRAGMA busy_timeout=5000;")
             yield conn

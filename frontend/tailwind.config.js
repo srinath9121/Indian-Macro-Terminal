@@ -4,7 +4,7 @@ export default {
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
-  darkMode: ['selector', '[data-theme="dark"]'],
+  darkMode: ['selector', '[data-theme]'],
   theme: {
     extend: {
       colors: {
@@ -15,9 +15,13 @@ export default {
         'border-default': 'var(--border-default)',
         'border-subtle': 'var(--border-subtle)',
         'text-main': 'var(--text-primary)',
+        'text-primary': 'var(--text-primary)',
         'text-muted': 'var(--text-muted)',
         'text-secondary': 'var(--text-secondary)',
         'brand-primary': 'var(--accent-primary)',
+        'accent-primary': 'var(--accent-primary)',
+        'accent-teal': 'var(--accent-teal)',
+        'accent-blue': 'var(--accent-blue)',
         'market-bullish': 'var(--accent-green)',
         'market-bullish-bg': 'var(--badge-green-bg)',
         'market-bearish': 'var(--accent-red)',

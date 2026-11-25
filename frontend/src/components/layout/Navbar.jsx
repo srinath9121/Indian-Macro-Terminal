@@ -53,13 +53,20 @@ export default function Navbar({ onToggleMobileNav = null }) {
   const wsConnected = useTerminalStore((s) => s.wsConnected);
   const isBackendWaking = useTerminalStore((s) => s.isBackendWaking);
   const marketData  = useTerminalStore((s) => s.marketData);
+  const globalSignal = useTerminalStore((s) => s.globalSignal);
 
-  const indices = marketData?.indices || {};
-  const nifty = indices.nifty;
-  const sensex = indices.sensex;
-  const bankNifty = indices.bank_nifty;
-  const vix = indices.vix;
-  const usdInr = indices.usd_inr;
+  const rawIndices = marketData?.indices && !Array.isArray(marketData.indices) ? marketData.indices : {};
+  const nifty = rawIndices.nifty || marketData?.nifty || marketData?.NIFTY;
+  const sensex = rawIndices.sensex || marketData?.sensex || marketData?.SENSEX;
+  const bankNifty = rawIndices.bank_nifty || marketData?.bank_nifty || marketData?.BANKNIFTY;
+  const vix = rawIndices.vix || marketData?.vix || marketData?.INDIAVIX;
+  const usdInr = rawIndices.usd_inr || marketData?.usd_inr || marketData?.["USD/INR"];
+
+  const sessionStatus = globalSignal?.status;
+  const isMarketOpen = sessionStatus?.is_open === true;
+  const sessionLabel = sessionStatus?.status
+    ? (isMarketOpen ? "NSE LIVE" : sessionStatus.status)
+    : (isBackendWaking ? "WAKING" : "NSE CLOSED");
 
   return (
     <header className="sticky top-0 z-50 flex flex-col">
@@ -76,7 +83,7 @@ export default function Navbar({ onToggleMobileNav = null }) {
         className="bg-surface border-b border-border-subtle flex items-center justify-between px-3 h-9 text-xs transition-colors duration-150"
       >
       {/* ── LEFT: BRAND LOGO, BREADCRUMB & SESSION STATUS ── */}
-      <div className="flex items-center gap-2.5 shrink-0">
+      <div className="flex items-center gap-2.5 min-w-0 shrink-0">
         {/* Mobile menu trigger */}
         <button
           onClick={onToggleMobileNav}
@@ -103,13 +110,19 @@ export default function Navbar({ onToggleMobileNav = null }) {
           </span>
         </Link>
 
-        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-market-bullish-bg border border-market-bullish/20">
-          <span className="w-1.5 h-1.5 rounded-full bg-market-bullish animate-pulse" />
-          <span className="text-[10px] font-mono font-bold text-market-bullish tracking-wider">NSE LIVE</span>
+        <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded border shrink-0 ${
+          isMarketOpen
+            ? "bg-market-bullish-bg border-market-bullish/20"
+            : "bg-surface-inset border-border-subtle"
+        }`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${isMarketOpen ? "bg-market-bullish" : "bg-text-muted"}`} />
+          <span className={`text-[10px] font-mono font-bold tracking-wider ${
+            isMarketOpen ? "text-market-bullish" : "text-text-muted"
+          }`}>{sessionLabel}</span>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 min-w-0">
           <span className="text-text-muted text-[10px] uppercase font-mono font-medium hidden sm:inline">VIEW:</span>
-          <span className="text-text-primary text-xs font-semibold tracking-tight">
+          <span className="text-text-primary text-xs font-semibold tracking-tight min-w-0 truncate">
             {pageTitle}
           </span>
         </div>

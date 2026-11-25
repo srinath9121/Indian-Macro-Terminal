@@ -116,10 +116,24 @@ GLOBAL_STATE = {
 }
 ws_clients = set()
 
+def _load_nse_holidays() -> dict:
+    try:
+        holiday_path = Path(__file__).resolve().parent.parent / "data" / "nse_holidays_2026.json"
+        with open(holiday_path, "r", encoding="utf-8") as f:
+            items = json.load(f)
+        return {item["date"]: item["name"] for item in items if isinstance(item, dict) and "date" in item and "name" in item}
+    except Exception:
+        return {}
+
+_NSE_HOLIDAYS = _load_nse_holidays()
+
 def market_status():
     now = datetime.now(IST)
     if now.weekday() >= 5:
         return {"status": "WEEKEND", "is_open": False, "color": "grey", "next_event": "Mon 9:15 AM"}
+    today_str = now.strftime("%Y-%m-%d")
+    if today_str in _NSE_HOLIDAYS:
+        return {"status": f"HOLIDAY ({_NSE_HOLIDAYS[today_str]})", "is_open": False, "color": "grey", "next_event": "Next Trading Day 9:15 AM"}
     m_open  = now.replace(hour=9,  minute=15, second=0, microsecond=0)
     m_close = now.replace(hour=15, minute=30, second=0, microsecond=0)
     if m_open <= now <= m_close:
@@ -258,8 +272,8 @@ async def unified_sync_service():
             
             # Extract the validated FX rate to use for commodities
             fx = validation['fx_rate']
-            if "USDINR" in m_res:
-                m_res["USDINR"]["price"] = fx
+            if "USD/INR" in m_res:
+                m_res["USD/INR"]["price"] = fx
 
             # We can store the data quality flag in the global state so the UI knows if data is STALE/LIVE
             pulse_extra = {'data_quality': validation['data_quality']}
@@ -278,14 +292,17 @@ async def unified_sync_service():
                         "is_up":     item["inr_change"] >= 0,
                     }
 
-            # ── BRENT for Pulse ──
+            # ── BRENT for Pulse (normalized to $/bbl for HomeEngine & macro) ──
             for item in c_res:
                 if item["id"] == "brent":
+                    usd_price = item.get("usd_price") or item["inr_price"]
+                    usd_pct = item.get("usd_pct_change", item["pct_change"])
+                    usd_change = round(usd_price * usd_pct / (100.0 + usd_pct), 2) if (100.0 + usd_pct) != 0 else 0.0
                     m_res["BRENT"] = {
-                        "price":   item["inr_price"],
-                        "change":  item["inr_change"],
-                        "pChange": item["pct_change"],
-                        "is_up":   item["inr_change"] >= 0,
+                        "price":   usd_price,
+                        "change":  usd_change,
+                        "pChange": usd_pct,
+                        "is_up":   usd_pct >= 0,
                     }
 
             # ── GEOPOLITICAL & MACRO CONTEXT (Pre-fetch for Model Engine) ──

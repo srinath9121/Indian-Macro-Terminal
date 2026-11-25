@@ -695,7 +695,7 @@ table, tr, th, td, input, button, select, .font-mono, [data-mono], .terminal-tab
    ═══════════════════════════════════════════════════════ */
 
 /* Mobile Off-Canvas Sidebar */
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .sidebar-nav {
     position: fixed !important;
     left: 0;
@@ -822,8 +822,19 @@ table, tr, th, td, input, button, select, .font-mono, [data-mono], .terminal-tab
 .home-pulse-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: 100%;
 }
-@media (max-width: 1024px) {
+.home-pulse-grid > .home-pulse-item {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  padding: 8px 10px;
+  border-left: none;
+  border-right: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+@media (max-width: 1280px) {
   .home-pulse-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

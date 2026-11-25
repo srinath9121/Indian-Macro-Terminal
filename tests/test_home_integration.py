@@ -277,3 +277,34 @@ def test_zero_duplicate_calculations():
     bpcl = next(c for c in snap.dominant_story.company_exposures if c.symbol == "BPCL")
     assert bpcl.metric_value == -0.42
     assert bpcl.provenance_id == "PROV-EV102"
+
+
+def test_home_engine_malformed_and_nan_market_payloads():
+    """Verify HomeEngine.build_market_state safely handles None, NaN, and non-numeric strings."""
+    engine = HomeEngine()
+    snapshot = engine.generate_home_snapshot(server_state={
+        "market": {
+            "INDIAVIX": {"price": None, "change": "bad", "pChange": float("nan")},
+            "USD/INR": {"price": float("nan")},
+            "BRENT": {"price": "invalid", "pChange": None},
+        },
+        "signals": {},
+        "minute_alerts": [],
+    })
+    ms = snapshot.market_state
+    assert ms.volatility["price"] == 14.20
+    assert ms.fx["rate"] == 83.24
+    assert ms.commodities[0]["price"] == 85.12
+    assert ms.status["is_open"] is False
+    assert ms.status["status"] == "CLOSED"
+
+
+def test_home_engine_vix_regime_boundaries():
+    """Verify VIX regime transitions at 15 and 20."""
+    engine = HomeEngine()
+    low = engine.generate_home_snapshot(server_state={"market": {"INDIAVIX": {"price": 14.99}}, "signals": {}})
+    elev = engine.generate_home_snapshot(server_state={"market": {"INDIAVIX": {"price": 15.0}}, "signals": {}})
+    high = engine.generate_home_snapshot(server_state={"market": {"INDIAVIX": {"price": 20.0}}, "signals": {}})
+    assert low.market_state.volatility["regime"] == "LOW"
+    assert elev.market_state.volatility["regime"] == "ELEVATED"
+    assert high.market_state.volatility["regime"] == "HIGH"

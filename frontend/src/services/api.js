@@ -71,7 +71,7 @@ export async function fetchApi(endpoint, options = {}) {
     }
 
     // Special fallback for /market endpoint
-    if (endpoint === "/market" || endpoint === "/home") {
+    if (endpoint === "/market") {
       try {
         const staticResp = await fetch("/data/indices.json");
         if (staticResp.ok) {

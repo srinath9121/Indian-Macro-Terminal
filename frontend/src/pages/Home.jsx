@@ -71,7 +71,12 @@ export default function Home() {
     fetchApi("/home")
       .then((data) => {
         if (isMounted) {
-          setSnapshot(data);
+          if (data && data.market_state) {
+            setSnapshot(data);
+            setError(null);
+          } else {
+            setError("Live Home Snapshot unavailable — showing baseline fallback");
+          }
           setLoading(false);
         }
       })
@@ -84,11 +89,14 @@ export default function Home() {
 
     // Periodic refresh (every 30s)
     const timer = setInterval(() => {
-      fetchApi("/home").then((data) => {
-        if (isMounted && data) {
-          setSnapshot(data);
-        }
-      });
+      fetchApi("/home")
+        .then((data) => {
+          if (isMounted && data && data.market_state) {
+            setSnapshot(data);
+            setError(null);
+          }
+        })
+        .catch(() => {});
     }, 30000);
 
     return () => {
@@ -172,10 +180,18 @@ export default function Home() {
               </span>
             </div>
             <div className="flex items-center gap-2.5 text-xs font-mono">
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-market-bullish-bg text-market-bullish font-semibold text-[11px]">
-                <span className="w-1.5 h-1.5 rounded-full bg-market-bullish animate-pulse" />
-                {marketState?.status?.status || "LIVE SURVEILLANCE"}
-              </span>
+              {(() => {
+                const isOpen = marketState?.status?.is_open === true;
+                const statusText = marketState?.status?.status || "CLOSED";
+                return (
+                  <span className={`flex items-center gap-1 px-2 py-0.5 rounded font-semibold text-[11px] ${
+                    isOpen ? "bg-market-bullish-bg text-market-bullish" : "bg-surface-inset text-text-muted border border-border-subtle"
+                  }`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${isOpen ? "bg-market-bullish" : "bg-text-muted"}`} />
+                    {statusText}
+                  </span>
+                );
+              })()}
               <span className="text-border-subtle">|</span>
               <span className="text-text-secondary text-[11px]">
                 Anomalies: <strong className="text-market-bearish font-bold tabular-nums">{marketState?.anomalies_active_count ?? 6}</strong>
@@ -187,10 +203,14 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="home-pulse-ticker-container bg-surface-inset py-1">
-            <div className="home-pulse-marquee">
-              {[0, 1].map((copyIdx) => (
-                <div key={copyIdx} className="flex">
+          {error && (
+            <div className="px-3 py-1.5 bg-market-neutral-bg border-b border-market-neutral/20 text-market-neutral text-[11px] font-mono">
+              {error}
+            </div>
+          )}
+
+          <div className="home-pulse-ticker-container bg-surface-inset">
+            <div className="home-pulse-grid">
                   
                   {/* NIFTY 50 */}
                   {(() => {
@@ -254,15 +274,22 @@ export default function Home() {
 
                   {/* INDIA VIX */}
                   {(() => {
-                    const price = marketState?.volatility?.price ?? 15.50;
+                    const rawVix = Number(marketState?.volatility?.price ?? 15.50);
+                    const price = Number.isFinite(rawVix) ? rawVix : 15.50;
                     const pChange = marketState?.volatility?.pChange ?? -6.74;
                     const isPositive = pChange >= 0;
-                    const regime = marketState?.volatility?.regime ?? (price < 15 ? "LOW" : price < 20 ? "NORMAL" : "HIGH");
+                    const regime = marketState?.volatility?.regime ?? (price < 15 ? "LOW" : price < 20 ? "ELEVATED" : "HIGH");
+                    const regimeCls = regime === "HIGH"
+                      ? "bg-market-bearish-bg border-market-bearish/20 text-market-bearish"
+                      : regime === "ELEVATED"
+                        ? "bg-market-neutral-bg border-market-neutral/20 text-market-neutral"
+                        : "bg-market-bullish-bg border-market-bullish/20 text-market-bullish";
+                    const volBandLabel = price < 15 ? "Vol Band: Calm (<15)" : price < 20 ? "Vol Band: Elevated (15-20)" : "Vol Band: Stress (>=20)";
                     return (
                       <div className="home-pulse-item bg-surface hover:bg-surface-inset transition-colors">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-semibold text-text-primary tracking-wide">INDIA VIX</span>
-                          <span className="text-[9px] font-mono font-medium px-1.5 py-0.5 rounded bg-market-bullish-bg border border-market-bullish/20 text-market-bullish">
+                        <div className="flex items-center justify-between gap-1 min-w-0">
+                          <span className="text-[11px] font-semibold text-text-primary tracking-wide truncate">INDIA VIX</span>
+                          <span className={`text-[9px] font-mono font-medium px-1.5 py-0.5 rounded border shrink-0 ${regimeCls}`}>
                             {regime} REGIME
                           </span>
                         </div>
@@ -276,7 +303,7 @@ export default function Home() {
                           </div>
                         </div>
                         <div className="text-[10px] font-mono text-text-muted mt-1">
-                          Vol Band: Normal (&lt;18)
+                          {volBandLabel}
                         </div>
                       </div>
                     );
@@ -373,8 +400,6 @@ export default function Home() {
                     );
                   })()}
 
-                </div>
-              ))}
             </div>
           </div>
         </div>
@@ -397,9 +422,12 @@ export default function Home() {
               </div>
 
               {(() => {
-                const vix = marketState?.volatility?.price ?? 15.5;
-                const crude = marketState?.commodities?.[0]?.price ?? 84.5;
-                const isCrudeHigh = crude > 85;
+                const rawVix = Number(marketState?.volatility?.price ?? 15.5);
+                const vix = Number.isFinite(rawVix) ? rawVix : 15.5;
+                const rawCrude = Number(marketState?.commodities?.[0]?.price ?? 84.5);
+                const fxRate = Number(marketState?.fx?.rate ?? 84.24) || 84.24;
+                const crudeUsd = Number.isFinite(rawCrude) ? (rawCrude > 500 ? rawCrude / fxRate : rawCrude) : 84.5;
+                const isCrudeHigh = crudeUsd > 85;
                 
                 let stance = {
                   mode: "TACTICAL ACCUMULATE",
@@ -676,7 +704,7 @@ export default function Home() {
             <div className="flex items-center gap-2">
               <button
                 onClick={handleLaunchInvestigator}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-accent-teal text-white hover:bg-accent-teal/90 text-xs font-medium transition-colors shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-accent-teal text-canvas font-semibold hover:bg-accent-teal/90 text-xs transition-colors shadow-sm"
               >
                 <Search size={13} />
                 <span>Investigate with AI →</span>
@@ -814,7 +842,6 @@ export default function Home() {
               ))}
             </div>
           </div>
-        </div>
 
         {/* ── ROW 4: COMPANY EXPOSURE DESK & OBSERVED MARKET REACTION ── */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -1142,6 +1169,7 @@ export default function Home() {
 
         </div>
 
+      </div>
       </div>
 
       {/* ── PHASE 14 TRUST & PROVENANCE INSPECTOR DRAWER ── */}

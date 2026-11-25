@@ -180,36 +180,44 @@ class HomeEngine:
             }
         }
 
-        vix_val = raw_mkt.get("INDIAVIX", {}).get("price", 14.20)
+        def _finite(val, default: float) -> float:
+            try:
+                num = float(val)
+                return num if math.isfinite(num) else default
+            except (TypeError, ValueError):
+                return default
+
+        vix_val = _finite(raw_mkt.get("INDIAVIX", {}).get("price"), 14.20)
         volatility = {
             "symbol": "INDIA VIX",
             "price": vix_val,
-            "change": raw_mkt.get("INDIAVIX", {}).get("change", -0.40),
-            "pChange": raw_mkt.get("INDIAVIX", {}).get("pChange", -2.74),
+            "change": _finite(raw_mkt.get("INDIAVIX", {}).get("change"), -0.40),
+            "pChange": _finite(raw_mkt.get("INDIAVIX", {}).get("pChange"), -2.74),
             "regime": "LOW" if vix_val < 15 else "ELEVATED" if vix_val < 20 else "HIGH",
             "freshness": FreshnessState.RECENT.value,
             "source": "NSE",
             "authority": SourceAuthority.PRIMARY.value,
         }
 
-        fx_val = raw_mkt.get("USD/INR", {}).get("price", 83.24)
+        fx_val = _finite(raw_mkt.get("USD/INR", {}).get("price"), 83.24)
         fx = {
             "pair": "USD/INR",
             "rate": fx_val,
-            "change": raw_mkt.get("USD/INR", {}).get("change", 0.08),
-            "pChange": raw_mkt.get("USD/INR", {}).get("pChange", 0.10),
+            "change": _finite(raw_mkt.get("USD/INR", {}).get("change"), 0.08),
+            "pChange": _finite(raw_mkt.get("USD/INR", {}).get("pChange"), 0.10),
             "freshness": FreshnessState.RECENT.value,
             "source": "RBI Reference / Interbank",
             "authority": SourceAuthority.PRIMARY.value,
         }
 
+        brent_pct = _finite(raw_mkt.get("BRENT", {}).get("pChange"), 4.80)
         commodities = [
             {
                 "id": "brent",
                 "name": "BRENT CRUDE",
-                "price": raw_mkt.get("BRENT", {}).get("price", 85.12),
-                "change": raw_mkt.get("BRENT", {}).get("change", 3.88),
-                "pct_change": raw_mkt.get("BRENT", {}).get("pChange", 4.80),
+                "price": _finite(raw_mkt.get("BRENT", {}).get("price"), 85.12),
+                "change": _finite(raw_mkt.get("BRENT", {}).get("change"), 3.88),
+                "pct_change": brent_pct,
                 "unit": "$/bbl",
                 "freshness": FreshnessState.RECENT.value,
                 "source": "ICE Benchmark",
@@ -218,9 +226,9 @@ class HomeEngine:
             {
                 "id": "gold",
                 "name": "GOLD (10g)",
-                "price": raw_mkt.get("GOLD", {}).get("price", 76240.0),
-                "change": raw_mkt.get("GOLD", {}).get("change", 865.0),
-                "pct_change": raw_mkt.get("GOLD", {}).get("pChange", 1.15),
+                "price": _finite(raw_mkt.get("GOLD", {}).get("price"), 76240.0),
+                "change": _finite(raw_mkt.get("GOLD", {}).get("change"), 865.0),
+                "pct_change": _finite(raw_mkt.get("GOLD", {}).get("pChange"), 1.15),
                 "unit": "₹/10g",
                 "freshness": FreshnessState.RECENT.value,
                 "source": "MCX",
@@ -233,12 +241,12 @@ class HomeEngine:
 
         alert_state = {
             "total_active": len((server_state or {}).get("minute_alerts", [])) or 3,
-            "severity_summary": "MATERIAL ALERTS DETECTED" if vix_val > 18 or commodities[0]["pct_change"] > 3.0 else "NORMAL_SURVEILLANCE",
+            "severity_summary": "MATERIAL ALERTS DETECTED" if vix_val > 18 or brent_pct > 3.0 else "NORMAL_SURVEILLANCE",
             "freshness": FreshnessState.LIVE.value
         }
 
         return HomeMarketState(
-            status=raw_sig.get("status") or {"status": "ACTIVE_SURVEILLANCE", "is_open": True, "color": "green"},
+            status=raw_sig.get("status") or {"status": "CLOSED", "is_open": False, "color": "grey"},
             indices=indices,
             volatility=volatility,
             fx=fx,
