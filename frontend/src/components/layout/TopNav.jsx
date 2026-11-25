@@ -136,14 +136,39 @@ export default function TopNav() {
 
   /* Terminal Mode Toggle state (local preference for density) */
   const [terminalMode, setTerminalMode] = useState(() => localStorage.getItem("imt-terminal-mode") === "true");
+  const terminalBtnRef = useRef(null);
+  const themeBtnRef = useRef(null);
 
   const toggleTerminalMode = () => {
     setTerminalMode((prev) => {
       const next = !prev;
       localStorage.setItem("imt-terminal-mode", String(next));
       document.body.classList.toggle("terminal-dense", next);
+      const fx = window.SakugaFX;
+      if (fx && terminalBtnRef.current) {
+        fx.syncPalette?.();
+        const c = fx.at(terminalBtnRef.current);
+        if (next) {
+          fx.wob(c.x, c.y, { dir: 1, r: 12, life: 0.3 });
+          fx.sfx("kachi", c.x - 16, c.y + 24, { size: 36, rot: -0.06, life: 0.55 });
+        } else {
+          fx.ticks(c.x, c.y, { n: 3, r: 10, len: 6, life: 0.25 });
+        }
+      }
       return next;
     });
+  };
+
+  const handleCycleTheme = () => {
+    cycleTheme();
+    const fx = window.SakugaFX;
+    if (fx && themeBtnRef.current) {
+      setTimeout(() => {
+        fx.syncPalette?.();
+        const c = fx.at(themeBtnRef.current);
+        fx.ticks(c.x, c.y, { n: 4, r: 12, len: 7, life: 0.28 });
+      }, 0);
+    }
   };
 
   /* Global Keyboard Listener for Ctrl+K */
@@ -342,7 +367,8 @@ export default function TopNav() {
 
             {/* Theme switcher */}
             <button
-              onClick={cycleTheme}
+              ref={themeBtnRef}
+              onClick={handleCycleTheme}
               className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-inset border border-border-subtle hover:border-accent-primary/40 cursor-pointer text-text-secondary hover:text-text-primary transition-all shadow-xs"
               title={`Active Theme: ${currentThemeConfig.label} (Click to switch)`}
               style={{ fontSize: 11, fontFamily: "var(--mono)" }}
@@ -408,6 +434,7 @@ export default function TopNav() {
 
             {/* Groww-style Terminal Mode Action Button */}
             <button
+              ref={terminalBtnRef}
               onClick={toggleTerminalMode}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs font-medium transition-colors cursor-pointer ${
                 terminalMode

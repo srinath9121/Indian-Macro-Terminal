@@ -336,6 +336,7 @@ export default function GeoMap() {
     return Math.round(val * 10) / 10;
   }, [irsScore, gtiScore]);
 
+  const criticalRumbledRef = useRef(false);
   // Track delta from previous valid observation (Phase 4A & Phase 6)
   useEffect(() => {
     if (prevScoreRef.current !== null && prevScoreRef.current !== compositeScore) {
@@ -343,6 +344,14 @@ export default function GeoMap() {
       setScoreDelta(d);
     }
     prevScoreRef.current = compositeScore;
+    if (compositeScore >= 75 && !criticalRumbledRef.current) {
+      criticalRumbledRef.current = true;
+      const fx = window.SakugaFX;
+      if (fx) {
+        fx.syncPalette?.();
+        fx.sfx("gogo", 220, 120, { size: 42, rot: -0.04, life: 0.8 });
+      }
+    }
   }, [compositeScore]);
 
   const riskLabel = useMemo(() => {
@@ -417,6 +426,14 @@ export default function GeoMap() {
       setSelectedArc(arc || null);
       if (arc?.focusCoords) {
         setFocusCoords(arc.focusCoords);
+      }
+      const fx = window.SakugaFX;
+      if (fx && arc) {
+        fx.syncPalette?.();
+        const cx = window.innerWidth * 0.55;
+        const cy = window.innerHeight * 0.45;
+        fx.slash(cx, cy, { len: 56, thick: 5, life: 0.28, col: arc.color });
+        fx.sfx("shu", cx + 24, cy - 18, { size: 34, life: 0.5 });
       }
     }
   };

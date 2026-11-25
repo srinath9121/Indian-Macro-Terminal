@@ -13,7 +13,16 @@ const out = (t) => 1 - (1 - t) ** 3, inn = (t) => t * t * t, back = (t) => 1 + 2
 // A spring: the thing that makes a control overshoot and settle instead of stopping dead.
 class Spring {
   constructor(x = 0, k = 300, d = 20) { this.x = x; this.v = 0; this.to = x; this.k = k; this.d = d; }
-  step(dt) { if (!(dt > 0)) return this.x; for (let n = Math.ceil(dt / 0.008), h = dt / n; n--;) { this.v += (-this.k * (this.x - this.to) - this.d * this.v) * h; this.x += this.v * h; } return this.x; }
+  step(dt) {
+    if (calm) { this.x = this.to; this.v = 0; return this.x; }
+    if (!(dt > 0)) return this.x;
+    const clamped = Math.min(dt, 0.1);
+    for (let n = Math.min(20, Math.ceil(clamped / 0.008)), h = clamped / n; n--;) {
+      this.v += (-this.k * (this.x - this.to) - this.d * this.v) * h;
+      this.x += this.v * h;
+    }
+    return this.x;
+  }
 }
 
 // ───────── the palette ─────────
@@ -22,34 +31,74 @@ const P = { fill: '#ffffff', shade: '#b8b3ff', line: '#5a4fd8', accent: '#ff5fa8
 const VARS = '--sk-card:#fff;--sk-ink:#1d1a4a;--sk-dim:#8580b0;--sk-soft:#b8b3ff;--sk-pri:#8f8df7;--sk-pri-ink:#1d1a4a;--sk-acc:#ff5fa8;--sk-track:#c9cbe0;--sk-r:15px;--sk-bw:3.2px;--sk-sh:6px 7px 0 var(--sk-soft);--sk-btn-sh:var(--sk-sh);--sk-btn-line:var(--sk-ink);--sk-alt-sh:var(--sk-sh);--sk-alt-line:var(--sk-ink);--sk-tick:var(--sk-ink);--sk-fill:var(--sk-acc);--sk-on-pri:#fff;';
 // :where() keeps these at no specificity, so a page's own :root { --sk-acc: ... } wins.
 const pageCss = `:where(:root){${VARS}}
-canvas.sakuga-fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000}`;
+canvas.sakuga-fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:var(--sk-z,40)}`;
 document.head.append(Object.assign(document.createElement('style'), { textContent: pageCss }));
 
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-let calm = reduce.matches; reduce.addEventListener?.('change', (e) => { calm = e.matches; });
+function syncPalette() {
+  if (typeof getComputedStyle !== 'function' || !document.documentElement) return;
+  const cs = getComputedStyle(document.documentElement);
+  const v = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
+  P.fill = v('--sk-card', P.fill);
+  P.shade = v('--sk-soft', P.shade);
+  P.line = v('--sk-pri', P.line);
+  P.accent = v('--sk-acc', P.accent);
+  P.ink = v('--sk-ink', P.ink);
+  P.sfx = [P.ink, v('--bg-base', P.fill)];
+}
+syncPalette();
+if (typeof MutationObserver === 'function' && document.documentElement) {
+  new MutationObserver(syncPalette).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+}
+
+const reduce = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+let calm = reduce.matches; reduce.addEventListener?.('change', (e) => {
+  calm = e.matches;
+  if (calm) { for (const L of layers) { L.live = []; L.dirty = true; } }
+});
 
 // ───────── layers ─────────
 // The front layer is one fixed canvas over the whole page. A component can also have a back layer: a canvas inside it, behind the control.
 // Effects are placed in page coordinates, so they scroll with their control.
 let g = null, dpr = 1;
+const MAX_LIVE = 120;
 const front = { c: null, g: null, live: [], dirty: false }, layers = [front];
 function ensureFront() {
   if (front.c || !document.body) return;
   front.c = Object.assign(document.createElement('canvas'), { className: 'sakuga-fx' }); front.c.setAttribute('aria-hidden', 'true');
   document.body.append(front.c); front.g = front.c.getContext('2d'); size();
 }
-function size() { dpr = Math.min(2.5, devicePixelRatio || 1); if (front.c) { front.c.width = innerWidth * dpr; front.c.height = innerHeight * dpr; } }
+function size() {
+  dpr = Math.min(2.5, devicePixelRatio || 1);
+  if (front.c) {
+    front.c.width = Math.round((front.c.clientWidth || innerWidth) * dpr);
+    front.c.height = Math.round((front.c.clientHeight || innerHeight) * dpr);
+  }
+}
 addEventListener('resize', size);
 function backLayer(canvas) { const L = { c: canvas, g: canvas.getContext('2d'), live: [], dirty: false }; layers.push(L); return L; }
-const add = (life, draw, L) => { const p = { t: 0, life, draw }; if (!calm) { L = L || front; if (L === front) ensureFront(); L.live.push(p); start(); } return p; };
+const add = (life, draw, L) => {
+  const p = { t: 0, life, draw };
+  if (!calm) {
+    L = L || front;
+    if (L === front) ensureFront();
+    if (L.live.length >= MAX_LIVE) {
+      const idx = L.live.findIndex((item) => item.life !== Infinity);
+      if (idx >= 0) L.live.splice(idx, 1);
+    }
+    L.live.push(p);
+    start();
+  }
+  return p;
+};
 // an effect with no end: it draws every frame until its handle is marked dead. layer puts it on a component's back layer.
 const persist = (draw, layer) => add(Infinity, draw, layer);
 function tick(dt) {
-  for (const L of layers) {
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const L = layers[i];
     if (!L.c || (!L.live.length && !L.dirty)) continue;
     let ox = scrollX, oy = scrollY;
     if (L !== front) {   // a back layer: keep its pixels matched to where it sits
-      if (!L.c.isConnected) { L.live = []; L.dirty = false; continue; }
+      if (!L.c.isConnected) { layers.splice(i, 1); continue; }
       const r = L.c.getBoundingClientRect(), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
       if (L.c.width !== w) L.c.width = w; if (L.c.height !== h) L.c.height = h; ox += r.left; oy += r.top;
     }
@@ -65,7 +114,12 @@ function tick(dt) {
 // One loop for every component. later() runs on this clock, not on setTimeout, so a film can step it a frame at a time.
 let now = 0, last = 0, running = false;
 const frames = new Set(), timers = [];
-const later = (ms, f) => { timers.push({ at: now + ms / 1000, f }); start(); };
+const later = (ms, f) => {
+  const q = { at: now + ms / 1000, f };
+  timers.push(q);
+  start();
+  return () => { const i = timers.indexOf(q); if (i > -1) timers.splice(i, 1); };
+};
 function advance(dt) {
   now += dt;
   const due = timers.filter((q) => q.at <= now).sort((a, b) => a.at - b.at); if (due.length) for (const q of due) timers.splice(timers.indexOf(q), 1);
@@ -76,9 +130,12 @@ function advance(dt) {
 function loop(ms) {
   if (!running) return;
   const dt = clamp((ms - last) / 1000, 0, 0.034); last = ms;   // a frame's timestamp can be earlier than the moment the loop started
-  if (!api.paused) advance(dt);
-  if (!frames.size && !timers.length && layers.every((L) => !L.live.length && !L.dirty)) { running = false; return; }
-  requestAnimationFrame(loop);
+  try {
+    if (!api.paused) advance(dt);
+  } finally {
+    if (!frames.size && !timers.length && layers.every((L) => !L.live.length && !L.dirty)) { running = false; }
+    else { requestAnimationFrame(loop); }
+  }
 }
 function start() { if (running) return; running = true; last = performance.now(); requestAnimationFrame(loop); }
 
@@ -212,7 +269,7 @@ function sfx(name, x, y, { size = 64, rot = -0.14, life = 0.95, col, edge, dots 
   });
 }
 // two lettering styles: hollow (white with an ink edge) and dotted (screentone letters)
-const hollow = () => ({ col: '#ffffff', edge: '#1d1a4a' }), dotted = () => ({ dots: true, edge: '#1d1a4a' });
+const hollow = () => ({ col: P.fill, edge: P.ink }), dotted = () => ({ dots: true, edge: P.ink });
 
 // ───────── for components ─────────
 const at = (el, fx = 0.5, fy = 0.5) => { const b = el.getBoundingClientRect(); return { x: b.left + scrollX + b.width * fx, y: b.top + scrollY + b.height * fy, w: b.width, h: b.height }; };
@@ -220,29 +277,40 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 // a press: squash flat while held, overshoot on release. Call step(dt) every frame.
 function squashy(el, { low = 0.82, k = 520, d = 15, wide = 0.55 } = {}) {
   const s = new Spring(1, k, d), pop = new Spring(1, 300, 12), tilt = new Spring(0, 260, 10);
-  el.addEventListener('pointerdown', () => { if (!el.disabled) s.to = low; });
+  const isDisabled = () => el.disabled || el.getAttribute('aria-disabled') === 'true';
+  el.addEventListener('pointerdown', () => { if (!isDisabled()) s.to = low; });
+  el.addEventListener('keydown', (e) => { if (!e.repeat && (e.key === ' ' || e.key === 'Enter') && !isDisabled()) s.to = low; });
+  el.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') s.to = 1; });
   for (const e of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) el.addEventListener(e, () => { s.to = 1; });
-  return { s, pop, tilt, step(dt) { const y = s.step(dt), p = pop.step(dt), r = tilt.step(dt), still = Math.abs(y - 1) < 0.001 && Math.abs(s.v) < 0.01 && Math.abs(p - 1) < 0.001 && Math.abs(r) < 0.02;
-    el.style.transform = still ? '' : `rotate(${r}deg) scale(${(1 + (1 - y) * wide) * p}, ${y * p})`; } };
+  return { s, pop, tilt, step(dt) {
+    if (calm) { s.x = s.v = 1; pop.x = pop.v = 1; tilt.x = tilt.v = 0; el.style.transform = ''; return; }
+    const y = s.step(dt), p = pop.step(dt), r = tilt.step(dt),
+      still = Math.abs(y - 1) < 0.001 && Math.abs(s.v) < 0.01 && Math.abs(p - 1) < 0.001 && Math.abs(pop.v) < 0.01 && Math.abs(r) < 0.02 && Math.abs(tilt.v) < 0.1;
+    el.style.transform = still ? '' : `rotate(${r}deg) scale(${(1 + (1 - y) * wide) * p}, ${y * p})`;
+  } };
 }
 const BASE_CSS = `:host{display:inline-block;position:relative;isolation:isolate;vertical-align:middle;color:var(--sk-ink);font:500 15px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-:host([hidden]){display:none}*{box-sizing:border-box}button,input{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+:host([hidden]){display:none}*{box-sizing:border-box}button,input{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 :focus-visible{outline:2.5px solid var(--sk-acc);outline-offset:3px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 canvas.back{position:absolute;left:-160px;top:-160px;width:calc(100% + 320px);height:calc(100% + 320px);pointer-events:none;z-index:-1}`;
 // The base for every component: a shadow root built on first connect, one frame callback on the shared clock while it is on the page.
 class Base extends HTMLElement {
-  constructor() { super(); this.root = this.attachShadow({ mode: 'open', delegatesFocus: !!this.constructor.delegates }); if (this.constructor.formAssociated) this.internals = this.attachInternals(); }
+  constructor() { super(); this.root = this.attachShadow({ mode: 'open', delegatesFocus: !!this.constructor.delegates }); if (this.constructor.formAssociated && this.attachInternals) this.internals = this.attachInternals(); }
   connectedCallback() {
     // a component built from its <option>s waits until the parser has read them
     if (!this.ready && this.constructor.fromChildren && document.readyState === 'loading') { if (!this.waiting) { this.waiting = true; document.addEventListener('DOMContentLoaded', () => { this.waiting = false; if (this.isConnected) this.connectedCallback(); }, { once: true }); } return; }
     if (!this.ready) { this.ready = true; this.root.innerHTML = `<style>${BASE_CSS}${this.constructor.css || ''}</style>${this.render()}`; this.setup(); }
+    if (this._layers) for (const L of this._layers) { if (!layers.includes(L)) layers.push(L); }
     this.tickFn ||= (dt) => this.frame(dt); frames.add(this.tickFn); start();
   }
-  disconnectedCallback() { frames.delete(this.tickFn); }
+  disconnectedCallback() {
+    frames.delete(this.tickFn);
+    if (this._layers) for (const L of this._layers) { const i = layers.indexOf(L); if (i > -1) layers.splice(i, 1); }
+  }
   $(s) { return this.root.querySelector(s); }
   $$(s) { return [...this.root.querySelectorAll(s)]; }
   render() { return ''; } setup() {} frame() {}
-  backLayer() { const c = document.createElement('canvas'); c.className = 'back'; c.setAttribute('aria-hidden', 'true'); this.root.prepend(c); return backLayer(c); }
+  backLayer() { const c = document.createElement('canvas'); c.className = 'back'; c.setAttribute('aria-hidden', 'true'); this.root.prepend(c); const L = backLayer(c); (this._layers ||= []).push(L); return L; }
   emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail })); }
 }
 const define = (tag, cls) => { if (!customElements.get(tag)) customElements.define(tag, cls); };
@@ -250,7 +318,7 @@ const define = (tag, cls) => { if (!customElements.get(tag)) customElements.defi
 const api = window.SakugaFX = {
   version: 1, paused: false,
   get P() { return P; }, get calm() { return calm; }, get now() { return now; },
-  TAU, clamp, lerp, rnd, Spring,
+  TAU, clamp, lerp, rnd, Spring, syncPalette,
   advance, later, persist, blob, shape, get g() { return g; },
   puff, burst, shards, ring, splash, slash, lines, ticks, donut, wob, kira, sfx, hollow, dotted,
   at, esc, squashy, Base, define,

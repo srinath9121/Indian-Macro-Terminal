@@ -52,7 +52,26 @@ function Ref({ id }) {
   return (
     <button
       id={`ref-${id}`}
-      onClick={(e) => { e.stopPropagation(); setFocus(on ? null : id); }}
+      onClick={(e) => {
+        e.stopPropagation();
+        const nextOn = !on;
+        setFocus(nextOn ? id : null);
+        const fx = window.SakugaFX;
+        if (nextOn && fx) {
+          fx.syncPalette?.();
+          const c = fx.at(e.currentTarget);
+          fx.ticks(c.x, c.y, { n: 4, r: 10, len: 7, life: 0.28 });
+          const targetEl = document.getElementById(`evidence-${id}`);
+          if (targetEl) {
+            const rect = targetEl.getBoundingClientRect();
+            if (rect.top >= 0 && rect.bottom <= window.innerHeight) {
+              const t = fx.at(targetEl, 0.08, 0.5);
+              fx.ring(t.x, t.y, { rx: 28, ry: 10, life: 0.4, w: 2 });
+              fx.kira(t.x - 14, t.y, { r: 6, life: 0.45 });
+            }
+          }
+        }
+      }}
       title={`Highlight evidence ${id}`}
       style={{
         border: `1px solid ${on ? C.hiBorder : "var(--border-subtle)"}`,
@@ -493,6 +512,14 @@ export default function Investigate() {
         const citedCount = res.evidence?.length || 0;
         const traceCount = res.tool_trace?.length || res.steps?.length || 0;
         setRunNote(`✓ Brief Generated: ${res.confidence || 'ASSESSED'} · Cited: ${citedCount} Records · Executed: ${traceCount} Tool Steps`);
+        const fx = window.SakugaFX;
+        const runBtn = document.getElementById("inv-run");
+        if (fx && runBtn) {
+          fx.syncPalette?.();
+          const c = fx.at(runBtn);
+          fx.kira(c.x, c.y - 12, { r: 8, life: 0.5 });
+          fx.sfx("kachi", c.x + 20, c.y + 22, { size: 36, rot: -0.06, life: 0.55 });
+        }
       } else {
         setRunNote("INSUFFICIENT EVIDENCE for definitive conclusion. Review raw feeds.");
       }
