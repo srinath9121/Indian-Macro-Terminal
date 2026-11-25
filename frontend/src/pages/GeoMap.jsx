@@ -349,7 +349,7 @@ export default function GeoMap() {
       const fx = window.SakugaFX;
       if (fx) {
         fx.syncPalette?.();
-        fx.sfx("gogo", 220, 120, { size: 42, rot: -0.04, life: 0.8 });
+        fx.alertBurst?.(180, 120, "hawkish");
       }
     }
   }, [compositeScore]);
@@ -432,8 +432,7 @@ export default function GeoMap() {
         fx.syncPalette?.();
         const cx = window.innerWidth * 0.55;
         const cy = window.innerHeight * 0.45;
-        fx.slash(cx, cy, { len: 56, thick: 5, life: 0.28, col: arc.color });
-        fx.sfx("shu", cx + 24, cy - 18, { size: 34, life: 0.5 });
+        fx.slash(cx, cy, { len: 48, thick: 3, life: 0.22, col: arc.color });
       }
     }
   };

@@ -516,9 +516,9 @@ export default function Investigate() {
         const runBtn = document.getElementById("inv-run");
         if (fx && runBtn) {
           fx.syncPalette?.();
+          fx.flash?.(runBtn);
           const c = fx.at(runBtn);
-          fx.kira(c.x, c.y - 12, { r: 8, life: 0.5 });
-          fx.sfx("kachi", c.x + 20, c.y + 22, { size: 36, rot: -0.06, life: 0.55 });
+          fx.ticks(c.x, c.y, { n: 4, r: 12, len: 3, life: 0.22 });
         }
       } else {
         setRunNote("INSUFFICIENT EVIDENCE for definitive conclusion. Review raw feeds.");

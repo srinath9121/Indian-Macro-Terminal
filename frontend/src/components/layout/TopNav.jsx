@@ -147,13 +147,9 @@ export default function TopNav() {
       const fx = window.SakugaFX;
       if (fx && terminalBtnRef.current) {
         fx.syncPalette?.();
+        fx.flash?.(terminalBtnRef.current);
         const c = fx.at(terminalBtnRef.current);
-        if (next) {
-          fx.wob(c.x, c.y, { dir: 1, r: 12, life: 0.3 });
-          fx.sfx("kachi", c.x - 16, c.y + 24, { size: 36, rot: -0.06, life: 0.55 });
-        } else {
-          fx.ticks(c.x, c.y, { n: 3, r: 10, len: 6, life: 0.25 });
-        }
+        fx.ticks(c.x, c.y, { n: next ? 4 : 3, r: 10, len: 3, life: 0.22 });
       }
       return next;
     });

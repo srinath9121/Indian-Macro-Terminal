@@ -10,9 +10,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
 const out = (t) => 1 - (1 - t) ** 3, inn = (t) => t * t * t, back = (t) => 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2;
 
-// A spring: the thing that makes a control overshoot and settle instead of stopping dead.
+// A spring: crisp Leica-shutter settle (<120ms), never rubbery or bouncy.
 class Spring {
-  constructor(x = 0, k = 300, d = 20) { this.x = x; this.v = 0; this.to = x; this.k = k; this.d = d; }
+  constructor(x = 0, k = 1800, d = 80) { this.x = x; this.v = 0; this.to = x; this.k = k; this.d = d; }
   step(dt) {
     if (calm) { this.x = this.to; this.v = 0; return this.x; }
     if (!(dt > 0)) return this.x;
@@ -162,16 +162,21 @@ function puff(x, y, { n = 5, size = 13, vx = 0, vy = -18, life = 0.8, spread = 1
     blob(lobes.map((l) => [px + Math.cos(l.a + t * 0.9 * l.sp) * l.d * (0.5 + out(k) * 0.9), py + Math.sin(l.a + t * 0.9 * l.sp) * l.d * (0.5 + out(k) * 0.9) - out(k) * 5 * l.sp, l.r * grow * die * (1 + Math.sin(t * 9 + l.ph) * 0.05)]), 1.5, true, { lx: 0.5, arcs: size > 6.5, deep: 1.5 });
   });
 }
-// the impact: pink needles, a star in the shadow tone, and a white star on top; it leaves by its points thinning to nothing
-function burst(x, y, { r = 44, spikes = 13, life = 0.34, layer } = {}) {
+// the impact: crisp geometric rays; supports sentiment color override (emerald #00C853 / crimson #FF1744)
+function burst(x, y, { r = 36, spikes = 11, life = 0.26, layer, col } = {}) {
   const j = Array.from({ length: spikes * 2 }, (_, i) => (i % 2 ? rnd(0.34, 0.5) : rnd(0.75, 1.15))), rot = rnd(TAU), pins = Array.from({ length: 8 }, (_, i) => ({ a: i / 8 * TAU + rnd(0.5), l: rnd(1.25, 1.75), w: rnd(0.03, 0.055) }));
   const star = (R, turn, inner = 1) => { const p = new Path2D(); j.forEach((m, i) => { const a = rot + turn + (i / j.length) * TAU, rr = R * (i % 2 ? m * inner : m); p[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); }); p.closePath(); return p; };
+  const rayCol = col || P.accent;
   add(life, (k) => {
     const R = r * out(clamp(k / 0.3)), hollow = 1 + inn(clamp((k - 0.35) / 0.65)) * 1.3, r0 = R * 0.6 * Math.min(1.9, hollow);
-    g.save(); g.fillStyle = P.accent; g.beginPath(); for (const n of pins) { const l = R * n.l; if (l <= r0) continue; g.moveTo(x + Math.cos(n.a - n.w) * r0, y + Math.sin(n.a - n.w) * r0); g.lineTo(x + Math.cos(n.a) * l, y + Math.sin(n.a) * l); g.lineTo(x + Math.cos(n.a + n.w) * r0, y + Math.sin(n.a + n.w) * r0); } g.fill(); g.restore();
-    const big = star(R * 1.16, 0.19, hollow); g.save(); g.fillStyle = P.shade; g.fill(big); g.strokeStyle = P.line; g.lineWidth = 1.2; g.stroke(big); g.restore();
+    g.save(); g.fillStyle = rayCol; g.beginPath(); for (const n of pins) { const l = R * n.l; if (l <= r0) continue; g.moveTo(x + Math.cos(n.a - n.w) * r0, y + Math.sin(n.a - n.w) * r0); g.lineTo(x + Math.cos(n.a) * l, y + Math.sin(n.a) * l); g.lineTo(x + Math.cos(n.a + n.w) * r0, y + Math.sin(n.a + n.w) * r0); } g.fill(); g.restore();
+    const big = star(R * 1.16, 0.19, hollow); g.save(); g.fillStyle = P.shade; g.fill(big); g.strokeStyle = col || P.line; g.lineWidth = 1.2; g.stroke(big); g.restore();
     shape(star(R * 0.84, 0, hollow), 1.4, 3);
   }, layer);
+}
+function alertBurst(x, y, sentiment = 'neutral', opts = {}) {
+  const col = sentiment === 'dovish' || sentiment === 'bullish' ? '#00C853' : sentiment === 'hawkish' || sentiment === 'bearish' ? '#FF1744' : P.accent;
+  return burst(x, y, { r: 34, spikes: 10, life: 0.28, col, ...opts });
 }
 // chips of crystal: long facets with one edge line, tumbling and falling
 function shards(x, y, { n = 7, speed = 190, size = 5, life = 0.75, dir = -Math.PI / 2, arc = Math.PI, grav = 420 } = {}) {
@@ -215,8 +220,8 @@ function slash(x, y, { len = 110, ang = -0.5, life = 0.42, thick = 15, col } = {
 function lines(x, y, { n = 7, dir = Math.PI, len = 46, spread = 26, life = 0.3 } = {}) {
   for (let i = 0; i < n; i++) { const o = rnd(-spread, spread), l = len * rnd(0.5, 1.3), d = rnd(0, 0.25), w = rnd(1, 2.6); add(life, (k) => { const kk = clamp((k - d) / (1 - d)), a = out(kk), b = inn(kk), px = x - Math.sin(dir) * o, py = y + Math.cos(dir) * o; g.strokeStyle = P.line; g.lineWidth = w * (1 - b); g.beginPath(); g.moveTo(px + Math.cos(dir) * l * b * 1.4, py + Math.sin(dir) * l * b * 1.4); g.lineTo(px + Math.cos(dir) * l * (0.2 + a * 1.2), py + Math.sin(dir) * l * (0.2 + a * 1.2)); if (kk > 0) g.stroke(); }); }
 }
-// accent ticks: little wedges that point at something and fly off it
-function ticks(x, y, { n = 3, r = 16, len = 9, dir = -0.9, life = 0.4, fan = 0.42 } = {}) {
+// accent ticks: crisp 2-3px geometric impact wedges
+function ticks(x, y, { n = 3, r = 10, len = 3, dir = -0.9, life = 0.22, fan = 0.42 } = {}) {
   add(life, (k) => { const a = out(clamp(k / 0.5)), b = inn(clamp((k - 0.4) / 0.6)); g.save(); g.fillStyle = P.accent; g.beginPath();
     for (let i = 0; i < n; i++) { const an = dir + (i - (n - 1) / 2) * fan, r0 = r + len * b * 1.25, r1 = r + len * a * 1.25, hw = 0.07 + 2.2 / (r1 + 8); if (r1 - r0 < 0.6) continue; g.moveTo(x + Math.cos(an) * r0, y + Math.sin(an) * r0); g.lineTo(x + Math.cos(an - hw) * r1, y + Math.sin(an - hw) * r1); g.lineTo(x + Math.cos(an + hw) * r1, y + Math.sin(an + hw) * r1); g.closePath(); }
     g.fill(); g.restore(); });
@@ -258,9 +263,9 @@ function bake(name, fc, oc, dots) {
   } else x.fillStyle = fc;
   x.fill(s.p); baked.set(key, c); return c;
 }
-// A word lands a size too big and wobbles while it stays. col: fill colour. edge: outline colour. dots: screentone letters.
+// Manga SFX lettering disabled globally for institutional terminal clarity (enable via SakugaFX.sfxEnabled = true if needed).
 function sfx(name, x, y, { size = 64, rot = -0.14, life = 0.95, col, edge, dots } = {}) {
-  if (!word(name)) return; const s = new Spring(0.2, 520, 17); s.to = 1; let lastT = 0;
+  if (!api.sfxEnabled || !word(name)) return; const s = new Spring(0.2, 520, 17); s.to = 1; let lastT = 0;
   const c = bake(name, col || P.sfx[0], edge || P.sfx[1], !!dots), k0 = size / WORDS[name][0];
   add(life, (k, t) => {
     const sc = s.step(t - lastT) * (1 - inn(clamp((k - 0.86) / 0.14))) * k0; lastT = t;
@@ -274,8 +279,15 @@ const hollow = () => ({ col: P.fill, edge: P.ink }), dotted = () => ({ dots: tru
 // ───────── for components ─────────
 const at = (el, fx = 0.5, fy = 0.5) => { const b = el.getBoundingClientRect(); return { x: b.left + scrollX + b.width * fx, y: b.top + scrollY + b.height * fy, w: b.width, h: b.height }; };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-// a press: squash flat while held, overshoot on release. Call step(dt) every frame.
-function squashy(el, { low = 0.82, k = 520, d = 15, wide = 0.55 } = {}) {
+// Single-frame (~16ms) impact inversion for zero-latency command execution feedback.
+function flash(el, ms = 16) {
+  if (calm || !el || !el.style) return;
+  const prev = el.style.filter;
+  el.style.filter = 'invert(1)';
+  later(ms, () => { el.style.filter = prev || ''; });
+}
+// a press: crisp mechanical compression while held, <120ms Leica-shutter snap on release.
+function squashy(el, { low = 0.94, k = 2000, d = 82, wide = 0.22 } = {}) {
   const s = new Spring(1, k, d), pop = new Spring(1, 300, 12), tilt = new Spring(0, 260, 10);
   const isDisabled = () => el.disabled || el.getAttribute('aria-disabled') === 'true';
   el.addEventListener('pointerdown', () => { if (!isDisabled()) s.to = low; });
@@ -316,9 +328,9 @@ class Base extends HTMLElement {
 const define = (tag, cls) => { if (!customElements.get(tag)) customElements.define(tag, cls); };
 
 const api = window.SakugaFX = {
-  version: 1, paused: false,
+  version: 1, paused: false, sfxEnabled: false,
   get P() { return P; }, get calm() { return calm; }, get now() { return now; },
-  TAU, clamp, lerp, rnd, Spring, syncPalette,
+  TAU, clamp, lerp, rnd, Spring, syncPalette, flash, alertBurst,
   advance, later, persist, blob, shape, get g() { return g; },
   puff, burst, shards, ring, splash, slash, lines, ticks, donut, wob, kira, sfx, hollow, dotted,
   at, esc, squashy, Base, define,
