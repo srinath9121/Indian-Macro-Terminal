@@ -112,7 +112,7 @@ export default function Layout({ children, noPadding = false }) {
         className="page-enter"
         style={{
           ...(noPadding
-            ? { padding: 0, flex: 1, overflow: "hidden" }
+            ? { padding: 0, height: "calc(100vh - 74px)", maxHeight: "calc(100vh - 74px)", overflow: "hidden" }
             : { padding: "10px 16px", flex: 1 }),
           width: "100%",
           maxWidth: "100%",
@@ -122,7 +122,7 @@ export default function Layout({ children, noPadding = false }) {
         {children}
       </main>
 
-      <Footer />
+      {!noPadding && <Footer />}
     </div>
   );
 }

@@ -12,6 +12,7 @@ const STATIC_FALLBACK_MAP = {
   "/fii-dii": "/data/fii-dii.json",
   "/signals": "/data/signals.json",
   "/rbi": "/data/rbi.json",
+  "/gdelt/india-events": "/data/gdelt_snapshot.json",
 };
 
 export async function fetchApi(endpoint, options = {}) {
