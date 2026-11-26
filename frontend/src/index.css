@@ -236,14 +236,14 @@ html, body, #root {
   --sk-card: var(--bg-card);
   --sk-ink: var(--text-primary);
   --sk-dim: var(--text-muted);
-  --sk-soft: var(--border-default);
-  --sk-pri: var(--accent-primary);
+  --sk-soft: var(--border-subtle);
+  --sk-pri: var(--accent-teal);
   --sk-pri-ink: var(--bg-base);
   --sk-acc: var(--accent-teal);
   --sk-track: var(--bg-inset);
   --sk-on-pri: var(--bg-base);
-  --sk-r: 2px;
-  --sk-bw: 1px;
+  --sk-r: 8px;
+  --sk-bw: 1.5px;
   --sk-sh: none;
   --sk-z: 40;
   background-color: var(--bg-base);

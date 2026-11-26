@@ -248,6 +248,35 @@ export default function TopNav() {
     );
   }, [searchQuery, allRoutes]);
 
+  /* Sakuga Tabs element ref */
+  const sakugaTabsRef = useRef(null);
+
+  /* Sync active tab index with URL location without triggering redundant landing effects */
+  const activeCategoryIndex = useMemo(() => {
+    const idx = NAV_CATEGORIES.findIndex((cat) => cat.id === activeCategory.id);
+    return idx >= 0 ? idx : 0;
+  }, [activeCategory.id]);
+
+  useEffect(() => {
+    if (sakugaTabsRef.current && sakugaTabsRef.current.selected !== activeCategoryIndex) {
+      sakugaTabsRef.current.selected = activeCategoryIndex;
+    }
+  }, [activeCategoryIndex]);
+
+  useEffect(() => {
+    const el = sakugaTabsRef.current;
+    if (!el) return;
+    const onTabChange = (e) => {
+      const val = e.detail?.value;
+      const targetCat = NAV_CATEGORIES.find((cat) => cat.id === val);
+      if (targetCat && targetCat.defaultPath !== location.pathname) {
+        navigate(targetCat.defaultPath);
+      }
+    };
+    el.addEventListener("change", onTabChange);
+    return () => el.removeEventListener("change", onTabChange);
+  }, [location.pathname, navigate]);
+
   /* Render a ticker item */
   const TickerItem = ({ label, data, format = fmtIdx, invertColor = false }) => {
     if (!data) return null;
@@ -306,25 +335,19 @@ export default function TopNav() {
               </span>
             </Link>
 
-            {/* Category Links (Desktop 6-Vertical Switcher) */}
-            <div className="hidden md:flex items-center gap-1">
-              {NAV_CATEGORIES.map((cat) => {
-                const isActive = activeCategory.id === cat.id;
-                return (
-                  <NavLink
-                    key={cat.id}
-                    to={cat.defaultPath}
-                    className={`relative flex items-center gap-2 px-3 py-1.5 rounded text-[13.5px] font-medium transition-colors no-underline ${
-                      isActive
-                        ? "text-text-primary bg-surface-inset font-semibold"
-                        : "text-text-muted hover:text-text-primary hover:bg-surface-inset/50"
-                    }`}
-                  >
-                    <cat.icon size={15} strokeWidth={isActive ? 2.3 : 1.8} />
-                    <span className="font-sans">{cat.label}</span>
-                  </NavLink>
-                );
-              })}
+            {/* Category Links (<sakuga-tabs> Navigation) */}
+            <div className="hidden md:flex items-center">
+              <sakuga-tabs
+                ref={sakugaTabsRef}
+                label="Terminal Navigation Categories"
+                selected={activeCategoryIndex}
+              >
+                {NAV_CATEGORIES.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.label}
+                  </option>
+                ))}
+              </sakuga-tabs>
             </div>
           </div>
 
