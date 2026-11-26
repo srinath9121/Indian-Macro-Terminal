@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTerminalStore } from "../../store/useTerminalStore";
 import { useTheme } from "../../hooks/useTheme";
 import TickValue from "../ui/TickValue";
+import { SakugaInput } from "../common/SakugaControls";
 import {
   Home, TrendingUp, BarChart3, Globe, Flame, Shuffle,
   Activity, Search, Crosshair, Radio, FileText, Bell,
@@ -572,14 +573,16 @@ export default function TopNav() {
               {/* Input Header */}
               <div className="flex items-center px-3.5 py-2.5 border-b border-border-subtle bg-surface-inset">
                 <Search size={15} className="text-accent-teal mr-2.5 shrink-0" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Jump to route, benchmark, model, or tool (e.g. Markets, Crude, RBI)..."
-                  className="w-full bg-transparent border-none outline-hidden text-text-primary placeholder:text-text-muted text-xs font-sans"
-                />
+                <div className="flex-1 min-w-0 mr-2">
+                  <SakugaInput
+                    label="Command Palette Search"
+                    type="search"
+                    value={searchQuery}
+                    onChange={(val) => setSearchQuery(val)}
+                    placeholder="Jump to route, benchmark, model, or tool (e.g. Markets, Crude, RBI)..."
+                    style={{ width: "100%", "--sk-input-width": "100%" }}
+                  />
+                </div>
                 <button
                   onClick={() => setCommandPaletteOpen(false)}
                   className="text-text-muted hover:text-text-primary p-0.5 rounded cursor-pointer"
