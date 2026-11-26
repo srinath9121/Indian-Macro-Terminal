@@ -1,0 +1,127 @@
+import React, { useEffect, useRef } from "react";
+
+export function SakugaTabs({ label = "Tabs", value, options = [], onChange, className = "" }) {
+  const ref = useRef(null);
+  const selectedIndex = Math.max(0, options.findIndex((o) => o.value === value));
+
+  useEffect(() => {
+    const sync = () => {
+      if (ref.current && ref.current.selected !== selectedIndex) {
+        ref.current.selected = selectedIndex;
+      }
+    };
+    sync();
+    const raf = requestAnimationFrame(sync);
+    return () => cancelAnimationFrame(raf);
+  }, [selectedIndex]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !onChange) return;
+    const handler = (e) => {
+      const val = e.detail?.value;
+      if (val !== undefined) onChange(val, e);
+    };
+    el.addEventListener("change", handler);
+    return () => el.removeEventListener("change", handler);
+  }, [onChange]);
+
+  return (
+    <sakuga-tabs ref={ref} label={label} selected={selectedIndex} class={className}>
+      {options.map((opt) => (
+        <option key={opt.value} value={opt.value}>
+          {opt.label}
+        </option>
+      ))}
+    </sakuga-tabs>
+  );
+}
+
+export function SakugaButton({ children, onClick, disabled = false, variant = "default", className = "", title }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !onClick) return;
+    const handler = (e) => {
+      if (!disabled) onClick(e);
+    };
+    el.addEventListener("click", handler);
+    return () => el.removeEventListener("click", handler);
+  }, [onClick, disabled]);
+
+  return (
+    <sakuga-button
+      ref={ref}
+      variant={variant}
+      disabled={disabled ? "" : undefined}
+      class={className}
+      title={title}
+    >
+      {children}
+    </sakuga-button>
+  );
+}
+
+export function SakugaSwitch({ checked = false, onChange, disabled = false, children, className = "" }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (ref.current) {
+      ref.current.checked = Boolean(checked);
+    }
+  }, [checked]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !onChange) return;
+    const handler = (e) => onChange(Boolean(e.detail?.checked), e);
+    el.addEventListener("change", handler);
+    return () => el.removeEventListener("change", handler);
+  }, [onChange]);
+
+  return (
+    <sakuga-switch
+      ref={ref}
+      checked={checked ? "" : undefined}
+      disabled={disabled ? "" : undefined}
+      class={className}
+    >
+      {children}
+    </sakuga-switch>
+  );
+}
+
+export function SakugaSlider({ value = 0, min = 0, max = 100, step = 1, onChange, onInput, className = "" }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (ref.current && Number(ref.current.value) !== Number(value)) {
+      ref.current.value = value;
+    }
+  }, [value]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const handleInput = (e) => onInput?.(Number(e.detail?.value ?? el.value), e);
+    const handleChange = (e) => onChange?.(Number(e.detail?.value ?? el.value), e);
+    el.addEventListener("input", handleInput);
+    el.addEventListener("change", handleChange);
+    return () => {
+      el.removeEventListener("input", handleInput);
+      el.removeEventListener("change", handleChange);
+    };
+  }, [onInput, onChange]);
+
+  return (
+    <sakuga-slider
+      ref={ref}
+      value={value}
+      min={min}
+      max={max}
+      step={step}
+      class={className}
+    />
+  );
+}

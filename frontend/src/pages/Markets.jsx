@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import Sparkline from "../components/charts/Sparkline";
 import InstitutionalTable from "../components/ui/InstitutionalTable";
+import { SakugaTabs } from "../components/common/SakugaControls";
 import { useTerminalStore } from "../store/useTerminalStore";
 import { fetchApi } from "../services/api";
 
@@ -223,50 +223,16 @@ export default function Markets() {
             <span style={{ fontSize: 11.5, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em", marginRight: 8 }}>
               MARKET OVERVIEW
             </span>
-            {[
-              { id: "multi_asset", label: "Top Traded Stocks", desc: "Volume & price activity across leading companies" },
-              { id: "fo_positioning", label: "Derivatives Sentiment", desc: "Futures & options open interest buildup" },
-              { id: "delivery", label: "Institutional Delivery", desc: "Cash market delivery absorption" },
-            ].map((tab) => {
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className="tactile-press"
-                  title={tab.desc}
-                  style={{
-                    position: "relative",
-                    background: "transparent",
-                    border: "none",
-                    padding: "5px 12px",
-                    borderRadius: 3,
-                    fontSize: 10,
-                    fontFamily: "var(--sans)",
-                    fontWeight: isActive ? 650 : 500,
-                    cursor: "pointer",
-                    color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
-                  }}
-                >
-                  {/* Fluid sliding spring pill indicator */}
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeMarketTabPill"
-                      transition={{ type: "spring", damping: 26, stiffness: 320 }}
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        background: "var(--badge-green-bg)",
-                        border: "1px solid var(--border-accent)",
-                        borderRadius: 3,
-                        zIndex: 0,
-                      }}
-                    />
-                  )}
-                  <span style={{ position: "relative", zIndex: 1 }}>{tab.label}</span>
-                </button>
-              );
-            })}
+            <SakugaTabs
+              label="Market Overview"
+              value={activeTab}
+              onChange={(val) => setActiveTab(val)}
+              options={[
+                { value: "multi_asset", label: "Top Traded Stocks" },
+                { value: "fo_positioning", label: "Derivatives Sentiment" },
+                { value: "delivery", label: "Institutional Delivery" },
+              ]}
+            />
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 8.5, fontFamily: "var(--mono)" }}>

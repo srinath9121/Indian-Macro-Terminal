@@ -1,5 +1,6 @@
 import React, { useState, useMemo, Fragment } from "react";
 import { Link } from "react-router-dom";
+import { SakugaTabs } from "../common/SakugaControls";
 
 /**
  * InstitutionalTable - Calm Editorial System
@@ -105,21 +106,17 @@ export default function InstitutionalTable({
             />
           )}
 
-          <div className="flex gap-1 bg-surface-inset p-0.5 rounded border border-border-subtle">
-            {["ALL", "CRITICAL", "HIGH", "ELEVATED"].map((sev) => (
-              <button
-                key={sev}
-                onClick={() => setSeverityFilter(sev)}
-                className={`border-none text-[10px] font-sans font-semibold px-2 py-0.5 rounded cursor-pointer transition-colors ${
-                  severityFilter === sev 
-                    ? "bg-surface text-text-primary shadow-sm" 
-                    : "bg-transparent text-text-muted hover:text-text-primary"
-                }`}
-              >
-                {sev}
-              </button>
-            ))}
-          </div>
+          <SakugaTabs
+            label="Anomaly Severity Filter"
+            value={severityFilter}
+            onChange={(val) => setSeverityFilter(val)}
+            options={[
+              { value: "ALL", label: "ALL" },
+              { value: "CRITICAL", label: "CRITICAL" },
+              { value: "HIGH", label: "HIGH" },
+              { value: "ELEVATED", label: "ELEVATED" },
+            ]}
+          />
         </div>
       </div>
 
