@@ -335,108 +335,6 @@ export default function Commodities() {
           </div>
         </div>
 
-        {/* TRANSMISSION EXPLAINER TRAY */}
-        {selectedCommodity?.transmission && (
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderLeft: "3px solid var(--accent-teal)", borderRadius: 2, padding: "10px 14px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-              <div style={{ fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
-                TRANSMISSION CHANNEL · {selectedCommodity.name.toUpperCase()} ({selectedCommodity.pct_change >= 0 ? "+" : ""}{selectedCommodity.pct_change?.toFixed(2)}%)
-              </div>
-              <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
-                {selectedCommodity.duty_note}
-              </div>
-            </div>
-
-            <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-primary)", marginBottom: 8 }}>
-              {selectedCommodity.transmission.headline}
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8 }}>
-              {selectedCommodity.transmission.steps.map((st, i) => (
-                <div key={i} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "6px 8px", borderRadius: 2 }}>
-                  <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase" }}>
-                    {st.label}
-                  </div>
-                  <div style={{ fontSize: 9.5, color: "var(--text-muted)", marginTop: 2, lineHeight: 1.35 }}>
-                    {st.text}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* RESEARCH INTELLIGENCE SUBSTRATE STRIP */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 10, paddingTop: 8, borderTop: "1px solid var(--border-subtle)", fontSize: 9, fontFamily: "var(--mono)" }}>
-              <div>
-                <span style={{ color: "var(--text-muted)" }}>BENCHMARK: </span>
-                <span style={{ color: "var(--text-primary)", fontWeight: 700 }}>{selectedCommodity.benchmark} ({selectedCommodity.contract})</span>
-              </div>
-              <div>
-                <span style={{ color: "var(--text-muted)" }}>PRIMARY SOURCE: </span>
-                <span style={{ color: "var(--accent-teal)", fontWeight: 700 }}>{selectedCommodity.primary_source} [{selectedCommodity.source_authority}]</span>
-              </div>
-              <div>
-                <span style={{ color: "var(--text-muted)" }}>PRICE TYPE / BASIS: </span>
-                <span style={{ color: "var(--accent-amber)" }}>{selectedCommodity.price_type} ({selectedCommodity.change_basis})</span>
-              </div>
-              {selectedCommodity.historical_intelligence && (
-                <>
-                  <div>
-                    <span style={{ color: "var(--text-muted)" }}>EMPIRICAL TAIL: </span>
-                    <span style={{ color: selectedCommodity.historical_intelligence.is_shock ? "var(--accent-red)" : "var(--accent-teal)", fontWeight: 700 }}>
-                      {selectedCommodity.historical_intelligence.tail_state} ({selectedCommodity.historical_intelligence.return_percentile?.toFixed(0)}th pct)
-                    </span>
-                  </div>
-                  <div>
-                    <span style={{ color: "var(--text-muted)" }}>VOL REGIME: </span>
-                    <span style={{ color: "var(--text-primary)" }}>
-                      {selectedCommodity.historical_intelligence.volatility_regime} (σ20: {selectedCommodity.historical_intelligence.sigma_20_pct})
-                    </span>
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8, paddingTop: 6, borderTop: "1px solid var(--border-subtle)" }}>
-              <Link
-                to="/transmission"
-                style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", textDecoration: "none", fontWeight: 700 }}
-              >
-                VIEW TRANSMISSION CHAIN GRAPH →
-              </Link>
-              <Link
-                to={`/investigate?q=How does ${encodeURIComponent(selectedCommodity.name)} move impact Indian economic sectors?`}
-                style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-amber)", textDecoration: "none", fontWeight: 700, marginLeft: 8 }}
-              >
-                INVESTIGATE WITH AI INVESTIGATOR ▸
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {/* THEMATIC BASKETS & SPREADS BAR */}
-        {(baskets.length > 0 || spreads) && (
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 12px", display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 9.5, fontFamily: "var(--mono)" }}>
-            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-              <span style={{ color: "var(--text-muted)", fontWeight: 700 }}>THEMATIC BASKETS:</span>
-              {baskets.map((b) => (
-                <span key={b.basket_id} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "2px 6px", borderRadius: 2, color: b.average_1d_return >= 0 ? "var(--accent-teal)" : "var(--accent-red)" }}>
-                  {b.basket_name}: {b.average_1d_return >= 0 ? "+" : ""}{b.average_1d_return}% [{b.regime.replace("_VOLATILITY", "")}]
-                </span>
-              ))}
-            </div>
-            {spreads && (
-              <div style={{ display: "flex", gap: 10, color: "var(--text-secondary)" }}>
-                {spreads.brent_wti_spread_usd != null && (
-                  <span>BRENT-WTI SPREAD: <strong style={{ color: "var(--text-primary)" }}>${spreads.brent_wti_spread_usd}/bbl</strong></span>
-                )}
-                {spreads.gold_silver_ratio != null && (
-                  <span>GOLD/SILVER RATIO: <strong style={{ color: "var(--text-primary)" }}>{spreads.gold_silver_ratio}</strong></span>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
         {/* C1: COMMODITY SHOCK SENSITIVITY SCRUBBER */}
         <div
           style={{
@@ -690,6 +588,108 @@ export default function Commodities() {
             );
           })}
         </div>
+
+        {/* TRANSMISSION EXPLAINER TRAY */}
+        {selectedCommodity?.transmission && (
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderLeft: "3px solid var(--accent-teal)", borderRadius: 2, padding: "10px 14px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+              <div style={{ fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
+                TRANSMISSION CHANNEL · {selectedCommodity.name.toUpperCase()} ({selectedCommodity.pct_change >= 0 ? "+" : ""}{selectedCommodity.pct_change?.toFixed(2)}%)
+              </div>
+              <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
+                {selectedCommodity.duty_note}
+              </div>
+            </div>
+
+            <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-primary)", marginBottom: 8 }}>
+              {selectedCommodity.transmission.headline}
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8 }}>
+              {selectedCommodity.transmission.steps.map((st, i) => (
+                <div key={i} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "6px 8px", borderRadius: 2 }}>
+                  <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase" }}>
+                    {st.label}
+                  </div>
+                  <div style={{ fontSize: 9.5, color: "var(--text-muted)", marginTop: 2, lineHeight: 1.35 }}>
+                    {st.text}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* RESEARCH INTELLIGENCE SUBSTRATE STRIP */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 10, paddingTop: 8, borderTop: "1px solid var(--border-subtle)", fontSize: 9, fontFamily: "var(--mono)" }}>
+              <div>
+                <span style={{ color: "var(--text-muted)" }}>BENCHMARK: </span>
+                <span style={{ color: "var(--text-primary)", fontWeight: 700 }}>{selectedCommodity.benchmark} ({selectedCommodity.contract})</span>
+              </div>
+              <div>
+                <span style={{ color: "var(--text-muted)" }}>PRIMARY SOURCE: </span>
+                <span style={{ color: "var(--accent-teal)", fontWeight: 700 }}>{selectedCommodity.primary_source} [{selectedCommodity.source_authority}]</span>
+              </div>
+              <div>
+                <span style={{ color: "var(--text-muted)" }}>PRICE TYPE / BASIS: </span>
+                <span style={{ color: "var(--accent-amber)" }}>{selectedCommodity.price_type} ({selectedCommodity.change_basis})</span>
+              </div>
+              {selectedCommodity.historical_intelligence && (
+                <>
+                  <div>
+                    <span style={{ color: "var(--text-muted)" }}>EMPIRICAL TAIL: </span>
+                    <span style={{ color: selectedCommodity.historical_intelligence.is_shock ? "var(--accent-red)" : "var(--accent-teal)", fontWeight: 700 }}>
+                      {selectedCommodity.historical_intelligence.tail_state} ({selectedCommodity.historical_intelligence.return_percentile?.toFixed(0)}th pct)
+                    </span>
+                  </div>
+                  <div>
+                    <span style={{ color: "var(--text-muted)" }}>VOL REGIME: </span>
+                    <span style={{ color: "var(--text-primary)" }}>
+                      {selectedCommodity.historical_intelligence.volatility_regime} (σ20: {selectedCommodity.historical_intelligence.sigma_20_pct})
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8, paddingTop: 6, borderTop: "1px solid var(--border-subtle)" }}>
+              <Link
+                to="/transmission"
+                style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", textDecoration: "none", fontWeight: 700 }}
+              >
+                VIEW TRANSMISSION CHAIN GRAPH →
+              </Link>
+              <Link
+                to={`/investigate?q=How does ${encodeURIComponent(selectedCommodity.name)} move impact Indian economic sectors?`}
+                style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-amber)", textDecoration: "none", fontWeight: 700, marginLeft: 8 }}
+              >
+                INVESTIGATE WITH AI INVESTIGATOR ▸
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* THEMATIC BASKETS & SPREADS BAR */}
+        {(baskets.length > 0 || spreads) && (
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 12px", display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 9.5, fontFamily: "var(--mono)" }}>
+            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+              <span style={{ color: "var(--text-muted)", fontWeight: 700 }}>THEMATIC BASKETS:</span>
+              {baskets.map((b) => (
+                <span key={b.basket_id} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "2px 6px", borderRadius: 2, color: b.average_1d_return >= 0 ? "var(--accent-teal)" : "var(--accent-red)" }}>
+                  {b.basket_name}: {b.average_1d_return >= 0 ? "+" : ""}{b.average_1d_return}% [{b.regime.replace("_VOLATILITY", "")}]
+                </span>
+              ))}
+            </div>
+            {spreads && (
+              <div style={{ display: "flex", gap: 10, color: "var(--text-secondary)" }}>
+                {spreads.brent_wti_spread_usd != null && (
+                  <span>BRENT-WTI SPREAD: <strong style={{ color: "var(--text-primary)" }}>${spreads.brent_wti_spread_usd}/bbl</strong></span>
+                )}
+                {spreads.gold_silver_ratio != null && (
+                  <span>GOLD/SILVER RATIO: <strong style={{ color: "var(--text-primary)" }}>{spreads.gold_silver_ratio}</strong></span>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
       </div>
     </Layout>
