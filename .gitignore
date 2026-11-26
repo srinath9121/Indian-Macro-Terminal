@@ -25,6 +25,7 @@ outputs/*.json
 .pytest_cache/
 
 # Data & ML Artifacts
+*.db
 models/*.pkl
 models/*.joblib
 data/raw/

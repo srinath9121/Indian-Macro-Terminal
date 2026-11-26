@@ -29,6 +29,7 @@ evidence retrieval, calculation ledgers, and alert engines.
 """
 
 import logging
+import math
 from datetime import datetime, timezone
 from typing import Dict, List, Any, Optional
 import dataclasses

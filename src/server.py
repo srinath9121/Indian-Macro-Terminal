@@ -39,9 +39,7 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 from src.model_engine import (
-    validate_inputs, classify_macro_regime, compute_layer_scores,
-    compute_final_score, generate_decision, build_trace,
-    run_model_pipeline, causal_chain_explain
+    validate_inputs, classify_macro_regime, run_model_pipeline
 )
 
 # ─────────────────────────────────────────────────────

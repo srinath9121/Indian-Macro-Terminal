@@ -6,7 +6,7 @@ import {
 } from 'recharts';
 import Layout from '../components/layout/Layout';
 import ResearchDesk from '../components/intel/ResearchDesk';
-import { safeFetch } from '../utils/api';
+import { fetchApi as safeFetch } from '../services/api';
 import { telemetryStream } from '../services/telemetryStream';
 
 /** Theme-aware custom tooltip */
