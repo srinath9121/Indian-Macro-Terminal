@@ -245,7 +245,7 @@ html, body, #root {
   --sk-r: 8px;
   --sk-bw: 1.5px;
   --sk-sh: none;
-  --sk-z: 40;
+  --sk-z: 60;
   background-color: var(--bg-base);
   background-image: none;
   color: var(--text-primary);
