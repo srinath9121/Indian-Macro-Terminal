@@ -54,11 +54,18 @@ function PageLoader() {
 }
 
 export default function App() {
-  const [booted, setBooted] = useState(false);
+  const [booted, setBooted] = useState(() => {
+    try { return sessionStorage.getItem("imt_booted") === "1"; } catch { return false; }
+  });
+
+  const handleBootReady = () => {
+    try { sessionStorage.setItem("imt_booted", "1"); } catch {}
+    setBooted(true);
+  };
 
   return (
     <BrowserRouter>
-      {!booted && <TerminalBootScreen onReady={() => setBooted(true)} />}
+      {!booted && <TerminalBootScreen onReady={handleBootReady} />}
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* CORE */}
