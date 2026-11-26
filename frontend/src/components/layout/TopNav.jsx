@@ -575,6 +575,7 @@ export default function TopNav() {
                 <Search size={15} className="text-accent-teal mr-2.5 shrink-0" />
                 <div className="flex-1 min-w-0 mr-2">
                   <SakugaInput
+                    ref={searchInputRef}
                     label="Command Palette Search"
                     type="search"
                     value={searchQuery}

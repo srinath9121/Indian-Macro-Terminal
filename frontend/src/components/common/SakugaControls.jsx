@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useCallback } from "react";
+import React, { useEffect, useRef, useCallback, forwardRef, useImperativeHandle } from "react";
 
-export function SakugaInput({
+export const SakugaInput = forwardRef(function SakugaInput({
   id,
   label = "",
   placeholder = "",
@@ -12,8 +12,18 @@ export function SakugaInput({
   onKeyDown,
   style,
   className = "",
-}) {
+}, forwardedRef) {
   const ref = useRef(null);
+
+  useImperativeHandle(forwardedRef, () => ({
+    focus: () => {
+      const inner = ref.current?.shadowRoot?.querySelector("input");
+      if (inner) inner.focus();
+      else ref.current?.focus?.();
+    },
+    get value() { return ref.current?.value ?? ""; },
+    set value(v) { if (ref.current) ref.current.value = v; },
+  }), []);
 
   useEffect(() => {
     if (ref.current && ref.current.value !== value) {
@@ -57,7 +67,7 @@ export function SakugaInput({
       style={style}
     />
   );
-}
+});
 
 export function SakugaProgress({ label = "Loading", progress = 0, onDone, className = "" }) {
   const ref = useRef(null);
