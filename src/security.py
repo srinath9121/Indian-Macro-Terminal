@@ -241,7 +241,12 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # Basic Content Security Policy
         if "content-security-policy" not in response.headers:
             response.headers["Content-Security-Policy"] = (
-                "default-src 'self'; frame-ancestors 'none';"
+                "default-src 'self'; "
+                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+                "font-src 'self' https://fonts.gstatic.com data:; "
+                "img-src 'self' data: https:; "
+                "connect-src 'self' wss: https:; "
+                "frame-ancestors 'none';"
             )
 
         # Log into continuous audit telemetry (safeguarded)
