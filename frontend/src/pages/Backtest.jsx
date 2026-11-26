@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import {
   Area, XAxis, YAxis, Tooltip,
@@ -50,17 +50,35 @@ export default function Backtest() {
   const [data, setData] = useState(null);
   const [events, setEvents] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [fetchProgress, setFetchProgress] = useState(0);
+  const progressRef = useRef(null);
   const [scrubIndex, setScrubIndex] = useState(0);
 
   useEffect(() => {
+    setFetchProgress(0.15); // handshake
     safeFetch('/warning/api/backtest/hindenburg').then(resp => {
+      setFetchProgress(0.7); // data arrived
       if (resp?.data && resp.data.length > 0) {
         setData(resp.data);
         setEvents(resp.events || []);
         setScrubIndex(resp.data.length - 1);
       }
+      setFetchProgress(0.95);
     }).catch(e => console.error('Backtest fetch failed:', e))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setFetchProgress(1);
+      });
+
+    // Listen for sakuga:done to clear loading
+    const checkReady = setInterval(() => {
+      if (progressRef.current) {
+        const handler = () => { setLoading(false); };
+        progressRef.current.addEventListener("sakuga:done", handler, { once: true });
+        clearInterval(checkReady);
+      }
+    }, 50);
+    // Safety fallback
+    const safety = setTimeout(() => { setLoading(false); clearInterval(checkReady); }, 8000);
 
     // Connect to live telemetry stream to keep the latest session price synchronized
     const unsubscribe = telemetryStream.subscribe((stream) => {
@@ -78,8 +96,28 @@ export default function Backtest() {
       });
     });
 
-    return () => unsubscribe();
+    return () => { unsubscribe(); clearInterval(checkReady); clearTimeout(safety); };
   }, []);
+
+  /* Sync progress to sakuga-progress element */
+  useEffect(() => {
+    if (progressRef.current && typeof progressRef.current.set === "function") {
+      progressRef.current.set(fetchProgress);
+    }
+  }, [fetchProgress]);
+
+  if (loading) {
+    return (
+      <Layout>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "60vh", gap: 16 }}>
+          <sakuga-progress ref={progressRef} label="Running historical backtest" style={{ "--sk-progress-width": "280px" }} />
+          <span style={{ color: "var(--text-muted)", fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", marginTop: 16 }}>
+            LOADING BACKTEST DATA
+          </span>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>

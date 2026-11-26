@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import { Link } from "react-router-dom";
@@ -91,6 +91,7 @@ export default function Evidence() {
   const [ragResponse, setRagResponse] = useState(null);
   const [selectedChunk, setSelectedChunk] = useState(null);
   const [diagnostics, setDiagnostics] = useState(null);
+  const ragProgressRef = useRef(null);
 
   useEffect(() => {
     async function loadLiveEvidence() {
@@ -135,6 +136,8 @@ export default function Evidence() {
     if (!ragQuery.trim()) return;
 
     setIsSearching(true);
+    if (ragProgressRef.current?.reset) ragProgressRef.current.reset();
+    if (ragProgressRef.current?.set) ragProgressRef.current.set(0.2);
     try {
       const payload = {
         query: ragQuery,
@@ -151,6 +154,7 @@ export default function Evidence() {
       });
 
       setRagResponse(res);
+      if (ragProgressRef.current?.set) ragProgressRef.current.set(0.9);
       if (res?.results?.length > 0) {
         setSelectedChunk(res.results[0]);
       } else {
@@ -159,6 +163,7 @@ export default function Evidence() {
     } catch (err) {
       console.error("Retrieval failed:", err);
     } finally {
+      if (ragProgressRef.current?.set) ragProgressRef.current.set(1);
       setIsSearching(false);
     }
   }
@@ -446,6 +451,13 @@ export default function Evidence() {
                 </button>
               </div>
             </form>
+
+            {/* Sakuga progress bar during retrieval */}
+            {isSearching && (
+              <div style={{ display: "flex", justifyContent: "center", padding: "12px 0" }}>
+                <sakuga-progress ref={ragProgressRef} label="Retrieving evidence from corpus" style={{ "--sk-progress-width": "240px" }} />
+              </div>
+            )}
 
             {/* DIAGNOSTIC / BENCHMARK BAR */}
             {diagnostics && (

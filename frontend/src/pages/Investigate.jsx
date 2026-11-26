@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useRef } from "react";
 import Layout from "../components/layout/Layout";
 import { ACTIVE_CASE, CASE_QUEUE, ESTIMATIVE_BANDS, estimativeWord } from "../components/intel/investigationCases";
 import { fetchApi } from "../services/api";
@@ -471,11 +471,24 @@ export default function Investigate() {
   const [inspectTargetId, setInspectTargetId] = useState(null);
   const [runNote, setRunNote] = useState(null);
   const [running, setRunning] = useState(false);
+  const invProgressRef = useRef(null);
+
+  /* Sync sakuga-progress to running state */
+  useEffect(() => {
+    const el = invProgressRef.current;
+    if (!el || typeof el.set !== "function") return;
+    if (running) {
+      el.reset?.();
+      el.set(0.3);
+    }
+  }, [running]);
 
   const onRun = async (queryText) => {
     setRunning(true);
     setRunNote("Executing 12-step analytical investigation pipeline...");
+    if (invProgressRef.current?.set) invProgressRef.current.set(0.15);
     try {
+      if (invProgressRef.current?.set) invProgressRef.current.set(0.4);
       const q = typeof queryText === "string" ? queryText : "Why is India risk increasing today?";
       const res = await fetchApi(`/investigator/query?q=${encodeURIComponent(q)}`);
       if (res && (res.assessment || res.answer)) {
@@ -526,6 +539,7 @@ export default function Investigate() {
     } catch (err) {
       setRunNote(`Investigation error: ${err.message}`);
     } finally {
+      if (invProgressRef.current?.set) invProgressRef.current.set(1);
       setRunning(false);
     }
   };
@@ -545,6 +559,11 @@ export default function Investigate() {
       <FocusCtx.Provider value={{ focus, setFocus }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <CaseHeader c={c} runNote={runNote} onRun={onRun} />
+          {running && (
+            <div style={{ display: "flex", justifyContent: "center", padding: "12px 0" }}>
+              <sakuga-progress ref={invProgressRef} label="Running investigation pipeline" style={{ "--sk-progress-width": "260px" }} />
+            </div>
+          )}
 
           <div className="grid-12">
             {/* Left rail */}

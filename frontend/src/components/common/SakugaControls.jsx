@@ -1,4 +1,32 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useCallback } from "react";
+
+export function SakugaProgress({ label = "Loading", progress = 0, onDone, className = "" }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (ref.current && typeof ref.current.set === "function") {
+      ref.current.set(progress);
+    }
+  }, [progress]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !onDone) return;
+    const handler = () => onDone();
+    el.addEventListener("sakuga:done", handler);
+    return () => el.removeEventListener("sakuga:done", handler);
+  }, [onDone]);
+
+  const reset = useCallback(() => {
+    if (ref.current && typeof ref.current.reset === "function") {
+      ref.current.reset();
+    }
+  }, []);
+
+  return (
+    <sakuga-progress ref={ref} label={label} class={className} />
+  );
+}
 
 export function SakugaTabs({ label = "Tabs", value, options = [], onChange, className = "" }) {
   const ref = useRef(null);

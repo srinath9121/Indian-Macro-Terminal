@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import TerminalDisclaimerManager from "./components/ui/TerminalDisclaimerManager";
+import TerminalBootScreen from "./components/ui/TerminalBootScreen";
 
 // Eager load — always needed
 import Home from "./pages/Home";
@@ -36,21 +37,7 @@ function PageLoader() {
         gap: 14,
       }}
     >
-      <div style={{ display: "flex", gap: 6 }}>
-        {[0, 1, 2].map((i) => (
-          <span
-            key={i}
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: "50%",
-              background: "var(--accent-teal)",
-              display: "inline-block",
-              animation: `_pulse 1.2s ease-in-out ${i * 0.2}s infinite`,
-            }}
-          />
-        ))}
-      </div>
+      <sakuga-progress label="Loading module" style={{ "--sk-progress-width": "240px" }} />
       <span
         style={{
           color: "var(--text-muted)",
@@ -58,6 +45,7 @@ function PageLoader() {
           fontSize: 10,
           letterSpacing: "0.12em",
           textTransform: "uppercase",
+          marginTop: 16,
         }}
       >
         Loading Module
@@ -67,8 +55,11 @@ function PageLoader() {
 }
 
 export default function App() {
+  const [booted, setBooted] = useState(false);
+
   return (
     <BrowserRouter>
+      {!booted && <TerminalBootScreen onReady={() => setBooted(true)} />}
       <TerminalDisclaimerManager />
       <Suspense fallback={<PageLoader />}>
         <Routes>
