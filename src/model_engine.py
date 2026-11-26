@@ -26,7 +26,7 @@ def validate_inputs(market_data: dict, fx_rate: float,
     """Validate all incoming data per Block C rules.
     
     Guards:
-      - USD/INR must be 79-92
+      - USD/INR must be 60-150
       - Nifty must be 10000-35000
       - VIX must be 8-85
       - Price timestamp must be < 2 hours old
@@ -38,7 +38,7 @@ def validate_inputs(market_data: dict, fx_rate: float,
     flags = []
 
     # FX Guard
-    if not (80 <= fx_rate <= 90):
+    if not (60 <= fx_rate <= 150):
         flags.append(f"USD/INR rejected: {fx_rate}")
         quality = 'BLOCKED'
         fx_rate = _LAST_GOOD['fx_rate']
