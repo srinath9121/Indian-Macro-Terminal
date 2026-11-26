@@ -1,6 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense, useState } from "react";
-import TerminalDisclaimerManager from "./components/ui/TerminalDisclaimerManager";
 import TerminalBootScreen from "./components/ui/TerminalBootScreen";
 
 // Eager load — always needed
@@ -60,7 +59,6 @@ export default function App() {
   return (
     <BrowserRouter>
       {!booted && <TerminalBootScreen onReady={() => setBooted(true)} />}
-      <TerminalDisclaimerManager />
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* CORE */}
