@@ -1,6 +1,6 @@
 import React, { useState, useMemo, Fragment } from "react";
 import { Link } from "react-router-dom";
-import { SakugaTabs } from "../common/SakugaControls";
+import { SakugaTabs, SakugaInput } from "../common/SakugaControls";
 
 /**
  * InstitutionalTable - Calm Editorial System
@@ -97,12 +97,13 @@ export default function InstitutionalTable({
         {/* Search & Filter Controls */}
         <div className="flex items-center gap-2">
           {searchable && (
-            <input
-              type="text"
+            <SakugaInput
+              label="Search ticker"
               placeholder="Search ticker..."
+              type="search"
               value={filterText}
-              onChange={(e) => setFilterText(e.target.value)}
-              className="bg-surface-inset border border-border-subtle rounded px-2 py-1 text-xs font-mono text-text-primary placeholder:text-text-muted outline-none focus:border-border-accent w-28 sm:w-36 transition-colors"
+              onChange={(val) => setFilterText(val)}
+              style={{ "--sk-input-width": "150px" }}
             />
           )}
 

@@ -1,5 +1,64 @@
 import React, { useEffect, useRef, useCallback } from "react";
 
+export function SakugaInput({
+  id,
+  label = "",
+  placeholder = "",
+  type = "text",
+  value = "",
+  name,
+  onChange,
+  onInput,
+  onKeyDown,
+  style,
+  className = "",
+}) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (ref.current && ref.current.value !== value) {
+      ref.current.value = value ?? "";
+    }
+  }, [value]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const handleInput = () => {
+      const val = el.value ?? "";
+      onInput?.(val);
+      onChange?.(val);
+    };
+    const handleChange = () => {
+      onChange?.(el.value ?? "");
+    };
+    const handleKeyDown = (e) => {
+      onKeyDown?.(e);
+    };
+    el.addEventListener("input", handleInput);
+    el.addEventListener("change", handleChange);
+    el.addEventListener("keydown", handleKeyDown);
+    return () => {
+      el.removeEventListener("input", handleInput);
+      el.removeEventListener("change", handleChange);
+      el.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onInput, onChange, onKeyDown]);
+
+  return (
+    <sakuga-input
+      ref={ref}
+      id={id}
+      label={label}
+      placeholder={placeholder}
+      type={type}
+      name={name}
+      class={className}
+      style={style}
+    />
+  );
+}
+
 export function SakugaProgress({ label = "Loading", progress = 0, onDone, className = "" }) {
   const ref = useRef(null);
 

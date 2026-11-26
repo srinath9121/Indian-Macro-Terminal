@@ -3,6 +3,7 @@ import Layout from "../components/layout/Layout";
 import { ACTIVE_CASE, CASE_QUEUE, ESTIMATIVE_BANDS, estimativeWord } from "../components/intel/investigationCases";
 import { fetchApi } from "../services/api";
 import TrustInspector from "../components/intel/TrustInspector";
+import { SakugaInput } from "../components/common/SakugaControls";
 import { Search, FileText } from "lucide-react";
 
 /**
@@ -155,16 +156,14 @@ function CaseHeader({ c, runNote, onRun }) {
         <div style={{ minWidth: 0 }}>
           <Label>Investigation question</Label>
           <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-            <input
+            <SakugaInput
               id="inv-question"
+              label="Investigation question"
+              placeholder="Ask an investigation question..."
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(val) => setQ(val)}
               onKeyDown={(e) => { if (e.key === "Enter") onRun(q); }}
-              spellCheck={false}
-              style={{
-                flex: 1, minWidth: 0, background: C.inset, border: "1px solid var(--border-subtle)", borderRadius: 2,
-                color: "var(--text-primary)", fontFamily: "var(--sans)", fontSize: 12.5, padding: "6px 8px", outline: "none",
-              }}
+              style={{ flex: 1, minWidth: 0, "--sk-input-width": "100%" }}
             />
             <button
               id="inv-run"
