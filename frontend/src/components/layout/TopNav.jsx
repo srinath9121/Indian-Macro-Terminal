@@ -258,9 +258,14 @@ export default function TopNav() {
   }, [activeCategory.id]);
 
   useEffect(() => {
-    if (sakugaTabsRef.current && sakugaTabsRef.current.selected !== activeCategoryIndex) {
-      sakugaTabsRef.current.selected = activeCategoryIndex;
-    }
+    const syncSelected = () => {
+      if (sakugaTabsRef.current && sakugaTabsRef.current.selected !== activeCategoryIndex) {
+        sakugaTabsRef.current.selected = activeCategoryIndex;
+      }
+    };
+    syncSelected();
+    const raf = requestAnimationFrame(syncSelected);
+    return () => cancelAnimationFrame(raf);
   }, [activeCategoryIndex]);
 
   useEffect(() => {
