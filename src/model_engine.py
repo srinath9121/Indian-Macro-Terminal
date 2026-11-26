@@ -27,8 +27,8 @@ def validate_inputs(market_data: dict, fx_rate: float,
     
     Guards:
       - USD/INR must be 60-150
-      - Nifty must be 10000-35000
-      - VIX must be 8-85
+      - Nifty must be 5000-100000
+      - VIX must be 5-150
       - Price timestamp must be < 2 hours old
     
     Returns validated dict + data_quality: LIVE / STALE / BLOCKED.
@@ -47,7 +47,7 @@ def validate_inputs(market_data: dict, fx_rate: float,
 
     # Nifty Guard
     nifty = market_data.get('NIFTY', {}).get('price', 0)
-    if nifty and not (10000 <= nifty <= 35000):
+    if nifty and not (5000 <= nifty <= 100000):
         flags.append(f"Nifty rejected: {nifty}")
         quality = 'BLOCKED'
     elif nifty:
@@ -55,7 +55,7 @@ def validate_inputs(market_data: dict, fx_rate: float,
 
     # VIX Guard
     vix = market_data.get('INDIAVIX', {}).get('price', 0)
-    if vix and not (8 <= vix <= 85):
+    if vix and not (5 <= vix <= 150):
         flags.append(f"VIX rejected: {vix}")
         quality = 'STALE'
     elif vix:

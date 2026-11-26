@@ -2464,6 +2464,10 @@ async def api_fii_dii():
     try:
         res = await loop.run_in_executor(None, _nse.fetch_fii_dii)
         if res and 'fii' in res:
+            res.setdefault("provenance", {
+                "source": res.get("source", "NSE_FII_DII"),
+                "freshness": res.get("freshness", "LIVE"),
+            })
             set_cached("fii_dii", res, 300)
             return res
     except Exception as e:
@@ -2478,6 +2482,7 @@ async def api_fii_dii():
         "date": datetime.now(IST).strftime("%d %b %Y"),
         "note": "NSE API blocked on this server. Static file downloads are not affected.",
         "unavailable": True,
+        "provenance": {"source": "UNAVAILABLE", "freshness": "UNAVAILABLE"},
     }
     set_cached("fii_dii", res, 60)   # short TTL so it retries soon
     return res

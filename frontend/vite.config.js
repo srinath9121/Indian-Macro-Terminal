@@ -4,13 +4,15 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   build: {
+    chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
           'vendor-charts': ['recharts'],
           'vendor-motion': ['framer-motion'],
-          'vendor-globe': ['three', 'globe.gl', 'react-globe.gl'],
+          'vendor-three': ['three'],
+          'vendor-globe': ['globe.gl', 'react-globe.gl'],
         },
       },
     },
