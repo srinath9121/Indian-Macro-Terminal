@@ -1,157 +1,178 @@
 {
   "gainers": [
     {
-      "symbol": "HDFCBANK",
-      "price": 846.2,
-      "change": 28.4,
-      "pChange": 3.47,
-      "volume": 70441313
-    },
-    {
-      "symbol": "ICICIBANK",
-      "price": 1640.0,
-      "change": 54.5,
-      "pChange": 3.44,
-      "volume": 15384079
-    },
-    {
-      "symbol": "ITC",
-      "price": 309.25,
-      "change": 8.25,
-      "pChange": 2.74,
-      "volume": 17175787
+      "symbol": "TCS",
+      "price": 2640.3,
+      "change": 123.0,
+      "pChange": 4.89,
+      "volume": 3271968
     },
     {
       "symbol": "INFY",
-      "price": 1130.0,
-      "change": 26.6,
-      "pChange": 2.41,
-      "volume": 16673075
+      "price": 1183.0,
+      "change": 53.0,
+      "pChange": 4.69,
+      "volume": 10012843
     },
     {
-      "symbol": "TCS",
-      "price": 2517.3,
-      "change": 57.3,
-      "pChange": 2.33,
-      "volume": 5532547
+      "symbol": "WIPRO",
+      "price": 196.54,
+      "change": 7.49,
+      "pChange": 3.96,
+      "volume": 18702921
+    },
+    {
+      "symbol": "HDFCBANK",
+      "price": 862.0,
+      "change": 15.8,
+      "pChange": 1.87,
+      "volume": 32944475
+    },
+    {
+      "symbol": "RELIANCE",
+      "price": 1396.2,
+      "change": 22.3,
+      "pChange": 1.62,
+      "volume": 12170985
     }
   ],
   "losers": [
     {
-      "symbol": "BHARTIARTL",
-      "price": 2117.5,
-      "change": -11.0,
-      "pChange": -0.52,
-      "volume": 3946690
+      "symbol": "ICICIBANK",
+      "price": 1611.0,
+      "change": -29.0,
+      "pChange": -1.77,
+      "volume": 8936852
     },
     {
-      "symbol": "ADANIENT",
-      "price": 2668.5,
-      "change": -9.4,
-      "pChange": -0.35,
-      "volume": 1734926
+      "symbol": "TITAN",
+      "price": 4631.1,
+      "change": -55.5,
+      "pChange": -1.18,
+      "volume": 1519538
+    },
+    {
+      "symbol": "ADANIPORTS",
+      "price": 1911.3,
+      "change": -15.0,
+      "pChange": -0.78,
+      "volume": 6749836
+    },
+    {
+      "symbol": "ITC",
+      "price": 307.0,
+      "change": -2.25,
+      "pChange": -0.73,
+      "volume": 12534210
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "price": 2102.5,
+      "change": -15.0,
+      "pChange": -0.71,
+      "volume": 3626541
     }
   ],
   "universe": [
     {
-      "symbol": "HDFCBANK",
-      "price": 846.2,
-      "change": 28.4,
-      "pChange": 3.47,
-      "volume": 70441313
-    },
-    {
-      "symbol": "ICICIBANK",
-      "price": 1640.0,
-      "change": 54.5,
-      "pChange": 3.44,
-      "volume": 15384079
-    },
-    {
-      "symbol": "ITC",
-      "price": 309.25,
-      "change": 8.25,
-      "pChange": 2.74,
-      "volume": 17175787
+      "symbol": "TCS",
+      "price": 2640.3,
+      "change": 123.0,
+      "pChange": 4.89,
+      "volume": 3271968
     },
     {
       "symbol": "INFY",
-      "price": 1130.0,
-      "change": 26.6,
-      "pChange": 2.41,
-      "volume": 16673075
-    },
-    {
-      "symbol": "TCS",
-      "price": 2517.3,
-      "change": 57.3,
-      "pChange": 2.33,
-      "volume": 5532547
-    },
-    {
-      "symbol": "SUNPHARMA",
-      "price": 1901.0,
-      "change": 41.0,
-      "pChange": 2.2,
-      "volume": 2313163
-    },
-    {
-      "symbol": "RELIANCE",
-      "price": 1373.9,
-      "change": 22.9,
-      "pChange": 1.7,
-      "volume": 20022652
-    },
-    {
-      "symbol": "LT",
-      "price": 4156.0,
-      "change": 56.1,
-      "pChange": 1.37,
-      "volume": 1202556
+      "price": 1183.0,
+      "change": 53.0,
+      "pChange": 4.69,
+      "volume": 10012843
     },
     {
       "symbol": "WIPRO",
-      "price": 189.05,
-      "change": 1.76,
-      "pChange": 0.94,
-      "volume": 22745716
+      "price": 196.54,
+      "change": 7.49,
+      "pChange": 3.96,
+      "volume": 18702921
+    },
+    {
+      "symbol": "HDFCBANK",
+      "price": 862.0,
+      "change": 15.8,
+      "pChange": 1.87,
+      "volume": 32944475
+    },
+    {
+      "symbol": "RELIANCE",
+      "price": 1396.2,
+      "change": 22.3,
+      "pChange": 1.62,
+      "volume": 12170985
+    },
+    {
+      "symbol": "SUNPHARMA",
+      "price": 1915.7,
+      "change": 14.7,
+      "pChange": 0.77,
+      "volume": 1653879
     },
     {
       "symbol": "SBIN",
-      "price": 1138.15,
-      "change": 5.5,
-      "pChange": 0.49,
-      "volume": 8814380
-    },
-    {
-      "symbol": "ADANIPORTS",
-      "price": 1926.3,
-      "change": 7.3,
-      "pChange": 0.38,
-      "volume": 1326019
-    },
-    {
-      "symbol": "TITAN",
-      "price": 4686.6,
-      "change": 6.6,
-      "pChange": 0.14,
-      "volume": 913889
+      "price": 1136.65,
+      "change": -1.5,
+      "pChange": -0.13,
+      "volume": 7994315
     },
     {
       "symbol": "ADANIENT",
-      "price": 2668.5,
-      "change": -9.4,
-      "pChange": -0.35,
-      "volume": 1734926
+      "price": 2660.0,
+      "change": -8.5,
+      "pChange": -0.32,
+      "volume": 1623673
+    },
+    {
+      "symbol": "LT",
+      "price": 4132.1,
+      "change": -23.9,
+      "pChange": -0.58,
+      "volume": 997930
     },
     {
       "symbol": "BHARTIARTL",
-      "price": 2117.5,
-      "change": -11.0,
-      "pChange": -0.52,
-      "volume": 3946690
+      "price": 2102.5,
+      "change": -15.0,
+      "pChange": -0.71,
+      "volume": 3626541
+    },
+    {
+      "symbol": "ITC",
+      "price": 307.0,
+      "change": -2.25,
+      "pChange": -0.73,
+      "volume": 12534210
+    },
+    {
+      "symbol": "ADANIPORTS",
+      "price": 1911.3,
+      "change": -15.0,
+      "pChange": -0.78,
+      "volume": 6749836
+    },
+    {
+      "symbol": "TITAN",
+      "price": 4631.1,
+      "change": -55.5,
+      "pChange": -1.18,
+      "volume": 1519538
+    },
+    {
+      "symbol": "ICICIBANK",
+      "price": 1611.0,
+      "change": -29.0,
+      "pChange": -1.77,
+      "volume": 8936852
     }
   ],
   "freshness": "EOD_SNAPSHOT",
-  "timestamp": "2026-11-26T19:40:24.052452+00:00"
+  "timestamp": "2026-11-27T19:30:20.124608+00:00"
 }
