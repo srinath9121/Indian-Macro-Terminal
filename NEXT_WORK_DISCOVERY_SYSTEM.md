@@ -30,7 +30,7 @@ EVERY WEEK OPERATING LOOP:
 
 ## 2. Research Debt Evaluation Paradigm
 
-Every yellow item in [`FINAL_RESEARCH_DEBT_REGISTER.md`](file:///c:/Users/VF/indian-macro-terminal/FINAL_RESEARCH_DEBT_REGISTER.md) is a **research question**, not automatically a coding task.
+Every yellow item in [`FINAL_RESEARCH_DEBT_REGISTER.md`](./FINAL_RESEARCH_DEBT_REGISTER.md) is a **research question**, not automatically a coding task.
 
 Before modifying engines or code for a yellow debt:
 1. **Formulate the Hypothesis:** Is the current heuristic or threshold actually causing real-world degradation?

@@ -3,7 +3,17 @@
 frontend/node_modules
 **/__pycache__
 **/*.pyc
+# Keep local environment files and credentials out of build contexts.
 .env
+.env.*
+*.env
+*.env.*
+**/.env
+**/.env.*
+**/*.env
+**/*.env.*
+.envrc
+**/.envrc
 Dockerfile
 render.yaml
 railway.json
