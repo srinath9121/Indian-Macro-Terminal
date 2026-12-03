@@ -139,6 +139,6 @@ Provider availability, update frequency, and coverage vary by dataset. A live AP
 
 Many outputs are screening measures, historical associations, or heuristic summaries. They should not be read as proof of causality or as investment instructions. The repository's `FINAL_RESEARCH_DEBT_REGISTER.md` documents known analytical limitations, and `NEXT_WORK_DISCOVERY_SYSTEM.md` describes the evidence required before changing those methods.
 
-## Project conventions
+## Research and model changes
 
-Read `AGENTS.md` before changing the interface. It defines the terminal's visual and interaction constraints. For research or model changes, follow the evaluation process in `NEXT_WORK_DISCOVERY_SYSTEM.md`.
+Before changing research or model behavior, follow the evaluation process in `NEXT_WORK_DISCOVERY_SYSTEM.md`.
