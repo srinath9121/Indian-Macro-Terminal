@@ -1,5 +1,5 @@
 ---
-title: India Macro Intelligence Terminal
+title: India Macro Terminal
 emoji: 🦅
 colorFrom: red
 colorTo: gray
@@ -8,151 +8,147 @@ app_port: 7860
 pinned: false
 ---
 
-# India Intelligence Terminal
+# India Macro Terminal
 
-> Institutional economic, geopolitical, and cross-asset market intelligence platform for the Indian financial ecosystem. Built on a **Calm Editorial** design philosophy with verifiable evidence ledgers, deterministic transmission pipelines, and free-tier deployment resilience.
+India Macro Terminal is a web workstation for exploring Indian market, macroeconomic, and geopolitical data. It combines provider data, stored datasets, and analytical models in one interface.
 
----
+The application is for research and monitoring. It does not place trades, and a displayed value is not necessarily a live exchange quote. Check each screen's timestamp, freshness, source, and methodology before relying on a result.
 
-## Highlights & System Architecture
+## How the system works
 
-The **India Intelligence Terminal** bridges Indian macro indicators (RBI liquidity, G-Sec yield curves, CPI dynamics), geopolitical intelligence streams (GDELT), deterministic economic transmission channels, and live market flows (NSE equities, derivatives, institutional positioning).
+1. The FastAPI service in `src/server.py` collects and serves data through HTTP endpoints and the `/ws/feed` WebSocket.
+2. The React application in `frontend/` reads the API. It uses WebSocket updates when available and falls back to HTTP polling.
+3. For selected datasets, the browser can use JSON snapshots in `frontend/public/data/` when the API is unavailable.
 
-- **Design Philosophy**: *"Bloomberg Terminal + Intelligence Analyst Workstation + Scientific Instrument"*. Strict adherence to tabular numeric alignment (`tabular-nums`), high informational density, zero consumer SaaS bloat, and muted semantic market tones.
-- **Decision Engine (Home Overview)**:
-  - **Action vs. Wait Barometer**: Real-time VIX regime and crude landed-cost synthesis generating tactical deployment vs. hedging bias.
-  - **Crude & FX Pass-Through Matrix**: Direct sector sensitivity mapping (Paints/Tyres margin squeeze vs. IT/Pharma exporter tailwinds vs. Upstream energy windfall risk).
-  - **Institutional Flow Divergence Radar**: FII vs. DII cash flow divergence tracker with automated absorption signal analysis.
-  - **Pre-Market Catalyst Desk (8:45 AM IST)**: Overnight GIFT Nifty implied opening delta, US 10Y yield, DXY, and Brent shifts relative to the previous 3:30 PM IST cash close.
-- **Continuous Market Telemetry**: Seamless infinite ticker marquee with direction-aware mini-sparklines (green upward / red downward) and calibrated INR benchmarks.
-- **Verifiable Forensics**: Point-in-time citation engine, anti-spoofing contradiction detector, and epistemic state audit trails.
-- **Free-Tier Deployment Hardening**:
-  - Automated post-market EOD sync via GitHub Actions (`scripts/sync_eod_data.py`).
-  - Render 512MB RAM optimization (consolidated polling loop, dynamic market-hour intervals, explicit garbage collection).
-  - Vercel SPA rewrites and graceful static snapshot hydration during backend cold-starts.
+The snapshot fallback is limited to the datasets configured in `frontend/src/services/api.js`; it does not replace the full API.
 
----
+## What is in the application
 
-## Terminal Desks
+- **Overview and markets** — market overview, indices, movers, and market pulse.
+- **Macro and transmission** — macro indicators, RBI-related views, exposure analysis, commodities, and transmission paths.
+- **Risk and events** — geopolitical events, anomalies, alerts, and the risk radar.
+- **Research** — evidence, investigation, backtesting, and Adani intelligence views.
 
-| Desk | Route | Purpose & Key Features |
-| :--- | :--- | :--- |
-| **Overview** | `/` | Action barometer, sector stress matrix, FII/DII flow divergence, and dominant intelligence hero. |
-| **Markets** | `/markets` | Top traded equities, unusual volume alerts, delivery accumulation, and F&O implied volatility metrics. |
-| **Market Pulse** | `/pulse` | Dislocation ledger, India Risk Score (IRS), volatility regime monitor, and net institutional flows. |
-| **Transmission** | `/transmission` | Deterministic 7-stage macro transmission topology from global catalysts to Indian assets. |
-| **Macro & RBI** | `/macro` | Sovereign yield curves, policy rate trajectory, systemic liquidity (LAF), and external spillovers. |
-| **Commodities** | `/commodities` | Crude, gold, agricultural inputs, and domestic landed-price conversion models. |
-| **Anomalies** | `/anomalies` | Multi-testing statistical anomaly scanner with Bonferroni & FDR correction. |
-| **AI Investigator** | `/investigate` | Hypothesis verification engine with strict citation trails and forensic evidence extraction. |
-| **Evidence Vault** | `/evidence` | Admissibility ratings, authority scoring, immutable provenance, and lineage inspection. |
-| **Global Risk** | `/geo-map` | 3D WebGL globe tracking maritime corridors, chokepoints, and regional stress heatmaps. |
-| **Adani Forensic Intel**| `/adani-intel` | Conglomerate debt surveillance, governance lineage, and structural risk models. |
-| **Risk Radar** | `/risk-radar` | Multi-Factor Stress Index (IMSI) combining liquidity, currency, and systemic indicators. |
-| **Regime Backtest** | `/backtest` | Historical macro shock backtester across prior monetary and geopolitical episodes. |
-| **Live Alerts** | `/alerts` | Parametric surveillance rule engine with audio triggers and severity classification. |
+The browser routes are declared in `frontend/src/App.jsx`. The API routes are declared in `src/server.py`.
 
----
+## Repository map
 
-## Tech Stack
+| Path | Purpose |
+| --- | --- |
+| `src/` | FastAPI application and backend engines |
+| `frontend/` | React application, Vite configuration, and static assets |
+| `frontend/public/data/` | Static JSON snapshots used by selected frontend fallbacks |
+| `data/` | Backend data files |
+| `tests/` | Python backend tests |
+| `scripts/sync_eod_data.py` | End-of-day dataset synchronization script |
+| `.github/workflows/eod_market_sync.yml` | Scheduled EOD synchronization workflow |
+| `Dockerfile`, `render.yaml` | Container and Render deployment configuration |
 
-- **Frontend**:
-  - React 18, Vite, React Router 7
-  - Tailwind CSS + Calm Editorial design tokens
-  - Recharts, Three.js, React Three Fiber, React-Globe.gl
-  - Zustand (state management & streaming telemetry cache)
-  - Lucide React (feather-style monoline iconography)
-- **Backend**:
-  - Python 3.11+, FastAPI, Uvicorn
-  - Async IO & thread pool execution
-  - SQLite with WAL mode, busy timeouts, and vector search capabilities
-  - `yfinance`, Requests, GDELT API with persistent fallbacks
-- **CI / CD & Deployment**:
-  - GitHub Actions (Scheduled EOD Market Sync at 3:45 PM & 7:45 PM IST Mon–Fri)
-  - Vercel (React Vite SPA with rewrites)
-  - Render (FastAPI Web Service with 512MB RAM guardrails)
+## Run locally
 
----
+### Requirements
 
-## Local Setup & Development
+- Python 3.11
+- Node.js 20 and npm
 
-### 1. Prerequisites
-- Python 3.11 or newer
-- Node.js 18+ and `npm`
+### Start the API
 
-### 2. Backend Installation
+From the repository root:
+
 ```bash
-# From repository root
-python -m venv venv
+python -m venv .venv
+```
 
-# Activate virtual environment
-# Windows:
-.\venv\Scripts\Activate.ps1
-# macOS / Linux:
-source venv/bin/activate
+Activate the environment, then install the Python dependencies:
 
-# Install dependencies
-pip install -r requirements.txt
+```bash
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
 
-# Launch FastAPI backend
+# macOS or Linux
+source .venv/bin/activate
+
+python -m pip install -r requirements.txt
 python -m uvicorn src.server:app --host 127.0.0.1 --port 8001
 ```
-*Backend runs on `http://127.0.0.1:8001` (Health endpoint: `http://127.0.0.1:8001/health`).*
 
-### 3. Frontend Installation
+The API health endpoint is [http://127.0.0.1:8001/health](http://127.0.0.1:8001/health). FastAPI's interactive API documentation is at [http://127.0.0.1:8001/docs](http://127.0.0.1:8001/docs).
+
+### Start the frontend
+
+In a second terminal:
+
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
-*Frontend terminal runs on `http://localhost:5173` with automatic proxy routing to the backend.*
 
----
+Open the local URL printed by Vite, usually [http://localhost:5173](http://localhost:5173). The Vite development server proxies `/api` and `/ws` requests to the API on port 8001.
 
-## Production Build & Verification
+## Configuration
 
-### Frontend Build
+For local development, no frontend URL variables are needed: the frontend uses its own origin, and Vite proxies requests to the API.
+
+For a separately hosted frontend and API, set these variables when building the frontend:
+
+| Variable | Purpose |
+| --- | --- |
+| `VITE_API_BASE_URL` | Base URL for HTTP API requests. Leave empty to use the current origin. |
+| `VITE_WS_BASE_URL` | Optional WebSocket base URL. If omitted, the app derives it from `VITE_API_BASE_URL` or the current origin. |
+| `VITE_TERMINAL_API_KEY` | Optional key sent by the frontend when the backend requires API authentication. |
+
+The backend reads `TERMINAL_API_KEY` and `ALLOWED_ORIGINS`; `ALLOW_ALL_ORIGINS` can disable the origin allowlist. Values prefixed with `VITE_` are included in the browser build and are visible to users. Do not put a private credential in a `VITE_` variable. If a protected API needs a secret, keep it behind a server-side proxy or another server-side authentication layer.
+
+## Build and checks
+
+Build the frontend:
+
 ```bash
 cd frontend
+npm ci
 npm run build
 ```
 
-### Backend Test Suite
+Run the frontend tests:
+
 ```bash
-# Run AI investigator and commodity verification tests
-python -m pytest tests/test_ai_investigator.py tests/test_commodity_intelligence.py
+cd frontend
+npm test
 ```
 
-### EOD Market Sync Test
+Run the Python tests from the repository root. Install `pytest` in the active environment if it is not already available:
+
 ```bash
-python scripts/sync_eod_data.py
+python -m pip install pytest
+python -m pytest
 ```
 
----
+## Deployment
 
-## Deployment Architecture
+### Render
 
-- **Frontend (Vercel)**:
-  - Root directory: `frontend/`
-  - Output directory: `dist/`
-  - Rewrites handled via `frontend/vercel.json` for seamless client-side routing.
-  - Environment variables: `VITE_API_BASE_URL` and `VITE_WS_BASE_URL` (optional in monolithic proxy mode).
-- **Backend (Render)**:
-  - Build command: `pip install -r requirements.txt`
-  - Start command: `python -m uvicorn src.server:app --host 0.0.0.0 --port $PORT`
-  - Memory optimizations ensure steady operation within 512MB RAM.
+The `render.yaml` Blueprint builds the frontend and installs the Python dependencies in one service. It starts the FastAPI application with Uvicorn and checks `/health`.
 
----
+### Docker / Hugging Face Spaces
 
-## Contributing & Directives
+The root `Dockerfile` builds the frontend, copies its output into the backend image, and starts the combined application on port 7860. The README metadata at the top configures Hugging Face Spaces to use this Docker setup.
 
-All components adhere to the project's **Design & Agent Directives**:
-- Never use neon cyberpunk gradients, glassmorphism, or artificial sci-fi widgets.
-- Always enforce `tabular-nums` (`tabular-price`) for every currency, percentage, and ratio.
-- Keep copy institutional, analytical, and plain-English.
+```bash
+docker build -t india-macro-terminal .
+docker run --rm -p 7860:7860 india-macro-terminal
+```
 
----
+### Vercel frontend
 
-## License
+The `frontend/vercel.json` file provides SPA route rewrites for a frontend-only Vercel deployment. When using this option, deploy the API separately, set the frontend API/WebSocket URLs at build time, and configure the backend's allowed origins for the deployed frontend.
 
-MIT License. Designed for institutional researchers, macro analysts, and risk desks.
+## Data and interpretation
+
+Provider availability, update frequency, and coverage vary by dataset. A live API response, a periodically refreshed value, and a static snapshot are different kinds of evidence. The interface and backend include freshness, source, and methodology metadata where available; use those details to understand what a metric can and cannot support.
+
+Many outputs are screening measures, historical associations, or heuristic summaries. They should not be read as proof of causality or as investment instructions. The repository's `FINAL_RESEARCH_DEBT_REGISTER.md` documents known analytical limitations, and `NEXT_WORK_DISCOVERY_SYSTEM.md` describes the evidence required before changing those methods.
+
+## Project conventions
+
+Read `AGENTS.md` before changing the interface. It defines the terminal's visual and interaction constraints. For research or model changes, follow the evaluation process in `NEXT_WORK_DISCOVERY_SYSTEM.md`.
