@@ -1,13 +1,3 @@
----
-title: India Macro Terminal
-emoji: 🦅
-colorFrom: red
-colorTo: gray
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # India Macro Terminal
 
 India Macro Terminal is a web workstation for exploring Indian market, macroeconomic, and geopolitical data. It combines provider data, stored datasets, and analytical models in one interface.
