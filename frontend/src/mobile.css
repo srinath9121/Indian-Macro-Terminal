@@ -1,0 +1,106 @@
+/* Mobile ergonomics for the existing terminal layout. */
+@media (max-width: 767px) {
+  html,
+  body {
+    min-width: 320px;
+    overscroll-behavior-x: none;
+  }
+
+  #root {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  header {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  header > nav:first-of-type {
+    gap: 8px;
+    padding-inline:
+      max(12px, env(safe-area-inset-left))
+      max(12px, env(safe-area-inset-right));
+  }
+
+  header > nav:first-of-type [aria-controls="mobile-nav-drawer"] {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  header > nav:first-of-type > div:nth-child(2) {
+    min-width: 0;
+    flex: 1 1 0%;
+    margin-inline: 4px !important;
+  }
+
+  header > nav:first-of-type [aria-label="Open terminal search"] {
+    min-height: 44px;
+    padding-inline: 10px;
+  }
+
+  header > nav:nth-of-type(2) {
+    height: auto;
+    min-height: 44px;
+    gap: 8px;
+    padding-inline:
+      max(8px, env(safe-area-inset-left))
+      max(8px, env(safe-area-inset-right));
+  }
+
+  header > nav:nth-of-type(2) > div:first-child {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: 8px;
+  }
+
+  header > nav:nth-of-type(2) a {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    padding-inline: 10px;
+  }
+
+  .mobile-nav-drawer {
+    max-height: calc(100dvh - 4rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .mobile-nav-drawer a {
+    min-height: 44px;
+  }
+
+  .overflow-x-auto,
+  .table-scroll-container {
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: 12px;
+  }
+
+  main:not([style*="height: calc(100vh"]) {
+    padding-inline: 12px !important;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  header > nav:first-of-type {
+    padding-inline:
+      max(8px, env(safe-area-inset-left))
+      max(8px, env(safe-area-inset-right));
+  }
+
+  header > nav:first-of-type > div:nth-child(2) {
+    margin-inline: 0 !important;
+  }
+
+  header > nav:nth-of-type(2) > div:last-child {
+    margin-left: 6px;
+  }
+}
