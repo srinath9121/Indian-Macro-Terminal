@@ -8,7 +8,7 @@ import { SakugaInput } from "../common/SakugaControls";
 import {
   Home, TrendingUp, BarChart3, Globe, Flame, Shuffle,
   Activity, Search, Crosshair, Radio, FileText, Bell,
-  FlaskConical, Gauge, ShieldAlert, Sliders, X, Terminal
+  FlaskConical, Gauge, ShieldAlert, Sliders, X, Menu, Terminal
 } from "lucide-react";
 
 const fmtIdx = (v) => Number(v).toLocaleString("en-IN", { maximumFractionDigits: 1 });
@@ -324,9 +324,11 @@ export default function TopNav() {
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="md:hidden bg-surface-inset border border-border-subtle text-accent-teal font-mono text-xs px-2.5 py-1 rounded cursor-pointer flex items-center gap-1 mr-1"
-              aria-label="Toggle Navigation Menu"
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-drawer"
             >
-              <span>{mobileMenuOpen ? "✕" : "☰"}</span>
+              {mobileMenuOpen ? <X size={16} aria-hidden="true" /> : <Menu size={16} aria-hidden="true" />}
             </button>
 
             {/* Brand Logo */}
@@ -361,6 +363,7 @@ export default function TopNav() {
           <div className="flex items-center justify-center flex-1 max-w-sm mx-4">
             <button
               onClick={() => setCommandPaletteOpen(true)}
+              aria-label="Open terminal search"
               className="w-full flex items-center justify-between px-3 py-1.5 rounded bg-surface-inset border border-border-subtle hover:border-accent-teal/40 text-text-muted hover:text-text-primary transition-all cursor-pointer group text-xs"
               title="Quick Search (Ctrl + K)"
             >
@@ -491,12 +494,12 @@ export default function TopNav() {
                 className="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 md:hidden"
               />
 
-              <motion.div
+              <motion.nav
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.15 }}
-                className="md:hidden bg-surface border-b border-border-subtle shadow-xl max-h-[75vh] overflow-y-auto z-50 relative"
+                id="mobile-nav-drawer" aria-label="Mobile navigation" className="mobile-nav-drawer md:hidden bg-surface border-b border-border-subtle shadow-xl max-h-[75vh] overflow-y-auto z-50 relative"
               >
                 {NAV_CATEGORIES.map((cat) => (
                   <div key={cat.id} className="border-b border-border-subtle last:border-b-0">
@@ -543,7 +546,7 @@ export default function TopNav() {
                   </button>
                   <LiveClock />
                 </div>
-              </motion.div>
+              </motion.nav>
             </>
           )}
         </AnimatePresence>
