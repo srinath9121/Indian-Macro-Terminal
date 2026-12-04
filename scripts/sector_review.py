@@ -73,7 +73,7 @@ def main():
     now = datetime.now(timezone.utc)
     local = now.astimezone(ZoneInfo("Asia/Kolkata"))
     frame = yf.download([BENCHMARK, *SECTORS], period="1y", interval="1d",
-                        group_by="ticker", auto_adjust=False, progress=False)
+                        group_by="ticker", auto_adjust=False, progress=False, threads=False)
     prices = {}
     for symbol in [BENCHMARK, *SECTORS]:
         if symbol not in frame:
