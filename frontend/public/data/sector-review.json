@@ -1,4 +1,83 @@
 {
   "version": 1,
-  "observations": []
+  "observations": [
+    {
+      "symbol": "^CNXAUTO",
+      "name": "Auto",
+      "session": "2026-12-04",
+      "recorded_at": "2026-12-04T16:22:08.799271+00:00",
+      "close": 27954.099609375,
+      "market_close": 25698.900390625,
+      "observed": -0.621,
+      "expected": 0.103,
+      "residual": -0.725,
+      "beta": 1.0533,
+      "standardized": -0.75
+    },
+    {
+      "symbol": "^CNXFMCG",
+      "name": "FMCG",
+      "session": "2026-12-04",
+      "recorded_at": "2026-12-04T16:22:08.799271+00:00",
+      "close": 49210.1015625,
+      "market_close": 25698.900390625,
+      "observed": 0.838,
+      "expected": 0.169,
+      "residual": 0.669,
+      "beta": 0.8527,
+      "standardized": 0.71
+    },
+    {
+      "symbol": "^CNXMETAL",
+      "name": "Metal",
+      "session": "2026-12-04",
+      "recorded_at": "2026-12-04T16:22:08.799271+00:00",
+      "close": 11801.2001953125,
+      "market_close": 25698.900390625,
+      "observed": -0.191,
+      "expected": -0.109,
+      "residual": -0.082,
+      "beta": 0.8359,
+      "standardized": -0.07
+    },
+    {
+      "symbol": "^CNXPHARMA",
+      "name": "Pharma",
+      "session": "2026-12-04",
+      "recorded_at": "2026-12-04T16:22:08.799271+00:00",
+      "close": 29840.55078125,
+      "market_close": 25698.900390625,
+      "observed": -0.168,
+      "expected": 0.234,
+      "residual": -0.402,
+      "beta": 0.5254,
+      "standardized": -0.43
+    },
+    {
+      "symbol": "^CNXREALTY",
+      "name": "Realty",
+      "session": "2026-12-04",
+      "recorded_at": "2026-12-04T16:22:08.799271+00:00",
+      "close": 954.8499755859375,
+      "market_close": 25698.900390625,
+      "observed": 0.105,
+      "expected": 0.161,
+      "residual": -0.056,
+      "beta": 1.0933,
+      "standardized": -0.04
+    },
+    {
+      "symbol": "^CNXENERGY",
+      "name": "Energy",
+      "session": "2026-12-04",
+      "recorded_at": "2026-12-04T16:22:08.799271+00:00",
+      "close": 37027.94921875,
+      "market_close": 25698.900390625,
+      "observed": -0.615,
+      "expected": 0.007,
+      "residual": -0.622,
+      "beta": 0.5636,
+      "standardized": -0.68
+    }
+  ]
 }
