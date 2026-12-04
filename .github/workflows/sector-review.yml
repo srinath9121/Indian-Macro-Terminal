@@ -1,0 +1,45 @@
+name: Sector research review
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '45 14 * * 1-5'
+permissions:
+  contents: read
+concurrency:
+  group: sector-review-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: python -m unittest discover -s tests -p test_sector_review.py
+      - run: npm ci && npm run build
+        working-directory: frontend
+  record:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install yfinance
+      - run: python scripts/sector_review.py
+      - name: Publish dated observations
+        run: |
+          git add -- frontend/public/data/sector-review.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Record sector session and matured outcomes"
+          git push origin HEAD:main

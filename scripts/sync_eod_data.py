@@ -96,12 +96,7 @@ def fetch_indices_snapshot() -> Dict[str, Any]:
 
     # Fallback if yfinance failed or returned empty
     if not items:
-        items = [
-            {"name": "NIFTY 50", "symbol": "^NSEI", "value": 25144.30, "change": -155.05, "pChange": -0.61, "sparkline": [25300, 25250, 25200, 25180, 25144.3]},
-            {"name": "SENSEX", "symbol": "^BSESN", "value": 81592.45, "change": 318.55, "pChange": 0.39, "sparkline": [81200, 81350, 81400, 81500, 81592.45]},
-            {"name": "BANKNIFTY", "symbol": "^NSEBANK", "value": 51548.75, "change": 100.10, "pChange": 0.19, "sparkline": [51400, 51450, 51500, 51520, 51548.75]},
-            {"name": "INDIA VIX", "symbol": "^INDIAVIX", "value": 15.50, "change": -1.12, "pChange": -6.74, "sparkline": [16.8, 16.5, 16.2, 15.9, 15.5]}
-        ]
+        raise RuntimeError("No provider items available; retaining prior snapshot")
 
     return {
         "data": items,
@@ -140,15 +135,7 @@ def fetch_sectors_snapshot() -> Dict[str, Any]:
             logger.error(f"yfinance download failed for sectors: {e}")
 
     if not sectors:
-        sectors = [
-            {"sector": "IT", "name": "NIFTY IT", "pChange": 1.25, "value": 41850.20},
-            {"sector": "BANK", "name": "NIFTY BANK", "pChange": 0.19, "value": 51548.75},
-            {"sector": "AUTO", "name": "NIFTY AUTO", "pChange": -0.45, "value": 26120.40},
-            {"sector": "PHARMA", "name": "NIFTY PHARMA", "pChange": 0.82, "value": 22410.15},
-            {"sector": "ENERGY", "name": "NIFTY ENERGY", "pChange": -1.15, "value": 39850.60},
-            {"sector": "FMCG", "name": "NIFTY FMCG", "pChange": -0.30, "value": 61240.80},
-            {"sector": "METAL", "name": "NIFTY METAL", "pChange": 1.60, "value": 9480.30}
-        ]
+        raise RuntimeError("No provider sectors available; retaining prior snapshot")
 
     return {
         "sectors": sorted(sectors, key=lambda x: x["pChange"], reverse=True),
