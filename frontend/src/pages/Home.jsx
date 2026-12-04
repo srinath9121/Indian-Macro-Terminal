@@ -899,31 +899,26 @@ export default function Home() {
             {transmissionStages.length > 0 ? (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
-                  {transmissionStages.map((stage, index) => {
+                  {transmissionStages.map((stage) => {
                     const isSelected = selectedTransmissionStage === stage.key;
                     const preview = stage.nodes[0] || stage.summary || "No stage detail is specified in this snapshot.";
                     return (
-                      <Fragment key={stage.key}>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedTransmissionStage(isSelected ? null : stage.key)}
-                          aria-expanded={isSelected}
-                          className={"min-w-0 w-full rounded border p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-teal " +
-                            (isSelected
-                              ? "border-accent-teal bg-surface text-text-primary"
-                              : "border-border-subtle bg-surface hover:border-accent-teal/50")}
-                        >
-                          <span className="block text-[9px] font-mono font-bold tracking-wide text-accent-teal">{stage.label}</span>
-                          <span className="mt-1 block text-[11px] font-medium leading-relaxed text-text-primary break-words">{preview}</span>
-                          {stage.state && <span className="mt-2 inline-block text-[9px] font-mono uppercase text-text-muted">{stage.state}</span>}
-                        </button>
-                        {index < transmissionStages.length - 1 && (
-                          <span className="hidden xl:block self-center text-center text-text-muted" aria-hidden="true">→</span>
-                        )}
-                      </Fragment>
+                      <button
+                        key={stage.key}
+                        type="button"
+                        onClick={() => setSelectedTransmissionStage(isSelected ? null : stage.key)}
+                        aria-expanded={isSelected}
+                        className={"min-w-0 w-full rounded border p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-teal " +
+                          (isSelected
+                            ? "border-accent-teal bg-surface text-text-primary"
+                            : "border-border-subtle bg-surface hover:border-accent-teal/50")}
+                      >
+                        <span className="block text-[9px] font-mono font-bold tracking-wide text-accent-teal">{stage.label}</span>
+                        <span className="mt-1 block text-[11px] font-medium leading-relaxed text-text-primary break-words">{preview}</span>
+                        {stage.state && <span className="mt-2 inline-block text-[9px] font-mono uppercase text-text-muted">{stage.state}</span>}
+                      </button>
                     );
-                  })}
-                </div>
+                  })}                </div>
 
                 {selectedStage && (
                   <div className="mt-3 rounded border border-border-subtle bg-surface p-3" aria-live="polite">
