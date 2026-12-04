@@ -1,18 +1,10 @@
 import { useState, useEffect } from "react";
 import Layout from "../components/layout/Layout";
-import Sparkline from "../components/charts/Sparkline";
+import MarketBenchmarks from "../components/MarketBenchmarks";
 import InstitutionalTable from "../components/ui/InstitutionalTable";
 import { SakugaTabs } from "../components/common/SakugaControls";
 import { useTerminalStore } from "../store/useTerminalStore";
 import { fetchApi } from "../services/api";
-
-const MOCK_INDICES = [
-  { label: "NIFTY 50",       price: 24117.65, chg: 181.95, pct: 0.76,  spark: [23800, 23920, 23890, 24050, 24117.65] },
-  { label: "SENSEX",         price: 77496.36, chg: 609.45, pct: 0.79,  spark: [76500, 76900, 76800, 77200, 77496.36] },
-  { label: "BANK NIFTY",     price: 55403.60, chg: 3.25,   pct: 0.01,  spark: [55200, 55350, 55100, 55390, 55403.60] },
-  { label: "INDIA VIX",      price: 14.20,    chg: -0.40,  pct: -2.74, spark: [15.2, 14.9, 14.6, 14.4, 14.20] },
-  { label: "NIFTY NEXT 50",  price: 31245.80, chg: 145.20, pct: 0.47,  spark: [30950, 31050, 31100, 31200, 31245.80] },
-];
 
 const MULTI_ASSET_DATA = [
   { id: "1",  symbol: "ADANIPORTS", name: "Adani Ports & SEZ",      sector: "INFRA",   price: 1421.20, pctChange: 4.82,  volumeZ: 3.1, oiChange: 18.0, severity: "HIGH",     timestamp: "15:29:48", deliveryPct: 54.2, tradedQty: "1.2 Cr",  deliveryQty: "65.0 L", vwap: 1412.50, high: 1435.0, low: 1390.0, totalOi: "1.42 Cr", pcr: "1.18", diagnostic: "Unusual call accumulation and bulk block absorption at delivery support." },
@@ -126,20 +118,6 @@ export default function Markets() {
     loadFOPositioning();
   }, []);
 
-  const indices = MOCK_INDICES.map((seed) => {
-    let live = null;
-    if (seed.label === "NIFTY 50") live = marketData?.nifty;
-    else if (seed.label === "SENSEX") live = marketData?.sensex;
-    else if (seed.label === "BANK NIFTY") live = marketData?.bank_nifty;
-    else if (seed.label === "INDIA VIX") live = marketData?.vix;
-    return {
-      ...seed,
-      price: live?.price ?? seed.price,
-      pct: live?.pct_change ?? seed.pct,
-      chg: live?.change ?? seed.chg,
-    };
-  });
-
   const multiAssetTableData = MULTI_ASSET_DATA.map((row) => {
     const liveAdani = adaniStocks?.find(s => s.symbol === row.symbol);
     if (liveAdani) {
@@ -156,59 +134,7 @@ export default function Markets() {
     <Layout>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         
-        {/* ── TOP BAR: 5 BENCHMARK INDICES ── */}
-        <div className="markets-benchmarks-grid">
-          {indices.map((idx) => {
-            const isVix = idx.label === "INDIA VIX";
-            const isUp = isVix ? idx.pct <= 0 : idx.pct >= 0;
-            const badgeBg = isUp ? "var(--badge-green-bg)" : "var(--badge-red-bg)";
-            const badgeText = isUp ? "var(--accent-green)" : "var(--accent-red)";
-            const sparkColor = isUp ? "var(--accent-green)" : "var(--accent-red)";
-            return (
-              <div
-                key={idx.label}
-                className="bg-surface border border-border-subtle rounded-card p-3 shadow-card"
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-secondary)", fontWeight: 700 }}>
-                    {idx.label}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 8.5,
-                      fontFamily: "var(--mono)",
-                      color: badgeText,
-                      backgroundColor: badgeBg,
-                      fontWeight: 700,
-                      padding: "1px 6px",
-                      borderRadius: 3,
-                    }}
-                  >
-                    {isUp ? "▲ +" : "▼ "}{idx.pct.toFixed(2)}%
-                  </span>
-                </div>
-
-                <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 4 }}>
-                  <span className="tabular-price" style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)" }}>
-                    {typeof idx.price === "number" ? (idx.price > 1000 ? idx.price.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : idx.price.toFixed(2)) : idx.price}
-                  </span>
-                  <span className="tabular-price" style={{ fontSize: 8.5, color: "var(--text-muted)" }}>
-                    {idx.chg >= 0 ? "+" : ""}{Number(idx.chg).toFixed(2)} pts
-                  </span>
-                </div>
-
-                <div style={{ width: "100%", height: 16, marginTop: 4, paddingTop: 2, borderTop: "1px solid var(--border-subtle)" }}>
-                  <Sparkline points={idx.spark} color={sparkColor} height={16} width={180} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <MarketBenchmarks market={marketData} />
 
         {/* ── WORKSPACE TAB CONTROL & DATA QUALITY BADGE ── */}
         <div
@@ -246,9 +172,9 @@ export default function Markets() {
                 fontWeight: 700,
               }}
             >
-              ● {marketData?.data_quality === "LIVE" ? "Live NSE Feed" : "15m Delayed Feed"}
+              {activeTab === "fo_positioning" ? (foData === SEED_FO_POSITIONING ? "Illustrative contracts" : "Reported positioning") : "Illustrative analytics"}
             </span>
-            <span style={{ color: "var(--text-muted)" }}>Calm Editorial v1.0</span>
+
           </div>
         </div>
 
