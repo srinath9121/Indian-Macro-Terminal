@@ -918,7 +918,8 @@ export default function Home() {
                         {stage.state && <span className="mt-2 inline-block text-[9px] font-mono uppercase text-text-muted">{stage.state}</span>}
                       </button>
                     );
-                  })}                </div>
+                  })}
+                </div>
 
                 {selectedStage && (
                   <div className="mt-3 rounded border border-border-subtle bg-surface p-3" aria-live="polite">
