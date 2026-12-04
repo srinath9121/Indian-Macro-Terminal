@@ -84,6 +84,7 @@ def fetch_indices_snapshot() -> Dict[str, Any]:
                             items.append({
                                 "name": name,
                                 "symbol": symbol,
+                                "session": closes.index[-1].date().isoformat(),
                                 "value": round(curr, 2),
                                 "change": chg,
                                 "pChange": pct,
