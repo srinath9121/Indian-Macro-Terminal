@@ -1,0 +1,21 @@
+name: Audit published sector history
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 17 * * 1-5'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Review published observations and follow-ups
+        shell: bash
+        run: |
+          set -o pipefail
+          python scripts/audit_sector_history.py 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
