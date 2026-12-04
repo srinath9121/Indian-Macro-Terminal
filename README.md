@@ -1,16 +1,29 @@
 # India Macro Terminal
 
-India Macro Terminal is a web workstation for exploring Indian market, macroeconomic, and geopolitical data. It combines provider data, stored datasets, and analytical models in one interface.
+An India-focused research dashboard for exploring market moves, RBI policy, commodities, and geopolitical events in one place. I built it to make it easier to go from “what moved?” to “what might explain it?” without switching between several dashboards.
 
-The application is for research and monitoring. It does not place trades, and a displayed value is not necessarily a live exchange quote. Check each screen's timestamp, freshness, source, and methodology before relying on a result.
+**[Open the live dashboard](https://india-macro-terminal.onrender.com/)** · **[Run it locally](#run-locally)**
+
+[![Transmission dashboard showing how a global event can affect Indian markets](docs/transmission-dashboard.jpg)](https://india-macro-terminal.onrender.com/transmission)
+
+*Transmission view. The screenshot illustrates the workflow; values are a snapshot.*
+
+## Where to start
+
+| Start here | What you can explore |
+| --- | --- |
+| [Dashboard overview](https://india-macro-terminal.onrender.com/) | Scan Indian indices, market movers, and the broader market pulse. |
+| [Transmission](https://india-macro-terminal.onrender.com/transmission) | Follow a possible path from an economic event to market exposure. Use the audit trail to see what supports it. |
+
+The terminal does not place trades. A displayed value may be delayed or come from a saved snapshot. Check the source and timestamp before using it; a suggested transmission path is not evidence of causation.
 
 ## How the system works
 
-1. The FastAPI service in `src/server.py` collects and serves data through HTTP endpoints and the `/ws/feed` WebSocket.
+1. The FastAPI service in [`src/server.py`](src/server.py) collects and serves data through HTTP endpoints and the `/ws/feed` WebSocket.
 2. The React application in `frontend/` reads the API. It uses WebSocket updates when available and falls back to HTTP polling.
 3. For selected datasets, the browser can use JSON snapshots in `frontend/public/data/` when the API is unavailable.
 
-The snapshot fallback is limited to the datasets configured in `frontend/src/services/api.js`; it does not replace the full API.
+The snapshot fallback is limited to the datasets configured in [`frontend/src/services/api.js`](frontend/src/services/api.js); it does not replace the full API.
 
 ## What is in the application
 
@@ -19,7 +32,7 @@ The snapshot fallback is limited to the datasets configured in `frontend/src/ser
 - **Risk and events** — geopolitical events, anomalies, alerts, and the risk radar.
 - **Research** — evidence, investigation, backtesting, and Adani intelligence views.
 
-The browser routes are declared in `frontend/src/App.jsx`. The API routes are declared in `src/server.py`.
+The browser routes are declared in [`frontend/src/App.jsx`](frontend/src/App.jsx). The API routes are declared in [`src/server.py`](src/server.py).
 
 ## Repository map
 
@@ -30,9 +43,9 @@ The browser routes are declared in `frontend/src/App.jsx`. The API routes are de
 | `frontend/public/data/` | Static JSON snapshots used by selected frontend fallbacks |
 | `data/` | Backend data files |
 | `tests/` | Python backend tests |
-| `scripts/sync_eod_data.py` | End-of-day dataset synchronization script |
-| `.github/workflows/eod_market_sync.yml` | Scheduled EOD synchronization workflow |
-| `Dockerfile`, `render.yaml` | Container and Render deployment configuration |
+| [`scripts/sync_eod_data.py`](scripts/sync_eod_data.py) | End-of-day dataset synchronization script |
+| [`.github/workflows/eod_market_sync.yml`](.github/workflows/eod_market_sync.yml) | Scheduled EOD synchronization workflow |
+| [`Dockerfile`](Dockerfile), [`render.yaml`](render.yaml) | Container and Render deployment configuration |
 
 ## Run locally
 
@@ -43,21 +56,22 @@ The browser routes are declared in `frontend/src/App.jsx`. The API routes are de
 
 ### Start the API
 
-From the repository root:
+Clone the repo, then run the API commands from its root:
 
 ```bash
+git clone https://github.com/srinath9121/Indian-Macro-Terminal.git
+cd Indian-Macro-Terminal
 python -m venv .venv
 ```
 
-Activate the environment, then install the Python dependencies:
+Activate the environment for your operating system:
+
+- **Windows PowerShell:** `.\.venv\Scripts\Activate.ps1`
+- **macOS or Linux:** `source .venv/bin/activate`
+
+Then install the dependencies and start the API:
 
 ```bash
-# Windows PowerShell
-.\.venv\Scripts\Activate.ps1
-
-# macOS or Linux
-source .venv/bin/activate
-
 python -m pip install -r requirements.txt
 python -m uvicorn src.server:app --host 127.0.0.1 --port 8001
 ```
@@ -66,7 +80,7 @@ The API health endpoint is [http://127.0.0.1:8001/health](http://127.0.0.1:8001/
 
 ### Start the frontend
 
-In a second terminal:
+In a second terminal, from the repository root:
 
 ```bash
 cd frontend
@@ -118,11 +132,11 @@ python -m pytest
 
 ### Render
 
-The `render.yaml` Blueprint builds the frontend and installs the Python dependencies in one service. It starts the FastAPI application with Uvicorn and checks `/health`.
+The [`render.yaml`](render.yaml) Blueprint builds the frontend and installs the Python dependencies in one service. It starts the FastAPI application with Uvicorn and checks `/health`.
 
 ### Docker / Hugging Face Spaces
 
-The root `Dockerfile` builds the frontend, copies its output into the backend image, and starts the combined application on port 7860. The README metadata at the top configures Hugging Face Spaces to use this Docker setup.
+The root [`Dockerfile`](Dockerfile) builds the frontend, copies its output into the backend image, and starts the combined application on port 7860. For Hugging Face Spaces, use the Docker SDK.
 
 ```bash
 docker build -t india-macro-terminal .
@@ -131,14 +145,14 @@ docker run --rm -p 7860:7860 india-macro-terminal
 
 ### Vercel frontend
 
-The `frontend/vercel.json` file provides SPA route rewrites for a frontend-only Vercel deployment. When using this option, deploy the API separately, set the frontend API/WebSocket URLs at build time, and configure the backend's allowed origins for the deployed frontend.
+The [`frontend/vercel.json`](frontend/vercel.json) file provides SPA route rewrites for a frontend-only Vercel deployment. When using this option, deploy the API separately, set the frontend API/WebSocket URLs at build time, and configure the backend's allowed origins for the deployed frontend.
 
 ## Data and interpretation
 
 Provider availability, update frequency, and coverage vary by dataset. A live API response, a periodically refreshed value, and a static snapshot are different kinds of evidence. The interface and backend include freshness, source, and methodology metadata where available; use those details to understand what a metric can and cannot support.
 
-Many outputs are screening measures, historical associations, or heuristic summaries. They should not be read as proof of causality or as investment instructions. The repository's `FINAL_RESEARCH_DEBT_REGISTER.md` documents known analytical limitations, and `NEXT_WORK_DISCOVERY_SYSTEM.md` describes the evidence required before changing those methods.
+Many outputs are screening measures, historical associations, or heuristic summaries. They should not be read as proof of causality or as investment instructions. The repository's [`FINAL_RESEARCH_DEBT_REGISTER.md`](FINAL_RESEARCH_DEBT_REGISTER.md) documents known analytical limitations, and [`NEXT_WORK_DISCOVERY_SYSTEM.md`](NEXT_WORK_DISCOVERY_SYSTEM.md) describes the evidence required before changing those methods.
 
 ## Research and model changes
 
-Before changing research or model behavior, follow the evaluation process in `NEXT_WORK_DISCOVERY_SYSTEM.md`.
+Before changing research or model behavior, follow the evaluation process in [`NEXT_WORK_DISCOVERY_SYSTEM.md`](NEXT_WORK_DISCOVERY_SYSTEM.md).
