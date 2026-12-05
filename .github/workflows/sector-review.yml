@@ -21,6 +21,7 @@ jobs:
           node-version: 22
       - run: python -m unittest discover -s tests -p test_sector_review.py
       - run: node frontend/checks/sector-followup.mjs
+      - run: node frontend/checks/rbi-day-brief.mjs
       - run: npm ci && npm run build
         working-directory: frontend
   record:
