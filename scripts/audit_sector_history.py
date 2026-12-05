@@ -1,9 +1,12 @@
 """Independently review the published first-parent ledger history, without market API access."""
 import json
 import math
+import random
 import subprocess
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
+
+from scripts.sector_review import maturity_session
 
 LEDGER = "frontend/public/data/sector-review.json"
 INDIA = ZoneInfo("Asia/Kolkata")
@@ -59,13 +62,50 @@ def check_frozen(previous, current):
             raise ValueError(f"{key}: published values changed")
 
 
+def audit_comparisons(book, previous_rows, rows, previous_pairs):
+    pairs = {}
+    for pair in book.get("comparisons", []):
+        session = pair["session"]
+        if session in pairs:
+            raise ValueError(f"{session}: duplicate comparison")
+        pairs[session] = pair
+    for session, old in previous_pairs.items():
+        if pairs.get(session) != old:
+            raise ValueError(f"{session}: published comparison changed or removed")
+    for session, pair in pairs.items():
+        if session not in previous_pairs:
+            batch = [row for (_, day), row in rows.items() if day == session]
+            if (not batch or any(day == session for _, day in previous_rows)
+                    or recorded(pair["recorded_at"]).date().isoformat() != session
+                    or any(row["recorded_at"] != pair["recorded_at"] or "outcome" in row
+                           for row in batch)):
+                raise ValueError(f"{session}: comparison was not frozen with its first batch")
+            eligible = sorted((row for row in batch if row["residual"] != 0),
+                              key=lambda row: (-abs(row["residual"]), row["symbol"]))
+            leader = eligible[0]["symbol"] if eligible else None
+            others = sorted(row["symbol"] for row in eligible[1:])
+            baseline = random.Random(f"sector-baseline-v1:{session}").choice(others) if others else None
+            if (pair["leader"], pair["baseline"]) != (leader, baseline):
+                raise ValueError(f"{session}: invalid leader or random baseline")
+        for symbol in (pair["leader"], pair["baseline"]):
+            if symbol is None:
+                continue
+            outcome = rows[(symbol, session)].get("outcome")
+            if outcome and outcome["session"] != maturity_session(session):
+                raise ValueError(f"{session}: {symbol} outcome has wrong maturity session")
+    return pairs
+
+
 def main():
     revisions = git("log", "--first-parent", "--reverse", "--format=%H", "--", LEDGER).splitlines()
     previous = {}
+    pairs = {}
     for revision in revisions:
         try:
-            current = index(json.loads(git("show", f"{revision}:{LEDGER}")))
+            book = json.loads(git("show", f"{revision}:{LEDGER}"))
+            current = index(book)
             check_frozen(previous, current)
+            pairs = audit_comparisons(book, previous, current, pairs)
         except (ValueError, KeyError, TypeError) as exc:
             raise SystemExit(f"Ledger audit failed at {revision[:12]}: {exc}") from exc
         previous = current

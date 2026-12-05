@@ -18,4 +18,4 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          python scripts/audit_sector_history.py 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          python -m scripts.audit_sector_history 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,9 +1,11 @@
 """Freeze one market-model observation per sector/session and score subsequent returns."""
 import json
 import math
-from datetime import datetime, timezone
+import random
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from statistics import mean, stdev
+from zoneinfo import ZoneInfo
 
 BENCHMARK = "^NSEI"
 SECTORS = {"^CNXIT": "IT", "^CNXAUTO": "Auto", "^CNXFMCG": "FMCG",
@@ -14,8 +16,63 @@ WINDOW = 60
 HORIZON = 5
 
 
+# NSE CMTR/71775. Coverage begins with the first published ledger session.
+CALENDAR_START = date(2026, 12, 4)
+CALENDAR_END = date(2026, 12, 31)
+CLOSED = {date(2026, 12, 25)}
+
+
+def maturity_session(session):
+    day = date.fromisoformat(session)
+    if not CALENDAR_START <= day <= CALENDAR_END:
+        return None
+    remaining = HORIZON
+    while remaining:
+        day += timedelta(days=1)
+        if day > CALENDAR_END:
+            return None
+        if day.weekday() < 5 and day not in CLOSED:
+            remaining -= 1
+    return day.isoformat()
+
+
 def pct(new, old):
     return 100 * (new / old - 1)
+
+
+def freeze_comparison(book, rows, day, recorded_at):
+    """Choose the pair from the first same-day batch, before outcomes are known."""
+    stamp = datetime.fromisoformat(recorded_at)
+    if stamp.astimezone(ZoneInfo("Asia/Kolkata")).date().isoformat() != day:
+        return
+    eligible = sorted((row for row in rows if row["residual"] != 0),
+                      key=lambda row: (-abs(row["residual"]), row["symbol"]))
+    comparison = {"session": day, "recorded_at": recorded_at, "leader": None, "baseline": None}
+    if eligible:
+        comparison["leader"] = eligible[0]["symbol"]
+    if len(eligible) >= 2:
+        others = sorted(row["symbol"] for row in eligible[1:])
+        comparison["baseline"] = random.Random(f"sector-baseline-v1:{day}").choice(others)
+    book.setdefault("comparisons", []).append(comparison)
+
+
+def reversal_amount(row):
+    """Positive means reversal, negative means continuation, in percentage points."""
+    if "outcome" in row:
+        return -math.copysign(1, row["residual"]) * row["outcome"]["excess"]
+    return None
+
+
+def comparison_spread(comparison, observations):
+    """Return leader minus baseline reversal only for a matched, completed pair."""
+    rows = {row["symbol"]: row for row in observations
+            if row["session"] == comparison["session"]}
+    leader = rows.get(comparison["leader"], {})
+    baseline = rows.get(comparison["baseline"], {})
+    if ("outcome" not in leader or "outcome" not in baseline
+            or leader["outcome"]["session"] != baseline["outcome"]["session"]):
+        return None
+    return reversal_amount(leader) - reversal_amount(baseline)
 
 
 def update(book, prices, recorded_at):
@@ -24,15 +81,16 @@ def update(book, prices, recorded_at):
     if len(dates) < WINDOW + 2:
         raise ValueError("Insufficient benchmark history")
     day = dates[-1]
+    prior_count = len(book["observations"])
+    already_recorded = any(row["session"] == day for row in book["observations"])
     for symbol, name in SECTORS.items():
         sector = prices.get(symbol, {})
         for row in book["observations"]:
-            if row["symbol"] != symbol or "outcome" in row or row["session"] not in market:
+            if row["symbol"] != symbol or "outcome" in row:
                 continue
-            end = dates.index(row["session"]) + HORIZON
-            if end >= len(dates) or dates[end] not in sector:
+            maturity = maturity_session(row["session"])
+            if maturity is None or maturity not in market or maturity not in sector:
                 continue
-            maturity = dates[end]
             # Outcomes start at the frozen close. Only score records issued before maturity.
             if row["recorded_at"][:10] >= maturity:
                 continue
@@ -64,12 +122,13 @@ def update(book, prices, recorded_at):
             standardized=round(residual / scale, 2) if scale > 1e-8 else None))
     if not any(r["session"] == day for r in book["observations"]):
         raise ValueError("No sectors have aligned closes for latest benchmark session")
+    if not already_recorded:
+        freeze_comparison(book, book["observations"][prior_count:], day, recorded_at)
     return book
 
 
 def main():
     import yfinance as yf
-    from zoneinfo import ZoneInfo
     now = datetime.now(timezone.utc)
     local = now.astimezone(ZoneInfo("Asia/Kolkata"))
     frame = yf.download([BENCHMARK, *SECTORS], period="1y", interval="1d",
