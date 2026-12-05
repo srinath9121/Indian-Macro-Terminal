@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { Compass } from "lucide-react";
 import Layout from "../components/layout/Layout";
 import { fetchApi } from "../services/api";
+import MarketBenchmarks from "../components/MarketBenchmarks";
+import RbiDayBrief from "../components/RbiDayBrief";
 import SectorReview from "../components/SectorReview";
 
 const HEALTH_COLORS = {
@@ -94,10 +96,13 @@ export default function Home() {
   return (
     <Layout>
       <main className="mx-auto grid w-full max-w-5xl gap-5 pb-8 text-text-primary">
-        <header><h1 className="text-2xl font-semibold">India market brief</h1>
-          <p className="mt-1 text-sm text-text-secondary">Sector moves at the close, with the evidence behind them.</p>
-        </header>
+        <RbiDayBrief />
         <SectorReview />
+        <MarketBenchmarks compact />
+        <nav aria-label="Macro research" className="flex flex-wrap gap-4 text-sm text-accent-teal">
+          <Link to="/transmission">Transmission map</Link>
+          <Link to="/macro">RBI &amp; macro</Link>
+        </nav>
         <details className="border border-border-subtle bg-surface p-4">
           <summary className="cursor-pointer font-semibold">Explore an illustrative oil shock</summary>
           <p className="mt-2 text-sm text-text-secondary">This worked example uses a fixed Hormuz scenario. Its figures are illustrative.</p>
@@ -239,7 +244,7 @@ export default function Home() {
         )}
         </details>
         <nav aria-label="Research desks" className="flex flex-wrap gap-5 text-sm text-accent-teal">
-          <Link to="/markets">Markets</Link><Link to="/macro">RBI &amp; macro</Link>
+          <Link to="/markets">Markets</Link>
           <Link to="/evidence">Evidence</Link><Link to="/backtest">Historical scenarios</Link>
         </nav>
       </main>
