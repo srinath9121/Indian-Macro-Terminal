@@ -10,7 +10,7 @@ const format = value => Number.isFinite(value)
 const percent = value => Number.isFinite(value)
   ? (value > 0 ? "+" : "") + value.toFixed(2) + "%" : "—";
 
-export default function MarketBenchmarks({ market }) {
+export default function MarketBenchmarks({ market, compact = false }) {
   const [snapshot, setSnapshot] = useState(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -25,8 +25,13 @@ export default function MarketBenchmarks({ market }) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, []);
+  const savedAt = Date.parse(snapshot?.timestamp);
+  const savedDate = Number.isFinite(savedAt) ? new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric",
+  }).format(savedAt) : null;
   return <section aria-label="Market benchmarks">
-    <h1 className="mb-2 text-lg font-semibold text-text-primary">Market benchmarks</h1>
+    {compact ? <h2 className="mb-2 text-sm font-semibold">Market snapshot</h2> :
+      <h1 className="mb-2 text-lg font-semibold text-text-primary">Market benchmarks</h1>}
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
       {symbols.map(([key, label, symbol]) => {
         const quote = market?.[key];
@@ -43,8 +48,8 @@ export default function MarketBenchmarks({ market }) {
             </div>
             <p className="break-words text-xs text-text-muted">{feed
               ? "Market feed · " + (quote.timestamp || "Observation time unavailable")
-              : "Saved daily quote · " + (saved.session || "Session date unavailable")}</p>
-            {!feed && Array.isArray(points) && points.length > 1 && points.every(Number.isFinite) &&
+              : "Saved daily quote · " + (saved.session || (compact && savedDate ? "Saved " + savedDate + " IST · session unknown" : "Session date unavailable"))}</p>
+            {!compact && !feed && Array.isArray(points) && points.length > 1 && points.every(Number.isFinite) &&
               <Sparkline points={points} color="var(--text-secondary)" height={16} width={120} />}
           </> : <p className="mt-2 text-sm text-text-muted">{loading ? "Loading…" : "Quote unavailable"}</p>}
         </article>;
