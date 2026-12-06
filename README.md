@@ -1,8 +1,8 @@
 # India Macro Terminal
 
-An India-focused research dashboard for exploring market moves, RBI policy, commodities, and geopolitical events in one place. I built it to make it easier to go from “what moved?” to “what might explain it?” without switching between several dashboards.
+An India-focused market research terminal for checking what moved, how it compared with the broader market, and which sources support the answer. Start with a dated RBI decision, then explore sector moves, commodities, and possible transmission paths.
 
-**[Open the live dashboard](https://india-macro-terminal.onrender.com/)** · **[Run it locally](#run-locally)**
+**[Open the terminal](https://india-macro-terminal.onrender.com/)** · **[Run it locally](#run-locally)**
 
 [![Transmission dashboard showing how a global event can affect Indian markets](docs/transmission-dashboard.jpg)](https://india-macro-terminal.onrender.com/transmission)
 
@@ -12,10 +12,20 @@ An India-focused research dashboard for exploring market moves, RBI policy, comm
 
 | Start here | What you can explore |
 | --- | --- |
-| [Dashboard overview](https://india-macro-terminal.onrender.com/) | Scan Indian indices, market movers, and the broader market pulse. |
+| [Home](https://india-macro-terminal.onrender.com/) | Read the historical RBI brief, inspect unusual sector moves, and scan dated market snapshots. |
+| [Markets](https://india-macro-terminal.onrender.com/markets) | Explore benchmarks and market tables. Check each table’s data label before interpreting it. |
 | [Transmission](https://india-macro-terminal.onrender.com/transmission) | Follow a possible path from an economic event to market exposure. Use the audit trail to see what supports it. |
 
 The terminal does not place trades. A displayed value may be delayed or come from a saved snapshot. Check the source and timestamp before using it; a suggested transmission path is not evidence of causation.
+
+## Verify a market move
+
+Home leads with the **7 February 2025 RBI decision**. The brief links the official RBI statement and the NSE closing files for Bank Nifty and Nifty 50. It compares returns on the decision day and over the following five trading sessions. Open **View prices and calculation** to reproduce the figures. The brief is historical, and differences in closing returns cannot isolate the effect of the decision.
+
+**Sector Research** asks a separate question: does the sector with the largest gap from its modelled return reverse more over five sessions than a randomly selected eligible sector from the same day? Each pair is recorded in advance. A pending pair contributes no result, and older observations without a frozen comparator are excluded from the paired score. The gap is a model residual, not proof of mispricing.
+
+- [RBI brief component](frontend/src/components/RbiDayBrief.jsx) and [public sector ledger](frontend/public/data/sector-review.json)
+- [Sector recorder](scripts/sector_review.py) and [ledger audit](scripts/audit_sector_history.py)
 
 ## How the system works
 
@@ -127,6 +137,16 @@ Run the Python tests from the repository root. Install `pytest` in the active en
 python -m pip install pytest
 python -m pytest
 ```
+
+Run the sector checks from the repository root:
+
+```bash
+node frontend/checks/sector-followup.mjs
+python -m unittest discover -s tests -p test_sector_review.py
+python -m scripts.audit_sector_history
+```
+
+The audit reads the ledger’s Git history. Use a full clone to verify earlier revisions.
 
 ## Deployment
 
