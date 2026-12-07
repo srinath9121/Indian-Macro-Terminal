@@ -6,7 +6,7 @@
       "source": "RBI / Press Information Bureau",
       "sentiment": 0.05,
       "category": "MONETARY_POLICY",
-      "published_at": "2026-12-04T19:10:53.743342+00:00",
+      "published_at": "2026-12-07T23:52:04.246447+00:00",
       "impact_rating": "MODERATE"
     },
     {
@@ -15,7 +15,7 @@
       "source": "Global Commodities Wire",
       "sentiment": -0.15,
       "category": "COMMODITIES",
-      "published_at": "2026-12-04T19:10:53.743342+00:00",
+      "published_at": "2026-12-07T23:52:04.246447+00:00",
       "impact_rating": "HIGH"
     },
     {
@@ -24,10 +24,10 @@
       "source": "Ministry of Finance",
       "sentiment": 0.32,
       "category": "FISCAL",
-      "published_at": "2026-12-04T19:10:53.743342+00:00",
+      "published_at": "2026-12-07T23:52:04.246447+00:00",
       "impact_rating": "MODERATE"
     }
   ],
   "freshness": "EOD_SNAPSHOT",
-  "timestamp": "2026-12-04T19:10:53.743342+00:00"
+  "timestamp": "2026-12-07T23:52:04.246447+00:00"
 }
