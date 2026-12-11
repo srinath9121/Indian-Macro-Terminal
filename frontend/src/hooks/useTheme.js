@@ -1,42 +1,45 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from "react";
 
 export const THEMES = [
-  { id: 'midnight', label: 'Midnight Focus', code: 'MID', icon: '☾' },
-  { id: 'amber',    label: 'Bloomberg Amber', code: 'AMB', icon: '◈' },
-  { id: 'oled',     label: 'OLED Obsidian',  code: 'OLD', icon: '◼' },
+  { id: "midnight", label: "Midnight", description: "Deep slate for evening research", isDark: true },
+  { id: "daylight", label: "Daylight", description: "White with a restrained green accent", isDark: false },
+  { id: "paper", label: "Paper", description: "Warm off-white for long reads", isDark: false },
 ];
 
+const storageKey = "imt-theme";
+const legacy = new Map([["dark", "midnight"], ["light", "daylight"], ["amber", "paper"], ["oled", "midnight"]]);
+const known = new Set(THEMES.map(({ id }) => id));
+
+export function normalizeTheme(value) {
+  return known.has(value) ? value : legacy.get(value) ?? THEMES[0].id;
+}
+
+export function loadTheme() {
+  try { return normalizeTheme(localStorage.getItem(storageKey)); }
+  catch { return THEMES[0].id; }
+}
+
+export function applyTheme(value) {
+  const theme = normalizeTheme(value);
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  const color = getComputedStyle(root).getPropertyValue("--bg-base").trim();
+  if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
+  return theme;
+}
+
 export function useTheme() {
-  const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem('imt-theme');
-    // Map legacy 'dark' or 'light' to midnight
-    if (!saved || saved === 'dark' || saved === 'light') {
-      return 'midnight';
-    }
-    return saved;
-  });
+  const [theme, setValue] = useState(loadTheme);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('imt-theme', theme);
+    const selected = applyTheme(theme);
+    try { localStorage.setItem(storageKey, selected); } catch {}
+    window.SakugaFX?.syncPalette?.();
   }, [theme]);
-
-  const cycleTheme = () => {
-    setTheme((prev) => {
-      const idx = THEMES.findIndex((t) => t.id === prev);
-      const nextIdx = (idx + 1) % THEMES.length;
-      return THEMES[nextIdx].id;
-    });
-  };
-
-  const currentThemeConfig = THEMES.find((t) => t.id === theme) || THEMES[0];
 
   return {
     theme,
-    setTheme,
-    cycleTheme,
-    currentThemeConfig,
+    setTheme: value => setValue(normalizeTheme(value)),
     themes: THEMES,
-    isDark: true,
   };
 }

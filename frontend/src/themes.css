@@ -1,0 +1,118 @@
+/* Theme tokens. Market directions keep the same meaning in every palette. */
+:root, [data-theme="midnight"] {
+  color-scheme: dark;
+  --bg-card: #111827;
+  --bg-card-hover: #182235;
+  --bg-panel-alt: #151E2E;
+  --bg-inset: #0D131F;
+  --nav: #0B0F19;
+  --border-default: #253244;
+  --border-subtle: #1B2636;
+  --text-primary: #F1F5F9;
+  --text-secondary: #CBD5E1;
+  --text-muted: #A0ADC0;
+  --text-micro: #8997AE;
+  --accent-primary: #82BEE4;
+  --accent-teal: #73CBAC;
+  --accent-blue: #82BEE4;
+  --accent-green: #86CC9C;
+  --accent-red: #FFA094;
+  --accent-amber: #F3C766;
+  --accent-purple: #BEA9F0;
+  --bg-base: #0B0F19;
+  --bg-darker: #080B12;
+  --border-accent: var(--accent-primary);
+  --border-focus: var(--accent-primary);
+  --evidence-ink: #F1B5C4;
+  --evidence-line: #674253;
+  --evidence-tint: #30232E;
+  --research-ink: #9BCBEB;
+  --research-line-color: #355772;
+  --research-selected: #1D374B;
+  --research-tint: #172A3B;
+}
+
+[data-theme="daylight"] {
+  color-scheme: light;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F3F7F5;
+  --bg-panel-alt: #F2F5F4;
+  --bg-inset: #EFF4F2;
+  --nav: #FFFFFF;
+  --border-default: #D4DDD8;
+  --border-subtle: #E0E8E3;
+  --text-primary: #1A2521;
+  --text-secondary: #40524A;
+  --text-muted: #53675E;
+  --text-micro: #596B63;
+  --accent-primary: #006D59;
+  --accent-teal: #006D59;
+  --accent-blue: #22587A;
+  --accent-green: #176642;
+  --accent-red: #A13831;
+  --accent-amber: #7B530C;
+  --accent-purple: #5E4A81;
+  --bg-base: #FFFFFF;
+  --bg-darker: #EFF4F2;
+  --border-accent: var(--accent-primary);
+  --border-focus: var(--accent-primary);
+  --evidence-ink: #783B52;
+  --evidence-line: #D9B6C2;
+  --evidence-tint: #FAEDF1;
+  --research-ink: #234F70;
+  --research-line-color: #B0CBDC;
+  --research-selected: #E2EFF6;
+  --research-tint: #EEF5F9;
+}
+
+[data-theme="paper"] {
+  color-scheme: light;
+  --bg-card: #FCF9F1;
+  --bg-card-hover: #EEE8DB;
+  --bg-panel-alt: #EEE8D9;
+  --bg-inset: #EBE5D7;
+  --nav: #FCF9F1;
+  --border-default: #D3CABB;
+  --border-subtle: #DDD6C8;
+  --text-primary: #262821;
+  --text-secondary: #49493C;
+  --text-muted: #5D5A4C;
+  --text-micro: #615E50;
+  --accent-primary: #28546E;
+  --accent-teal: #346A59;
+  --accent-blue: #28546E;
+  --accent-green: #355F3D;
+  --accent-red: #96382D;
+  --accent-amber: #7A511A;
+  --accent-purple: #5E4D72;
+  --bg-base: #F6F2E8;
+  --bg-darker: #EBE5D7;
+  --border-accent: var(--accent-primary);
+  --border-focus: var(--accent-primary);
+  --evidence-ink: #763B50;
+  --evidence-line: #D6AAB7;
+  --evidence-tint: #F4E2E7;
+  --research-ink: #234C66;
+  --research-line-color: #ACBDC7;
+  --research-selected: #DEE9F0;
+  --research-tint: #EBF1F4;
+}
+
+:root {
+  --badge-green-bg: color-mix(in srgb, var(--accent-green) 10%, var(--bg-card));
+  --badge-red-bg: color-mix(in srgb, var(--accent-red) 10%, var(--bg-card));
+  --badge-amber-bg: color-mix(in srgb, var(--accent-amber) 10%, var(--bg-card));
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent-primary) 23%, var(--bg-base));
+  color: var(--text-primary);
+}
+
+/* Older shared surfaces defaulted to navy even in light mode. */
+:is([data-theme="daylight"], [data-theme="paper"]) :is(.material-chrome, .material-panel, .material-card, .material-badge, .material-hud) {
+  background: var(--bg-card);
+  border-color: var(--border-default);
+  backdrop-filter: none;
+  box-shadow: none;
+}

@@ -1,89 +1,48 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Home from "../Home";
 
-const mockFetchApi = vi.fn();
-
-vi.mock("../../services/api", () => ({
-  fetchApi: (...args) => mockFetchApi(...args),
-}));
-
 vi.mock("../../components/layout/Layout", () => ({
-  default: ({ children }) => <div data-testid="layout">{children}</div>,
+  default: ({ children }) => <main>{children}</main>,
 }));
 
-vi.mock("../../components/MacroChartWrapper", () => ({
-  default: () => <div data-testid="macro-chart" />,
-}));
+const savedIndices = { data: [{ symbol: "^NSEI", session: "2026-12-10", value: 25719.45, pChange: -0.94 }] };
+function renderHome() { return render(<MemoryRouter><Home /></MemoryRouter>); }
 
-function renderHome() {
-  return render(
-    <MemoryRouter>
-      <Home />
-    </MemoryRouter>
-  );
-}
-
-describe("Home Overview Edge Cases", () => {
+describe("Dated Home research", () => {
   beforeEach(() => {
-    mockFetchApi.mockReset();
+    vi.stubGlobal("fetch", vi.fn(async path => ({
+      ok: true, json: async () => path.includes("indices") ? savedIndices : { version: 1, observations: [] },
+    })));
   });
 
-  it("renders CLOSED status without bullish live badge when market is closed", async () => {
-    mockFetchApi.mockResolvedValue({
-      market_state: {
-        status: { status: "CLOSED", is_open: false, color: "grey" },
-        volatility: { price: 17.7, pChange: -0.01, regime: "ELEVATED" },
-        fx: { rate: 92.22, pChange: -0.75 },
-        commodities: [{ id: "brent", price: 84.15, pct_change: -3.0 }],
-      },
-      dominant_story: { headline: "Test Macro Story", ranking_rationale: "MATERIALITY PRIORITY" },
-    });
-
+  it("shows dated closing returns with links to the original releases", async () => {
     renderHome();
-    await waitFor(() => expect(screen.getByText("CLOSED")).toBeInTheDocument());
-    expect(screen.queryByText("LIVE SURVEILLANCE")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Bank Nifty fell more on rate-cut day" })).toBeInTheDocument();
+    expect(screen.getByText("-0.26 pp")).toBeInTheDocument();
+    expect(screen.getByText("+0.56 pp")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /NSE closing file/ })).toHaveLength(3);
+    expect(screen.getByRole("link", { name: "RBI policy statement" })).toHaveAttribute("href", expect.stringContaining("prid=59694"));
+    fireEvent.click(screen.getByText("Prices and calculation"));
+    expect(screen.getByText(/ending close/)).toBeVisible();
+    expect(await screen.findByText("25,719.45")).toBeInTheDocument();
+    expect(screen.getByText("10 Dec 2026")).toBeInTheDocument();
   });
 
-  it("shows degraded banner when /home returns null without crashing", async () => {
-    mockFetchApi.mockResolvedValue(null);
+  it("keeps the RBI replay visible when saved benchmark data cannot load", async () => {
+    fetch.mockRejectedValueOnce(new Error("offline"));
     renderHome();
-    await waitFor(() =>
-      expect(screen.getByText(/Live Home Snapshot unavailable/i)).toBeInTheDocument()
-    );
+    expect(await screen.findByText("Could not load benchmark closes.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Bank Nifty fell more on rate-cut day" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("25,719.45")).toBeInTheDocument();
   });
 
-  it("renders consistent VIX HIGH badge and Vol Band Stress (>=20)", async () => {
-    mockFetchApi.mockResolvedValue({
-      market_state: {
-        status: { status: "OPEN (120m rem)", is_open: true, color: "green" },
-        volatility: { price: 24.5, pChange: 5.2, regime: "HIGH" },
-        fx: { rate: 84.2, pChange: 0.1 },
-        commodities: [{ id: "brent", price: 80.0, pct_change: 0.5 }],
-      },
-      dominant_story: { headline: "VIX Spike", ranking_rationale: "MATERIALITY PRIORITY" },
-    });
-
+  it("does not turn missing closes into zero, live status or recommendations", async () => {
+    fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ data: [] }) });
     renderHome();
-    await waitFor(() => expect(screen.getByText("HIGH REGIME")).toBeInTheDocument());
-    expect(screen.getByText("Vol Band: Stress (>=20)")).toBeInTheDocument();
-    expect(screen.queryByText(/Vol Band: Normal/i)).not.toBeInTheDocument();
-  });
-
-  it("normalizes MCX INR Brent price in Action vs Wait Barometer so low VIX stays TACTICAL ACCUMULATE", async () => {
-    mockFetchApi.mockResolvedValue({
-      market_state: {
-        status: { status: "CLOSED", is_open: false, color: "grey" },
-        volatility: { price: 12.5, pChange: -1.0, regime: "LOW" },
-        fx: { rate: 84.0, pChange: 0.0 },
-        commodities: [{ id: "brent", price: 6720.0, pct_change: -1.5 }], // 6720 / 84 = $80/bbl (< $85)
-      },
-      dominant_story: { headline: "Benign Crude", ranking_rationale: "MATERIALITY PRIORITY" },
-    });
-
-    renderHome();
-    await waitFor(() => expect(screen.getByText("TACTICAL ACCUMULATE")).toBeInTheDocument());
-    expect(screen.queryByText("DEFENSIVE CAPITAL PRESERVATION")).not.toBeInTheDocument();
+    expect(await screen.findByText("No dated benchmark closes are saved yet.")).toBeInTheDocument();
+    expect(screen.queryByText(/TACTICAL ACCUMULATE|NSE LIVE/)).not.toBeInTheDocument();
   });
 });

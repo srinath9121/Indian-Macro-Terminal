@@ -73,7 +73,7 @@ export default function MarketReactionDesk() {
       {/* 1. TOP TELEMETRY & VIEW SWITCHER BAR */}
       <div
         style={{
-          background: "#0d1117",
+          background: "var(--bg-card)",
           border: "1px solid var(--border-default)",
           borderRadius: 2,
           padding: "8px 12px",
@@ -98,8 +98,8 @@ export default function MarketReactionDesk() {
             <button
               onClick={() => setViewMode("single_study")}
               style={{
-                background: viewMode === "single_study" ? "var(--accent-teal)" : "#161b22",
-                color: viewMode === "single_study" ? "#04070c" : "var(--text-secondary)",
+                background: viewMode === "single_study" ? "var(--accent-teal)" : "var(--bg-panel-alt)",
+                color: viewMode === "single_study" ? "var(--bg-base)" : "var(--text-secondary)",
                 border: "1px solid var(--border-default)",
                 borderRadius: 2,
                 padding: "4px 10px",
@@ -114,8 +114,8 @@ export default function MarketReactionDesk() {
             <button
               onClick={() => setViewMode("event_study_history")}
               style={{
-                background: viewMode === "event_study_history" ? "var(--accent-teal)" : "#161b22",
-                color: viewMode === "event_study_history" ? "#04070c" : "var(--text-secondary)",
+                background: viewMode === "event_study_history" ? "var(--accent-teal)" : "var(--bg-panel-alt)",
+                color: viewMode === "event_study_history" ? "var(--bg-base)" : "var(--text-secondary)",
                 border: "1px solid var(--border-default)",
                 borderRadius: 2,
                 padding: "4px 10px",
@@ -145,7 +145,7 @@ export default function MarketReactionDesk() {
           {/* 2. EVENT SELECTOR & HEADER DETAILS */}
           <div
             style={{
-              background: "#090d13",
+              background: "var(--bg-inset)",
               border: "1px solid var(--border-default)",
               borderRadius: 2,
               padding: "10px 14px",
@@ -163,7 +163,7 @@ export default function MarketReactionDesk() {
                   value={selectedEventId}
                   onChange={(e) => setSelectedEventId(e.target.value)}
                   style={{
-                    background: "#161b22",
+                    background: "var(--bg-panel-alt)",
                     color: "var(--text-primary)",
                     border: "1px solid var(--border-default)",
                     borderRadius: 2,
@@ -209,11 +209,11 @@ export default function MarketReactionDesk() {
                   NSE STATE: {timeAlign.market_state || "UNKNOWN"}
                 </span>
 
-                <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-secondary)", background: "#161b22", padding: "3px 8px", borderRadius: 2, border: "1px solid var(--border-default)" }}>
+                <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-secondary)", background: "var(--bg-panel-alt)", padding: "3px 8px", borderRadius: 2, border: "1px solid var(--border-default)" }}>
                   CUTOFF T-1: <strong style={{ color: "var(--text-primary)" }}>{seq.point_in_time_cutoff || "N/A"}</strong>
                 </span>
 
-                <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-secondary)", background: "#161b22", padding: "3px 8px", borderRadius: 2, border: "1px solid var(--border-default)" }}>
+                <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-secondary)", background: "var(--bg-panel-alt)", padding: "3px 8px", borderRadius: 2, border: "1px solid var(--border-default)" }}>
                   REACTION T0: <strong style={{ color: "var(--accent-teal)" }}>{seq.t0_session || "N/A"}</strong>
                 </span>
               </div>
@@ -234,7 +234,7 @@ export default function MarketReactionDesk() {
             }}
           >
             {/* OVERALL ABNORMALITY */}
-            <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
               <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>
                 Observed Abnormality
               </div>
@@ -262,7 +262,7 @@ export default function MarketReactionDesk() {
             </div>
 
             {/* TRANSMISSION ALIGNMENT */}
-            <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
               <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>
                 Transmission Consistency
               </div>
@@ -288,7 +288,7 @@ export default function MarketReactionDesk() {
             </div>
 
             {/* CONFOUNDERS DETECTED */}
-            <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
               <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>
                 Concurrent Confounders
               </div>
@@ -309,7 +309,7 @@ export default function MarketReactionDesk() {
             </div>
 
             {/* BROAD MARKET NIFTY 1D */}
-            <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
               <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>
                 Nifty 50 Benchmark Reaction
               </div>
@@ -338,7 +338,7 @@ export default function MarketReactionDesk() {
           {/* 4. NON-CAUSALITY & EPISTEMIC DISCIPLINE BANNER */}
           <div
             style={{
-              background: "#161b22",
+              background: "var(--bg-panel-alt)",
               border: "1px solid #30363d",
               borderRadius: 2,
               padding: "8px 12px",
@@ -367,7 +367,7 @@ export default function MarketReactionDesk() {
           </div>
 
           {/* 5. MULTI-WINDOW REACTION TABLE WITH HORIZON TABS */}
-          <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
             <div
               className="panel-header"
               style={{
@@ -385,8 +385,8 @@ export default function MarketReactionDesk() {
                     key={tab}
                     onClick={() => setActiveHorizon(tab)}
                     style={{
-                      background: activeHorizon === tab ? "var(--accent-teal)" : "#161b22",
-                      color: activeHorizon === tab ? "#04070c" : "var(--text-secondary)",
+                      background: activeHorizon === tab ? "var(--accent-teal)" : "var(--bg-panel-alt)",
+                      color: activeHorizon === tab ? "var(--bg-base)" : "var(--text-secondary)",
                       border: "1px solid var(--border-default)",
                       borderRadius: 2,
                       padding: "2px 8px",
@@ -566,7 +566,7 @@ export default function MarketReactionDesk() {
           {inspectorRecord && (
             <div
               style={{
-                background: "#090d13",
+                background: "var(--bg-inset)",
                 border: "1px solid var(--border-default)",
                 borderRadius: 2,
                 padding: "10px 14px",
@@ -620,7 +620,7 @@ export default function MarketReactionDesk() {
 
       {/* 7. CROSS-EVENT REPEATED ANALYSIS VIEW (DIRECTIVE 13) */}
       {viewMode === "event_study_history" && historyData && (
-        <div style={{ background: "#0d1117", border: "1px solid var(--border-default)", borderRadius: 2 }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
           <div className="panel-header" style={{ display: "flex", justifyContent: "space-between" }}>
             <span>CROSS-SECTIONAL EVENT STUDY DISTRIBUTIONS BY TAXONOMY</span>
             <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>

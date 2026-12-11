@@ -16,6 +16,7 @@ class ErrorBoundary extends React.Component {
 
   render() {
     if (this.state.hasError) {
+      if (this.props.fallback) return this.props.fallback;
       return (
         <div style={{
           height: '100vh', width: '100vw', background: 'var(--bg-darker)',

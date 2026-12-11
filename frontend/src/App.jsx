@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense, useState } from "react";
 import TerminalBootScreen from "./components/ui/TerminalBootScreen";
+import ResearchNotice from "./components/ui/ResearchNotice";
 
 // Eager load — always needed
 import Home from "./pages/Home";
@@ -66,6 +67,7 @@ export default function App() {
   return (
     <BrowserRouter>
       {!booted && <TerminalBootScreen onReady={handleBootReady} />}
+      {booted && <ResearchNotice />}
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* CORE */}

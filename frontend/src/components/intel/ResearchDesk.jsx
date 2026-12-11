@@ -184,7 +184,7 @@ export default function ResearchDesk() {
             onClick={() => setActiveTab(tab.id)}
             style={{
               background: activeTab === tab.id ? "var(--accent-teal)" : "var(--bg-card)",
-              color: activeTab === tab.id ? "#04070c" : "var(--text-secondary)",
+              color: activeTab === tab.id ? "var(--bg-base)" : "var(--text-secondary)",
               border: `1px solid ${activeTab === tab.id ? "var(--accent-teal)" : "var(--border-default)"}`,
               borderRadius: 2,
               padding: "4px 10px",
@@ -318,7 +318,7 @@ export default function ResearchDesk() {
       {selectedEval && activeTab !== "PHASE10_AUDIT" && (
         <div
           style={{
-            background: "#090d13",
+            background: "var(--bg-inset)",
             border: "1px solid var(--border-default)",
             borderRadius: 2,
             padding: "10px 14px",
