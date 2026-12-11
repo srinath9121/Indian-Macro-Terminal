@@ -8,7 +8,7 @@ import { SakugaInput } from "../common/SakugaControls";
 import "./terminal-nav.css";
 import {
   Home, TrendingUp, BarChart3, Globe, Flame, Shuffle,
-  Activity, Search, Crosshair, Radio, FileText, Bell,
+  Search, Crosshair, Radio, FileText, Bell,
   FlaskConical, Gauge, ShieldAlert, List, X, Menu, Terminal
 } from "lucide-react";
 
@@ -326,7 +326,7 @@ export default function TopNav() {
               className="terminal-brand"
               aria-label="Indian Macro Terminal Home"
             >
-              <Activity size={18} strokeWidth={1.8} aria-hidden="true" />
+              <img src="/favicon.svg" alt="" width="22" height="22" />
               <span className="hidden sm:inline">India Macro</span>
             </Link>
 
