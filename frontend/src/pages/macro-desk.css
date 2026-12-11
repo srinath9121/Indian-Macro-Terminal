@@ -1,0 +1,54 @@
+.macro-indicators {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--research-line);
+}
+.macro-indicators button {
+  display: grid; align-content: start; gap: 4px; min-height: 72px;
+  border: 0; border-bottom: 2px solid transparent; padding: 8px 10px 10px;
+  text-align: left; background: transparent; color: var(--text-secondary); cursor: pointer;
+}
+.macro-indicators button:first-child { padding-left: 0; }
+.macro-indicators button:hover { color: var(--text-primary); background: var(--bg-inset); }
+.macro-indicators button[aria-pressed="true"] { color: var(--text-primary); border-bottom-color: var(--research-focus); }
+.macro-indicators button:focus-visible { outline-offset: -3px; }
+.macro-indicators button span { font-size: 13px; font-weight: 600; }
+.macro-indicators button strong { color: var(--text-primary); font: 650 clamp(16px, 2vw, 22px)/1.2 var(--mono); }
+.macro-indicators small { font-size: 11px; line-height: 1.4; }
+.macro-reading {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(235px, .45fr); gap: clamp(16px, 3vw, 34px);
+  padding-top: 19px;
+}
+.macro-comparison h3, .macro-reading-context h3 { margin-bottom: 4px; font-size: 16px; font-weight: 650; }
+.macro-comparison figcaption p, .macro-reading-context p { color: var(--text-secondary); font-size: 13px; line-height: 1.55; }
+.macro-bar-list { display: grid; gap: 12px; padding: 13px 0 5px; }
+.macro-bar-list > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 5px 10px; }
+.macro-bar-list dt { font-size: 13px; }
+.macro-bar-list dd { display: contents; font: 650 13px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
+.macro-bar-track { grid-column: 1 / -1; height: 6px; background: var(--bg-inset); }
+.macro-bar-track > span { display: block; height: 100%; background: var(--text-muted); opacity: .7; }
+.macro-bar-track > span[data-emphasis="true"] { background: var(--research-focus); opacity: 1; }
+.macro-axis { display: flex; justify-content: space-between; color: var(--text-secondary); font: 11px/1.4 var(--mono); }
+.macro-reading-context { min-width: 0; border-left: 1px solid var(--research-line); padding-left: clamp(12px, 2vw, 24px); }
+.macro-citation { display: grid; gap: 4px; margin-block: 9px; border-block: 1px solid var(--research-line); padding-block: 8px; }
+.macro-reading-context time { color: var(--text-secondary); font: 11px/1.4 var(--mono); }
+@media (max-width: 650px) {
+  .macro-reading { grid-template-columns: minmax(0, 1fr); }
+  .macro-reading-context { border-left: 0; border-top: 1px solid var(--research-line); padding: 12px 0 0; }
+  .macro-indicators button { padding-inline: 6px; }
+}
+
+.macro-reading-context a { font-size: 13px; line-height: 1.5; }
+
+.macro-indicators button { padding-inline: 10px; }
+.macro-indicators button:first-child { padding-left: 10px; }
+.macro-indicators button:hover { background: var(--research-tint); }
+.macro-indicators button[aria-pressed="true"] {
+  background: var(--research-selected);
+  border-bottom-color: var(--research-ink);
+}
+.macro-indicators button[aria-pressed="true"] strong { color: var(--research-ink); }
+.macro-bar-track { background: var(--research-tint); }
+.macro-bar-track > span[data-emphasis="true"] { background: var(--research-ink); }
+@media (max-width: 650px) {
+  .macro-indicators button, .macro-indicators button:first-child { padding-inline: 6px; }
+}

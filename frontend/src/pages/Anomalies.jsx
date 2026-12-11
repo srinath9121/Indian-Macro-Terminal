@@ -184,7 +184,7 @@ export default function Anomalies() {
             <span style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em" }}>
               GENERALIZED ANOMALY SURVEILLANCE DESK
             </span>
-            <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-red)", background: "#1a0f12", border: "1px solid #3b1820", padding: "2px 6px", borderRadius: 2, fontWeight: 700 }}>
+            <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-red)", background: "var(--badge-red-bg)", border: "1px solid #3b1820", padding: "2px 6px", borderRadius: 2, fontWeight: 700 }}>
               PHASE 6 MULTI-DIMENSIONAL ACTIVE
             </span>
           </div>
@@ -201,7 +201,7 @@ export default function Anomalies() {
                     position: "relative",
                     background: "transparent",
                     border: `1px solid ${isActive ? "var(--accent-teal)" : "var(--border-default)"}`,
-                    color: isActive ? "#04070c" : "var(--text-muted)",
+                    color: isActive ? "var(--bg-base)" : "var(--text-muted)",
                     padding: "4px 10px",
                     borderRadius: 2,
                     fontSize: 9.5,
@@ -289,7 +289,7 @@ export default function Anomalies() {
                   <div style={{ marginTop: 8, display: "flex", gap: 6, alignItems: "center" }}>
                     <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>CONSTITUENTS:</span>
                     {c.member_symbols?.map((s) => (
-                      <span key={s} onClick={() => handleInspect(s)} style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "#131b28", padding: "1px 6px", borderRadius: 1, cursor: "pointer", border: "1px solid #1a293d" }}>
+                      <span key={s} onClick={() => handleInspect(s)} style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "var(--bg-inset)", padding: "1px 6px", borderRadius: 1, cursor: "pointer", border: "1px solid #1a293d" }}>
                         {s} ↗
                       </span>
                     ))}
@@ -325,8 +325,8 @@ export default function Anomalies() {
                       className="tactile-press"
                       onClick={() => setFilterMode(mode.id)}
                       style={{
-                        background: isSel ? "var(--accent-amber)" : "#131b28",
-                        color: isSel ? "#000" : "var(--text-secondary)",
+                        background: isSel ? "var(--accent-amber)" : "var(--bg-inset)",
+                        color: isSel ? "var(--bg-base)" : "var(--text-secondary)",
                         border: `1px solid ${isSel ? "var(--accent-amber)" : "var(--border-default)"}`,
                         padding: "2px 8px",
                         fontSize: 8.5,
@@ -381,7 +381,7 @@ export default function Anomalies() {
                   <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", background: "var(--bg-inset)", padding: "2px 6px", border: "1px solid var(--border-subtle)" }}>
                     SECTOR: {selectedInspector.sector}
                   </span>
-                  <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: selectedInspector.severity === "CRITICAL" ? "var(--accent-red)" : "var(--accent-amber)", background: "#1c1214", padding: "2px 6px", border: "1px solid #4a1c22", fontWeight: 700 }}>
+                  <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: selectedInspector.severity === "CRITICAL" ? "var(--accent-red)" : "var(--accent-amber)", background: "var(--badge-red-bg)", padding: "2px 6px", border: "1px solid #4a1c22", fontWeight: 700 }}>
                     {selectedInspector.severity} · {selectedInspector.action}
                   </span>
                 </div>
@@ -389,7 +389,7 @@ export default function Anomalies() {
                   className="tactile-press"
                   onClick={() => setSelectedInspector(null)}
                   style={{
-                    background: "#1c1417",
+                    background: "var(--bg-panel-alt)",
                     border: "1px solid #4a1c22",
                     color: "var(--accent-red)",
                     fontSize: 10,
@@ -415,7 +415,7 @@ export default function Anomalies() {
                   <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 4 }}>
                     {selectedInspector.confirming_signals?.length ? (
                       selectedInspector.confirming_signals.map((s) => (
-                        <span key={s} style={{ fontSize: 8, fontFamily: "var(--mono)", background: "#0c1f14", color: "var(--accent-green)", border: "1px solid #1c472a", padding: "1px 5px" }}>
+                        <span key={s} style={{ fontSize: 8, fontFamily: "var(--mono)", background: "var(--badge-green-bg)", color: "var(--accent-green)", border: "1px solid #1c472a", padding: "1px 5px" }}>
                           ✓ {s}
                         </span>
                       ))

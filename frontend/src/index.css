@@ -19,44 +19,6 @@
    ═══════════════════════════════════════════════════════ */
 
 :root {
-  /* ══════════════════════════════════════════════════════════════════════
-     THEME 1 (PRIMARY DEFAULT): MIDNIGHT FOCUS (ANTI-HALATION SYSTEM)
-     Deep Midnight canvas, Charcoal Slate cards, Soft Emerald & Soft Coral
-     ══════════════════════════════════════════════════════════════════════ */
-  --bg-base:        #0B0F19; /* Deep Midnight — avoids pure black halation */
-  --bg-darker:      #070A11; /* Recessed terminal strips & chrome */
-  --bg-card:        #111827; /* Charcoal Slate surface separation */
-  --bg-card-hover:  #182235; /* Subtle responsive hover surface */
-  --bg-panel-alt:   #151E2E; /* Sub-panels, table headers, drawer trays */
-  --bg-inset:       #0D131F; /* Inset wells for tabular metrics & formulas */
-  --nav:            #0B0F19; /* Deep Midnight framing chrome */
-
-  /* ── Structural Borders ── */
-  --border-default: #1F2937; /* Clean structural separation */
-  --border-subtle:  #16202E; /* Internal dividers */
-  --border-accent:  #38BDF8; /* Active selection border */
-  --border-focus:   #34D399; /* Focused control border */
-
-  /* ── High-Legibility Typography ── */
-  --text-primary:   #F1F5F9; /* Off-White figures and headlines */
-  --text-secondary: #CBD5E1; /* Muted Slate metadata */
-  --text-muted:     #94A3B8; /* Legible muted secondary */
-  --text-micro:     #64748B; /* Readable timestamps and tickers */
-
-  /* ── Midnight Semantic Market Colors ── */
-  --accent-primary: #38BDF8; /* Sky Blue Primary Action */
-  --accent-teal:    #34D399; /* Soft Emerald Highlight */
-  --accent-blue:    #38BDF8; /* Benchmark Blue */
-  --accent-green:   #34D399; /* Soft Emerald (Bullish / Positive) */
-  --accent-red:     #F87171; /* Soft Coral (Bearish / Negative) */
-  --accent-amber:   #FBBF24; /* Soft Warm Gold (Watch / Neutral) */
-  --accent-purple:  #A78BFA; /* Sovereign Reference */
-
-  /* Semantic Badge Backgrounds */
-  --badge-green-bg: rgba(52, 211, 153, 0.12);
-  --badge-red-bg:   rgba(248, 113, 113, 0.12);
-  --badge-amber-bg: rgba(251, 191, 36, 0.12);
-
   --up-glow:        transparent;
   --down-glow:      transparent;
   --glass-blur:     none;
@@ -92,119 +54,6 @@
   --space-8:  32px;
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   EXPLICIT THEME SELECTORS:
-   1. [data-theme="midnight"] (Primary Default)
-   2. [data-theme="amber"]    (Bloomberg Amber Monochrome)
-   3. [data-theme="oled"]     (OLED Matrix Obsidian Pure Black)
-   ══════════════════════════════════════════════════════════════════════ */
-
-[data-theme="midnight"], [data-theme="dark"] {
-  --bg-base:        #0B0F19;
-  --bg-darker:      #070A11;
-  --bg-card:        #111827;
-  --bg-card-hover:  #182235;
-  --bg-panel-alt:   #151E2E;
-  --bg-inset:       #0D131F;
-  --nav:            #0B0F19;
-
-  --border-default: #1F2937;
-  --border-subtle:  #16202E;
-  --border-accent:  #38BDF8;
-  --border-focus:   #34D399;
-
-  --text-primary:   #F1F5F9;
-  --text-secondary: #CBD5E1;
-  --text-muted:     #94A3B8;
-  --text-micro:     #64748B;
-
-  --accent-primary: #38BDF8;
-  --accent-teal:    #34D399;
-  --accent-blue:    #38BDF8;
-  --accent-green:   #34D399;
-  --accent-red:     #F87171;
-  --accent-amber:   #FBBF24;
-  --accent-purple:  #A78BFA;
-
-  --badge-green-bg: rgba(52, 211, 153, 0.12);
-  --badge-red-bg:   rgba(248, 113, 113, 0.12);
-  --badge-amber-bg: rgba(251, 191, 36, 0.12);
-}
-
-/* ── 2. BLOOMBERG AMBER MONOCHROME ── */
-[data-theme="amber"] {
-  --bg-base:        #070707; /* Deep Pitch Black */
-  --bg-darker:      #030303; /* Recessed terminal chrome */
-  --bg-card:        #111111; /* Matte Obsidian card surface */
-  --bg-card-hover:  #1A1712; /* Subtle warm amber card hover */
-  --bg-panel-alt:   #16140F; /* Sub-panels & trays */
-  --bg-inset:       #0A0906; /* Inset wells */
-  --nav:            #070707;
-
-  --border-default: #2A241A; /* Subtle warm wireframe */
-  --border-subtle:  #1A160F; /* Quiet dividers */
-  --border-accent:  #FFB000; /* Classic Amber */
-  --border-focus:   #FFC024;
-
-  --text-primary:   #FFB000; /* Classic Amber Phosphorus */
-  --text-secondary: #D49B1F; /* Warm Gold */
-  --text-muted:     #8F6A1E; /* Dim Amber */
-  --text-micro:     #5E4413; /* Deep Dim Amber */
-
-  --accent-primary: #FFB000;
-  --accent-teal:    #FFB000;
-  --accent-blue:    #FFC024;
-  --accent-green:   #00E676; /* High-contrast crisp green */
-  --accent-red:     #FF3B30; /* High-contrast crisp red */
-  --accent-amber:   #FFB000;
-  --accent-purple:  #E086FF;
-
-  --badge-green-bg: rgba(0, 230, 118, 0.12);
-  --badge-red-bg:   rgba(255, 59, 48, 0.12);
-  --badge-amber-bg: rgba(255, 176, 0, 0.12);
-}
-
-/* ── 3. OLED MATRIX OBSIDIAN (PURE BLACK / HIGH CONTRAST) ── */
-[data-theme="oled"] {
-  --bg-base:        #000000; /* Pure Absolute Black */
-  --bg-darker:      #000000;
-  --bg-card:        #0A0A0C; /* Ultra-Dark Graphite */
-  --bg-card-hover:  #141418;
-  --bg-panel-alt:   #0E0E12;
-  --bg-inset:       #050507;
-  --nav:            #000000;
-
-  --border-default: #222228; /* Precision razor edge */
-  --border-subtle:  #16161C;
-  --border-accent:  #00F0FF; /* Electric Cyan */
-  --border-focus:   #00FF88; /* Neon Emerald */
-
-  --text-primary:   #FFFFFF; /* Stark Crisp White */
-  --text-secondary: #CBD5E1; /* High-contrast light slate */
-  --text-muted:     #8E8E9F;
-  --text-micro:     #5E5E6E;
-
-  --accent-primary: #00F0FF; /* Electric Cyan */
-  --accent-teal:    #00FF88; /* Neon Emerald */
-  --accent-blue:    #00E5FF;
-  --accent-green:   #00FF88;
-  --accent-red:     #FF3366; /* Neon Crimson */
-  --accent-amber:   #FFB800; /* Neon Gold */
-  --accent-purple:  #B55FE6;
-
-  --badge-green-bg: rgba(0, 255, 136, 0.12);
-  --badge-red-bg:   rgba(255, 51, 102, 0.12);
-  --badge-amber-bg: rgba(255, 184, 0, 0.12);
-}
-
-[data-theme="dark"] body,
-[data-theme="midnight"] body,
-[data-theme="amber"] body,
-[data-theme="oled"] body {
-  background-color: var(--bg-base) !important;
-  background-image: none !important;
-}
-
 /* ── Universal Financial Utilities ── */
 .tabular-price {
   font-family: var(--mono);
@@ -220,7 +69,7 @@
 }
 
 .card-hover:hover {
-  border-color: #2e3b52;
+  border-color: var(--border-default);
   background: var(--bg-card-hover) !important;
 }
 
@@ -269,12 +118,7 @@ html, body, #root {
   border-radius: 0px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #2e3b52;
-}
-
-::selection {
-  background: rgba(14, 165, 233, 0.25);
-  color: #f1f5f9;
+  background: var(--text-muted);
 }
 
 .terminal-shadow {
@@ -355,7 +199,7 @@ html, body, #root {
   transition: background-color 80ms ease, transform 60ms ease;
 }
 .tactile-row:active {
-  background-color: #141b28 !important;
+  background-color: var(--bg-panel-alt) !important;
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -1035,27 +879,7 @@ table, tr, th, td, input, button, select, .font-mono, [data-mono], .terminal-tab
   }
 }
 
-/* GeoMap Responsive Stack */
-@media (max-width: 768px) {
-  .geomap-container {
-    height: auto !important;
-    display: flex;
-    flex-direction: column;
-  }
-  .geomap-globe-wrap {
-    height: 48vh !important;
-    position: relative !important;
-  }
-  .geomap-overlay-left,
-  .geomap-overlay-right {
-    position: relative !important;
-    top: auto !important;
-    left: auto !important;
-    right: auto !important;
-    width: 100% !important;
-    margin-top: 8px;
-  }
-}
+
 
 /* Tables and horizontal scrolls */
 .terminal-table {

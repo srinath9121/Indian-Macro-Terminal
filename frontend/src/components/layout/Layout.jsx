@@ -40,7 +40,7 @@ const ROUTE_META = {
   },
   "/geo-map": {
     title: "India Intelligence — Global Risk",
-    desc: "Global geopolitical event tracking, active trade route arcs, and spillover transmission channels.",
+    desc: "Illustrative research scenarios for connecting global events to Indian markets.",
   },
   "/events": {
     title: "India Intelligence — Catalyst Feed",

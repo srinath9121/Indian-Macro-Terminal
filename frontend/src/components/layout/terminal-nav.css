@@ -1,0 +1,105 @@
+/* Style the exposed Sakura parts. Springs, particles, and selection stay in tabs.js. */
+.terminal-chrome { font-family: var(--sans); }
+.terminal-nav-primary { min-height: 52px; gap: 12px; }
+.terminal-nav-secondary { min-height: 40px; gap: 10px; }
+.terminal-nav-notice {
+  padding: 4px 15px;
+  background: var(--market-neutral-bg, var(--bg-inset));
+  border-bottom: 1px solid var(--border-default);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.terminal-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  flex-shrink: 0;
+  padding-inline: 4px;
+  margin-inline-end: 10px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.terminal-brand svg { color: var(--accent-primary); }
+.terminal-section-tabs { margin-top: 0; }
+.terminal-section-tabs::part(tabs) { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.terminal-section-tabs::part(tab) {
+  min-height: 39px;
+  padding: 5px clamp(8px, .85vw, 14px);
+  border: 0;
+  border-radius: 3px;
+  color: var(--text-secondary);
+  font: 550 13px/1.2 var(--sans);
+  translate: none;
+}
+.terminal-section-tabs::part(tab):hover { background: var(--bg-inset); color: var(--text-primary); }
+.terminal-section-tabs::part(tab):focus-visible,
+.terminal-chrome :is(button, a):focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+.terminal-section-tabs::part(indicator) {
+  top: auto;
+  bottom: 1px;
+  height: 2px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--accent-primary);
+  pointer-events: none;
+}
+.terminal-nav-search { max-width: 320px; margin-inline: 2px; }
+.terminal-nav-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: 550 13px/1.2 var(--sans);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.terminal-nav-button:hover { border-color: var(--border-default); background: var(--bg-inset); color: var(--text-primary); }
+.terminal-nav-search-button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  min-width: 0;
+  padding-inline: 10px;
+  border-color: var(--border-default);
+  background: var(--bg-inset);
+  color: var(--text-muted);
+}
+.terminal-nav-search-button > div { min-width: 0; }
+.terminal-nav-shortcut { padding: 2px 5px; border: 1px solid var(--border-default); border-radius: 3px; color: var(--text-muted); font: 10px var(--mono); }
+.terminal-nav-tools { gap: 12px; }
+.terminal-nav-status { padding-inline: 5px; }
+.terminal-nav-status-label { font-size: 11px; font-weight: 600; letter-spacing: .015em; }
+.terminal-subnav-link { display: inline-flex; align-items: center; padding: 5px 8px; min-height: 36px; font-size: 13px; font-weight: 550; }
+.terminal-nav-density[aria-pressed="true"] { background: var(--bg-inset); border-color: var(--border-default); color: var(--accent-primary); }
+@media (min-width: 1024px) {
+  .terminal-chrome .terminal-nav-icon { display: none; }
+  .terminal-chrome > :is(nav, .terminal-nav-notice) {
+    padding-inline: max(16px, calc((100% - 1224px) / 2));
+  }
+}
+@media (max-width: 767px) {
+  .terminal-nav-primary { gap: 7px; min-height: 48px; }
+  .terminal-brand { margin: 0; padding: 4px; min-width: 28px; justify-content: center; }
+  .terminal-nav-search { max-width: none; }
+  .terminal-nav-search-button { min-height: 44px; }
+  .terminal-nav-density { min-height: 44px; min-width: 44px; }
+  .terminal-nav-tools { gap: 5px; }
+}
+@media (max-width: 639px) {
+  .terminal-chrome .terminal-nav-theme { display: none; }
+  .terminal-nav-status { padding-inline: 0; }
+  .terminal-nav-status-label { white-space: nowrap; }
+}

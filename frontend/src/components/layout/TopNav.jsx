@@ -2,14 +2,17 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTerminalStore } from "../../store/useTerminalStore";
-import { useTheme } from "../../hooks/useTheme";
+import ThemePicker from "./ThemePicker";
 import TickValue from "../ui/TickValue";
 import { SakugaInput } from "../common/SakugaControls";
+import "./terminal-nav.css";
 import {
   Home, TrendingUp, BarChart3, Globe, Flame, Shuffle,
   Activity, Search, Crosshair, Radio, FileText, Bell,
-  FlaskConical, Gauge, ShieldAlert, Sliders, X, Menu, Terminal
+  FlaskConical, Gauge, ShieldAlert, List, X, Menu, Terminal
 } from "lucide-react";
+
+const researchRoutes = new Set(["/", "/macro", "/markets", "/geo-map"]);
 
 const fmtIdx = (v) => Number(v).toLocaleString("en-IN", { maximumFractionDigits: 1 });
 const fmt2 = (v) => Number(v).toFixed(2);
@@ -25,7 +28,7 @@ const NAV_CATEGORIES = [
     icon: Home,
     defaultPath: "/",
     tabs: [
-      { path: "/", label: "Overview & Intelligence", code: "HOM", desc: "Real-time macro surveillance and sovereign risk gauges" },
+      { path: "/", label: "Research overview", code: "HOM", desc: "Dated RBI decision and original market records" },
     ],
   },
   {
@@ -34,7 +37,7 @@ const NAV_CATEGORIES = [
     icon: TrendingUp,
     defaultPath: "/markets",
     tabs: [
-      { path: "/markets", label: "Equities & F&O", code: "MKT", desc: "Top traded equities and derivatives positioning" },
+      { path: "/markets", label: "Sector closes", code: "MKT", desc: "Compare recorded sector and benchmark returns" },
       { path: "/pulse", label: "Market Pulse", code: "PLS", desc: "Institutional order bias and composite market momentum" },
       { path: "/adani-intel", label: "Adani Intel", code: "ADN", desc: "Conglomerate debt and forensic exposure tracking" },
       { path: "/backtest", label: "Backtester", code: "BKT", desc: "Historical regime backtesting and event replay" },
@@ -46,7 +49,7 @@ const NAV_CATEGORIES = [
     icon: BarChart3,
     defaultPath: "/macro",
     tabs: [
-      { path: "/macro", label: "Macro & RBI", code: "MAC", desc: "Monetary policy, yield curves, and systemic liquidity" },
+      { path: "/macro", label: "Macro & RBI", code: "MAC", desc: "Dated policy, inflation and growth comparisons" },
       { path: "/transmission", label: "Transmission", code: "TRX", desc: "7-stage global catalyst propagation network" },
       { path: "/exposure", label: "Exposure Desk", code: "EXP", desc: "Point-in-time audited corporate commodity sensitivities" },
     ],
@@ -57,7 +60,7 @@ const NAV_CATEGORIES = [
     icon: Globe,
     defaultPath: "/geo-map",
     tabs: [
-      { path: "/geo-map", label: "Global Risk", code: "GEO", desc: "Geopolitical corridors, trade routes, and chokepoints" },
+      { path: "/geo-map", label: "Global Risk", code: "GEO", desc: "Illustrative global-to-India market scenarios" },
       { path: "/anomalies", label: "Anomalies", code: "ANM", desc: "Cross-asset volume and statistical anomaly scan" },
       { path: "/risk-radar", label: "Risk Radar", code: "RSK", desc: "Multi-factor India Stress Index (IMSI) monitor" },
       { path: "/alerts", label: "Live Alerts", code: "ALT", desc: "Rule engine alerts and real-time triggers" },
@@ -123,12 +126,12 @@ function LiveClock() {
 export default function TopNav() {
   const location = useLocation();
   const navigate = useNavigate();
+  const isResearchView = researchRoutes.has(location.pathname);
   const marketData = useTerminalStore((s) => s.marketData);
   const globalSignal = useTerminalStore((s) => s.globalSignal);
   const wsConnected = useTerminalStore((s) => s.wsConnected);
   const isBackendWaking = useTerminalStore((s) => s.isBackendWaking);
   const lastUpdated = useTerminalStore((s) => s.lastUpdated);
-  const { cycleTheme, currentThemeConfig } = useTheme();
 
   /* Command Palette State */
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -138,7 +141,6 @@ export default function TopNav() {
   /* Terminal Mode Toggle state (local preference for density) */
   const [terminalMode, setTerminalMode] = useState(() => localStorage.getItem("imt-terminal-mode") === "true");
   const terminalBtnRef = useRef(null);
-  const themeBtnRef = useRef(null);
 
   const toggleTerminalMode = () => {
     setTerminalMode((prev) => {
@@ -158,18 +160,6 @@ export default function TopNav() {
       }
       return next;
     });
-  };
-
-  const handleCycleTheme = () => {
-    cycleTheme();
-    const fx = window.SakugaFX;
-    if (fx && themeBtnRef.current) {
-      setTimeout(() => {
-        fx.syncPalette?.();
-        const c = fx.at(themeBtnRef.current);
-        fx.ticks(c.x, c.y, { n: 4, r: 12, len: 7, life: 0.28 });
-      }, 0);
-    }
   };
 
   /* Global Keyboard Listener for Ctrl+K */
@@ -304,26 +294,25 @@ export default function TopNav() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 flex flex-col select-none">
+      <header className="terminal-chrome sticky top-0 z-50 flex flex-col select-none">
         {/* ── BACKEND WAKING BANNER ── */}
-        {isBackendWaking && !wsConnected && (
-          <div className="bg-market-neutral-bg border-b border-market-neutral/20 text-market-neutral text-[11px] font-mono px-3 py-1 flex items-center justify-between">
+        {!isResearchView && isBackendWaking && !wsConnected && (
+          <div className="terminal-nav-notice">
             <div className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-market-neutral" />
-              <span className="font-semibold tracking-wide">Waking Live Compute Engine — Showing Latest EOD Snapshot</span>
+              <span>Showing saved market data while the feed connects</span>
             </div>
-            <span className="text-[10px] text-text-muted hidden sm:inline">Render free-tier cold start (~30-50s) · Static datasets active</span>
           </div>
         )}
 
         {/* ══════════ ROW 1: PRIMARY NAVBAR (Global Header) ══════════ */}
-        <nav className="bg-surface border-b border-border-subtle flex items-center justify-between px-4 h-12 text-sm transition-colors duration-150">
+        <nav aria-label="Terminal tools" className="terminal-nav-primary bg-surface border-b border-border-subtle flex items-center justify-between px-4">
           {/* ── LEFT: Brand + Category Switcher ── */}
           <div className="flex items-center gap-2 min-w-0">
             {/* Mobile hamburger */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden bg-surface-inset border border-border-subtle text-accent-teal font-mono text-xs px-2.5 py-1 rounded cursor-pointer flex items-center gap-1 mr-1"
+              className="terminal-nav-button terminal-nav-icon lg:hidden"
               aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-drawer"
@@ -334,18 +323,16 @@ export default function TopNav() {
             {/* Brand Logo */}
             <Link
               to="/"
-              className="flex items-center gap-2 no-underline hover:opacity-85 transition-opacity shrink-0 mr-4"
-              title="India Macro Terminal Home"
+              className="terminal-brand"
+              aria-label="Indian Macro Terminal Home"
             >
-              <img src="/logo.png" alt="India Intel" className="w-6 h-6 object-contain" />
-              <span className="font-mono text-xs font-bold tracking-wider text-text-primary hidden sm:inline">
-                INDIA INTEL
-              </span>
+              <Activity size={18} strokeWidth={1.8} aria-hidden="true" />
+              <span className="hidden sm:inline">India Macro</span>
             </Link>
 
             {/* Category Links (<sakuga-tabs> Navigation) */}
-            <div className="hidden md:flex items-center">
-              <sakuga-tabs
+            <div className="hidden lg:flex items-center">
+              <sakuga-tabs class="terminal-section-tabs"
                 ref={sakugaTabsRef}
                 label="Terminal Navigation Categories"
                 selected={activeCategoryIndex}
@@ -360,57 +347,43 @@ export default function TopNav() {
           </div>
 
           {/* ── CENTER: Ctrl + K Command Search Bar ── */}
-          <div className="flex items-center justify-center flex-1 max-w-sm mx-4">
+          <div className="terminal-nav-search flex items-center justify-center flex-1 min-w-0">
             <button
               onClick={() => setCommandPaletteOpen(true)}
               aria-label="Open terminal search"
-              className="w-full flex items-center justify-between px-3 py-1.5 rounded bg-surface-inset border border-border-subtle hover:border-accent-teal/40 text-text-muted hover:text-text-primary transition-all cursor-pointer group text-xs"
+              className="terminal-nav-button terminal-nav-search-button"
               title="Quick Search (Ctrl + K)"
             >
               <div className="flex items-center gap-2 truncate">
-                <Search size={14} className="text-text-muted group-hover:text-accent-teal transition-colors" />
-                <span className="font-sans truncate">Search terminal...</span>
+                <Search size={15} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">Search</span>
               </div>
-              <kbd className="hidden sm:inline-flex items-center gap-1 font-mono text-[10px] px-1.5 py-0.5 rounded bg-surface border border-border-subtle text-text-muted font-semibold">
+              <kbd className="terminal-nav-shortcut hidden xl:inline-flex">
                 Ctrl K
               </kbd>
             </button>
           </div>
 
           {/* ── RIGHT: Session Status + Telemetry Strip ── */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            {/* Session badge */}
-            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded border shrink-0 ${
-              isMarketOpen ? "bg-market-bullish-bg border-market-bullish/20" : "bg-surface-inset border-border-subtle"
-            }`}>
+          <div className="terminal-nav-tools flex items-center shrink-0">
+            {!isResearchView && <>{/* Session badge */}
+            <div className="terminal-nav-status flex items-center gap-1.5 shrink-0" title={sessionLabel}>
               <span className={`w-2 h-2 rounded-full ${isMarketOpen ? "bg-market-bullish" : "bg-text-muted"}`} />
-              <span className={`text-[11px] font-mono font-bold tracking-wider ${
-                isMarketOpen ? "text-market-bullish" : "text-text-muted"
-              }`}>{sessionLabel}</span>
+              <span className={`terminal-nav-status-label ${isMarketOpen ? "text-market-bullish" : "text-text-muted"}`}>{sessionLabel}</span>
             </div>
 
             {/* WS / Poll indicator */}
-            <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded bg-surface-inset border border-border-subtle">
+            <div className="hidden xl:flex items-center gap-1.5 text-xs">
               <span className={`w-1.5 h-1.5 rounded-full ${wsConnected ? "bg-market-bullish" : "bg-market-neutral"}`} />
-              <span className={`text-[10px] font-mono font-bold ${wsConnected ? "text-market-bullish" : "text-market-neutral"}`}>
-                {wsConnected ? "WS:5s" : "POLL"}
+              <span className={`terminal-nav-status-label ${wsConnected ? "text-market-bullish" : "text-text-muted"}`}>
+                {wsConnected ? "Live feed" : "Polling"}
               </span>
             </div>
 
-            {/* Theme switcher */}
-            <button
-              ref={themeBtnRef}
-              onClick={handleCycleTheme}
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-inset border border-border-subtle hover:border-accent-primary/40 cursor-pointer text-text-secondary hover:text-text-primary transition-all shadow-xs"
-              title={`Active Theme: ${currentThemeConfig.label} (Click to switch)`}
-              style={{ fontSize: 11, fontFamily: "var(--mono)" }}
-            >
-              <span style={{ color: "var(--accent-primary)", fontSize: 14 }}>{currentThemeConfig.icon}</span>
-              <span className="font-bold tracking-wide">{currentThemeConfig.code}</span>
-            </button>
+            </>}<ThemePicker />
 
-            {/* Clock */}
-            <div className="hidden lg:block text-xs">
+            {!isResearchView && <>{/* Clock */}
+            <div className="hidden xl:block text-xs">
               <LiveClock />
             </div>
 
@@ -419,11 +392,11 @@ export default function TopNav() {
                 SYNC {new Date(lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}
               </span>
             )}
-          </div>
+          </>}</div>
         </nav>
 
         {/* ══════════ ROW 2: PERSISTENT SECONDARY TABS & STREAMING TICKER ══════════ */}
-        <nav className="bg-surface border-b border-border-subtle flex items-center justify-between px-4 h-9">
+        <nav aria-label="Current section" className="terminal-nav-secondary bg-surface border-b border-border-subtle flex items-center justify-between px-4">
           {/* Left: Secondary Context Tabs */}
           <div
             className="flex items-center gap-1 overflow-x-auto min-w-0"
@@ -435,7 +408,7 @@ export default function TopNav() {
                 <NavLink
                   key={tab.path}
                   to={tab.path}
-                  className="relative px-3 py-1.5 text-[13px] font-medium no-underline shrink-0 transition-colors"
+                  className="terminal-subnav-link relative no-underline shrink-0"
                   style={{ color: isActive ? "var(--text-primary)" : "var(--text-muted)" }}
                 >
                   <span className="font-sans">{tab.label}</span>
@@ -454,7 +427,7 @@ export default function TopNav() {
 
           {/* Right: Embedded Ticker Strip + Mode Toggle (Matches Groww's Terminal Switch) */}
           <div className="flex items-center gap-3 shrink-0 ml-3">
-            {/* Inline Benchmark Ticker */}
+            {!isResearchView && <>{/* Inline Benchmark Ticker */}
             <div
               className="hidden lg:flex items-center gap-3.5 overflow-x-auto"
               style={{ scrollbarWidth: "none" }}
@@ -464,19 +437,17 @@ export default function TopNav() {
               <TickerItem label="VIX" data={vix} format={fmt2} invertColor />
             </div>
 
-            {/* Groww-style Terminal Mode Action Button */}
+            </>}{/* Groww-style Terminal Mode Action Button */}
             <button
               ref={terminalBtnRef}
               onClick={toggleTerminalMode}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs font-medium transition-colors cursor-pointer ${
-                terminalMode
-                  ? "bg-accent-teal/10 border-accent-teal text-accent-teal font-semibold"
-                  : "bg-surface-inset border-border-subtle text-text-secondary hover:text-text-primary"
-              }`}
-              title="Toggle Institutional Terminal Workspace density"
+              className="terminal-nav-button terminal-nav-density"
+              aria-pressed={terminalMode}
+              aria-label="Toggle compact view"
+              title="Toggle compact view"
             >
-              <Sliders size={12} />
-              <span className="hidden sm:inline font-sans">Terminal</span>
+              <List size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span className="hidden sm:inline">Compact view</span>
             </button>
           </div>
         </nav>
@@ -491,7 +462,7 @@ export default function TopNav() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setMobileMenuOpen(false)}
-                className="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 md:hidden"
+                className="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 lg:hidden"
               />
 
               <motion.nav
@@ -499,7 +470,7 @@ export default function TopNav() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.15 }}
-                id="mobile-nav-drawer" aria-label="Mobile navigation" className="mobile-nav-drawer md:hidden bg-surface border-b border-border-subtle shadow-xl max-h-[75vh] overflow-y-auto z-50 relative"
+                id="mobile-nav-drawer" aria-label="Mobile navigation" className="mobile-nav-drawer lg:hidden bg-surface border-b border-border-subtle shadow-xl max-h-[75vh] overflow-y-auto z-50 relative"
               >
                 {NAV_CATEGORIES.map((cat) => (
                   <div key={cat.id} className="border-b border-border-subtle last:border-b-0">
@@ -534,18 +505,7 @@ export default function TopNav() {
                   <TickerItem label="VIX" data={vix} format={fmt2} invertColor />
                 </div>
 
-                {/* Mobile theme + status */}
-                <div className="px-3 py-2 bg-surface-inset border-t border-border-subtle flex items-center justify-between">
-                  <button
-                    onClick={cycleTheme}
-                    className="flex items-center gap-1.5 px-2 py-1 rounded bg-surface border border-border-subtle cursor-pointer text-text-secondary"
-                    style={{ fontSize: 10, fontFamily: "var(--mono)" }}
-                  >
-                    <span style={{ color: "var(--accent-primary)", fontSize: 12 }}>{currentThemeConfig.icon}</span>
-                    <span className="font-semibold">{currentThemeConfig.label.toUpperCase()}</span>
-                  </button>
-                  <LiveClock />
-                </div>
+
               </motion.nav>
             </>
           )}

@@ -159,7 +159,7 @@ export default function ScenarioDesk() {
               onClick={() => handleApplyTemplate(tpl)}
               style={{
                 background: shockVariable === tpl.shock_variable && shockValue === tpl.shock_value ? "var(--accent-teal)" : "var(--bg-inset)",
-                color: shockVariable === tpl.shock_variable && shockValue === tpl.shock_value ? "#04070c" : "var(--text-secondary)",
+                color: shockVariable === tpl.shock_variable && shockValue === tpl.shock_value ? "var(--bg-base)" : "var(--text-secondary)",
                 border: "1px solid var(--border-default)",
                 borderRadius: 2,
                 padding: "3px 8px",
@@ -316,7 +316,7 @@ export default function ScenarioDesk() {
               disabled={loading}
               style={{
                 background: "var(--accent-teal)",
-                color: "#04070c",
+                color: "var(--bg-base)",
                 border: "none",
                 padding: "6px 14px",
                 fontSize: 10,
@@ -525,7 +525,7 @@ export default function ScenarioDesk() {
                       )}
                     </td>
                     <td style={{ textAlign: "center" }}>
-                      <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", padding: "1px 4px", borderRadius: 2, background: c.evidence_state === "OBSERVED" ? "#0d2015" : (c.evidence_state === "NOT_MEASURED" ? "#1a1a1a" : "var(--border-subtle)"), color: c.evidence_state === "OBSERVED" ? "var(--accent-green)" : (c.evidence_state === "NOT_MEASURED" ? "var(--text-muted)" : "var(--accent-teal)") }}>
+                      <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", padding: "1px 4px", borderRadius: 2, background: c.evidence_state === "OBSERVED" ? "var(--badge-green-bg)" : (c.evidence_state === "NOT_MEASURED" ? "var(--bg-inset)" : "var(--border-subtle)"), color: c.evidence_state === "OBSERVED" ? "var(--accent-green)" : (c.evidence_state === "NOT_MEASURED" ? "var(--text-muted)" : "var(--accent-teal)") }}>
                         {c.evidence_state}
                       </span>
                     </td>
