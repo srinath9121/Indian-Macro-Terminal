@@ -335,6 +335,7 @@ export default function TopNav() {
               <sakuga-tabs class="terminal-section-tabs"
                 ref={sakugaTabsRef}
                 label="Terminal Navigation Categories"
+                effect-on-select=""
                 selected={activeCategoryIndex}
               >
                 {NAV_CATEGORIES.map((cat) => (
