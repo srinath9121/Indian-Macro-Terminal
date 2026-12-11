@@ -31,7 +31,13 @@ class SakugaTabs extends fx.Base {
     const tabs = this.tabs; i = Math.max(0, Math.min(tabs.length - 1, i)); if (i === this.selected && !quiet) return;
     tabs.forEach((t, n) => { t.setAttribute('aria-selected', String(n === i)); t.tabIndex = n === i ? 0 : -1; });
     const t = tabs[i]; this.dir = Math.sign(t.offsetLeft - this.sx.to) || 1; this.sx.to = t.offsetLeft; this.sw.to = t.offsetWidth;
-    if (quiet) { this.sx.x = this.sx.to; this.sw.x = this.sw.to; this.sx.v = 0; } else { this.pending = true; this.up.x = -5; this.dispatchEvent(new CustomEvent('change', { bubbles: true, detail: { index: i, value: t.dataset.value, label: t.textContent } })); }
+    if (quiet) { this.sx.x = this.sx.to; this.sw.x = this.sw.to; this.sx.v = 0; return; }
+    // These navigation tabs can be removed as soon as the route changes.
+    const immediate = this.hasAttribute('effect-on-select');
+    this.pending = !immediate;
+    this.up.x = -5;
+    if (immediate) this.playLandingFx(true);
+    this.dispatchEvent(new CustomEvent('change', { bubbles: true, detail: { index: i, value: t.dataset.value, label: t.textContent } }));
   }
   setup() {
     this.ind = this.$('.ind'); this.tabs = this.$$('button[role=tab]');
@@ -46,11 +52,21 @@ class SakugaTabs extends fx.Base {
   frame(dt) {
     const sx = this.sx, x = sx.step(dt), w = this.sw.step(dt) + Math.min(46, Math.abs(sx.v) * 0.06), u = this.up.step(dt);
     this.ind.style.transform = `translate(${x - (sx.v < 0 ? 0 : w - this.sw.x)}px, ${u}px)`; this.ind.style.width = w + 'px';
-    if (this.pending && Math.abs(x - sx.to) < 3) {   // it has landed
-      this.pending = false; this.up.x = -7; const c = at(this.tabs[this.selected]), dir = this.dir;
-      ticks(c.x, c.y - c.h / 2 - 12, { dir: -Math.PI / 2, n: 3, r: 4, len: 15, fan: 0.5, life: 0.5 }); puff(c.x - dir * (c.w / 2 + 12), c.y - 6, { size: 9, n: 4, vx: -dir * 20, vy: -12, life: 0.7 });
-      later(90, () => puff(c.x - dir * (c.w / 2 + 20), c.y + 14, { size: 6, n: 3, vx: -dir * 14, life: 0.55 })); lines(c.x - dir * c.w / 2, c.y, { n: 4, dir: dir > 0 ? Math.PI : 0, len: 34, spread: 10 });
+    if (this.pending && Math.abs(x - sx.to) < 3) {
+      this.pending = false; this.up.x = -7;
+      this.playLandingFx();
     }
+  }
+  playLandingFx(inHeader = false) {
+    if (fx.calm) return;
+    const c = at(this.tabs[this.selected]), dir = this.dir;
+    const top = c.y - c.h / 2 - 12;
+    // The sticky header sits at the viewport edge; keep its wedges on screen.
+    const tickY = inHeader ? Math.max(top, scrollY + 28) : top;
+    ticks(c.x, tickY, { dir: -Math.PI / 2, n: 3, r: 4, len: 15, fan: 0.5, life: 0.5 });
+    puff(c.x - dir * (c.w / 2 + 12), c.y - 6, { size: 9, n: 4, vx: -dir * 20, vy: -12, life: 0.7 });
+    later(90, () => puff(c.x - dir * (c.w / 2 + 20), c.y + 14, { size: 6, n: 3, vx: -dir * 14, life: 0.55 }));
+    lines(c.x - dir * c.w / 2, c.y, { n: 4, dir: dir > 0 ? Math.PI : 0, len: 34, spread: 10 });
   }
 }
 fx.define('sakuga-tabs', SakugaTabs);
