@@ -22,7 +22,7 @@
   font-weight: 650;
   white-space: nowrap;
 }
-.terminal-brand svg { color: var(--accent-primary); }
+.terminal-brand img { display: block; flex: none; }
 .terminal-section-tabs { margin-top: 0; }
 .terminal-section-tabs::part(tabs) { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .terminal-section-tabs::part(tab) {

@@ -7,16 +7,17 @@ export const THEMES = [
 ];
 
 const storageKey = "imt-theme";
+const defaultTheme = "daylight";
 const legacy = new Map([["dark", "midnight"], ["light", "daylight"], ["amber", "paper"], ["oled", "midnight"]]);
 const known = new Set(THEMES.map(({ id }) => id));
 
 export function normalizeTheme(value) {
-  return known.has(value) ? value : legacy.get(value) ?? THEMES[0].id;
+  return known.has(value) ? value : legacy.get(value) ?? defaultTheme;
 }
 
 export function loadTheme() {
   try { return normalizeTheme(localStorage.getItem(storageKey)); }
-  catch { return THEMES[0].id; }
+  catch { return defaultTheme; }
 }
 
 export function applyTheme(value) {
