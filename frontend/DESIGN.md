@@ -7,7 +7,7 @@ Reviewed December 11, 2026 for the Indian Macro Terminal. These are references, 
 - [Upstox web theme announcement](https://upstox.com/announcements/updates/switch-your-trading-platform-themes/): the appearance control belongs in the top bar, including on a narrow viewport.
 - [TradingView chart theme guidance](https://www.tradingview.com/support/solutions/43000506669-how-do-i-turn-on-the-dark-theme/): the chart and its surrounding interface need to read as one palette. Here the same variables drive surfaces, selection, labels, and charts.
 
-Midnight remains the default slate palette. Daylight is neutral white. Paper adds a warm background for longer reading. Each retains signed figures, positive and negative meanings, and the existing Sakura interactions. Theme choice is stored on the device. Existing Amber and OLED settings migrate to Paper and Midnight, respectively.
+Daylight is the default neutral-white palette. Midnight is the slate option. Paper adds a warm background for longer reading. Each retains signed figures, positive and negative meanings, and the existing Sakura interactions. Theme choice is stored on the device. Existing Amber and OLED settings migrate to Paper and Midnight, respectively.
 
 ## Japanese-inspired color pass
 
