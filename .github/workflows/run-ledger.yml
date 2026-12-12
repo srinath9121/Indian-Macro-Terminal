@@ -1,0 +1,65 @@
+name: Run Ledger
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/run-ledger.yml'
+      - 'scripts/run_ledger.py'
+      - 'scripts/sector_review.py'
+      - 'tests/test_run_ledger.py'
+  workflow_run:
+    workflows: [EOD Market Data Sync]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      expected_session:
+        description: 'Optional independently verified session (YYYY-MM-DD)'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test the verifier
+        run: python -m unittest discover -s tests -p test_run_ledger.py
+      - name: Check Nifty 50 snapshot and write receipt
+        shell: bash
+        env:
+          EXPECTED_SESSION: ${{ inputs.expected_session }}
+          AS_OF: ${{ github.event.workflow_run.run_started_at }}
+          SYNC_RESULT: ${{ github.event.workflow_run.conclusion }}
+          SYNC_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          args=()
+          if [[ -n "$EXPECTED_SESSION" ]]; then args+=(--expected-session "$EXPECTED_SESSION"); fi
+          if [[ -n "$AS_OF" ]]; then args+=(--as-of "$AS_OF"); fi
+
+          {
+            echo "## Nifty 50 snapshot receipt"
+            echo "Snapshot checked: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/frontend/public/data/indices.json"
+            if [[ -n "$SYNC_URL" ]]; then echo "Upstream sync: [$SYNC_RESULT]($SYNC_URL)"; fi
+            echo '~~~json'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          result=0
+          python -m scripts.run_ledger "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY" || result=$?
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$result" -eq 2 ]]; then
+            echo "::warning::Run Ledger could not verify a trading calendar. See the run summary."
+          elif [[ "$result" -eq 1 && "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            echo "::warning::The pull request snapshot did not pass the data check. See the run summary."
+          elif [[ "$result" -ne 0 ]]; then
+            exit "$result"
+          fi
