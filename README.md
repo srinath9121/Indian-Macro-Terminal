@@ -55,6 +55,7 @@ The browser routes are declared in [`frontend/src/App.jsx`](frontend/src/App.jsx
 | `tests/` | Python backend tests |
 | [`scripts/sync_eod_data.py`](scripts/sync_eod_data.py) | End-of-day dataset synchronization script |
 | [`.github/workflows/eod_market_sync.yml`](.github/workflows/eod_market_sync.yml) | Scheduled EOD synchronization workflow |
+| [Run Ledger](docs/run-ledger.md) | Read-only check of the Nifty 50 snapshot session |
 | [`Dockerfile`](Dockerfile), [`render.yaml`](render.yaml) | Container and Render deployment configuration |
 
 ## Run locally
