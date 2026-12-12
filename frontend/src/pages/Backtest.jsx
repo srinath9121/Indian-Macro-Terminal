@@ -123,17 +123,7 @@ export default function Backtest() {
     <Layout>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         {/* Workspace Mode Bar with Sliding Pill */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border-default)',
-          borderRadius: 2,
-          padding: '8px 12px',
-          flexWrap: 'wrap',
-          gap: 12
-        }}>
+        <div className="terminal-toolbar">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{
               fontSize: 10,
@@ -142,29 +132,13 @@ export default function Backtest() {
               letterSpacing: '0.12em',
               textTransform: 'uppercase'
             }}>
-              WORKSPACE:
+              View
             </span>
             <div style={{ display: 'flex', gap: 6, position: 'relative' }}>
-              <button
+              <button data-terminal-control="tab" type="button" aria-pressed={activeWorkspaceTab === 'research'}
                 className="tactile-press"
                 onClick={() => setActiveWorkspaceTab('research')}
-                style={{
-                  position: 'relative',
-                  padding: '5px 14px',
-                  borderRadius: 2,
-                  fontSize: 11,
-                  fontFamily: 'var(--mono)',
-                  fontWeight: activeWorkspaceTab === 'research' ? 700 : 500,
-                  cursor: 'pointer',
-                  border: `1px solid ${activeWorkspaceTab === 'research' ? 'var(--accent-teal)' : 'var(--border-default)'}`,
-                  background: 'transparent',
-                  color: activeWorkspaceTab === 'research' ? '#000' : 'var(--text-secondary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  zIndex: 1,
-                  transition: 'color 0.15s ease',
-                }}
+                style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, zIndex: 1 }}
               >
                 {activeWorkspaceTab === 'research' && (
                   <motion.div
@@ -182,26 +156,10 @@ export default function Backtest() {
                 <span style={{ fontSize: 9, opacity: 0.8 }}>REV-11</span>
                 <span>RESEARCH & RISK EVALUATION DESK</span>
               </button>
-              <button
+              <button data-terminal-control="tab" type="button" aria-pressed={activeWorkspaceTab === 'replay'}
                 className="tactile-press"
                 onClick={() => setActiveWorkspaceTab('replay')}
-                style={{
-                  position: 'relative',
-                  padding: '5px 14px',
-                  borderRadius: 2,
-                  fontSize: 11,
-                  fontFamily: 'var(--mono)',
-                  fontWeight: activeWorkspaceTab === 'replay' ? 700 : 500,
-                  cursor: 'pointer',
-                  border: `1px solid ${activeWorkspaceTab === 'replay' ? 'var(--accent-teal)' : 'var(--border-default)'}`,
-                  background: 'transparent',
-                  color: activeWorkspaceTab === 'replay' ? '#000' : 'var(--text-secondary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  zIndex: 1,
-                  transition: 'color 0.15s ease',
-                }}
+                style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, zIndex: 1 }}
               >
                 {activeWorkspaceTab === 'replay' && (
                   <motion.div
@@ -322,22 +280,11 @@ export default function Backtest() {
                             const targetIdx = p.index !== undefined ? p.index : data.findIndex(d => d.date?.includes(p.match));
                             const isCurrent = targetIdx === scrubIndex;
                             return (
-                              <button
+                              <button data-terminal-control="secondary" type="button"
                                 key={idx}
                                 className="tactile-press"
                                 onClick={() => {
                                   if (targetIdx >= 0) setScrubIndex(targetIdx);
-                                }}
-                                style={{
-                                  background: isCurrent ? 'var(--accent-teal)' : 'var(--bg-inset)',
-                                  color: isCurrent ? '#000' : 'var(--text-secondary)',
-                                  border: `1px solid ${isCurrent ? 'var(--accent-teal)' : 'var(--border-default)'}`,
-                                  padding: '2px 7px',
-                                  borderRadius: 2,
-                                  fontSize: 8.5,
-                                  fontFamily: 'var(--mono)',
-                                  fontWeight: 700,
-                                  cursor: 'pointer',
                                 }}
                               >
                                 {p.label}

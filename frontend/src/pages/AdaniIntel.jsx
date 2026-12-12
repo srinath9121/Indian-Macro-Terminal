@@ -51,7 +51,7 @@ export default function AdaniIntel() {
   if (isLoading && adaniStocks.length === 0) {
     return (
       <Layout>
-        <div style={{ display: "flex", height: "80vh", alignItems: "center", justifyContent: "center", color: "var(--text-muted)", fontFamily: "var(--mono)", fontSize: 13 }}>CONNECTING TO ADANI ECOSYSTEM MONITOR...</div>
+        <div style={{ display: "flex", height: "80vh", alignItems: "center", justifyContent: "center", color: "var(--text-muted)", fontFamily: "var(--mono)", fontSize: 13 }}>CONNECTING TO Monitor status...</div>
       </Layout>
     );
   }

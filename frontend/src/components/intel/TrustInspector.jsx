@@ -139,19 +139,9 @@ export default function TrustInspector({ targetId, onClose, cutoff }) {
                 {targetId}
               </div>
             </div>
-            <button
+            <button data-terminal-control="quiet" type="button" aria-label="Close audit inspector"
               onClick={onClose}
               className="tactile-press"
-              style={{
-                background: "rgba(12, 16, 24, 0.7)",
-                border: `1px solid ${C.border}`,
-                color: "var(--text-secondary)",
-                padding: "3px 9px",
-                borderRadius: 2,
-                cursor: "pointer",
-                fontFamily: "var(--mono)",
-                fontSize: 11,
-              }}
             >
               ESC ✕
             </button>

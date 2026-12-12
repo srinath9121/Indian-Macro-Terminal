@@ -73,20 +73,10 @@ export default function Exposure() {
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         
         {/* HEADER BAR */}
-        <div
-          style={{
-            background: "var(--bg-card)",
-            border: "1px solid var(--border-default)",
-            borderRadius: 2,
-            padding: "8px 12px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
+        <div className="terminal-toolbar">
           <div>
             <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em" }}>
-              INDIA MACRO & CORPORATE TRANSMISSION WORKSTATION
+              Disclosure criteria
             </div>
             <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2 }}>
               Point-in-Time balance-sheet transmission, input-cost sensitivity, and audited factor disclosures.
@@ -115,7 +105,7 @@ export default function Exposure() {
               
               {/* E2: High-speed search bar */}
               <div style={{ position: "relative" }}>
-                <input
+                <input data-terminal-field aria-label="Filter companies"
                   type="text"
                   placeholder="FILTER TICKERS..."
                   value={searchQuery}
@@ -126,17 +116,7 @@ export default function Exposure() {
                       setSelectedCompany(filteredUniverse[0].symbol);
                     }
                   }}
-                  style={{
-                    padding: "2px 8px",
-                    background: "var(--bg-inset)",
-                    border: "1px solid var(--border-default)",
-                    color: "var(--text-primary)",
-                    fontSize: 9,
-                    fontFamily: "var(--mono)",
-                    borderRadius: 2,
-                    outline: "none",
-                    width: 140,
-                  }}
+                  style={{ outline: "none", width: 140 }}
                 />
               </div>
 
@@ -145,24 +125,11 @@ export default function Exposure() {
                 {filteredUniverse.map((c) => {
                   const isSelected = selectedCompany === c.symbol;
                   return (
-                    <button
+                    <button data-terminal-control="tab" type="button" aria-pressed={isSelected}
                       key={c.symbol}
                       className="tactile-press"
                       onClick={() => setSelectedCompany(c.symbol)}
-                      style={{
-                        position: "relative",
-                        fontFamily: "var(--mono)",
-                        fontSize: 9.5,
-                        fontWeight: 700,
-                        padding: "2px 8px",
-                        background: "transparent",
-                        color: isSelected ? "#000" : "var(--text-secondary)",
-                        border: `1px solid ${isSelected ? "var(--accent-teal)" : "var(--border-default)"}`,
-                        borderRadius: 2,
-                        cursor: "pointer",
-                        zIndex: 1,
-                        transition: "color 0.15s ease",
-                      }}
+                      style={{ position: "relative", zIndex: 1 }}
                     >
                       {isSelected && (
                         <motion.div
@@ -191,7 +158,7 @@ export default function Exposure() {
                 <span>Filing: <strong style={{ color: "var(--accent-teal)" }}>{snap.latest_publication_date}</strong></span>
                 <span>Lag: <strong style={{ color: "var(--text-primary)" }}>{snap.staleness_days}d</strong></span>
                 
-                <button
+                <button data-terminal-control="secondary" type="button"
                   className="tactile-press"
                   onClick={() => setActiveTrustMetric({
                     label: `${snap.symbol || selectedCompany} Factor Exposure & PIT Disclosures`,
@@ -202,19 +169,8 @@ export default function Exposure() {
                     calculation: "Point-in-time balance sheet regression with known_at <= t constraint against Brent crude, USD/INR, and sovereign yield benchmarks.",
                     regime: snap.operating_margin_regime,
                   })}
-                  style={{
-                    background: "var(--bg-inset)",
-                    border: "1px solid var(--accent-teal)",
-                    color: "var(--accent-teal)",
-                    padding: "2px 6px",
-                    borderRadius: 2,
-                    fontSize: 8.5,
-                    fontFamily: "var(--mono)",
-                    cursor: "pointer",
-                    fontWeight: 700,
-                  }}
                 >
-                  AUDIT DRAWER ↗
+                  View source audit
                 </button>
               </div>
             )}
@@ -377,9 +333,8 @@ export default function Exposure() {
                       Methodology: {activeTrustMetric.calculation}
                     </div>
                   </div>
-                  <button
+                  <button data-terminal-control="icon" type="button" aria-label="Close disclosure details"
                     onClick={() => setActiveTrustMetric(null)}
-                    style={{ background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer", fontFamily: "var(--mono)", fontSize: 10 }}
                   >
                     ✕
                   </button>

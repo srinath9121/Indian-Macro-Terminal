@@ -111,21 +111,9 @@ export default function IndiaTransmissionDesk() {
             </span>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {EVENT_PRESETS.map((evt) => (
-                <button
+                <button data-terminal-control="tab" type="button" aria-pressed={selectedEventId === evt.id}
                   key={evt.id}
                   onClick={() => setSelectedEventId(evt.id)}
-                  style={{
-                    background: selectedEventId === evt.id ? "var(--accent-teal)" : "var(--bg-elevated)",
-                    color: selectedEventId === evt.id ? "#04070c" : "var(--text-primary)",
-                    border: `1px solid ${selectedEventId === evt.id ? "var(--accent-teal)" : "var(--border-subtle)"}`,
-                    padding: "4px 9px",
-                    fontFamily: "var(--sans)",
-                    fontSize: 10,
-                    fontWeight: 650,
-                    letterSpacing: "0.01em",
-                    borderRadius: 2,
-                    cursor: "pointer"
-                  }}
                 >
                   {evt.name.split("/")[0].trim()}
                 </button>
@@ -361,18 +349,8 @@ export default function IndiaTransmissionDesk() {
                       </span>
                     </td>
                     <td style={{ textAlign: "center" }}>
-                      <button
+                      <button data-terminal-control="quiet" type="button"
                         onClick={(e) => { e.stopPropagation(); handleInspectEdge(edge.edge_id); }}
-                        style={{
-                          background: "var(--bg-inset)",
-                          border: "1px solid var(--border-subtle)",
-                          color: "var(--accent-teal)",
-                          fontFamily: "var(--mono)",
-                          fontSize: 9,
-                          padding: "2px 6px",
-                          borderRadius: 2,
-                          cursor: "pointer"
-                        }}
                       >
                         WHY?
                       </button>
@@ -474,26 +452,15 @@ export default function IndiaTransmissionDesk() {
 
         {/* OFFSETTING CHANNELS PANEL */}
         <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 14px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-subtle)", paddingBottom: 6, marginBottom: 8 }}>
+          <div className="terminal-control-group terminal-control-group--split" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-subtle)", paddingBottom: 6, marginBottom: 8 }}>
             <span style={{ fontFamily: "var(--sans)", fontSize: 11, fontWeight: 700, color: "var(--accent-amber)", letterSpacing: "0.02em" }}>
               COUNTERVAILING & OFFSETTING CHANNELS (MANDATORY)
             </span>
-            <div style={{ display: "flex", gap: 4 }}>
+            <div className="terminal-control-group">
               {["MACRO_USDINR", "RES_BRENT", "MACRO_REPO_RATE"].map((shk) => (
-                <button
+                <button data-terminal-control="tab" type="button" aria-pressed={selectedShockVar === shk}
                   key={shk}
                   onClick={() => setSelectedShockVar(shk)}
-                  style={{
-                    background: selectedShockVar === shk ? "var(--accent-amber)" : "var(--bg-inset)",
-                    color: selectedShockVar === shk ? "#04070c" : "var(--text-muted)",
-                    border: `1px solid ${selectedShockVar === shk ? "var(--accent-amber)" : "var(--border-subtle)"}`,
-                    padding: "2px 6px",
-                    fontFamily: "var(--sans)",
-                    fontSize: 9,
-                    fontWeight: 650,
-                    borderRadius: 2,
-                    cursor: "pointer"
-                  }}
                 >
                   {shk.replace("MACRO_", "").replace("RES_", "")}
                 </button>

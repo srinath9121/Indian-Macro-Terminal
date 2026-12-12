@@ -95,35 +95,13 @@ export default function MarketReactionDesk() {
           </div>
 
           <div style={{ display: "flex", gap: 4, marginLeft: 16 }}>
-            <button
+            <button data-terminal-control="tab" type="button" aria-pressed={viewMode === "single_study"}
               onClick={() => setViewMode("single_study")}
-              style={{
-                background: viewMode === "single_study" ? "var(--accent-teal)" : "var(--bg-panel-alt)",
-                color: viewMode === "single_study" ? "var(--bg-base)" : "var(--text-secondary)",
-                border: "1px solid var(--border-default)",
-                borderRadius: 2,
-                padding: "4px 10px",
-                fontSize: 9.5,
-                fontFamily: "var(--mono)",
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
             >
               CANONICAL EVENT STUDY
             </button>
-            <button
+            <button data-terminal-control="tab" type="button" aria-pressed={viewMode === "event_study_history"}
               onClick={() => setViewMode("event_study_history")}
-              style={{
-                background: viewMode === "event_study_history" ? "var(--accent-teal)" : "var(--bg-panel-alt)",
-                color: viewMode === "event_study_history" ? "var(--bg-base)" : "var(--text-secondary)",
-                border: "1px solid var(--border-default)",
-                borderRadius: 2,
-                padding: "4px 10px",
-                fontSize: 9.5,
-                fontFamily: "var(--mono)",
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
             >
               CROSS-EVENT REPEATED ANALYSIS
             </button>
@@ -159,20 +137,10 @@ export default function MarketReactionDesk() {
                 <span style={{ fontSize: 10, fontFamily: "var(--mono)", color: "var(--text-muted)", fontWeight: 700 }}>
                   CANONICAL EVENT:
                 </span>
-                <select
+                <select data-terminal-field aria-label="Select event for analysis"
                   value={selectedEventId}
                   onChange={(e) => setSelectedEventId(e.target.value)}
-                  style={{
-                    background: "var(--bg-panel-alt)",
-                    color: "var(--text-primary)",
-                    border: "1px solid var(--border-default)",
-                    borderRadius: 2,
-                    padding: "4px 8px",
-                    fontFamily: "var(--mono)",
-                    fontSize: 10,
-                    maxWidth: 480,
-                    outline: "none",
-                  }}
+                  style={{ maxWidth: 480, outline: "none" }}
                 >
                   {eventsList.map((evt) => (
                     <option key={evt.event_id} value={evt.event_id}>
@@ -381,20 +349,9 @@ export default function MarketReactionDesk() {
 
               <div style={{ display: "flex", gap: 4 }}>
                 {HORIZON_TABS.map((tab) => (
-                  <button
+                  <button data-terminal-control="tab" type="button" aria-pressed={activeHorizon === tab}
                     key={tab}
                     onClick={() => setActiveHorizon(tab)}
-                    style={{
-                      background: activeHorizon === tab ? "var(--accent-teal)" : "var(--bg-panel-alt)",
-                      color: activeHorizon === tab ? "var(--bg-base)" : "var(--text-secondary)",
-                      border: "1px solid var(--border-default)",
-                      borderRadius: 2,
-                      padding: "2px 8px",
-                      fontSize: 8.5,
-                      fontFamily: "var(--mono)",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
                   >
                     {tab}
                   </button>
@@ -538,17 +495,10 @@ export default function MarketReactionDesk() {
                           </span>
                         </td>
                         <td style={{ textAlign: "center" }}>
-                          <button
+                          <button data-terminal-control="icon" type="button" aria-label="Inspect study evidence"
                             onClick={(e) => {
                               e.stopPropagation();
                               setInspectorRecord(rec);
-                            }}
-                            style={{
-                              background: "none",
-                              border: "none",
-                              color: "var(--accent-teal)",
-                              cursor: "pointer",
-                              fontSize: 10,
                             }}
                           >
                             🔍

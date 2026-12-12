@@ -35,15 +35,11 @@ class ErrorBoundary extends React.Component {
           <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text-muted)', maxWidth: 500, lineHeight: 1.5 }}>
             {this.state.error?.message || "Critical interface failure occurred."}
           </p>
-          <button 
+          <button data-terminal-control="primary" type="button"
             onClick={() => window.location.reload()}
-            style={{
-              marginTop: 24, padding: '8px 20px', background: '#161b22',
-              border: '1px solid var(--border-default)', color: 'var(--text-primary)', borderRadius: 2, cursor: 'pointer',
-              fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.06em'
-            }}
+            style={{ marginTop: 24 }}
           >
-            REBOOT SYSTEM
+            Reload terminal
           </button>
         </div>
       );

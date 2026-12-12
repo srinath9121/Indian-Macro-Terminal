@@ -128,19 +128,8 @@ export default function ScenarioDesk() {
           <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", background: "var(--badge-red-bg)", color: "var(--accent-red)", border: "1px solid var(--border-subtle)", padding: "3px 8px", borderRadius: 2, fontWeight: 700 }}>
             SIMULATION ONLY · NO BUY/SELL
           </span>
-          <button
+          <button data-terminal-control="secondary" type="button"
             onClick={openInspector}
-            style={{
-              background: "var(--bg-panel-alt)",
-              border: "1px solid var(--accent-teal)",
-              color: "var(--accent-teal)",
-              padding: "4px 10px",
-              fontSize: 9,
-              fontFamily: "var(--mono)",
-              fontWeight: 700,
-              cursor: "pointer",
-              borderRadius: 2,
-            }}
           >
             AUDIT: "WHY?" INSPECTOR
           </button>
@@ -154,20 +143,9 @@ export default function ScenarioDesk() {
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10, borderBottom: "1px solid var(--border-subtle)", paddingBottom: 8 }}>
           <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", marginRight: 4 }}>INSTITUTIONAL TEMPLATES:</span>
           {PRESET_TEMPLATES.map((tpl) => (
-            <button
+            <button data-terminal-control="secondary" type="button"
               key={tpl.id}
               onClick={() => handleApplyTemplate(tpl)}
-              style={{
-                background: shockVariable === tpl.shock_variable && shockValue === tpl.shock_value ? "var(--accent-teal)" : "var(--bg-inset)",
-                color: shockVariable === tpl.shock_variable && shockValue === tpl.shock_value ? "var(--bg-base)" : "var(--text-secondary)",
-                border: "1px solid var(--border-default)",
-                borderRadius: 2,
-                padding: "3px 8px",
-                fontSize: 8.5,
-                fontFamily: "var(--mono)",
-                cursor: "pointer",
-                fontWeight: 600,
-              }}
             >
               {tpl.name}
             </button>
@@ -182,19 +160,10 @@ export default function ScenarioDesk() {
             <label style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", display: "block", marginBottom: 3 }}>
               MACRO SHOCK VARIABLE
             </label>
-            <select
+            <select data-terminal-field aria-label="Shock variable"
               value={shockVariable}
               onChange={(e) => setShockVariable(e.target.value)}
-              style={{
-                width: "100%",
-                background: "var(--bg-inset)",
-                color: "var(--text-primary)",
-                border: "1px solid var(--border-default)",
-                padding: "5px 8px",
-                fontSize: 10,
-                fontFamily: "var(--mono)",
-                borderRadius: 2,
-              }}
+              style={{ width: "100%" }}
             >
               <option value="BRENT_CRUDE">Brent Crude (USD/barrel)</option>
               <option value="WTI_CRUDE">WTI Crude (USD/barrel)</option>
@@ -213,22 +182,12 @@ export default function ScenarioDesk() {
               SHOCK MAGNITUDE
             </label>
             <div style={{ display: "flex", gap: 4 }}>
-              <input
+              <input data-terminal-field aria-label="Shock amount"
                 type="number"
                 step={shockUnit === "BASIS_POINTS" ? "25" : "1"}
                 value={shockValue}
                 onChange={(e) => setShockValue(parseFloat(e.target.value) || 0)}
-                style={{
-                  width: "100%",
-                  background: "var(--bg-inset)",
-                  color: "var(--text-primary)",
-                  border: "1px solid var(--border-default)",
-                  padding: "5px 8px",
-                  fontSize: 10,
-                  fontFamily: "var(--mono)",
-                  fontWeight: 700,
-                  borderRadius: 2,
-                }}
+                style={{ width: "100%" }}
               />
             </div>
           </div>
@@ -238,19 +197,10 @@ export default function ScenarioDesk() {
             <label style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", display: "block", marginBottom: 3 }}>
               SHOCK UNIT
             </label>
-            <select
+            <select data-terminal-field aria-label="Shock unit"
               value={shockUnit}
               onChange={(e) => setShockUnit(e.target.value)}
-              style={{
-                width: "100%",
-                background: "var(--bg-inset)",
-                color: "var(--text-primary)",
-                border: "1px solid var(--border-default)",
-                padding: "5px 8px",
-                fontSize: 10,
-                fontFamily: "var(--mono)",
-                borderRadius: 2,
-              }}
+              style={{ width: "100%" }}
             >
               <option value="PERCENT">Percent (%)</option>
               <option value="BASIS_POINTS">Basis Points (bps)</option>
@@ -264,19 +214,10 @@ export default function ScenarioDesk() {
             <label style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", display: "block", marginBottom: 3 }}>
               BASELINE METHOD
             </label>
-            <select
+            <select data-terminal-field aria-label="Baseline method"
               value={baselineMethod}
               onChange={(e) => setBaselineMethod(e.target.value)}
-              style={{
-                width: "100%",
-                background: "var(--bg-inset)",
-                color: "var(--text-primary)",
-                border: "1px solid var(--border-default)",
-                padding: "5px 8px",
-                fontSize: 10,
-                fontFamily: "var(--mono)",
-                borderRadius: 2,
-              }}
+              style={{ width: "100%" }}
             >
               <option value="LATEST_OBSERVED">Latest Observed EOD</option>
               <option value="HISTORICAL_AVERAGE">252D Historical Average</option>
@@ -288,19 +229,10 @@ export default function ScenarioDesk() {
             <label style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", display: "block", marginBottom: 3 }}>
               HORIZON
             </label>
-            <select
+            <select data-terminal-field aria-label="Scenario horizon"
               value={horizon}
               onChange={(e) => setHorizon(e.target.value)}
-              style={{
-                width: "100%",
-                background: "var(--bg-inset)",
-                color: "var(--text-primary)",
-                border: "1px solid var(--border-default)",
-                padding: "5px 8px",
-                fontSize: 10,
-                fontFamily: "var(--mono)",
-                borderRadius: 2,
-              }}
+              style={{ width: "100%" }}
             >
               <option value="1D">1D (Flash Sentiment)</option>
               <option value="5D">5D (Initial Reprice)</option>
@@ -311,21 +243,10 @@ export default function ScenarioDesk() {
 
           {/* Run Button */}
           <div>
-            <button
+            <button data-terminal-control="primary" type="button"
               onClick={() => runSimulation()}
               disabled={loading}
-              style={{
-                background: "var(--accent-teal)",
-                color: "var(--bg-base)",
-                border: "none",
-                padding: "6px 14px",
-                fontSize: 10,
-                fontFamily: "var(--mono)",
-                fontWeight: 700,
-                borderRadius: 2,
-                cursor: loading ? "wait" : "pointer",
-                height: 28,
-              }}
+              style={{ height: 28 }}
             >
               {loading ? "SIMULATING..." : "▶ RUN SIMULATION"}
             </button>
@@ -378,20 +299,9 @@ export default function ScenarioDesk() {
           { id: "sensitivity", label: "SENSITIVITY LADDER (+10 / +20 / +30%)" },
           { id: "analogues", label: "HISTORICAL BACKTEST ANALOGUES", count: scenarioResult?.historical_analogues?.length },
         ].map((tab) => (
-          <button
+          <button data-terminal-control="tab" type="button" aria-pressed={activeSubTab === tab.id}
             key={tab.id}
             onClick={() => setActiveSubTab(tab.id)}
-            style={{
-              background: activeSubTab === tab.id ? "var(--bg-panel-alt)" : "transparent",
-              color: activeSubTab === tab.id ? "var(--accent-teal)" : "var(--text-secondary)",
-              border: `1px solid ${activeSubTab === tab.id ? "var(--accent-teal)" : "var(--border-default)"}`,
-              borderRadius: 2,
-              padding: "4px 10px",
-              fontSize: 9.5,
-              fontFamily: "var(--mono)",
-              fontWeight: activeSubTab === tab.id ? 700 : 500,
-              cursor: "pointer",
-            }}
           >
             {tab.label} {tab.count !== undefined && <span style={{ opacity: 0.6 }}>({tab.count})</span>}
           </button>
@@ -629,16 +539,8 @@ export default function ScenarioDesk() {
                 Version {inspectorData.methodology_version}
               </span>
             </div>
-            <button
+            <button data-terminal-control="quiet" type="button"
               onClick={() => setInspectorOpen(false)}
-              style={{
-                background: "transparent",
-                border: "none",
-                color: "var(--text-muted)",
-                fontSize: 12,
-                cursor: "pointer",
-                fontFamily: "var(--mono)",
-              }}
             >
               [✕] CLOSE
             </button>

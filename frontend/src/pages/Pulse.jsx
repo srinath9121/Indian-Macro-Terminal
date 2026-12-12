@@ -126,9 +126,7 @@ export default function Pulse() {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-base font-semibold text-text-primary tracking-tight">
-                    Market Pulse & Risk Score
-                  </h1>
+                  <h2 className="terminal-section-title">Market snapshot</h2>
                   <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-surface-inset border border-border-subtle text-text-muted">
                     T+0 PIT FEED
                   </span>
@@ -140,8 +138,6 @@ export default function Pulse() {
             </div>
 
             <div className="flex items-center gap-3 text-xs font-mono">
-              <span className="text-text-muted">Sync: <strong className="text-market-bullish">0.4ms</strong></span>
-              <span className="text-border-subtle">|</span>
               <span className="text-text-muted">Surveillance: <strong className="text-text-primary">10 Sectors Active</strong></span>
             </div>
           </div>
@@ -256,7 +252,7 @@ export default function Pulse() {
             </div>
 
             <div className="flex items-center gap-2">
-              <input
+              <input data-terminal-field aria-label="Filter market events"
                 type="text"
                 placeholder="Filter events, sectors..."
                 value={filterQuery}

@@ -179,20 +179,9 @@ export default function ResearchDesk() {
           { id: "TRANSMISSION_RELATIONSHIP", label: "TRANSMISSION ELASTICITIES" },
           { id: "PHASE10_AUDIT", label: "PHASE 10 METHODOLOGICAL AUDIT" },
         ].map((tab) => (
-          <button
+          <button data-terminal-control="tab" type="button" aria-pressed={activeTab === tab.id}
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            style={{
-              background: activeTab === tab.id ? "var(--accent-teal)" : "var(--bg-card)",
-              color: activeTab === tab.id ? "var(--bg-base)" : "var(--text-secondary)",
-              border: `1px solid ${activeTab === tab.id ? "var(--accent-teal)" : "var(--border-default)"}`,
-              borderRadius: 2,
-              padding: "4px 10px",
-              fontSize: 9.5,
-              fontFamily: "var(--mono)",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
           >
             {tab.label}
           </button>
@@ -295,12 +284,11 @@ export default function ResearchDesk() {
                         </span>
                       </td>
                       <td style={{ textAlign: "center" }}>
-                        <button
+                        <button data-terminal-control="icon" type="button" aria-label="Inspect evaluation evidence"
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedEval(ev);
                           }}
-                          style={{ background: "none", border: "none", color: "var(--accent-teal)", cursor: "pointer", fontSize: 10 }}
                         >
                           🔍
                         </button>

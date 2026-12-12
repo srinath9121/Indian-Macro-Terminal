@@ -171,21 +171,10 @@ export default function MacroChartWrapper({
             { id: "nifty", label: "NIFTY ONLY" },
             { id: "policy", label: "POLICY & CPI" },
           ].map((btn) => (
-            <button
+            <button data-terminal-control="tab" type="button" aria-pressed={activeMetric === btn.id}
               key={btn.id}
               onClick={() => setActiveMetric(btn.id)}
               className="tactile-press"
-              style={{
-                background: activeMetric === btn.id ? "rgba(14, 165, 233, 0.16)" : "var(--bg-inset)",
-                color: activeMetric === btn.id ? "var(--accent-teal)" : "var(--text-muted)",
-                border: `1px solid ${activeMetric === btn.id ? "var(--accent-teal)" : "var(--border-default)"}`,
-                padding: "2px 8px",
-                borderRadius: 2,
-                fontSize: 8.5,
-                fontFamily: "var(--mono)",
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
             >
               {btn.label}
             </button>

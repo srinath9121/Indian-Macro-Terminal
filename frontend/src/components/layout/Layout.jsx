@@ -5,6 +5,21 @@ import { useTerminalStore } from "../../store/useTerminalStore";
 import { useLocation } from "react-router-dom";
 import { useWebSocketFeed } from "../../hooks/useWebSocketFeed";
 
+const DESK_HEADINGS = {
+  "/events": ["Catalyst Feed", "Filter global events and inspect their sources and possible links to India."],
+  "/pulse": ["Market Pulse", "Scan benchmark moves, market activity and recent dislocations."],
+  "/transmission": ["Transmission", "Follow how a global shock could reach Indian sectors."],
+  "/exposure": ["Exposure Desk", "Compare company exposures and check the dated disclosures behind them."],
+  "/commodities": ["Commodities", "Compare commodity benchmarks, import costs and sensitivity scenarios."],
+  "/anomalies": ["Anomalies", "Inspect unusual moves, delivery activity and volatility."],
+  "/adani-intel": ["Adani Intel", "Explore group exposures, ownership trends and regulatory events."],
+  "/investigate": ["AI Investigator", "Trace a question through evidence, calculations and competing explanations."],
+  "/evidence": ["Evidence Vault", "Search dated sources and inspect the evidence behind a result."],
+  "/alerts": ["Live Alerts", "Review available alerts and filter by priority or category."],
+  "/risk-radar": ["Risk Radar", "Compare the inputs behind the composite market risk score."],
+  "/backtest": ["Backtester", "Review historical results and replay market events."],
+};
+
 const ROUTE_META = {
   "/": {
     title: "India Intelligence — Home",
@@ -79,6 +94,7 @@ const ROUTE_META = {
 export default function Layout({ children, noPadding = false }) {
   const startPolling = useTerminalStore((s) => s.startPolling);
   const location = useLocation();
+  const deskHeading = !noPadding && DESK_HEADINGS[location.pathname];
 
   // PRIMARY data feed: WebSocket push from backend
   useWebSocketFeed();
@@ -102,23 +118,20 @@ export default function Layout({ children, noPadding = false }) {
   }, [location.pathname]);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh", background: "var(--bg)", overflowX: "hidden" }}>
+    <div className="terminal-shell">
       {/* ── DOUBLE-TIER TOP NAVIGATION ── */}
       <TopNav />
 
       {/* ── FULL-WIDTH MAIN CONTENT ── */}
       <main
         key={location.pathname}
-        className="page-enter"
-        style={{
-          ...(noPadding
-            ? { padding: 0, height: "calc(100vh - 74px)", maxHeight: "calc(100vh - 74px)", overflow: "hidden" }
-            : { padding: "10px 16px", flex: 1 }),
-          width: "100%",
-          maxWidth: "100%",
-          boxSizing: "border-box",
-        }}
+        className={`page-enter terminal-main${noPadding ? " terminal-main--full" : ""}`}
+        data-terminal-route={location.pathname}
       >
+        {deskHeading && <header className="terminal-page-heading">
+          <h1>{deskHeading[0]}</h1>
+          <p>{deskHeading[1]}</p>
+        </header>}
         {children}
       </main>
 
