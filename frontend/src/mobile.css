@@ -78,7 +78,7 @@
     scroll-padding-inline: 12px;
   }
 
-  main:not([style*="height: calc(100vh"]) {
+  main:not(.terminal-main--full) {
     padding-inline: 12px !important;
   }
 

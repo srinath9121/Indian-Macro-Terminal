@@ -5,7 +5,7 @@ export default function ResearchState({ status, dataset, emptyMessage, onRetry }
         status === "loading" ? `Loading ${dataset}…` :
         status === "error" ? `Could not load ${dataset}.` : emptyMessage
       }</p>
-      {status === "error" && <button type="button" onClick={onRetry}>Try again</button>}
+      {status === "error" && <button data-terminal-control="secondary" type="button" onClick={onRetry}>Try again</button>}
     </div>
   );
 }

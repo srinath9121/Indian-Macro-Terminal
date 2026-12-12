@@ -308,20 +308,10 @@ export default function Commodities() {
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
 
         {/* TOP STATUS BAR */}
-        <div
-          style={{
-            background: "var(--bg-card)",
-            border: "1px solid var(--border-default)",
-            borderRadius: 2,
-            padding: "8px 14px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
+        <div className="terminal-toolbar">
           <div>
             <div style={{ fontSize: 13, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>
-              COMMODITIES & INDIA IMPORT EXPOSURE DESK
+              Benchmark coverage
             </div>
             <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2, lineHeight: 1.4 }}>
               Canonical benchmarks (ICE, CME, LME, IBJA) with explicit landed cost parity formulas (BCD + GST).
@@ -362,21 +352,10 @@ export default function Commodities() {
             <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
               <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginRight: 4 }}>PRESETS:</span>
               {[-15, 0, 10, 25, 40].map((preset) => (
-                <button
+                <button data-terminal-control="tab" type="button" aria-pressed={oilShockDelta === preset}
                   key={preset}
                   className="tactile-press"
                   onClick={() => setOilShockDelta(preset)}
-                  style={{
-                    background: oilShockDelta === preset ? "var(--accent-amber)" : "var(--bg-inset)",
-                    color: oilShockDelta === preset ? "#000" : "var(--text-secondary)",
-                    border: `1px solid ${oilShockDelta === preset ? "var(--accent-amber)" : "var(--border-default)"}`,
-                    padding: "2px 6px",
-                    borderRadius: 2,
-                    fontSize: 8.5,
-                    fontFamily: "var(--mono)",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
                 >
                   {preset > 0 ? `+${preset}` : preset === 0 ? "BASE" : preset}
                 </button>
@@ -443,25 +422,11 @@ export default function Commodities() {
           {CATEGORIES.map((cat) => {
             const isActive = activeCategory === cat;
             return (
-              <button
+              <button data-terminal-control="tab" type="button" aria-pressed={isActive}
                 key={cat}
                 className="tactile-press"
                 onClick={() => setActiveCategory(cat)}
-                style={{
-                  position: "relative",
-                  background: "transparent",
-                  border: `1px solid ${isActive ? "var(--accent-teal)" : "var(--border-default)"}`,
-                  color: isActive ? "#04070c" : "var(--text-secondary)",
-                  borderRadius: 2,
-                  padding: "5px 14px",
-                  fontSize: 10,
-                  fontFamily: "var(--sans)",
-                  fontWeight: 650,
-                  letterSpacing: "0.02em",
-                  cursor: "pointer",
-                  zIndex: 1,
-                  transition: "color 0.15s ease",
-                }}
+                style={{ position: "relative", zIndex: 1 }}
               >
                 {isActive && (
                   <motion.div

@@ -36,7 +36,7 @@ export default function SectorSessionOverview() {
                 const width = Math.abs(row.observed) / scale * 50;
                 const direction = Math.sign(row.observed);
                 return <li key={row.symbol}>
-                  <button type="button" className="sector-row" aria-controls="sector-reading"
+                  <button data-terminal-control="data" type="button" className="sector-row" aria-controls="sector-reading"
                     aria-pressed={selected.symbol === row.symbol} onClick={() => setSelectedSymbol(row.symbol)}>
                     <span>{row.name}</span>
                     <span className="sector-track" aria-hidden="true">

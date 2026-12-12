@@ -7,7 +7,7 @@ import React from "react";
 export default function Card({ children, className = "", style = {}, alt = false }) {
   return (
     <div
-      className={`bg-surface border border-border-subtle rounded-card p-4 shadow-card transition-colors duration-150 ${className}`}
+      className={`terminal-surface p-4 ${className}`}
       style={{
         background: alt ? "var(--bg-panel-alt)" : "var(--bg-card)",
         ...style,

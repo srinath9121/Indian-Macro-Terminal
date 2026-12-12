@@ -92,6 +92,7 @@
   .risk-room:has(.risk-map-stage:not(.is-collapsed)) .risk-map-stage {
     position: absolute; inset: 0; height: auto;
   }
+  .risk-room .risk-globe-renderer { inset-inline-start: clamp(36px, 4.2vw, 58px); }
   .risk-room:has(.risk-map-stage:not(.is-collapsed)) .risk-map-tools {
     position: absolute; inset-block-start: 10px; inset-inline-end: 0; z-index: 1;
     justify-content: flex-end; padding: 0; border: 0;

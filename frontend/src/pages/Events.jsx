@@ -97,22 +97,10 @@ export default function Events() {
       <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingBottom: 24 }}>
         
         {/* TOP STATUS BAR & DIAGNOSTICS */}
-        <div
-          style={{
-            background: "var(--bg-card)",
-            border: "1px solid var(--border-default)",
-            borderRadius: 2,
-            padding: "8px 12px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 8
-          }}
-        >
+        <div className="terminal-toolbar">
           <div>
             <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em" }}>
-              GLOBAL EVENT INTELLIGENCE DESK (PHASE 8)
+              Feed diagnostics
             </div>
             <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2 }}>
               Article-to-event deduplication · Multi-factor India relevance · Point-in-time provenance · Non-causal co-movement
@@ -128,20 +116,10 @@ export default function Events() {
                 <span>INTENSITY: <strong style={{ color: diagnostics.intensity_status === "NORMAL" ? "var(--accent-green)" : "var(--accent-amber)" }}>{diagnostics.intensity_status}</strong></span>
               </div>
             )}
-            <button
+            <button data-terminal-control="secondary" type="button"
               onClick={loadData}
-              style={{
-                background: "var(--bg-inset)",
-                border: "1px solid var(--border-default)",
-                color: "var(--text-primary)",
-                padding: "3px 8px",
-                borderRadius: 2,
-                fontSize: 9.5,
-                fontFamily: "var(--mono)",
-                cursor: "pointer"
-              }}
             >
-              ↻ REFRESH
+              Refresh feed
             </button>
           </div>
         </div>
@@ -189,27 +167,11 @@ export default function Events() {
               {EVENT_CATEGORIES.map((cat) => {
                 const isActive = filter === cat;
                 return (
-                  <button
+                  <button data-terminal-control="tab" type="button" aria-pressed={isActive}
                     key={cat}
                     className="tactile-press"
                     onClick={() => setFilter(cat)}
-                    style={{
-                      position: "relative",
-                      background: "transparent",
-                      border: `1px solid ${isActive ? "var(--accent-teal)" : "var(--border-default)"}`,
-                      color: isActive ? "#000" : "var(--text-muted)",
-                      padding: "3px 8px",
-                      borderRadius: 2,
-                      fontSize: 9,
-                      fontFamily: "var(--mono)",
-                      fontWeight: isActive ? 700 : 500,
-                      cursor: "pointer",
-                      zIndex: 1,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 4,
-                      transition: "color 0.15s ease",
-                    }}
+                    style={{ position: "relative", zIndex: 1, display: "inline-flex", alignItems: "center", gap: 4 }}
                   >
                     {isActive && (
                       <motion.div
@@ -241,24 +203,11 @@ export default function Events() {
               {["ALL", "HIGH", "MEDIUM"].map((lvl) => {
                 const isActive = indiaFilter === lvl;
                 return (
-                  <button
+                  <button data-terminal-control="tab" type="button" aria-pressed={isActive}
                     key={lvl}
                     className="tactile-press"
                     onClick={() => setIndiaFilter(lvl)}
-                    style={{
-                      position: "relative",
-                      background: "transparent",
-                      border: `1px solid ${isActive ? "var(--accent-amber)" : "var(--border-default)"}`,
-                      color: isActive ? "#000" : "var(--text-muted)",
-                      padding: "3px 8px",
-                      borderRadius: 2,
-                      fontSize: 9,
-                      fontFamily: "var(--mono)",
-                      fontWeight: isActive ? 700 : 500,
-                      cursor: "pointer",
-                      zIndex: 1,
-                      transition: "color 0.15s ease",
-                    }}
+                    style={{ position: "relative", zIndex: 1 }}
                   >
                     {isActive && (
                       <motion.div
@@ -376,24 +325,13 @@ export default function Events() {
                           </td>
 
                           <td style={{ textAlign: "right" }}>
-                            <button
+                            <button data-terminal-control="quiet" type="button"
                               onClick={(evt) => {
                                 evt.stopPropagation();
                                 setSelectedEvent(e);
                               }}
-                              style={{
-                                background: isSelected ? "var(--accent-teal)" : "var(--bg-card)",
-                                border: "none",
-                                color: isSelected ? "#000" : "var(--accent-teal)",
-                                fontSize: 8.5,
-                                fontFamily: "var(--mono)",
-                                fontWeight: 700,
-                                padding: "2px 6px",
-                                borderRadius: 2,
-                                cursor: "pointer"
-                              }}
                             >
-                              WHY?
+                              Why it matters
                             </button>
                           </td>
                         </tr>

@@ -102,22 +102,21 @@ function findActiveCategory(pathname) {
 }
 
 /* ── LIVE CLOCK ── */
+const istClockFormat = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+});
+
 function LiveClock() {
-  const [time, setTime] = useState("");
+  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const tick = () => {
-      setTime(
-        new Date().toLocaleTimeString("en-IN", {
-          hour: "2-digit", minute: "2-digit", second: "2-digit",
-          hour12: false, timeZone: "Asia/Kolkata",
-        }) + " IST"
-      );
-    };
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
+    const id = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(id);
   }, []);
-  return <span className="text-text-secondary text-xs font-mono tracking-wider">{time}</span>;
+  return (
+    <time className="terminal-nav-clock" dateTime={now.toISOString()} title="Indian Standard Time">
+      {istClockFormat.format(now)} IST
+    </time>
+  );
 }
 
 /* ─────────────────────────────────────────────────────
@@ -383,17 +382,13 @@ export default function TopNav() {
 
             </>}<ThemePicker />
 
-            {!isResearchView && <>{/* Clock */}
-            <div className="hidden xl:block text-xs">
-              <LiveClock />
-            </div>
-
-            {lastUpdated && (
+            <LiveClock />
+            {!isResearchView && lastUpdated && (
               <span className="text-text-muted text-[10px] font-mono hidden 2xl:inline">
                 SYNC {new Date(lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}
               </span>
             )}
-          </>}</div>
+          </div>
         </nav>
 
         {/* ══════════ ROW 2: PERSISTENT SECONDARY TABS & STREAMING TICKER ══════════ */}
@@ -548,7 +543,7 @@ export default function TopNav() {
                     style={{ width: "100%", "--sk-input-width": "100%" }}
                   />
                 </div>
-                <button
+                <button data-terminal-control="icon" type="button"
                   onClick={() => setCommandPaletteOpen(false)}
                   className="text-text-muted hover:text-text-primary p-0.5 rounded cursor-pointer"
                   title="Close (Esc)"
@@ -565,7 +560,7 @@ export default function TopNav() {
                   </div>
                 ) : (
                   filteredCommands.map((item) => (
-                    <button
+                    <button data-terminal-control="result" type="button"
                       key={item.path}
                       onClick={() => {
                         navigate(item.path);

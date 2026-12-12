@@ -7,7 +7,7 @@ import React from "react";
 export default function Section({ title, subtitle, children, action, actionLabel = "View All", className = "", actionNode, style = {} }) {
   return (
     <div
-      className={`bg-surface border border-border-subtle rounded-card p-4 shadow-card transition-colors duration-150 ${className}`}
+      className={`terminal-surface p-4 ${className}`}
       style={{
         background: "var(--bg-card)",
         ...style,
@@ -15,11 +15,11 @@ export default function Section({ title, subtitle, children, action, actionLabel
     >
       <div className="mb-3 flex items-center justify-between border-b border-border-subtle pb-2.5">
         <div>
-          <div className="font-sans text-xs font-semibold tracking-wider text-text-primary uppercase">
+          <div className="terminal-section-title">
             {title}
           </div>
           {subtitle && (
-            <div className="text-[11px] text-text-muted mt-0.5">
+            <div className="terminal-section-subtitle">
               {subtitle}
             </div>
           )}
@@ -27,9 +27,8 @@ export default function Section({ title, subtitle, children, action, actionLabel
         {actionNode ? (
           actionNode
         ) : action ? (
-          <button
+          <button data-terminal-control="quiet" type="button"
             onClick={action}
-            className="border-none bg-transparent text-xs text-accent-teal hover:underline font-semibold cursor-pointer"
           >
             {actionLabel}
           </button>

@@ -255,7 +255,7 @@ export default function TransmissionGraph() {
           <Legend />
           <div style={{ display: "flex", gap: 2, border: "1px solid var(--border-default)", borderRadius: 2, padding: 1 }}>
             {Object.entries(SCENARIOS).map(([k, s]) => (
-              <button
+              <button data-terminal-control="data" type="button"
                 key={k}
                 id={`trx-scenario-${k}`}
                 onClick={() => switchScenario(k)}

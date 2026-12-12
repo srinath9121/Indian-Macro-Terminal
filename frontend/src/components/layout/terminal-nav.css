@@ -80,9 +80,35 @@
 .terminal-nav-search-button > div { min-width: 0; }
 .terminal-nav-shortcut { padding: 2px 5px; border: 1px solid var(--border-default); border-radius: 3px; color: var(--text-muted); font: 10px var(--mono); }
 .terminal-nav-tools { gap: 12px; }
+.terminal-nav-clock {
+  flex: 0 0 auto;
+  color: var(--text-secondary);
+  font: 12px/1.25 var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  .terminal-nav-clock { font-size: 11px; }
+}
+@media (max-width: 400px) {
+  .terminal-chrome .terminal-nav-primary { gap: 4px; padding-inline: 6px; }
+}
+@media (max-width: 374px) {
+  .terminal-nav-search-button { justify-content: center; padding-inline: 6px; }
+  .terminal-nav-search-button span { display: none; }
+  .terminal-nav-status .terminal-nav-status-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 .terminal-nav-status { padding-inline: 5px; }
 .terminal-nav-status-label { font-size: 11px; font-weight: 600; letter-spacing: .015em; }
 .terminal-subnav-link { display: inline-flex; align-items: center; padding: 5px 8px; min-height: 36px; font-size: 13px; font-weight: 550; }
+/* Keep Compact view hidden until the density styles are available. */
+.terminal-nav-button.terminal-nav-density { display: none; }
 .terminal-nav-density[aria-pressed="true"] { background: var(--bg-inset); border-color: var(--border-default); color: var(--accent-primary); }
 @media (min-width: 1024px) {
   .terminal-chrome .terminal-nav-icon { display: none; }

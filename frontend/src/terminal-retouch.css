@@ -1,0 +1,297 @@
+/* Shared workspace rhythm. Theme palettes, chart encodings and Sakura motion stay independent. */
+:root {
+  --terminal-page-width: 1260px;
+  --terminal-title-size: clamp(26px, 3vw, 36px);
+  --terminal-control-height: 34px;
+  --terminal-control-radius: 6px;
+  --terminal-panel-radius: 6px;
+  --terminal-control-tint: color-mix(in srgb, var(--accent-teal) 9%, var(--bg-card));
+}
+
+.terminal-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg-base);
+  overflow-x: clip;
+}
+
+.terminal-main {
+  width: 100%;
+  max-width: var(--terminal-page-width);
+  margin-inline: auto;
+  flex: 1 0 auto;
+  padding: clamp(18px, 2.4vw, 31px) clamp(16px, 2.2vw, 24px) 32px;
+  min-width: 0;
+}
+
+.terminal-main:has(> .research-page) { padding-block: 8px 0; }
+.terminal-main--full {
+  padding: 0;
+  max-width: none;
+  height: calc(100vh - 74px);
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+
+.terminal-page-heading {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 clamp(20px, 2.5vw, 30px);
+  padding: 0;
+}
+.terminal-page-heading h1 {
+  margin: 0;
+  color: var(--research-ink, var(--text-primary));
+  font-family: var(--sans);
+  font-size: var(--terminal-title-size);
+  font-weight: 670;
+  letter-spacing: -.035em;
+  line-height: 1.12;
+}
+.terminal-page-heading p {
+  margin: 0;
+  max-width: 70ch;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.terminal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  min-width: 0;
+  padding: 9px 0 11px;
+  border-block-end: 1px solid var(--border-default);
+}
+.terminal-toolbar > * { min-width: 0; }
+.terminal-toolbar > div { flex-wrap: wrap; }
+
+/* Common surfaces: type and contrast change with the active theme. */
+.terminal-surface {
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--terminal-panel-radius);
+  background: var(--bg-card);
+}
+.terminal-section-title {
+  margin: 0;
+  color: var(--text-primary);
+  font: 650 13px/1.35 var(--sans);
+  letter-spacing: -.012em;
+  text-transform: none;
+}
+.terminal-section-subtitle {
+  margin-block-start: 3px;
+  color: var(--text-muted);
+  font: 400 12px/1.45 var(--sans);
+}
+.terminal-main .panel-card,
+.terminal-main .panel-card-editorial {
+  border-color: var(--border-subtle);
+  border-radius: var(--terminal-panel-radius);
+  box-shadow: none;
+}
+.terminal-main .panel-card:hover,
+.terminal-main .card-hover:hover {
+  border-color: var(--border-default);
+}
+.terminal-main .panel-header,
+.terminal-main .terminal-table th {
+  color: var(--text-secondary);
+  background: var(--bg-panel-alt);
+  border-color: var(--border-subtle);
+}
+.terminal-main .panel-header {
+  padding: 9px 12px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.terminal-main .terminal-table :is(th, td) {
+  padding-block: 7px;
+}
+.terminal-main .terminal-table tr:hover td { background: var(--bg-card-hover); }
+.terminal-main :is(div, section):has(> table.terminal-table) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Action variants preserve the difference between a command, a filter and a data row. */
+.terminal-shell :is([data-terminal-control="primary"], [data-terminal-control="secondary"], [data-terminal-control="quiet"], [data-terminal-control="tab"], [data-terminal-control="icon"]),
+button[data-terminal-control="primary"],
+.terminal-main [data-terminal-field] {
+  min-width: 0;
+  min-height: var(--terminal-control-height);
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--terminal-control-radius);
+  font: 600 12px/1.25 var(--sans);
+  letter-spacing: 0;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.terminal-shell :is([data-terminal-control="primary"], [data-terminal-control="secondary"], [data-terminal-control="quiet"], [data-terminal-control="tab"], [data-terminal-control="icon"]),
+button[data-terminal-control="primary"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 11px;
+  white-space: normal;
+  text-align: center;
+  vertical-align: middle;
+  text-transform: none;
+  cursor: pointer;
+}
+.terminal-shell [data-terminal-control="primary"],
+button[data-terminal-control="primary"] {
+  color: var(--bg-base);
+  background: var(--accent-teal);
+  border-color: var(--accent-teal);
+}
+.terminal-shell [data-terminal-control="quiet"],
+.terminal-shell [data-terminal-control="icon"] {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-secondary);
+}
+.terminal-shell [data-terminal-control="tab"] {
+  position: relative;
+  isolation: isolate;
+}
+.terminal-shell [data-terminal-control="tab"] > div {
+  pointer-events: none;
+  border-radius: inherit !important; /* The existing animated selection uses an inline radius. */
+}
+.terminal-shell [data-terminal-control="icon"] {
+  flex-shrink: 0;
+  min-width: var(--terminal-control-height);
+  padding-inline: 7px;
+}
+.terminal-shell :is([data-terminal-control="secondary"], [data-terminal-control="quiet"], [data-terminal-control="tab"], [data-terminal-control="icon"]):not(:disabled):hover {
+  color: var(--text-primary);
+  background: var(--terminal-control-tint);
+  border-color: var(--border-default);
+}
+.terminal-shell [data-terminal-control="primary"]:not(:disabled):hover {
+  background: color-mix(in srgb, var(--accent-teal) 87%, var(--bg-base));
+}
+.terminal-shell [data-terminal-control="tab"][aria-pressed="true"],
+.terminal-shell [data-terminal-control="tab"][aria-pressed="true"]:hover {
+  color: var(--bg-base);
+  background: var(--accent-teal);
+  border-color: var(--accent-teal);
+}
+.terminal-shell [data-terminal-control="quiet"][aria-pressed="true"],
+.terminal-shell [data-terminal-control="quiet"][aria-pressed="true"]:hover {
+  border-color: var(--accent-teal);
+  color: var(--accent-teal);
+}
+.terminal-shell [data-terminal-control]:disabled {
+  color: var(--text-muted);
+  background: var(--bg-inset);
+  border-color: var(--border-subtle);
+  cursor: not-allowed;
+}
+.terminal-shell [data-terminal-control]:active { transform: none; }
+
+.terminal-main [data-terminal-field] {
+  max-width: 100%;
+  padding-inline: 10px;
+  font-weight: 450;
+}
+.terminal-main [data-terminal-field]::placeholder { color: var(--text-muted); }
+.terminal-main input[type="range"] {
+  max-width: 100%;
+  accent-color: var(--accent-teal);
+}
+.terminal-shell :is(button, a, summary, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-teal);
+  outline-offset: 3px;
+}
+
+/* Shared palette in the web components. Their animation code is untouched. */
+.terminal-shell :is(sakuga-tabs, sakuga-input, sakuga-button, sakuga-switch) {
+  --sk-r: var(--terminal-control-radius);
+  --sk-bw: 1px;
+}
+.terminal-shell sakuga-input::part(input) {
+  min-height: var(--terminal-control-height);
+  padding: 6px 10px;
+  border-color: var(--border-default);
+  font: 450 12px/1.25 var(--sans);
+}
+.terminal-shell sakuga-input::part(input):focus-visible,
+.terminal-shell sakuga-button::part(button):focus-visible {
+  outline: 2px solid var(--accent-teal);
+  outline-offset: 2px;
+}
+.terminal-shell .terminal-nav-button { border-radius: var(--terminal-control-radius); }
+
+@media (max-width: 860px) {
+  .terminal-main .grid-12 { grid-template-columns: minmax(0, 1fr); }
+  .terminal-main .grid-12 > :is([class^="col-span-"], [class*=" col-span-"]) { grid-column: 1 / -1; }
+}
+
+@media (max-width: 680px) {
+  .terminal-main { padding-block-end: 24px; }
+  .terminal-main:has(> .research-page) { padding-block-end: 0; }
+  .terminal-toolbar { align-items: flex-start; }
+  .terminal-main :is([data-terminal-control="primary"], [data-terminal-control="secondary"], [data-terminal-control="quiet"], [data-terminal-control="tab"], [data-terminal-control="icon"], [data-terminal-field]) {
+    min-height: 40px;
+  }
+  .terminal-main [data-terminal-control="icon"] { min-width: 40px; }
+  .terminal-main [data-terminal-field],
+  .terminal-main sakuga-input::part(input) { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminal-shell [data-terminal-control],
+  .terminal-main [data-terminal-field] { transition: none; }
+}
+
+.terminal-control-group { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; min-width: 0; }
+.terminal-control-group--split { justify-content: space-between; }
+.terminal-evidence-form {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.5fr) repeat(3, minmax(110px, 1fr)) minmax(74px, .55fr) auto;
+  align-items: end;
+  gap: 8px 10px;
+  padding: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--terminal-panel-radius);
+}
+.terminal-evidence-form > div { min-width: 0; }
+.terminal-evidence-form [data-terminal-field] { width: 100%; }
+.terminal-citation-group { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 3px; vertical-align: middle; }
+.terminal-main [data-terminal-control="citation"] {
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding-inline: 4px;
+  min-height: 25px;
+  background: transparent;
+  color: var(--accent-teal);
+  font: 600 11px/1.3 var(--mono);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.terminal-main [data-terminal-control="citation"]:is(:hover, [aria-pressed="true"]) { border-color: var(--accent-teal); background: var(--terminal-control-tint); }
+.terminal-recovery-list { max-width: 640px; padding: 0; list-style: none; border-top: 1px solid var(--border-subtle); }
+.terminal-recovery-list a { display: grid; gap: 4px; padding: 12px 8px; color: var(--accent-teal); border-bottom: 1px solid var(--border-subtle); font-size: 14px; }
+.terminal-recovery-list a:hover { background: var(--terminal-control-tint); }
+.terminal-recovery-list span { color: var(--text-secondary); font-size: 13px; }
+.terminal-page-heading code { overflow-wrap: anywhere; }
+@media (max-width: 1060px) { .terminal-evidence-form { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 650px) {
+  .terminal-evidence-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .terminal-evidence-form > :first-child, .terminal-evidence-submit { grid-column: 1 / -1; }
+  .terminal-evidence-submit button { width: 100%; }
+  .terminal-main [data-terminal-control="citation"] { min-height: 32px; }
+}

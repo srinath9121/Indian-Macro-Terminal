@@ -58,22 +58,12 @@ export default function HistoricalDislocationLedger({ limit = null }) {
           </span>
         </div>
 
-        <input
+        <input data-terminal-field aria-label="Filter past dislocations"
           type="text"
           placeholder="Filter event or sector..."
           value={filterQuery}
           onChange={(e) => setFilterQuery(e.target.value)}
-          style={{
-            background: "var(--bg-inset)",
-            border: "1px solid var(--border-default)",
-            borderRadius: 2,
-            padding: "2px 8px",
-            fontSize: 9,
-            fontFamily: "var(--sans)",
-            color: "var(--text-primary)",
-            outline: "none",
-            width: 170,
-          }}
+          style={{ outline: "none", width: 170 }}
         />
       </div>
 

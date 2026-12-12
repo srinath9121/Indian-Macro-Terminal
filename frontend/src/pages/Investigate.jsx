@@ -51,7 +51,7 @@ function Ref({ id }) {
   const { focus, setFocus } = useFocus();
   const on = focus === id;
   return (
-    <button
+    <button data-terminal-control="citation" type="button" aria-pressed={on}
       id={`ref-${id}`}
       onClick={(e) => {
         e.stopPropagation();
@@ -74,13 +74,6 @@ function Ref({ id }) {
         }
       }}
       title={`Highlight evidence ${id}`}
-      style={{
-        border: `1px solid ${on ? C.hiBorder : "var(--border-subtle)"}`,
-        background: on ? "var(--bg-inset)" : C.inset,
-        color: on ? "#e6edf5" : C.steel,
-        fontFamily: "var(--mono)", fontSize: 9, lineHeight: "13px",
-        padding: "0 4px", borderRadius: 1, cursor: "pointer", marginRight: 3,
-      }}
     >
       {id}
     </button>
@@ -88,7 +81,7 @@ function Ref({ id }) {
 }
 
 function Refs({ ids }) {
-  return <span style={{ whiteSpace: "nowrap" }}>{ids.map((r) => <Ref key={r} id={r} />)}</span>;
+  return <span className="terminal-citation-group">{ids.map((r) => <Ref key={r} id={r} />)}</span>;
 }
 
 function Tag({ children, tone = C.muted }) {
@@ -165,17 +158,13 @@ function CaseHeader({ c, runNote, onRun }) {
               onKeyDown={(e) => { if (e.key === "Enter") onRun(q); }}
               style={{ flex: 1, minWidth: 0, "--sk-input-width": "100%" }}
             />
-            <button
+            <button data-terminal-control="primary" type="button"
               id="inv-run"
               onClick={() => onRun(q)}
-              style={{
-                background: "var(--bg-panel-alt)", border: "1px solid var(--border-subtle)", color: "var(--text-secondary)", borderRadius: 2,
-                fontFamily: "var(--mono)", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.06em", padding: "0 12px", cursor: "pointer",
-                display: "inline-flex", alignItems: "center", gap: 4,
-              }}
+              style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
             >
               <Search size={11} style={{ color: "var(--accent-teal)" }} />
-              RUN ▸
+              Run investigation
             </button>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 14, marginTop: 6, fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--text-secondary)" }}>
@@ -306,14 +295,10 @@ function ObservationRow({ o, onAudit }) {
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <span>{o.metric}</span>
           {onAudit && (
-            <button
+            <button data-terminal-control="quiet" type="button"
               className="tactile-press"
               onClick={() => onAudit(o.calc_id || o.refs?.[0] || o.metric)}
               title="Inspect calculation & raw input provenance"
-              style={{
-                background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", color: "var(--accent-teal, var(--accent-teal))",
-                fontFamily: "var(--mono)", fontSize: 8, padding: "0 4px", borderRadius: 1, cursor: "pointer"
-              }}
             >
               WHY?
             </button>
@@ -374,14 +359,10 @@ function Contradiction({ x, last, onAudit }) {
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
           <Refs ids={x.refs} />
           {onAudit && (
-            <button
+            <button data-terminal-control="quiet" type="button"
               className="tactile-press"
               onClick={() => onAudit(x.refs?.[0] || "CONF-01-CRUDE-BASKET")}
               title="Inspect contradiction provenance & authority priority"
-              style={{
-                background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", color: C.amber,
-                fontFamily: "var(--mono)", fontSize: 8, padding: "0 4px", borderRadius: 1, cursor: "pointer"
-              }}
             >
               AUDIT
             </button>
@@ -411,13 +392,9 @@ function EvidenceRow({ e, onAudit }) {
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
           <Ref id={e.id} />
           {onAudit && (
-            <button
+            <button data-terminal-control="quiet" type="button"
               onClick={(ev) => { ev.stopPropagation(); onAudit(e.id); }}
               title={`Audit provenance & PIT lineage for ${e.id}`}
-              style={{
-                background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", color: "var(--accent-teal, var(--accent-teal))",
-                fontFamily: "var(--mono)", fontSize: 8, padding: "0 3px", borderRadius: 1, cursor: "pointer"
-              }}
             >
               WHY?
             </button>
@@ -640,22 +617,11 @@ export default function Investigate() {
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <span>{focus ? `TRACING ${focus}` : "Select an evidence ID to trace"}</span>
               {focus && (
-                <button
+                <button data-terminal-control="secondary" type="button"
                   id="btn-inspect-focus"
                   onClick={() => setInspectTargetId(focus)}
-                  style={{
-                    background: "var(--bg-panel-alt)",
-                    border: "1px solid var(--accent-teal, var(--accent-teal))",
-                    color: "var(--accent-teal, var(--accent-teal))",
-                    fontFamily: "var(--mono)",
-                    fontSize: 8.5,
-                    fontWeight: 700,
-                    padding: "2px 8px",
-                    borderRadius: 2,
-                    cursor: "pointer"
-                  }}
                 >
-                  AUDIT PROVENANCE (WHY?) →
+                  View source audit
                 </button>
               )}
             </div>

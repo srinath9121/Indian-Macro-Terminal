@@ -38,7 +38,7 @@ export default function MacroPolicySnapshot() {
 
       <div className="macro-indicators" role="group" aria-label="Choose an indicator">
         {indicators.map(({ id, label, value, period }) => (
-          <button key={id} type="button" aria-controls="macro-reading" aria-pressed={id === selected} onClick={() => setSelected(id)}>
+          <button data-terminal-control="data" key={id} type="button" aria-controls="macro-reading" aria-pressed={id === selected} onClick={() => setSelected(id)}>
             <span>{label}</span>
             <strong>{value}</strong>
             <small>{period}</small>

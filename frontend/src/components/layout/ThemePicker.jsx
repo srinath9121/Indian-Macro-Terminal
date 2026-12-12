@@ -65,7 +65,7 @@ export default function ThemePicker() {
         <div className="theme-chooser-panel" id={panelId} role="group" aria-label="Choose a theme">
           {themes.map(option => {
             const selected = option.id === theme;
-            return <button key={option.id} type="button" className="theme-chooser-option"
+            return <button data-terminal-control="result" key={option.id} type="button" className="theme-chooser-option"
               ref={selected ? active : undefined} aria-label={option.label} aria-describedby={`${panelId}-${option.id}-description`} aria-pressed={selected} onClick={() => select(option.id)}>
               <span className="theme-swatch" data-theme={option.id} aria-hidden="true" />
               <span className="theme-chooser-copy"><strong>{option.label}</strong><small id={`${panelId}-${option.id}-description`}>{option.description}</small></span>
