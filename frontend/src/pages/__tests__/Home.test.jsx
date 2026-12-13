@@ -7,14 +7,21 @@ vi.mock("../../components/layout/Layout", () => ({
   default: ({ children }) => <main>{children}</main>,
 }));
 
+import economy from "../../../public/data/economy-releases.json";
+
+let indicesReplies;
 const savedIndices = { data: [{ symbol: "^NSEI", session: "2026-12-10", value: 25719.45, pChange: -0.94 }] };
 function renderHome() { return render(<MemoryRouter><Home /></MemoryRouter>); }
 
 describe("Dated Home research", () => {
   beforeEach(() => {
-    vi.stubGlobal("fetch", vi.fn(async path => ({
-      ok: true, json: async () => path.includes("indices") ? savedIndices : { version: 1, observations: [] },
-    })));
+    indicesReplies = [];
+    vi.stubGlobal("fetch", vi.fn(async path => {
+      if (path.includes("indices") && indicesReplies[0] instanceof Error) throw indicesReplies.shift();
+      return {
+      ok: true, json: async () => path.includes("indices") ? (indicesReplies.shift() ?? savedIndices) : path.includes("economy-releases") ? economy : { version: 1, observations: [] },
+      };
+    }));
   });
 
   it("shows dated closing returns with links to the original releases", async () => {
@@ -31,7 +38,7 @@ describe("Dated Home research", () => {
   });
 
   it("keeps the RBI replay visible when saved benchmark data cannot load", async () => {
-    fetch.mockRejectedValueOnce(new Error("offline"));
+    indicesReplies.push(new Error("offline"));
     renderHome();
     expect(await screen.findByText("Could not load benchmark closes.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Bank Nifty fell more on rate-cut day" })).toBeInTheDocument();
@@ -40,7 +47,7 @@ describe("Dated Home research", () => {
   });
 
   it("does not turn missing closes into zero, live status or recommendations", async () => {
-    fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ data: [] }) });
+    indicesReplies.push({ data: [] });
     renderHome();
     expect(await screen.findByText("No dated benchmark closes are saved yet.")).toBeInTheDocument();
     expect(screen.queryByText(/TACTICAL ACCUMULATE|NSE LIVE/)).not.toBeInTheDocument();

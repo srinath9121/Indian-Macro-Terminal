@@ -12,7 +12,8 @@ An India-focused market research terminal for checking what moved, how it compar
 
 | Start here | What you can explore |
 | --- | --- |
-| [Home](https://india-macro-terminal.onrender.com/) | Read the historical RBI brief, inspect unusual sector moves, and scan dated market snapshots. |
+| [Home](https://india-macro-terminal.onrender.com/) | Start with India Pulse: sourced inflation, growth and RBI rates, with a short brief and the next release. The RBI replay and dated market snapshots are below it. |
+| [Economy](https://india-macro-terminal.onrender.com/macro) | Compare official series, see earlier release vintages, and download the series data or chart. |
 | [Markets](https://india-macro-terminal.onrender.com/markets) | Explore benchmarks and market tables. Check each table’s data label before interpreting it. |
 | [Transmission](https://india-macro-terminal.onrender.com/transmission) | Follow a possible path from an economic event to market exposure. Use the audit trail to see what supports it. |
 
@@ -20,7 +21,7 @@ The terminal does not place trades. A displayed value may be delayed or come fro
 
 ## Verify a market move
 
-Home leads with the **7 February 2025 RBI decision**. The brief links the official RBI statement and the NSE closing files for Bank Nifty and Nifty 50. It compares returns on the decision day and over the following five trading sessions. Open **View prices and calculation** to reproduce the figures. The brief is historical, and differences in closing returns cannot isolate the effect of the decision.
+Home preserves a dated replay of the **7 February 2025 RBI decision**. The brief links the official RBI statement and the NSE closing files for Bank Nifty and Nifty 50. It compares returns on the decision day and over the following five trading sessions. Open **View prices and calculation** to reproduce the figures. The brief is historical, and differences in closing returns cannot isolate the effect of the decision.
 
 **Sector Research** asks a separate question: does the sector with the largest gap from its modelled return reverse more over five sessions than a randomly selected eligible sector from the same day? Each pair is recorded in advance. A pending pair contributes no result, and older observations without a frozen comparator are excluded from the paired score. The gap is a model residual, not proof of mispricing.
 
@@ -34,6 +35,8 @@ Home leads with the **7 February 2025 RBI decision**. The brief links the offici
 3. For selected datasets, the browser can use JSON snapshots in `frontend/public/data/` when the API is unavailable.
 
 The snapshot fallback is limited to the datasets configured in [`frontend/src/services/api.js`](frontend/src/services/api.js); it does not replace the full API.
+
+The first economy archive, its verification rules, and known gaps are documented in [Flagship foundation](docs/flagship-foundation.md).
 
 ## What is in the application
 

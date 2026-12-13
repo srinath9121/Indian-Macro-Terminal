@@ -8,7 +8,7 @@ import { useWebSocketFeed } from "../../hooks/useWebSocketFeed";
 const ROUTE_META = {
   "/": {
     title: "India Intelligence — Home",
-    desc: "Real-time market pulse, sovereign risk gauges, and regime detection for Indian financial markets.",
+    desc: "Official economic releases, benchmark closes, and reproducible research on India.",
   },
   "/markets": {
     title: "India Intelligence — Markets",
@@ -16,7 +16,7 @@ const ROUTE_META = {
   },
   "/macro": {
     title: "India Intelligence — Macro",
-    desc: "Macro-economic indicators, G-Sec sovereign yield curve, RBI policy rates, and systemic liquidity.",
+    desc: "Explore dated official releases for Indian inflation, GDP growth, and RBI policy, including earlier vintages.",
   },
   "/transmission": {
     title: "India Intelligence — Transmission",
@@ -76,17 +76,19 @@ const ROUTE_META = {
  * Layout — Full-width canvas with double-tier top navigation.
  * No sidebar. Content gets 100% horizontal width.
  */
-export default function Layout({ children, noPadding = false }) {
+function LiveFeeds() {
   const startPolling = useTerminalStore((s) => s.startPolling);
-  const location = useLocation();
-
-  // PRIMARY data feed: WebSocket push from backend
   useWebSocketFeed();
-
   useEffect(() => {
     const id = startPolling(15000);
     return () => clearInterval(id);
-  }, []);
+  }, [startPolling]);
+  return null;
+}
+
+export default function Layout({ children, noPadding = false }) {
+  const location = useLocation();
+  const useSavedReleases = location.pathname === "/" || location.pathname === "/macro";
 
   // Synchronize route-specific document title & meta description
   useEffect(() => {
@@ -104,6 +106,7 @@ export default function Layout({ children, noPadding = false }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh", background: "var(--bg)", overflowX: "hidden" }}>
       {/* ── DOUBLE-TIER TOP NAVIGATION ── */}
+      {!useSavedReleases && <LiveFeeds />}
       <TopNav />
 
       {/* ── FULL-WIDTH MAIN CONTENT ── */}

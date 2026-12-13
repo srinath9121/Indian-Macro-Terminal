@@ -1,0 +1,87 @@
+name: RBI and GDP release intake
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/macro_refresh.py'
+      - 'scripts/cpi_refresh.py'
+      - 'tests/test_macro_refresh.py'
+      - 'tests/fixtures/macro/**'
+      - '.github/workflows/policy-growth-refresh.yml'
+      - 'frontend/public/data/economy-releases.json'
+  schedule:
+    # 18:55 IST. RBI checks for unscheduled decisions; GDP waits for the expected release.
+    - cron: '25 13 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Check one data source or both'
+        type: choice
+        options: [both, rbi, gdp]
+        default: both
+      release_url:
+        description: 'Optional known official bulletin URL (only with rbi or gdp selected)'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install beautifulsoup4==4.14.3
+      - run: python -m unittest discover -s tests -p test_macro_refresh.py
+      - name: Check official releases and prepare candidates
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          SOURCE: ${{ inputs.source }}
+          RELEASE_URL: ${{ inputs.release_url }}
+        run: |
+          args=()
+          kinds=(rbi gdp)
+          case "${SOURCE:-both}" in
+            rbi|gdp) kinds=("$SOURCE") ;;
+            both) if [[ -n "$RELEASE_URL" ]]; then echo "Select rbi or gdp with an explicit URL."; exit 1; fi ;;
+            *) exit 1 ;;
+          esac
+          if [[ -n "$RELEASE_URL" ]]; then args+=(--release-url "$RELEASE_URL"); fi
+          result=0
+          for kind in "${kinds[@]}"; do
+            python -m scripts.macro_refresh "$kind" "${args[@]}" || result=1
+          done
+          exit "$result"
+      - uses: actions/setup-node@v4
+        if: "!cancelled() && github.event_name != 'pull_request'"
+        with:
+          node-version: '22'
+      - name: Check each reviewed candidate against the public archive
+        if: "!cancelled() && github.event_name != 'pull_request'"
+        shell: bash
+        run: |
+          shopt -s nullglob
+          mkdir -p outputs/validated
+          for file in outputs/rbi-candidate-*.json outputs/gdp-candidate-*.json; do
+            node frontend/checks/economy-releases.mjs --input "$file" --previous frontend/public/data/economy-releases.json
+            cp "$file" outputs/validated/
+          done
+      - name: Save what the job actually found
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: policy-growth-review-${{ github.run_id }}
+          path: |
+            outputs/rbi-refresh-receipt.json
+            outputs/gdp-refresh-receipt.json
+            outputs/validated/*.json
+          if-no-files-found: warn
+          retention-days: 14
