@@ -23,9 +23,9 @@
   gap: 8px 24px;
 }
 .research-page-heading h1 {
-  font-size: clamp(25px, 3.2vw, 40px);
-  font-weight: 650;
-  letter-spacing: -.04em;
+  font-size: var(--terminal-title-size);
+  font-weight: 670;
+  letter-spacing: -.035em;
   line-height: 1.1;
 }
 .research-page-heading p { margin-top: 6px; color: var(--text-secondary); font-size: 14px; line-height: 1.55; }

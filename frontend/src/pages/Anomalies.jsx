@@ -169,23 +169,10 @@ export default function Anomalies() {
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         
         {/* TOP WORKSPACE HEADER & TAB BAR */}
-        <div
-          style={{
-            background: "var(--bg-card)",
-            border: "1px solid var(--border-default)",
-            borderRadius: 2,
-            padding: "8px 12px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
+        <div className="terminal-toolbar">
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em" }}>
-              GENERALIZED ANOMALY SURVEILLANCE DESK
-            </span>
-            <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-red)", background: "var(--badge-red-bg)", border: "1px solid #3b1820", padding: "2px 6px", borderRadius: 2, fontWeight: 700 }}>
-              PHASE 6 MULTI-DIMENSIONAL ACTIVE
+              View
             </span>
           </div>
 
@@ -193,25 +180,11 @@ export default function Anomalies() {
             {TABS.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
-                <button
+                <button data-terminal-control="tab" type="button" aria-pressed={isActive}
                   key={tab.id}
                   className="tactile-press"
                   onClick={() => setActiveTab(tab.id)}
-                  style={{
-                    position: "relative",
-                    background: "transparent",
-                    border: `1px solid ${isActive ? "var(--accent-teal)" : "var(--border-default)"}`,
-                    color: isActive ? "var(--bg-base)" : "var(--text-muted)",
-                    padding: "4px 10px",
-                    borderRadius: 2,
-                    fontSize: 9.5,
-                    fontFamily: "var(--mono)",
-                    fontWeight: isActive ? 700 : 500,
-                    cursor: "pointer",
-                    letterSpacing: "0.03em",
-                    zIndex: 1,
-                    transition: "color 0.15s ease",
-                  }}
+                  style={{ position: "relative", zIndex: 1 }}
                 >
                   {isActive && (
                     <motion.div
@@ -320,21 +293,10 @@ export default function Anomalies() {
                 ].map((mode) => {
                   const isSel = filterMode === mode.id;
                   return (
-                    <button
+                    <button data-terminal-control="tab" type="button" aria-pressed={filterMode === mode.id}
                       key={mode.id}
                       className="tactile-press"
                       onClick={() => setFilterMode(mode.id)}
-                      style={{
-                        background: isSel ? "var(--accent-amber)" : "var(--bg-inset)",
-                        color: isSel ? "var(--bg-base)" : "var(--text-secondary)",
-                        border: `1px solid ${isSel ? "var(--accent-amber)" : "var(--border-default)"}`,
-                        padding: "2px 8px",
-                        fontSize: 8.5,
-                        fontFamily: "var(--mono)",
-                        fontWeight: 700,
-                        borderRadius: 2,
-                        cursor: "pointer",
-                      }}
                     >
                       {mode.label}
                     </button>
@@ -385,18 +347,9 @@ export default function Anomalies() {
                     {selectedInspector.severity} · {selectedInspector.action}
                   </span>
                 </div>
-                <button
+                <button data-terminal-control="quiet" type="button"
                   className="tactile-press"
                   onClick={() => setSelectedInspector(null)}
-                  style={{
-                    background: "var(--bg-panel-alt)",
-                    border: "1px solid #4a1c22",
-                    color: "var(--accent-red)",
-                    fontSize: 10,
-                    fontFamily: "var(--mono)",
-                    padding: "2px 8px",
-                    cursor: "pointer",
-                  }}
                 >
                   ✕ CLOSE
                 </button>

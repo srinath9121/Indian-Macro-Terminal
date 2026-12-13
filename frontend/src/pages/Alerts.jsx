@@ -186,24 +186,11 @@ export default function Alerts() {
                     const isSelected = priorityFilter === p;
                     const count = p === "All" ? rawAlerts.length : rawAlerts.filter(a => a.priority === p).length;
                     return (
-                      <button
+                      <button data-terminal-control="tab" type="button" aria-pressed={isSelected}
                         key={p}
                         className="tactile-press"
                         onClick={() => setPriorityFilter(p)}
-                        style={{
-                          position: "relative",
-                          background: "transparent",
-                          border: `1px solid ${isSelected ? "var(--accent-teal)" : "var(--border-default)"}`,
-                          color: isSelected ? "#000" : "var(--text-secondary)",
-                          padding: "6px 10px",
-                          borderRadius: 2,
-                          fontSize: 10,
-                          textAlign: "left",
-                          cursor: "pointer",
-                          fontFamily: "var(--mono)",
-                          zIndex: 1,
-                          transition: "color 0.15s ease",
-                        }}
+                        style={{ position: "relative", textAlign: "left", zIndex: 1 }}
                       >
                         {isSelected && (
                           <motion.div
@@ -232,21 +219,11 @@ export default function Alerts() {
                   {CATEGORIES.map(c => {
                     const count = c === "All" ? rawAlerts.length : rawAlerts.filter(a => a.category === c).length;
                     return (
-                      <button
+                      <button data-terminal-control="tab" type="button" aria-pressed={categoryFilter === c}
                         key={c}
                         className="tactile-press"
                         onClick={() => setCategoryFilter(c)}
-                        style={{
-                          background: categoryFilter === c ? "var(--bg-card-hover)" : "transparent",
-                          border: `1px solid ${categoryFilter === c ? "var(--accent-teal)" : "var(--border-default)"}`,
-                          color: categoryFilter === c ? "var(--text-primary)" : "var(--text-secondary)",
-                          padding: "6px 10px",
-                          borderRadius: 2,
-                          fontSize: 10,
-                          textAlign: "left",
-                          cursor: "pointer",
-                          fontFamily: "var(--mono)"
-                        }}
+                        style={{ textAlign: "left" }}
                       >
                         {c} ({count})
                       </button>
@@ -305,7 +282,7 @@ export default function Alerts() {
                           </div>
                           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                             <span style={{ color: meta.dot, fontSize: 9, fontWeight: 700, fontFamily: "var(--mono)" }}>{details.priorityBadge}</span>
-                            <button
+                            <button data-terminal-control="quiet" type="button"
                               className="tactile-press"
                               onClick={() => {
                                 const next = new Set(dismissedIds);
@@ -313,16 +290,6 @@ export default function Alerts() {
                                 setDismissedIds(next);
                               }}
                               title="Acknowledge and dismiss alert"
-                              style={{
-                                background: "var(--bg-inset)",
-                                border: "1px solid var(--border-subtle)",
-                                color: "var(--text-muted)",
-                                fontSize: 8,
-                                fontFamily: "var(--mono)",
-                                padding: "2px 6px",
-                                cursor: "pointer",
-                                borderRadius: 1,
-                              }}
                             >
                               DISMISS ✕
                             </button>

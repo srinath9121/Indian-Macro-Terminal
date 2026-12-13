@@ -184,24 +184,11 @@ export default function Evidence() {
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         
         {/* HEADER BAR */}
-        <div
-          style={{
-            background: "var(--bg-card)",
-            border: "1px solid var(--border-default)",
-            borderRadius: 2,
-            padding: "8px 12px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
+        <div className="terminal-toolbar">
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <span style={{ fontSize: 13, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>
-                EVIDENCE INTELLIGENCE & RETRIEVAL DESK
-              </span>
-              <span style={{ fontSize: 9, fontFamily: "var(--mono)", background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "2px 6px", borderRadius: 2, color: "var(--accent-teal)" }}>
-                PHASE 12 RAG ACTIVE
+                Search and sources
               </span>
             </div>
             <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2, lineHeight: 1.4 }}>
@@ -211,24 +198,10 @@ export default function Evidence() {
 
           {/* VIEW SWITCHER TABS WITH SLIDING PILL */}
           <div style={{ display: "flex", gap: 6, alignItems: "center", position: "relative" }}>
-            <button
+            <button data-terminal-control="tab" type="button" aria-pressed={activeTab === "rag"}
               className="tactile-press"
               onClick={() => setActiveTab("rag")}
-              style={{
-                position: "relative",
-                background: "transparent",
-                border: `1px solid ${activeTab === "rag" ? "var(--accent-teal)" : "var(--border-default)"}`,
-                color: activeTab === "rag" ? "#000" : "var(--text-muted)",
-                fontFamily: "var(--sans)",
-                fontSize: 10,
-                fontWeight: 650,
-                letterSpacing: "0.02em",
-                padding: "4px 12px",
-                borderRadius: 2,
-                cursor: "pointer",
-                zIndex: 1,
-                transition: "color 0.15s ease",
-              }}
+              style={{ position: "relative", zIndex: 1 }}
             >
               {activeTab === "rag" && (
                 <motion.div
@@ -243,25 +216,12 @@ export default function Evidence() {
                   }}
                 />
               )}
-              RETRIEVAL WORKBENCH (PHASE 12)
+              Search
             </button>
-            <button
+            <button data-terminal-control="tab" type="button" aria-pressed={activeTab === "vault"}
               className="tactile-press"
               onClick={() => setActiveTab("vault")}
-              style={{
-                position: "relative",
-                background: "transparent",
-                border: `1px solid ${activeTab === "vault" ? "var(--accent-teal)" : "var(--border-default)"}`,
-                color: activeTab === "vault" ? "#000" : "var(--text-muted)",
-                fontFamily: "var(--mono)",
-                fontSize: 10,
-                fontWeight: 700,
-                padding: "4px 12px",
-                borderRadius: 2,
-                cursor: "pointer",
-                zIndex: 1,
-                transition: "color 0.15s ease",
-              }}
+              style={{ position: "relative", zIndex: 1 }}
             >
               {activeTab === "vault" && (
                 <motion.div
@@ -276,7 +236,7 @@ export default function Evidence() {
                   }}
                 />
               )}
-              EVIDENCE VAULT (CANONICAL)
+              Browse sources
             </button>
             <Link
               to="/investigate"
@@ -304,38 +264,18 @@ export default function Evidence() {
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             
             {/* QUERY CONTROLS BAR */}
-            <form
-              onSubmit={handleRetrieve}
-              style={{
-                background: "var(--bg-card)",
-                border: "1px solid var(--border-default)",
-                borderRadius: 2,
-                padding: "8px 12px",
-                display: "grid",
-                gridTemplateColumns: "1fr auto auto auto auto auto",
-                gap: 8,
-                alignItems: "center",
-              }}
+            <form className="terminal-evidence-form" onSubmit={handleRetrieve}
             >
               <div>
                 <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginBottom: 2 }}>
                   ANALYST QUERY / EVIDENCE PROPOSITION
                 </div>
-                <input
+                <input data-terminal-field aria-label="Evidence question"
                   type="text"
                   value={ragQuery}
                   onChange={(e) => setRagQuery(e.target.value)}
                   placeholder="e.g. Why did BPCL margins weaken during the crude shock?"
-                  style={{
-                    width: "100%",
-                    background: "var(--bg-inset)",
-                    border: "1px solid var(--border-default)",
-                    borderRadius: 2,
-                    color: "var(--text-primary)",
-                    fontFamily: "var(--mono)",
-                    fontSize: 11,
-                    padding: "5px 8px",
-                  }}
+                  style={{ width: "100%" }}
                 />
               </div>
 
@@ -343,18 +283,9 @@ export default function Evidence() {
                 <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginBottom: 2 }}>
                   RETRIEVAL MODE
                 </div>
-                <select
+                <select data-terminal-field aria-label="Retrieval mode"
                   value={retrievalMode}
                   onChange={(e) => setRetrievalMode(e.target.value)}
-                  style={{
-                    background: "var(--bg-inset)",
-                    border: "1px solid var(--border-default)",
-                    borderRadius: 2,
-                    color: "var(--accent-teal)",
-                    fontFamily: "var(--mono)",
-                    fontSize: 10,
-                    padding: "5px 6px",
-                  }}
                 >
                   <option value="HYBRID">HYBRID (LEX + TF-IDF)</option>
                   <option value="LEXICAL">LEXICAL (FTS5 BM25)</option>
@@ -366,18 +297,9 @@ export default function Evidence() {
                 <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginBottom: 2 }}>
                   AUTHORITY
                 </div>
-                <select
+                <select data-terminal-field aria-label="Source authority"
                   value={authorityFilter}
                   onChange={(e) => setAuthorityFilter(e.target.value)}
-                  style={{
-                    background: "var(--bg-inset)",
-                    border: "1px solid var(--border-default)",
-                    borderRadius: 2,
-                    color: "var(--text-primary)",
-                    fontFamily: "var(--mono)",
-                    fontSize: 10,
-                    padding: "5px 6px",
-                  }}
                 >
                   <option value="ALL">ALL AUTHORITIES</option>
                   <option value="PRIMARY">PRIMARY ONLY</option>
@@ -389,21 +311,12 @@ export default function Evidence() {
                 <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginBottom: 2 }}>
                   PIT CUTOFF (known_at &le;)
                 </div>
-                <input
+                <input data-terminal-field aria-label="Known-at cutoff"
                   type="text"
                   value={cutoffDate}
                   onChange={(e) => setCutoffDate(e.target.value)}
                   placeholder="YYYY-MM-DDTHH:MM:SS"
-                  style={{
-                    background: "var(--bg-inset)",
-                    border: "1px solid var(--border-default)",
-                    borderRadius: 2,
-                    color: "var(--text-primary)",
-                    fontFamily: "var(--mono)",
-                    fontSize: 10,
-                    padding: "5px 6px",
-                    width: 140,
-                  }}
+                  style={{ width: 140 }}
                 />
               </div>
 
@@ -411,18 +324,9 @@ export default function Evidence() {
                 <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginBottom: 2 }}>
                   TOP-K
                 </div>
-                <select
+                <select data-terminal-field aria-label="Result limit"
                   value={topK}
                   onChange={(e) => setTopK(e.target.value)}
-                  style={{
-                    background: "var(--bg-inset)",
-                    border: "1px solid var(--border-default)",
-                    borderRadius: 2,
-                    color: "var(--text-primary)",
-                    fontFamily: "var(--mono)",
-                    fontSize: 10,
-                    padding: "5px 6px",
-                  }}
                 >
                   <option value="3">TOP 3</option>
                   <option value="5">TOP 5</option>
@@ -430,24 +334,12 @@ export default function Evidence() {
                 </select>
               </div>
 
-              <div>
-                <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "transparent", marginBottom: 2 }}>.</div>
-                <button
+              <div className="terminal-evidence-submit">
+                <button data-terminal-control="primary"
                   type="submit"
                   disabled={isSearching}
-                  style={{
-                    background: isSearching ? "var(--bg-panel-alt)" : "var(--bg-card)",
-                    border: "1px solid var(--accent-teal)",
-                    color: "var(--accent-teal)",
-                    fontFamily: "var(--mono)",
-                    fontSize: 10,
-                    fontWeight: 700,
-                    padding: "5px 12px",
-                    borderRadius: 2,
-                    cursor: isSearching ? "wait" : "pointer",
-                  }}
                 >
-                  {isSearching ? "RETRIEVING..." : "RETRIEVE EVIDENCE"}
+                  {isSearching ? "Searching…" : "Find evidence"}
                 </button>
               </div>
             </form>
@@ -650,23 +542,12 @@ export default function Evidence() {
                         <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "var(--bg-panel-alt)", border: "1px solid var(--accent-teal)", padding: "4px 8px", borderRadius: 2, flex: 1 }}>
                           [{selectedChunk.citation_id}] {selectedChunk.source_name} · {selectedChunk.document_title} (Known: {selectedChunk.known_at?.substring(0, 10)})
                         </div>
-                        <button
+                        <button data-terminal-control="secondary" type="button"
                           id="btn-inspect-chunk-trust"
                           onClick={() => setInspectTargetId(selectedChunk.citation_id || selectedChunk.evidence_id || selectedChunk.chunk_id)}
-                          style={{
-                            background: "var(--bg-inset)",
-                            border: "1px solid var(--accent-teal)",
-                            color: "var(--accent-teal)",
-                            fontFamily: "var(--mono)",
-                            fontSize: 9,
-                            fontWeight: 700,
-                            padding: "4px 8px",
-                            borderRadius: 2,
-                            cursor: "pointer",
-                            whiteSpace: "nowrap"
-                          }}
+                          style={{ whiteSpace: "nowrap" }}
                         >
-                          AUDIT (WHY?) →
+                          View audit
                         </button>
                       </div>
                     </div>
@@ -815,23 +696,12 @@ export default function Evidence() {
                   </div>
 
                   <div style={{ marginTop: 8 }}>
-                    <button
+                    <button data-terminal-control="secondary" type="button"
                       id="btn-inspect-vault-trust"
                       onClick={() => setInspectTargetId(selectedEv.id)}
-                      style={{
-                        width: "100%",
-                        background: "var(--bg-inset)",
-                        border: "1px solid var(--accent-teal)",
-                        color: "var(--accent-teal)",
-                        fontFamily: "var(--mono)",
-                        fontSize: 9.5,
-                        fontWeight: 700,
-                        padding: "6px 10px",
-                        borderRadius: 2,
-                        cursor: "pointer",
-                      }}
+                      style={{ width: "100%" }}
                     >
-                      AUDIT PROVENANCE & CALCULATION LINEAGE (WHY?) →
+                      View source audit
                     </button>
                   </div>
                 </div>

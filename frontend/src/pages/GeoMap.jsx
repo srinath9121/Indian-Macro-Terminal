@@ -70,7 +70,7 @@ export default function GeoMap() {
                 <ul className="risk-channel-list" aria-label="Choose a research scenario">
                   {riskChannels.map(channel => (
                     <li key={channel.id}>
-                      <button type="button" aria-controls="risk-channel-detail" aria-pressed={selectedId === channel.id}
+                      <button data-terminal-control="data" type="button" aria-controls="risk-channel-detail" aria-pressed={selectedId === channel.id}
                         onClick={event => selectChannel(channel.id, event.currentTarget)}>
                         <strong>{channel.name}</strong><span>{channel.region}</span>
                       </button>
@@ -90,13 +90,13 @@ export default function GeoMap() {
               <h3 id="risk-map-title">Map of scenarios</h3>
               <div>
                 {mapVisible && <>
-                  <button type="button" className="risk-rotation-toggle" aria-controls="risk-map-stage"
+                  <button data-terminal-control="secondary" type="button" className="risk-rotation-toggle" aria-controls="risk-map-stage"
                     onClick={() => setRotationPaused(value => !value)}>
                     {rotationPaused ? "Resume rotation" : "Pause rotation"}
                   </button>
-                  <button type="button" onClick={resetView}>Reset view</button>
+                  <button data-terminal-control="secondary" type="button" onClick={resetView}>Reset view</button>
                 </>}
-                <button type="button" aria-controls="risk-map-stage" aria-expanded={mapVisible}
+                <button data-terminal-control="secondary" type="button" aria-controls="risk-map-stage" aria-expanded={mapVisible}
                   onClick={() => setMapVisible(value => !value)}>{mapVisible ? "Hide globe" : "Show globe"}</button>
               </div>
             </div>

@@ -54,20 +54,10 @@ export default function Transmission() {
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         
         {/* TOP STATUS BAR */}
-        <div
-          style={{
-            background: "var(--bg-card)",
-            border: "1px solid var(--border-default)",
-            borderRadius: 2,
-            padding: "8px 14px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
+        <div className="terminal-toolbar">
           <div>
             <div style={{ fontSize: 13, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>
-              INDIA TRANSMISSION & EXPOSURE DESK
+              Transmission model
             </div>
             <div style={{ fontSize: 10, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2, lineHeight: 1.4 }}>
               Multi-channel propagation model: Global Event → Commodity/Logistics Chokepoint → Sovereign Exposure → Sector Beta → Market Divergence.
@@ -97,27 +87,11 @@ export default function Transmission() {
           ].map((tab) => {
             const isActive = activeTab === tab.id;
             return (
-              <button
+              <button data-terminal-control="tab" type="button" aria-pressed={isActive}
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className="tactile-press"
-                style={{
-                  position: "relative",
-                  background: "transparent",
-                  color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
-                  border: "none",
-                  borderRadius: 2,
-                  padding: "6px 12px",
-                  fontSize: 10.5,
-                  fontFamily: "var(--sans)",
-                  fontWeight: 650,
-                  letterSpacing: "0.02em",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  whiteSpace: "nowrap",
-                }}
+                style={{ position: "relative", display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}
               >
                 {/* Fluid sliding spring pill (§4, §7) */}
                 {isActive && (

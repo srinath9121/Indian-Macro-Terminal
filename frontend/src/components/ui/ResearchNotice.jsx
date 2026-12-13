@@ -27,7 +27,7 @@ export default function ResearchNotice() {
         <p className="text-xs font-semibold text-text-primary">Research use only</p>
         <p className="mt-0.5 text-xs leading-relaxed text-text-secondary">Data may be delayed or historical. This is not investment advice.</p>
       </div>
-      <button type="button" aria-label="Dismiss research disclaimer" onClick={close}
+      <button data-terminal-control="icon" type="button" aria-label="Dismiss research disclaimer" onClick={close}
         className="shrink-0 inline-grid place-items-center min-w-11 min-h-11 rounded text-text-muted hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary">
         <X size={17} aria-hidden="true" />
       </button>
