@@ -119,6 +119,7 @@
 @media (max-width: 767px) {
   .terminal-nav-primary { gap: 7px; min-height: 48px; }
   .terminal-brand { margin: 0; padding: 4px; min-width: 28px; justify-content: center; }
+  .terminal-brand img { width: 32px; height: 32px; }
   .terminal-nav-search { max-width: none; }
   .terminal-nav-search-button { min-height: 44px; }
   .terminal-nav-density { min-height: 44px; min-width: 44px; }
