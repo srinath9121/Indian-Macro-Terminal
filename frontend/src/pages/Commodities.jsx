@@ -1,329 +1,173 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import Badge from "../components/ui/Badge";
 import { fetchApi } from "../services/api";
-import { telemetryStream } from "../services/telemetryStream";
+import { commodityQuotes, comparableCommodityQuotes } from "../services/commodityQuotes";
 import { ResponsiveContainer, Area, AreaChart, YAxis, Tooltip } from "recharts";
 
 const CATEGORIES = ["ALL", "ENERGY", "PRECIOUS", "BASE METALS"];
+const BASKETS = [
+  { name: "Energy", ids: ["brent", "wti", "natgas"] },
+  { name: "Precious metals", ids: ["gold", "silver"] },
+  { name: "Base metals", ids: ["copper", "aluminium", "zinc"] },
+];
+const dateInIndia = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" });
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 3 });
+const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+const pct = (value) => (value > 0 ? "+" : "") + value.toFixed(2) + "%";
+const movementColor = (value) => value > 0 ? "var(--accent-teal)" : value < 0 ? "var(--accent-red)" : "var(--text-muted)";
+const mono = { fontFamily: "var(--mono)" };
+const muted = { ...mono, fontSize: 9, color: "var(--text-muted)" };
+const row = { display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 5 };
+const panel = { background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 };
+const inlinePanel = { ...row, ...muted, background: "var(--bg-inset)", border: "1px dashed var(--border-subtle)", padding: "3px 6px" };
 
-function computeCommodityFingerprint(items) {
-  if (!items || !items.length) return "";
-  return items.map(c => 
-    `${c.id}:${c.instrument_id}:${c.usd_price}:${c.inr_price}:${c.source_timestamp || c.data_health?.timestamp}:${c.price_type}:${c.freshness}:${c.source_authority}:${c.primary_source_status}`
-  ).join("|");
+function MiniSparkline({ estimate }) {
+  if (!estimate?.history.length) return null;
+  const chartData = estimate.history.map((v, i) => ({ i, v }));
+  const color = movementColor(estimate.change);
+  return (
+    <div>
+      <div style={muted}>INR estimate history</div>
+      <ResponsiveContainer width="100%" height={42}>
+        <AreaChart data={chartData} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
+          <YAxis hide domain={["auto", "auto"]} />
+          <Area type="monotone" dataKey="v" stroke={color} fill={color} fillOpacity={0.12} dot={false} isAnimationActive={false} />
+          <Tooltip
+            contentStyle={{ ...mono, background: "var(--bg-card)", border: "1px solid var(--border-default)", fontSize: 9 }}
+            formatter={(v) => [rupees.format(v), "INR estimate"]}
+            labelFormatter={() => ""}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
 }
 
-const CATEGORY_MAP = {
-  brent: "ENERGY", wti: "ENERGY", natgas: "ENERGY",
-  gold: "PRECIOUS", silver: "PRECIOUS", platinum: "PRECIOUS", palladium: "PRECIOUS",
-  copper: "BASE METALS", aluminium: "BASE METALS", zinc: "BASE METALS",
-  nickel: "BASE METALS", lead: "BASE METALS",
-};
-
-const COMMODITY_SEEDS = [
-  {
-    id: "brent", ticker: "BZ=F", name: "Brent Crude", unit: "USD/barrel", category: "ENERGY",
-    benchmark: "ICE Brent Crude Futures", instrument_id: "ICE_BRENT_FUTURES", contract: "Front-Month / EOD",
-    price_type: "SETTLEMENT", change_basis: "vs previous settlement", primary_source: "ICE", secondary_source: "Yahoo Finance", source_authority: "PRIMARY",
-    usd_price: 85.12, inr_price: 7085, pct_change: 3.88, inr_change: 265, direction: "up", rsi14: 68.4,
-    freshness: "DELAYED (15M)", exchange: "ICE Futures Europe",
-    duty_note: "0% BCD on Crude",
-    india_note: "India imports ~87.4% of domestic crude requirements (~$135-140 Bn/yr import bill). Major driver of trade balance, CAD, and headline CPI.",
-    transmission: {
-      headline: "Brent +3.9% → Import Bill & OMC Gross Refining Margin Squeeze",
-      steps: [
-        { label: "Import Bill", text: "+$10/bbl expands India's annual merchandise trade deficit by ~$14-16 Billion." },
-        { label: "Currency Strain", text: "Oil marketing companies buy spot USD, adding direct downward pressure on USD/INR." },
-        { label: "Inflation Risk", text: "+10% crude move transmits ~42 bps to headline CPI over 45-60 days." },
-        { label: "Monetary Stance", text: "Elevated crude delays potential RBI rate cuts to defend price stability." },
-        { label: "Exposed Equities", text: "Negative: BPCL, IOC, HPCL (OMCs), INDIGO (Aviation), ASIANPAINT. Positive: ONGC, OIL." },
-      ]
-    },
-    sparkline: [6820, 6890, 6950, 7010, 7085]
-  },
-  {
-    id: "wti", ticker: "CL=F", name: "WTI Crude", unit: "USD/barrel", category: "ENERGY",
-    benchmark: "NYMEX WTI Light Sweet Crude Oil Futures", instrument_id: "NYMEX_WTI_FUTURES", contract: "Front-Month / EOD",
-    price_type: "SETTLEMENT", change_basis: "vs previous settlement", primary_source: "CME/NYMEX", secondary_source: "Yahoo Finance", source_authority: "PRIMARY",
-    usd_price: 80.45, inr_price: 6697, pct_change: 3.42, inr_change: 221, direction: "up", rsi14: 64.2,
-    freshness: "DELAYED (15M)", exchange: "NYMEX",
-    duty_note: "0% BCD on Crude",
-    india_note: "Global sweet light crude benchmark; drives US export parity to Indian west coast refiners.",
-    transmission: {
-      headline: "WTI Sweet Crude Escalation Drives US Export Freight Parity",
-      steps: [
-        { label: "Arbitrage Spread", text: "Brent-WTI spread ($4.67) governs feasibility of US crude shipments to Indian refiners." },
-        { label: "Freight Economics", text: "Tanker transit from US Gulf Coast takes 35-40 days vs 4-5 days from Arab Gulf." },
-        { label: "Refinery Yield", text: "Reliance Jamnagar & Nayara process heavier crudes; sweet crude rise impacts complex margins." }
-      ]
-    },
-    sparkline: [6480, 6520, 6590, 6640, 6697]
-  },
-  {
-    id: "natgas", ticker: "NG=F", name: "Natural Gas", unit: "USD/MMBtu", category: "ENERGY",
-    benchmark: "Henry Hub Natural Gas Futures", instrument_id: "HENRY_HUB_NATGAS_FUTURES", contract: "Front-Month / EOD",
-    price_type: "SETTLEMENT", change_basis: "vs previous settlement", primary_source: "CME/NYMEX", secondary_source: "Yahoo Finance", source_authority: "PRIMARY",
-    usd_price: 2.85, inr_price: 249, pct_change: 2.52, inr_change: 6, direction: "up", rsi14: 58.1,
-    freshness: "DELAYED (15M)", exchange: "NYMEX / Henry Hub",
-    duty_note: "5% Basic Customs Duty",
-    india_note: "Power, fertilizer feed, and city gas distribution (CGD). 48% import dependency via LNG.",
-    transmission: {
-      headline: "Spot Gas Spike Forces Open-Market LNG Blending for CGDs",
-      steps: [
-        { label: "APM Shortage", text: "Administered gas deficit forces city gas distributors to blend spot LNG at +60% tariff." },
-        { label: "Fertilizer Subsidy", text: "Feedstock gas cost surge expands central government urea subsidy bill." },
-        { label: "Exposed Equities", text: "Negative: IGL, MGL, ATGL (City Gas), CHAMBLFERT. Neutral: GAIL." }
-      ]
-    },
-    sparkline: [238, 240, 244, 246, 249]
-  },
-  {
-    id: "gold", ticker: "GC=F", name: "Gold Bullion", unit: "INR/10g", category: "PRECIOUS",
-    benchmark: "IBJA Gold 999", instrument_id: "IBJA_GOLD_999_PM", contract: "Daily Physical PM Fix (ex-GST)",
-    price_type: "PM_FIX", change_basis: "vs previous IBJA PM", primary_source: "IBJA", secondary_source: "COMEX / Yahoo Finance", source_authority: "PRIMARY",
-    usd_price: 2684.50, inr_price: 76240, pct_change: 1.15, inr_change: 865, direction: "up", rsi14: 72.8,
-    freshness: "EOD (IBJA PM)", exchange: "IBJA / COMEX Proxy",
-    duty_note: "6% BCD + 3% GST (Ex-GST IBJA benchmark)",
-    india_note: "India annual consumer gold demand is ~700–800 Tonnes/year (~$45 Bn); net gold import bill drives non-oil merchandise trade balance. Primary collateral for Gold Loan NBFCs.",
-    global_variant: { benchmark: "COMEX Gold Futures", unit: "USD/troy_oz", price: 2684.50, provider: "CME/COMEX" },
-    transmission: {
-      headline: "Gold Rally Widens Trade Deficit; Supports Household Collateral",
-      steps: [
-        { label: "Trade Deficit", text: "Inelastic festival & wedding demand widens merchandise import bill during gold rallies." },
-        { label: "Gold Loan NBFCs", text: "Higher collateral values expand Loan-to-Value (LTV) headroom for MUTHOOTFIN and MANAPPURAM." },
-        { label: "Retail Jewellery", text: "Short-term volume postponement offset by inventory revaluation for TITAN and KALYAN." }
-      ]
-    },
-    sparkline: [74800, 75200, 75600, 75900, 76240]
-  },
-  {
-    id: "silver", ticker: "SI=F", name: "Silver", unit: "INR/kg", category: "PRECIOUS",
-    benchmark: "IBJA Silver 999", instrument_id: "IBJA_SILVER_999_PM", contract: "Daily Physical PM Fix (ex-GST)",
-    price_type: "PM_FIX", change_basis: "vs previous IBJA PM", primary_source: "IBJA", secondary_source: "COMEX / Yahoo Finance", source_authority: "PRIMARY",
-    usd_price: 32.10, inr_price: 89450, pct_change: 2.10, inr_change: 1840, direction: "up", rsi14: 67.5,
-    freshness: "EOD (IBJA PM)", exchange: "IBJA / COMEX Proxy",
-    duty_note: "6% BCD + 3% GST (Ex-GST IBJA benchmark)",
-    india_note: "Dual investment and green-energy industrial metal. Expanding domestic solar PV module manufacturing drives ~30% of industrial demand.",
-    global_variant: { benchmark: "COMEX Silver Futures", unit: "USD/troy_oz", price: 32.10, provider: "CME/COMEX" },
-    transmission: {
-      headline: "Dual Precious & Green Tech Industrial Transmission",
-      steps: [
-        { label: "Industrial Demand", text: "Solar PV cell manufacturing in India drives 30%+ of domestic industrial silver consumption." },
-        { label: "Import Elasticity", text: "Imports surge on lower customs duty differential vs gold." }
-      ]
-    },
-    sparkline: [86500, 87200, 88100, 88800, 89450]
-  },
-  {
-    id: "copper", ticker: "HG=F", name: "Copper Cathode", unit: "USD/metric_tonne", category: "BASE METALS",
-    benchmark: "LME Copper 3-month", instrument_id: "LME_COPPER_3M", contract: "3-Month Official / Closing",
-    price_type: "OFFICIAL_3M", change_basis: "vs previous official 3-month close", primary_source: "LME", secondary_source: "COMEX / Yahoo Finance", source_authority: "PRIMARY",
-    usd_price: 9876.00, inr_price: 942, pct_change: -0.65, inr_change: -6, direction: "down", rsi14: 52.4,
-    freshness: "EOD (LME)", exchange: "LME / COMEX Proxy",
-    duty_note: "5% BCD + 18% GST",
-    india_note: "'Doctor Copper' benchmarks industrial electrification, renewable grid interconnections, EV harness manufacturing, and heavy engineering.",
-    transmission: {
-      headline: "Doctor Copper Reflects Global Infra & Electric Transition Demand",
-      steps: [
-        { label: "Power Transmission", text: "HVDC power grid equipment and transformer manufacturers face input cost fluctuations." },
-        { label: "Exposed Equities", text: "HINDALCO (Birla Copper smelter), VEDL, POLYCAB, HAVELLS." }
-      ]
-    },
-    sparkline: [955, 952, 948, 945, 942]
-  },
-  {
-    id: "aluminium", ticker: "ALI=F", name: "Aluminium", unit: "USD/metric_tonne", category: "BASE METALS",
-    benchmark: "LME Aluminium 3-month", instrument_id: "LME_ALUMINIUM_3M", contract: "3-Month Official / Closing",
-    price_type: "OFFICIAL_3M", change_basis: "vs previous official 3-month close", primary_source: "LME", secondary_source: "Yahoo Finance", source_authority: "PRIMARY",
-    usd_price: 2580.00, inr_price: 268, pct_change: 0.85, inr_change: 2, direction: "up", rsi14: 55.2,
-    freshness: "EOD (LME)", exchange: "LME Proxy Benchmark",
-    duty_note: "7.5% BCD + 18% GST",
-    india_note: "Domestic primary producers (Hindalco, NALCO) export 50%+ of output. LME benchmark dictates domestic formula pricing for power transmission and auto extrusions.",
-    transmission: {
-      headline: "Primary Smelter Profitability vs China Export Tax Dynamics",
-      steps: [
-        { label: "Domestic Realization", text: "Indian primary producers export 50%+ of production; LME benchmark dictates domestic pricing." },
-        { label: "Exposed Equities", text: "HINDALCO, NATIONALUM (NALCO), VEDL." }
-      ]
-    },
-    sparkline: [262, 264, 265, 267, 268]
-  },
-  {
-    id: "zinc", ticker: "ZNC=F", name: "Zinc", unit: "USD/metric_tonne", category: "BASE METALS",
-    benchmark: "LME Zinc 3-month", instrument_id: "LME_ZINC_3M", contract: "3-Month Official / Closing",
-    price_type: "OFFICIAL_3M", change_basis: "vs previous official 3-month close", primary_source: "LME", secondary_source: "Yahoo Finance", source_authority: "PRIMARY",
-    usd_price: 3120.00, inr_price: 315, pct_change: -1.10, inr_change: -3, direction: "down", rsi14: 48.0,
-    freshness: "EOD (LME)", exchange: "LME Proxy Benchmark",
-    duty_note: "0% BCD + 18% GST",
-    india_note: "Critical protective galvanizing agent for infrastructure steel rails, automotive sheet panels, and transmission towers (Hindustan Zinc monopoly).",
-    transmission: {
-      headline: "Galvanized Steel Procurement & Smelter Margin Transmission",
-      steps: [
-        { label: "Infrastructure Pass-Through", text: "Zinc prices directly affect galvanizing cost adders for Tata Steel and JSW Steel." },
-        { label: "Exposed Equities", text: "HINDZINC (Hindustan Zinc - pure play smelter)." }
-      ]
-    },
-    sparkline: [324, 322, 319, 317, 315]
-  }
-];
-
-function MiniSparkline({ data = [], positive }) {
-  if (!data || data.length === 0) return <div style={{ height: 42, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-muted)", fontSize: 9, fontFamily: "var(--mono)" }}>NO DATA</div>;
-  const chartData = data.map((v, i) => ({ i, v }));
-  const color = positive ? "var(--accent-teal)" : "var(--accent-red)";
+function CommodityCard({ item, selected, loading, onSelect }) {
+  const { quote } = item;
   return (
-    <ResponsiveContainer width="100%" height={42}>
-      <AreaChart data={chartData} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
-        <YAxis hide domain={['auto', 'auto']} />
-        <Area type="monotone" dataKey="v" stroke={color} strokeWidth={1.5} fill={color} fillOpacity={0.12} dot={false} />
-        <Tooltip
-          contentStyle={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", fontSize: 9, fontFamily: "var(--mono)" }}
-          formatter={(v) => [`${Number(v).toLocaleString("en-IN")}`, "Price"]}
-          labelFormatter={() => ""}
-        />
-      </AreaChart>
-    </ResponsiveContainer>
+    <article aria-label={item.name} style={{ ...panel, background: selected ? "var(--bg-panel-alt)" : "var(--bg-card)", borderColor: selected ? "var(--accent-teal)" : "var(--border-default)", padding: "10px 12px", display: "flex", flexDirection: "column", gap: 6 }}>
+      <div style={row}>
+        <button type="button" data-terminal-control="tab" className="tactile-press" aria-pressed={selected} onClick={onSelect} style={{ ...mono, fontWeight: 700 }}>
+          {item.name.toUpperCase()}
+        </button>
+        {quote && <Badge color={quote.stale || quote.delayed ? "amber" : "teal"}>{quote.stale ? "STALE" : quote.delayed ? "DELAYED" : "DAILY CLOSE"}</Badge>}
+      </div>
+      <div style={{ ...muted, color: "var(--accent-teal)", fontWeight: 600 }}>{item.benchmark}</div>
+      {quote ? (
+        <>
+          <div style={muted}>Rolling futures ({item.ticker})</div>
+          <div style={row}>
+            <div>
+              <strong style={{ ...mono, color: "var(--text-primary)", fontSize: 16 }}>{dollars.format(quote.price)}</strong>{" "}
+              <span style={muted}>{item.unit}</span>
+            </div>
+            {quote.change != null && <span style={{ ...muted, color: movementColor(quote.change) }}>{pct(quote.change)} USD vs prior bar</span>}
+          </div>
+          {quote.estimate && (
+            <div style={inlinePanel} title="Converted from the futures price using the app's exchange-rate and duty inputs. Not a domestic quote or an import invoice.">
+              <span>INR estimate · ex-GST</span>
+              <strong style={{ color: "var(--text-secondary)" }}>
+                {rupees.format(quote.estimate.price)} {quote.estimate.unit}
+                {quote.estimate.change != null && <span style={{ color: movementColor(quote.estimate.change) }}> · {pct(quote.estimate.change)} INR</span>}
+              </strong>
+            </div>
+          )}
+          <MiniSparkline estimate={quote.estimate} />
+          <div style={{ ...row, ...muted, borderTop: "1px solid var(--border-default)", paddingTop: 4 }}>
+            <a href={quote.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-teal)" }}>Yahoo Finance</a>
+            <span>Session <time dateTime={quote.asOf}>{quote.asOf}</time></span>
+          </div>
+        </>
+      ) : <strong style={{ ...mono, color: "var(--text-muted)", fontSize: 13 }}>{loading ? "Loading quote…" : "Quote unavailable"}</strong>}
+      {item.domesticUnit ? (
+        <div style={inlinePanel}>
+          <div>
+            <div>Indian benchmark</div>
+            <a href="https://www.ibjarates.com/" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-teal)", textDecoration: "underline" }}>
+              {item.reference}
+            </a>
+          </div>
+          <span>{item.domesticUnit} · before GST and making charges</span>
+        </div>
+      ) : item.reference && !loading && <div style={muted}>{item.reference} unavailable</div>}
+      <div style={{ fontSize: 9, color: "var(--text-secondary)", lineHeight: 1.4 }}>{item.note}</div>
+    </article>
+  );
+}
+
+function CrossCommoditySummary({ commodities }) {
+  const oil = comparableCommodityQuotes(commodities, ["brent", "wti"]);
+  const bullion = comparableCommodityQuotes(commodities, ["gold", "silver"]);
+  return (
+    <div style={{ ...panel, ...row, ...muted, padding: "6px 12px" }}>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <strong>Thematic baskets</strong>
+        {BASKETS.map(({ name, ids }) => {
+          const group = comparableCommodityQuotes(commodities, ids);
+          const change = group?.every((quote) => quote.change != null)
+            ? group.reduce((sum, quote) => sum + quote.change, 0) / group.length
+            : null;
+          return <span key={name}>{name}: {change == null ? "unavailable" : pct(change) + " USD · " + group[0].asOf}</span>;
+        })}
+      </div>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        {oil && <span>Brent − WTI: <strong>{dollars.format(oil[0].price - oil[1].price)}/bbl</strong> · {oil[0].asOf}</span>}
+        {bullion && <span>Gold/silver futures: <strong>{(bullion[0].price / bullion[1].price).toFixed(2)}×</strong> · {bullion[0].asOf}</span>}
+      </div>
+    </div>
   );
 }
 
 export default function Commodities() {
   const [activeCategory, setActiveCategory] = useState("ALL");
-  const [commodities, setCommodities] = useState(COMMODITY_SEEDS);
   const [selectedId, setSelectedId] = useState("brent");
-  const [oilShockDelta, setOilShockDelta] = useState(0); // C1: USD/bbl shock delta
-  const [baskets, setBaskets] = useState([]);
-  const [spreads, setSpreads] = useState(null);
-  const [lastUpdated, setLastUpdated] = useState(null);
-
-  const prevFingerprintRef = useRef("");
+  const [oilShockDelta, setOilShockDelta] = useState(0);
+  const [feed, setFeed] = useState({ data: null, state: "loading" });
 
   useEffect(() => {
-    async function load() {
-      try {
-        const [data, basketData, spreadData] = await Promise.all([
-          fetchApi("/commodities"),
-          fetchApi("/commodities/baskets").catch(() => null),
-          fetchApi("/commodities/spreads").catch(() => null)
-        ]);
-
-        if (basketData?.baskets) setBaskets(basketData.baskets);
-        if (spreadData) setSpreads(spreadData);
-
-        if (data?.commodities?.length > 0) {
-          const merged = COMMODITY_SEEDS.map((seed) => {
-            const live = data.commodities.find((c) => c.id === seed.id || c.name?.toLowerCase().includes(seed.id));
-            if (!live) return seed;
-            return {
-              ...seed,
-              benchmark: live.benchmark || seed.benchmark,
-              contract: live.contract || seed.contract,
-              price_type: live.price_type || seed.price_type,
-              change_basis: live.change_basis || seed.change_basis,
-              primary_source: live.primary_source || seed.primary_source,
-              secondary_source: live.secondary_source || seed.secondary_source,
-              source_authority: live.source_authority || seed.source_authority,
-              primary_source_status: live.primary_source_status || seed.primary_source_status,
-              usd_price: live.usd_price != null && live.usd_price > 0 ? live.usd_price : seed.usd_price,
-              usd_unit: live.usd_unit || seed.unit,
-              inr_price: live.inr_price != null && live.inr_price > 0 ? live.inr_price : seed.inr_price,
-              inr_unadjusted: live.inr_unadjusted,
-              inr_change: live.inr_change ?? seed.inr_change,
-              pct_change: live.pct_change ?? seed.pct_change,
-              direction: live.direction ?? (live.pct_change >= 0 ? "up" : "down"),
-              duty_note: live.duty_note || seed.duty_note,
-              conversion_formula: live.conversion_formula,
-              global_variant: live.global_variant || seed.global_variant,
-              historical_intelligence: live.historical_intelligence,
-              data_health: live.data_health,
-              source_timestamp: live.source_timestamp || live.data_health?.timestamp,
-              rsi14: live.rsi14 ?? seed.rsi14,
-              status: live.status ?? "LIVE",
-              freshness: live.data_health?.freshness || (live.status === "UNAVAILABLE" ? "OFFLINE" : (live.freshness ?? seed.freshness)),
-              sparkline: live.sparkline?.length > 0 ? live.sparkline : seed.sparkline,
-            };
-          });
-
-          const fp = computeCommodityFingerprint(merged);
-          if (fp !== prevFingerprintRef.current) {
-            prevFingerprintRef.current = fp;
-            setCommodities(merged);
-            setLastUpdated(data.timestamp);
-          }
-        }
-      } catch (e) {
-        console.warn("Commodities fetch failed", e);
-      }
+    let active = true;
+    async function refresh() {
+      const data = await fetchApi("/commodities").catch(() => null);
+      if (!active) return;
+      if (Array.isArray(data?.commodities)) setFeed({ data, state: "ready" });
+      else setFeed((previous) => ({ data: previous.data, state: "unavailable" }));
     }
-    load();
-    const interval = setInterval(load, 300000); // 300,000ms = 5 minutes (Freshness-Aware Polling)
-
-    // Connect to live telemetry stream for sub-second Brent & Gold ticks
-    const unsubscribe = telemetryStream.subscribe((stream) => {
-      if (!stream?.indices) return;
-      setCommodities((prev) =>
-        prev.map((item) => {
-          if (item.id === "brent" && stream.indices.BRENT) {
-            const b = stream.indices.BRENT;
-            return {
-              ...item,
-              usd_price: b.price,
-              pct_change: b.pctChange,
-              direction: b.pctChange >= 0 ? "up" : "down",
-              sparkline: b.sparkline,
-              inr_price: Math.round(b.price * (stream.macro?.usdInr?.rate || 83.24)),
-            };
-          }
-          if (item.id === "gold" && stream.indices.GOLD) {
-            const g = stream.indices.GOLD;
-            return {
-              ...item,
-              inr_price: g.price,
-              pct_change: g.pctChange,
-              direction: g.pctChange >= 0 ? "up" : "down",
-              sparkline: g.sparkline,
-            };
-          }
-          return item;
-        })
-      );
-    });
-
+    refresh();
+    const interval = setInterval(refresh, 5 * 60 * 1000);
     return () => {
+      active = false;
       clearInterval(interval);
-      unsubscribe();
     };
   }, []);
 
-  const selectedCommodity = commodities.find((c) => c.id === selectedId) || commodities[0];
-
-  const filtered = commodities.filter((c) =>
-    activeCategory === "ALL" || CATEGORY_MAP[c.id] === activeCategory
-  );
+  const commodities = commodityQuotes(feed.data, dateInIndia.format(new Date()));
+  const filtered = commodities.filter((item) => activeCategory === "ALL" || item.category === activeCategory);
+  const selectedCommodity = filtered.find((item) => item.id === selectedId) || filtered[0];
+  const brent = commodities.find((item) => item.id === "brent").quote;
+  const scenarioBase = brent && !brent.stale && !brent.delayed ? brent : null;
+  const coverage = commodities.filter((item) => item.quote).length;
 
   return (
     <Layout>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-
-        {/* TOP STATUS BAR */}
         <div className="terminal-toolbar">
           <div>
-            <div style={{ fontSize: 13, fontFamily: "var(--sans)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>
-              Benchmark coverage
-            </div>
-            <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2, lineHeight: 1.4 }}>
-              Canonical benchmarks (ICE, CME, LME, IBJA) with explicit landed cost parity formulas (BCD + GST).
+            <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)" }}>Benchmark coverage</div>
+            <div style={{ fontSize: 10, lineHeight: 1.4, marginTop: 2, color: "var(--text-muted)" }}>
+              Futures quotes from Yahoo Finance. INR estimates are not domestic spot prices or import invoices.
             </div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "var(--badge-amber-bg)", border: "1px solid var(--border-subtle)", padding: "2px 6px", borderRadius: 2 }}>
-              CANONICAL BENCHMARKS VERIFIED
-            </span>
-            <Badge color="green">ONLINE</Badge>
-          </div>
+          <span role="status" style={muted}>
+            {feed.state === "loading" ? "Loading quotes…" : feed.state === "unavailable"
+              ? (coverage ? "Refresh failed · showing last received quotes" : "Quote feed unavailable")
+              : coverage + " of " + commodities.length + " quotes available"}
+          </span>
         </div>
+
 
         {/* C1: COMMODITY SHOCK SENSITIVITY SCRUBBER */}
         <div
@@ -341,15 +185,15 @@ export default function Commodities() {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <span style={{ fontSize: 10, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-amber)", letterSpacing: "0.06em" }}>
-                1:1 COMMODITY PRICE SHOCK SENSITIVITY SIMULATOR
+                Brent shock scenario
               </span>
               <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
-                [BRENT BASE: $85.12/BBL]
+                {scenarioBase ? "Base: " + dollars.format(scenarioBase.price) + "/bbl · " + scenarioBase.asOf : "Brent close unavailable"}
               </span>
             </div>
             
             {/* Presets */}
-            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
               <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginRight: 4 }}>PRESETS:</span>
               {[-15, 0, 10, 25, 40].map((preset) => (
                 <button data-terminal-control="tab" type="button" aria-pressed={oilShockDelta === preset}
@@ -363,15 +207,16 @@ export default function Commodities() {
             </div>
           </div>
 
-          {/* Slider Row & Real-time Calculated Metrics */}
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(220px, 320px) 1fr", gap: 14, alignItems: "center" }}>
+          <div style={muted}>Illustrative sensitivities, not forecasts. Changing the scenario does not change quotes.</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 14, alignItems: "center" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>
                 <span>SHOCK: <strong style={{ color: oilShockDelta > 0 ? "var(--accent-red)" : oilShockDelta < 0 ? "var(--accent-teal)" : "var(--text-primary)" }}>{oilShockDelta > 0 ? `+${oilShockDelta}` : oilShockDelta} $/bbl</strong></span>
-                <span>PROJECTED: <strong style={{ color: "var(--text-primary)" }}>${(85.12 + oilShockDelta).toFixed(2)}</strong></span>
+                <span>SCENARIO PRICE: <strong style={{ color: "var(--text-primary)" }}>{scenarioBase ? dollars.format(scenarioBase.price + oilShockDelta) : "Unavailable"}</strong></span>
               </div>
               <input
                 type="range"
+                aria-label="Brent scenario change in dollars per barrel"
                 min="-20"
                 max="40"
                 step="1"
@@ -387,7 +232,7 @@ export default function Commodities() {
               />
             </div>
 
-            {/* Live Metrics Strip */}
+            {/* Illustrative scenario assumptions */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8, fontSize: 8.5, fontFamily: "var(--mono)" }}>
               <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "4px 8px", borderRadius: 2 }}>
                 <div style={{ color: "var(--text-muted)", fontSize: 8 }}>ANNUAL IMPORT BILL</div>
@@ -418,7 +263,7 @@ export default function Commodities() {
         </div>
 
         {/* C2: CATEGORY SELECTOR BUTTONS WITH SLIDING PILL */}
-        <div style={{ display: "flex", gap: 6, position: "relative" }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", position: "relative" }}>
           {CATEGORIES.map((cat) => {
             const isActive = activeCategory === cat;
             return (
@@ -447,215 +292,27 @@ export default function Commodities() {
           })}
         </div>
 
+
         {/* COMMODITY CARDS GRID */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 8 }}>
-          {filtered.map((item) => {
-            const isSelected = selectedId === item.id;
-            const isUp = item.direction === "up";
-            const deltaColor = isUp ? "var(--accent-teal)" : "var(--accent-red)";
-            const isBullion = item.id === "gold" || item.id === "silver";
-
-            return (
-              <div
-                key={item.id}
-                className="tactile-row"
-                onClick={() => setSelectedId(item.id)}
-                style={{
-                  background: isSelected ? "var(--bg-panel-alt)" : "var(--bg-card)",
-                  border: isSelected ? "1px solid var(--accent-teal)" : "1px solid var(--border-default)",
-                  borderRadius: 2,
-                  padding: "10px 12px",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 6,
-                  cursor: "pointer",
-                }}
-              >
-                {/* Header Row: Name & Benchmark */}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                  <div>
-                    <div style={{ color: "var(--text-primary)", fontSize: 11, fontWeight: 700, fontFamily: "var(--mono)" }}>
-                      {item.name.toUpperCase()}
-                    </div>
-                    <div style={{ fontSize: 8.5, color: "var(--accent-teal)", fontFamily: "var(--mono)", marginTop: 1, fontWeight: 600 }}>
-                      {item.benchmark}
-                    </div>
-                  </div>
-                  <span style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: item.primary_source_status === "PRIMARY_AVAILABLE" ? "var(--accent-teal)" : "#f97316", background: item.primary_source_status === "PRIMARY_AVAILABLE" ? "var(--badge-green-bg)" : "var(--badge-amber-bg)", border: `1px solid ${item.primary_source_status === "PRIMARY_AVAILABLE" ? "var(--border-subtle)" : "var(--border-subtle)"}`, padding: "1px 5px", borderRadius: 2 }}>
-                    {item.primary_source_status === "PRIMARY_AVAILABLE" ? `${item.primary_source} · PRIMARY` : `VIA ${item.secondary_source?.toUpperCase() || "YAHOO"} (SECONDARY)`}
-                  </span>
-                </div>
-
-                {/* Benchmark Contract & Price Type */}
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
-                  <span>CONTRACT: {item.contract}</span>
-                  <span>TYPE: {item.price_type}</span>
-                </div>
-
-                {/* Primary Price Row */}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 2 }}>
-                  <div>
-                    <span style={{ color: "var(--text-primary)", fontSize: 16, fontWeight: 800, fontFamily: "var(--mono)" }}>
-                      {isBullion
-                        ? `₹${Number(item.inr_price).toLocaleString("en-IN")}`
-                        : `$${Number(item.usd_price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                    </span>
-                    <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", marginLeft: 4 }}>
-                      {isBullion ? item.unit : item.usd_unit}
-                    </span>
-                  </div>
-                  <div style={{ textAlign: "right" }}>
-                    <div style={{ fontSize: 10, fontFamily: "var(--mono)", fontWeight: 700, color: deltaColor }}>
-                      {isUp ? "+" : ""}{item.pct_change?.toFixed(2)}%
-                    </div>
-                    <div style={{ fontSize: 7.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
-                      {item.change_basis}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Calculated Landed Cost Row (For USD Benchmarks) */}
-                {!isBullion && item.inr_price && (
-                  <div style={{ background: "var(--bg-inset)", border: "1px dashed var(--border-subtle)", borderRadius: 2, padding: "3px 6px", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 8.5, fontFamily: "var(--mono)" }}>
-                    <span style={{ color: "var(--text-muted)" }}>LANDED (INR PARITY):</span>
-                    <span style={{ color: "var(--text-secondary)", fontWeight: 700 }}>
-                      ₹{Number(item.inr_price).toLocaleString("en-IN", { maximumFractionDigits: 0 })} {item.india_unit || "₹/unit"} <span style={{ color: "var(--accent-teal)", fontSize: 7.5 }}>[CALCULATED]</span>
-                    </span>
-                  </div>
-                )}
-
-                {/* Global Futures Variant (For Bullion) */}
-                {isBullion && item.global_variant && (
-                  <div style={{ background: "var(--bg-inset)", border: "1px dashed var(--border-subtle)", borderRadius: 2, padding: "3px 6px", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 8.5, fontFamily: "var(--mono)" }}>
-                    <span style={{ color: "var(--text-muted)" }}>GLOBAL FUTURES ({item.global_variant.provider}):</span>
-                    <span style={{ color: "var(--text-secondary)", fontWeight: 700 }}>
-                      ${item.usd_price} {item.global_variant.unit}
-                    </span>
-                  </div>
-                )}
-
-                {/* Sparkline */}
-                <MiniSparkline data={item.sparkline} positive={isUp} />
-
-                {/* Source Lineage & Freshness Footer */}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 8, fontFamily: "var(--mono)", color: "var(--text-muted)", borderTop: "1px solid var(--border-default)", paddingTop: 4 }}>
-                  <span>DELIVERY: {item.primary_source_status === "PRIMARY_AVAILABLE" ? item.primary_source : (item.secondary_source || "Yahoo Finance")}</span>
-                  <span style={{ color: item.freshness === "EOD" ? "var(--accent-amber)" : "var(--text-muted)", fontWeight: 600 }}>
-                    {item.freshness || "EOD DELAYED"} {item.source_timestamp ? `· ${item.source_timestamp.slice(0, 10)}` : ""}
-                  </span>
-                </div>
-
-                {/* Economic Role Note */}
-                <div style={{ fontSize: 8, color: "var(--text-secondary)", fontFamily: "var(--sans)", lineHeight: 1.3 }}>
-                  {item.india_note}
-                </div>
-              </div>
-            );
-          })}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 290px), 1fr))", gap: 8 }}>
+          {filtered.map((item) => (
+            <CommodityCard key={item.id} item={item} selected={selectedCommodity.id === item.id}
+              loading={feed.state === "loading"} onSelect={() => setSelectedId(item.id)} />
+          ))}
         </div>
 
-        {/* TRANSMISSION EXPLAINER TRAY */}
-        {selectedCommodity?.transmission && (
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderLeft: "3px solid var(--accent-teal)", borderRadius: 2, padding: "10px 14px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-              <div style={{ fontSize: 11, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
-                TRANSMISSION CHANNEL · {selectedCommodity.name.toUpperCase()} ({selectedCommodity.pct_change >= 0 ? "+" : ""}{selectedCommodity.pct_change?.toFixed(2)}%)
-              </div>
-              <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
-                {selectedCommodity.duty_note}
-              </div>
-            </div>
-
-            <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-primary)", marginBottom: 8 }}>
-              {selectedCommodity.transmission.headline}
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8 }}>
-              {selectedCommodity.transmission.steps.map((st, i) => (
-                <div key={i} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "6px 8px", borderRadius: 2 }}>
-                  <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase" }}>
-                    {st.label}
-                  </div>
-                  <div style={{ fontSize: 9.5, color: "var(--text-muted)", marginTop: 2, lineHeight: 1.35 }}>
-                    {st.text}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* RESEARCH INTELLIGENCE SUBSTRATE STRIP */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 10, paddingTop: 8, borderTop: "1px solid var(--border-subtle)", fontSize: 9, fontFamily: "var(--mono)" }}>
-              <div>
-                <span style={{ color: "var(--text-muted)" }}>BENCHMARK: </span>
-                <span style={{ color: "var(--text-primary)", fontWeight: 700 }}>{selectedCommodity.benchmark} ({selectedCommodity.contract})</span>
-              </div>
-              <div>
-                <span style={{ color: "var(--text-muted)" }}>PRIMARY SOURCE: </span>
-                <span style={{ color: "var(--accent-teal)", fontWeight: 700 }}>{selectedCommodity.primary_source} [{selectedCommodity.source_authority}]</span>
-              </div>
-              <div>
-                <span style={{ color: "var(--text-muted)" }}>PRICE TYPE / BASIS: </span>
-                <span style={{ color: "var(--accent-amber)" }}>{selectedCommodity.price_type} ({selectedCommodity.change_basis})</span>
-              </div>
-              {selectedCommodity.historical_intelligence && (
-                <>
-                  <div>
-                    <span style={{ color: "var(--text-muted)" }}>EMPIRICAL TAIL: </span>
-                    <span style={{ color: selectedCommodity.historical_intelligence.is_shock ? "var(--accent-red)" : "var(--accent-teal)", fontWeight: 700 }}>
-                      {selectedCommodity.historical_intelligence.tail_state} ({selectedCommodity.historical_intelligence.return_percentile?.toFixed(0)}th pct)
-                    </span>
-                  </div>
-                  <div>
-                    <span style={{ color: "var(--text-muted)" }}>VOL REGIME: </span>
-                    <span style={{ color: "var(--text-primary)" }}>
-                      {selectedCommodity.historical_intelligence.volatility_regime} (σ20: {selectedCommodity.historical_intelligence.sigma_20_pct})
-                    </span>
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8, paddingTop: 6, borderTop: "1px solid var(--border-subtle)" }}>
-              <Link
-                to="/transmission"
-                style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", textDecoration: "none", fontWeight: 700 }}
-              >
-                VIEW TRANSMISSION CHAIN GRAPH →
-              </Link>
-              <Link
-                to={`/investigate?q=How does ${encodeURIComponent(selectedCommodity.name)} move impact Indian economic sectors?`}
-                style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-amber)", textDecoration: "none", fontWeight: 700, marginLeft: 8 }}
-              >
-                INVESTIGATE WITH AI INVESTIGATOR ▸
-              </Link>
-            </div>
+        <div style={{ ...panel, borderLeft: "3px solid var(--accent-teal)", padding: "10px 14px" }}>
+          <div style={{ ...mono, fontSize: 11, fontWeight: 700, color: "var(--accent-teal)" }}>
+            Transmission channel · {selectedCommodity.name}
           </div>
-        )}
-
-        {/* THEMATIC BASKETS & SPREADS BAR */}
-        {(baskets.length > 0 || spreads) && (
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "6px 12px", display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 9.5, fontFamily: "var(--mono)" }}>
-            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-              <span style={{ color: "var(--text-muted)", fontWeight: 700 }}>THEMATIC BASKETS:</span>
-              {baskets.map((b) => (
-                <span key={b.basket_id} style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "2px 6px", borderRadius: 2, color: b.average_1d_return >= 0 ? "var(--accent-teal)" : "var(--accent-red)" }}>
-                  {b.basket_name}: {b.average_1d_return >= 0 ? "+" : ""}{b.average_1d_return}% [{b.regime.replace("_VOLATILITY", "")}]
-                </span>
-              ))}
-            </div>
-            {spreads && (
-              <div style={{ display: "flex", gap: 10, color: "var(--text-secondary)" }}>
-                {spreads.brent_wti_spread_usd != null && (
-                  <span>BRENT-WTI SPREAD: <strong style={{ color: "var(--text-primary)" }}>${spreads.brent_wti_spread_usd}/bbl</strong></span>
-                )}
-                {spreads.gold_silver_ratio != null && (
-                  <span>GOLD/SILVER RATIO: <strong style={{ color: "var(--text-primary)" }}>{spreads.gold_silver_ratio}</strong></span>
-                )}
-              </div>
-            )}
+          <p style={{ fontSize: 11, lineHeight: 1.4, color: "var(--text-secondary)", margin: "6px 0" }}>{selectedCommodity.note}</p>
+          <div style={{ ...row, ...muted }}>
+            <Link to="/transmission" style={{ color: "var(--accent-teal)" }}>View transmission chain →</Link>
+            <Link to={"/investigate?q=" + encodeURIComponent("How might " + selectedCommodity.name + " affect Indian economic sectors?")}
+              style={{ color: "var(--accent-amber)" }}>Open AI Investigator →</Link>
           </div>
-        )}
-
+        </div>
+        <CrossCommoditySummary commodities={commodities} />
       </div>
     </Layout>
   );
