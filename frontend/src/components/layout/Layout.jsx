@@ -10,7 +10,7 @@ const DESK_HEADINGS = {
   "/pulse": ["Market Pulse", "Scan benchmark moves, market activity and recent dislocations."],
   "/transmission": ["Transmission", "Follow how a global shock could reach Indian sectors."],
   "/exposure": ["Exposure Desk", "Compare company exposures and check the dated disclosures behind them."],
-  "/commodities": ["Commodities", "Compare commodity benchmarks, import costs and sensitivity scenarios."],
+  "/commodities": ["Commodities", "Compare futures benchmarks, INR estimates and sensitivity scenarios."],
   "/anomalies": ["Anomalies", "Inspect unusual moves, delivery activity and volatility."],
   "/adani-intel": ["Adani Intel", "Explore group exposures, ownership trends and regulatory events."],
   "/investigate": ["AI Investigator", "Trace a question through evidence, calculations and competing explanations."],
