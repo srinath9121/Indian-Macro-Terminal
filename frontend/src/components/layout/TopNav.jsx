@@ -325,7 +325,7 @@ export default function TopNav() {
               className="terminal-brand"
               aria-label="Indian Macro Terminal Home"
             >
-              <img src="/favicon.svg" alt="" width="22" height="22" />
+              <img src="/favicon.svg" alt="" width="36" height="36" />
               <span className="hidden sm:inline">India Macro</span>
             </Link>
 
