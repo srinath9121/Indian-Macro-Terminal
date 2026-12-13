@@ -1,0 +1,234 @@
+{
+  "schemaVersion": 1,
+  "checkedOn": "2026-12-13",
+  "releases": [
+    {
+      "id": "repo-2026-08-05",
+      "publishedOn": "2026-08-05",
+      "publisher": "RBI",
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=63287",
+      "title": "August 2026 MPC decision",
+      "next": {
+        "date": "2026-10-05",
+        "label": "October MPC meeting"
+      },
+      "observations": [
+        {
+          "series": "repo",
+          "period": "2026-08-05",
+          "label": "5 Aug 2026",
+          "value": 5.25,
+          "status": "decision"
+        }
+      ]
+    },
+    {
+      "id": "gdp-2026-08-31",
+      "publishedOn": "2026-08-31",
+      "publishedAt": "2026-08-31T16:00:00+05:30",
+      "publisher": "MoSPI",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2304949&lang=1&reg=48",
+      "title": "Q1 FY 2026–27 GDP estimates",
+      "next": {
+        "date": "2026-11-30",
+        "label": "Q2 GDP release"
+      },
+      "observations": [
+        {
+          "series": "gdp",
+          "period": "2026-06-30",
+          "label": "Apr–Jun 2026",
+          "value": 7.8,
+          "status": "estimate"
+        }
+      ]
+    },
+    {
+      "id": "cpi-2026-09-14",
+      "publishedOn": "2026-09-14",
+      "publishedAt": "2026-09-14T16:00:00+05:30",
+      "publisher": "MoSPI",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2310058&lang=1&reg=48",
+      "title": "August 2026 CPI release",
+      "next": {
+        "date": "2026-10-12",
+        "label": "September CPI release"
+      },
+      "observations": [
+        {
+          "series": "cpi",
+          "period": "2026-07-31",
+          "label": "Jul 2026",
+          "value": 4.45,
+          "status": "final"
+        },
+        {
+          "series": "food",
+          "period": "2026-07-31",
+          "label": "Jul 2026",
+          "value": 5.52,
+          "status": "final"
+        },
+        {
+          "series": "cpi",
+          "period": "2026-08-31",
+          "label": "Aug 2026",
+          "value": 4.82,
+          "status": "provisional"
+        },
+        {
+          "series": "food",
+          "period": "2026-08-31",
+          "label": "Aug 2026",
+          "value": 5.95,
+          "status": "provisional"
+        }
+      ]
+    },
+    {
+      "id": "repo-2026-10-07",
+      "publishedOn": "2026-10-07",
+      "publisher": "RBI",
+      "url": "https://www.rbi.org.in/scripts/FS_Notification.aspx?Id=13727&Mode=0&fn=6",
+      "title": "October 2026 repo rate decision",
+      "next": {
+        "date": "2026-12-02",
+        "label": "December MPC meeting"
+      },
+      "observations": [
+        {
+          "series": "repo",
+          "period": "2026-10-07",
+          "label": "7 Oct 2026",
+          "value": 5.5,
+          "status": "decision"
+        }
+      ]
+    },
+    {
+      "id": "cpi-2026-10-12",
+      "publishedOn": "2026-10-12",
+      "publishedAt": "2026-10-12T16:00:00+05:30",
+      "publisher": "MoSPI",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2322244&lang=1&reg=3",
+      "title": "September 2026 CPI release",
+      "next": {
+        "date": "2026-11-12",
+        "label": "October CPI release"
+      },
+      "observations": [
+        {
+          "series": "cpi",
+          "period": "2026-08-31",
+          "label": "Aug 2026",
+          "value": 4.83,
+          "status": "final"
+        },
+        {
+          "series": "food",
+          "period": "2026-08-31",
+          "label": "Aug 2026",
+          "value": 5.97,
+          "status": "final"
+        },
+        {
+          "series": "cpi",
+          "period": "2026-09-30",
+          "label": "Sep 2026",
+          "value": 5.54,
+          "status": "provisional"
+        },
+        {
+          "series": "food",
+          "period": "2026-09-30",
+          "label": "Sep 2026",
+          "value": 7.74,
+          "status": "provisional"
+        }
+      ]
+    },
+    {
+      "id": "cpi-2026-11-12",
+      "publishedOn": "2026-11-12",
+      "publishedAt": "2026-11-12T16:00:00+05:30",
+      "publisher": "MoSPI",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2335416&lang=1&reg=3",
+      "title": "October 2026 CPI release",
+      "next": {
+        "date": "2026-12-14",
+        "label": "November CPI release"
+      },
+      "observations": [
+        {
+          "series": "cpi",
+          "period": "2026-09-30",
+          "label": "Sep 2026",
+          "value": 5.54,
+          "status": "final"
+        },
+        {
+          "series": "food",
+          "period": "2026-09-30",
+          "label": "Sep 2026",
+          "value": 7.74,
+          "status": "final"
+        },
+        {
+          "series": "cpi",
+          "period": "2026-10-31",
+          "label": "Oct 2026",
+          "value": 6.09,
+          "status": "provisional"
+        },
+        {
+          "series": "food",
+          "period": "2026-10-31",
+          "label": "Oct 2026",
+          "value": 8.94,
+          "status": "provisional"
+        }
+      ]
+    },
+    {
+      "id": "gdp-2026-11-30",
+      "publishedOn": "2026-11-30",
+      "publishedAt": "2026-11-30T16:00:00+05:30",
+      "publisher": "MoSPI",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2343758&lang=1&reg=3",
+      "title": "Q2 FY 2026–27 GDP estimates",
+      "next": {
+        "date": "2027-02-26",
+        "label": "Q3 GDP release"
+      },
+      "observations": [
+        {
+          "series": "gdp",
+          "period": "2026-09-30",
+          "label": "Jul–Sep 2026",
+          "value": 7.9,
+          "status": "estimate"
+        }
+      ]
+    },
+    {
+      "id": "repo-2026-12-04",
+      "publishedOn": "2026-12-04",
+      "publisher": "RBI",
+      "url": "https://rbi.org.in/scripts/FS_PressRelease.aspx?fn=2752&prid=64116",
+      "title": "December 2026 MPC decision",
+      "next": {
+        "date": "2027-02-03",
+        "label": "February MPC meeting"
+      },
+      "observations": [
+        {
+          "series": "repo",
+          "period": "2026-12-04",
+          "label": "4 Dec 2026",
+          "value": 6,
+          "status": "decision"
+        }
+      ]
+    }
+  ]
+}

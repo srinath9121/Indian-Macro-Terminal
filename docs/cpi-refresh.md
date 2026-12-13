@@ -1,0 +1,43 @@
+# CPI release intake
+
+The intake reads MoSPI's current-base national price bulletin as published by PIB. It keeps data release dates separate from the months the figures measure. The archived 2012-base historical chart is unaffected.
+
+## What runs
+
+The workflow is prepared to check at 18:45 IST once it is on GitHub's default branch. Before the next date named by MoSPI, it skips the network. On and after that date it checks the [official PIB release list](https://www.pib.gov.in/AllRelease.aspx?reg=3&lang=1) for the expected month. You can also pass the original PIB URL for a manual replay or if the listing fails.
+
+The parser matches the reported month, base year and posted timestamp, then reads the **Combined** columns for both headline CPI and food inflation. It checks the current readings against the release text, preserves the previous month’s final values, and accepts matching copies of a table only when they agree. Incomplete, contradictory, future-dated, or unexpectedly formatted releases are blocked. The existing archive is not edited by the job.
+
+## Run and verify locally
+
+From the repository root:
+
+    python -m pip install beautifulsoup4==4.14.3
+    python -m unittest discover -s tests -p test_cpi_refresh.py
+    python -m scripts.cpi_refresh
+
+Force an official listing check or replay a published release:
+
+    python -m scripts.cpi_refresh --scan-now
+    python -m scripts.cpi_refresh --release-url "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2335416&lang=1&reg=3"
+
+Read the receipt in outputs/cpi-refresh-receipt.json:
+
+| Receipt | Meaning |
+| --- | --- |
+| not_due | We are before the scheduled date; no request was made. |
+| awaiting_release | The official index hasn't listed the expected month. |
+| already_verified | The official release agrees with the archived edition; no duplicate was added. |
+| candidate_for_review | A new release passed the parser and an append-only candidate was written. |
+| overdue or review_required | The source is late, unavailable, or no longer matches the parser's checks. Keep the existing number and investigate. |
+
+## Review before updating Home
+
+1. Compare the candidate with the linked PIB bulletin, including its base, both national figures and previous-month status. The receipt includes the source URL and a hash of the checked document.
+2. Validate the reviewed candidate with the same production parser and retain the source archive for the append-only comparison:
+
+       node frontend/checks/economy-releases.mjs --input outputs/cpi-candidate-YYYY-MM-DD.json --previous frontend/public/data/economy-releases.json
+
+3. Only after review, copy the candidate to frontend/public/data/economy-releases.json, then run the Economy release checks and submit the update for your normal deployment review. Do not promote an offline replay or a failed run.
+
+The GitHub job has no repository write permission. Downloading or verifying a candidate does not publish it. An archive may still lack older releases, and a late official release may need a one-time direct URL check. No API key or language model is needed.

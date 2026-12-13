@@ -1,0 +1,89 @@
+.econ-pulse, .econ-explorer { --econ-series: var(--accent-primary); --econ-series-alt: var(--evidence-ink); }
+.econ-pulse .research-section-heading, .econ-explorer .research-section-heading { border-bottom: 1px solid var(--research-line); }
+.econ-lead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(215px, 28%); gap: clamp(18px, 5vw, 64px); padding: clamp(18px, 3vw, 32px) 0; }
+.econ-lead-story { display: grid; align-content: start; justify-items: start; gap: 9px; min-width: 0; }
+.econ-kicker { color: var(--research-ink); font-size: 13px; font-weight: 650; }
+.econ-lead-story h3 { font-size: clamp(26px, 3.5vw, 43px); letter-spacing: -.041em; line-height: 1.1; font-weight: 660; max-width: 28ch; text-wrap: balance; }
+.econ-lead-story p, .econ-evidence p { max-width: 58ch; color: var(--text-secondary); line-height: 1.55; font-size: 14px; }
+.econ-evidence { background: var(--evidence-tint); border-inline-start: 2px solid var(--evidence-line); padding: 15px 16px; align-self: start; min-width: 0; }
+.econ-evidence h4 { margin-block: 0 9px; color: var(--evidence-ink); font-size: 15px; font-weight: 650; }
+.econ-evidence strong { color: var(--text-primary); }
+.econ-evidence-source { display: grid; gap: 4px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--evidence-line); font-size: 13px; }
+.econ-evidence-source small { color: var(--text-secondary); line-height: 1.4; }
+.econ-cta { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; color: var(--research-ink); font-size: 14px; font-weight: 650; text-underline-offset: 4px; }
+.econ-cta:hover, .econ-kpi dt a:hover { text-decoration: underline; }
+.econ-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--research-line-color); background: var(--research-tint); }
+.econ-kpi { display: grid; align-content: start; gap: 5px; min-width: 0; padding: 14px 17px; }
+.econ-kpi + .econ-kpi { border-inline-start: 1px solid var(--research-line-color); }
+.econ-kpi a { text-underline-offset: 3px; }
+.econ-kpi dt a { min-height: 28px; display: inline-flex; align-items: center; gap: 5px; color: var(--text-primary); font-size: 14px; font-weight: 650; }
+.econ-kpi dd { color: var(--text-secondary); font-size: 12px; line-height: 1.45; }
+.econ-kpi dd.econ-kpi-value { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; font: 650 clamp(22px, 3vw, 34px)/1.12 var(--mono); letter-spacing: -.055em; color: var(--research-ink); }
+.econ-kpi-value small { font: 400 11px/1.3 var(--sans); color: var(--text-secondary); letter-spacing: 0; }
+.econ-kpi b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.econ-explorer-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-block: 10px; border-bottom: 1px solid var(--research-line); }
+.econ-tabs, .econ-time, .econ-chart-controls, .econ-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.econ-tabs button, .econ-time button, .econ-actions button, .econ-explorer select, .econ-time input {
+  color: var(--text-primary); min-height: 42px; border: 1px solid var(--research-line); border-radius: 4px; padding: 0 11px; background: var(--bg);
+  font: 500 13px/1.3 var(--sans);
+}
+.econ-explorer button { cursor: pointer; }
+.econ-explorer button:hover { background: var(--research-tint); }
+.econ-tabs button[aria-pressed="true"] { color: var(--research-ink); background: var(--research-selected); border-color: var(--research-ink); }
+.econ-explorer :is(select, input, [tabindex]):focus-visible { outline: 2px solid var(--research-focus); outline-offset: 2px; }
+.econ-time label, .econ-chart-controls label { display: inline-flex; gap: 8px; align-items: center; font-size: 12px; color: var(--text-secondary); }
+.econ-time input, .econ-explorer select { color-scheme: light; }
+[data-theme="midnight"] .econ-time input, [data-theme="midnight"] .econ-explorer select { color-scheme: dark; }
+.econ-time button, .econ-actions button { color: var(--research-ink); }
+.research-page .econ-cutoff, .econ-empty { padding-block: 10px; color: var(--text-secondary); font-size: 13px; }
+.econ-empty { padding: 17px 12px; border: 1px solid var(--research-line); }
+.econ-lab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(215px, 29%); gap: clamp(14px, 2.8vw, 32px); }
+.econ-chart { min-width: 0; border: 1px solid var(--research-line); padding: clamp(10px, 1.5vw, 17px); }
+.econ-chart figcaption { display: grid; gap: 4px; margin-bottom: 10px; }
+.econ-chart figcaption strong { font-size: 17px; font-weight: 640; }
+.econ-chart figcaption span { color: var(--text-secondary); font-size: 12px; }
+.econ-chart-controls { justify-content: space-between; padding-bottom: 7px; }
+.econ-check { cursor: pointer; min-height: 42px; }
+.econ-check input { accent-color: var(--research-focus); margin: 0; }
+.econ-plot { display: block; width: 100%; min-width: 0; height: auto; }
+.econ-plot-bg { fill: var(--bg); }
+.econ-svg-label { fill: var(--text-secondary); }
+.econ-gridline { stroke: var(--research-line); }
+.econ-series { stroke: var(--econ-series); }
+.econ-series-alt { stroke: var(--econ-series-alt); }
+.econ-plot circle { fill: var(--bg); }
+.econ-actions { justify-content: end; padding-top: 6px; }
+.econ-actions button { display: inline-flex; gap: 5px; align-items: center; }
+.econ-inspector h3 { color: var(--evidence-ink); font-size: 17px; font-weight: 650; }
+.econ-facts > div { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 8px; padding: 11px 0; border-bottom: 1px solid var(--evidence-line); font-size: 13px; }
+.econ-facts dd { font-family: var(--mono); font-weight: 650; }
+.econ-facts dd:last-child { grid-column: 1 / -1; font: 400 11px/1.5 var(--sans); color: var(--text-secondary); }
+.econ-inspector p { padding-top: 10px; font-size: 13px; }
+.econ-vintages { margin-top: 8px; }
+.econ-vintages summary, .econ-data summary { min-height: 44px; padding: 11px 0; font-size: 13px; cursor: pointer; }
+.econ-vintages a, .econ-table a { text-decoration: underline; text-underline-offset: 3px; }
+.econ-vintages ul { padding-inline-start: 16px; margin: 0; color: var(--text-secondary); }
+.econ-vintages li { font-size: 12px; margin-bottom: 5px; }
+.econ-data { margin-top: 10px; border-block: 1px solid var(--research-line); }
+.econ-table-scroll { overflow-x: auto; }
+.econ-table { border-collapse: collapse; width: 100%; text-align: left; font-size: 13px; }
+.econ-table th, .econ-table td { padding: 8px; white-space: nowrap; border-block-start: 1px solid var(--research-line); }
+.econ-table td:nth-child(3) { font-family: var(--mono); }
+@media (max-width: 720px) {
+  .econ-lead, .econ-lab { grid-template-columns: minmax(0, 1fr); }
+  .econ-evidence { border-inline-start: 0; border-block-start: 2px solid var(--evidence-line); }
+  .econ-kpi { padding-inline: 9px; }
+  .econ-plot .econ-svg-label { font-size: 17px; }
+  .econ-kpi dt a { min-height: 42px; }
+  .econ-kpi dd { font-size: 11px; }
+}
+@media (max-width: 420px) {
+  .econ-explorer-top { gap: 8px; }
+  .econ-kpi-value small { flex-basis: 100%; }
+  .econ-kpi dt a svg { display: none; }
+  .econ-kpi dd { overflow-wrap: anywhere; }
+}
+.econ-release-calendar { display: grid; gap: 9px; padding: 0; margin: 0; list-style: none; }
+.econ-release-calendar li { display: grid; gap: 1px; min-width: 0; }
+.econ-release-calendar a { font-size: 13px; font-weight: 600; }
+.econ-release-calendar small { color: var(--text-secondary); font-size: 11px; line-height: 1.35; }

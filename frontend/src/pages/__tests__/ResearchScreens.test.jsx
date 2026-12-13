@@ -51,8 +51,10 @@ describe("Research screens", () => {
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
 
-  it("switches the Macro chart and its source together", () => {
+  it("switches the historical Macro chart and its source together", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ schemaVersion: 1, checkedOn: "2026-12-13", releases: [] }) })));
     view(<Macro />);
+    await screen.findByText(/No verified prices releases/);
     expect(screen.getByText(/Historical snapshot/)).toBeInTheDocument();
     expect(screen.getByText("6.50%")).toBeInTheDocument();
     const cpi = screen.getByRole("button", { name: /CPI inflation/ });

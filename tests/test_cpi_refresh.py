@@ -1,0 +1,148 @@
+import hashlib
+import json
+from copy import deepcopy
+from datetime import date, datetime
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import Mock
+
+from scripts.cpi_refresh import (
+    ARCHIVE, INDEX, IST, Candidate, Unverified, canonical, discover, parse_release, review, stage,
+)
+
+FIXTURES = Path(__file__).parent / "fixtures/cpi"
+OCT_URL = "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2335416&lang=1&reg=3"
+SEP_URL = "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2322244&lang=1&reg=3"
+NOW = datetime(2026, 12, 13, 20, tzinfo=IST)
+OCT = (FIXTURES / "october-2026.html").read_bytes()
+SEP = (FIXTURES / "september-2026.html").read_bytes()
+INDEX_OCT = b"""
+<html><body><ul>
+  <li><a href="/PressReleseDetail.aspx?PRID=2335416">PRESS RELEASE OF CONSUMER PRICE INDEX ON BASE 2024=100 FOR OCTOBER, 2026</a></li>
+  <li><a href="/PressReleseDetail.aspx?PRID=2322244">PRESS RELEASE OF CONSUMER PRICE INDEX ON BASE 2024=100 FOR SEPTEMBER, 2026</a></li>
+</ul></body></html>
+"""
+
+
+class CpiRefreshTests(unittest.TestCase):
+    def setUp(self):
+        # Future releases added to the public archive must not rewrite these fixtures.
+        a = json.loads(ARCHIVE.read_text(encoding="utf-8"))
+        self.archive = {**a, "checkedOn": "2026-12-13",
+                        "releases": [r for r in a["releases"] if r["publishedOn"] <= "2026-12-13"]}
+
+    def earlier(self, cutoff):
+        return {**self.archive, "releases": [r for r in self.archive["releases"] if r["publisher"] != "MoSPI"
+                or not r["id"].startswith("cpi-") or r["publishedOn"] < cutoff]}
+
+    def test_october_uses_combined_inflation_not_rural_urban_or_index(self):
+        c = parse_release(OCT, OCT_URL, NOW)
+        self.assertEqual(c.current_period, "2026-10-31")
+        self.assertEqual(c.document_sha256, hashlib.sha256(OCT).hexdigest())
+        self.assertEqual(c.release["publishedAt"], "2026-11-12T16:00:00+05:30")
+        self.assertEqual(c.release["next"]["date"], "2026-12-14")
+        self.assertEqual([(x["series"], x["value"], x["status"]) for x in c.release["observations"]],
+                         [("cpi", 5.54, "final"), ("food", 7.74, "final"),
+                          ("cpi", 6.09, "provisional"), ("food", 8.94, "provisional")])
+
+    def test_identical_tables_are_ok_but_conflicting_copies_are_not(self):
+        start = OCT.index(b"<table>")
+        end = OCT.index(b"</table>") + len(b"</table>")
+        table = OCT[start:end]
+        self.assertEqual(parse_release(OCT[:end] + table + OCT[end:], OCT_URL, NOW).current_period, "2026-10-31")
+        with self.assertRaises(Unverified):
+            parse_release(OCT[:end] + table.replace(b">5.54<", b">5.55<") + OCT[end:], OCT_URL, NOW)
+
+    def test_two_real_vintages_are_preserved_without_mutating_input(self):
+        before = self.earlier("2026-10-12")
+        baseline = deepcopy(before)
+        c = parse_release(SEP, SEP_URL, NOW)
+        after = stage(before, c, NOW.date())
+        self.assertEqual(before, baseline)
+        self.assertEqual(after["releases"][:-1], before["releases"])
+        values = [(r["publishedOn"], o["value"], o["status"]) for r in after["releases"] for o in r["observations"]
+                  if o["series"] == "cpi" and o["period"] == "2026-08-31"]
+        self.assertEqual(values, [("2026-09-14", 4.82, "provisional"), ("2026-10-12", 4.83, "final")])
+
+    def test_discovery_and_candidate_work_end_to_end(self):
+        before = self.earlier("2026-11-12")
+        loader = Mock(side_effect=lambda url: {INDEX: INDEX_OCT, OCT_URL: OCT}[url])
+        receipt, proposal = review(before, NOW, loader=loader)
+        self.assertEqual(receipt["status"], "candidate_for_review")
+        self.assertEqual([call.args[0] for call in loader.call_args_list], [INDEX, OCT_URL])
+        self.assertEqual(proposal["releases"][:-1], before["releases"])
+
+    def test_exact_replay_is_idempotent_and_conflict_is_reported(self):
+        c = parse_release(OCT, OCT_URL, NOW)
+        self.assertIsNone(stage(self.archive, c, NOW.date()))
+        different = deepcopy(c.release)
+        different["observations"][0]["value"] = 5.55
+        with self.assertRaisesRegex(Unverified, "conflicts"):
+            stage(self.archive, Candidate(different, c.document_sha256), NOW.date())
+
+    def test_cannot_skip_a_month_without_the_missing_release(self):
+        with self.assertRaisesRegex(Unverified, "skip or backfill"):
+            stage(self.earlier("2026-10-12"), parse_release(OCT, OCT_URL, NOW), NOW.date())
+
+    def test_fails_closed_on_markup_base_numbers_or_publication(self):
+        for source in [
+            OCT.replace(b"2024=100", b"2012=100"),
+            OCT.replace(b">Combined<", b">Mixed<"),
+            OCT.replace(b">6.09<", b">6.90<"),
+            OCT.replace(b">8.94<", b">--<"),
+            OCT.replace(b"November 2026 will", b"December 2026 will"),
+        ]:
+            with self.subTest(source_hash=hashlib.sha256(source).hexdigest()[:10]):
+                self.assertNotEqual(source, OCT)
+                receipt, proposal = review(self.archive, NOW, url=OCT_URL, cached=source)
+                self.assertEqual(receipt["status"], "review_required")
+                self.assertIsNone(proposal)
+        with self.assertRaisesRegex(Unverified, "already public"):
+            parse_release(OCT, OCT_URL, datetime(2026, 11, 12, 15, tzinfo=IST))
+
+    def test_schedule_pending_overdue_and_unreachable_have_distinct_receipts(self):
+        loader = Mock(return_value=INDEX_OCT)
+        receipt, proposal = review(self.archive, NOW, loader=loader)
+        self.assertEqual(receipt["status"], "not_due")
+        self.assertIsNone(proposal)
+        loader.assert_not_called()
+        for today, status in [(14, "awaiting_release"), (18, "overdue")]:
+            receipt, proposal = review(self.archive, NOW.replace(day=today), loader=loader)
+            self.assertEqual(receipt["status"], status)
+            self.assertIsNone(proposal)
+        receipt, proposal = review(self.archive, NOW, scan_now=True, loader=Mock(side_effect=TimeoutError("PIB timeout")))
+        self.assertEqual(receipt["status"], "review_required")
+        self.assertIsNone(proposal)
+
+    def test_discovery_requires_a_real_unambiguous_pib_url(self):
+        self.assertEqual(discover(INDEX_OCT, date(2026, 10, 31)), OCT_URL)
+        self.assertIsNone(discover(INDEX_OCT, date(2026, 11, 30)))
+        offsite = "https://pib.gov.in.example.com/PressReleasePage.aspx?PRID=2335416"
+        with self.assertRaises(Unverified):
+            canonical(offsite)
+        with self.assertRaises(Unverified):
+            discover(INDEX_OCT + INDEX_OCT.replace(b"2335416", b"2335417"), date(2026, 10, 31))
+        with self.assertRaises(Unverified):
+            discover(b"<html>Please try again later.</html>", date(2026, 10, 31))
+
+    def test_cli_stages_only_an_ignored_candidate_and_keeps_source_bytes(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from scripts.cpi_refresh import main
+
+        with TemporaryDirectory() as scratch, redirect_stdout(StringIO()):
+            root = Path(scratch)
+            archive_path = root / "economy-releases.json"
+            original = json.dumps(self.earlier("2026-11-12")).encode("utf-8")
+            archive_path.write_bytes(original)
+            self.assertEqual(main(["--archive", str(archive_path), "--output", str(root / "out"),
+                                   "--release-url", OCT_URL, "--html", str(FIXTURES / "october-2026.html")]), 0)
+            self.assertEqual(archive_path.read_bytes(), original)
+            receipt = json.loads((root / "out/cpi-refresh-receipt.json").read_text())
+            self.assertEqual(receipt["status"], "candidate_for_review")
+            self.assertTrue((root / "out" / receipt["candidate"]).is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()
