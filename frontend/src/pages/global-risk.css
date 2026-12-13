@@ -72,7 +72,6 @@
     padding-block: 16px 46px;
   }
   .risk-room:has(.risk-map-stage:not(.is-collapsed)) .research-page-heading,
-  .risk-room:has(.risk-map-stage:not(.is-collapsed)) .risk-desk > .research-section-heading,
   .risk-room:has(.risk-map-stage:not(.is-collapsed)) .risk-brief {
     position: relative;
     z-index: 2;
@@ -82,11 +81,6 @@
   .risk-room:has(.risk-map-stage:not(.is-collapsed)) .research-page-heading { padding-block: 0 14px; }
   .risk-room:has(.risk-map-stage:not(.is-collapsed)) .research-page-heading h1 { font-size: clamp(23px, 2.2vw, 33px); }
   .risk-room:has(.risk-map-stage:not(.is-collapsed)) .risk-desk { border: 0; }
-  .risk-room:has(.risk-map-stage:not(.is-collapsed)) .risk-desk > .research-section-heading {
-    display: grid;
-    border-top: 1px solid var(--research-line);
-    gap: 3px;
-  }
   .risk-room:has(.risk-map-stage:not(.is-collapsed)) .risk-workbench { display: block; }
   .risk-room:has(.risk-map-stage:not(.is-collapsed)) .risk-map { position: absolute; inset: 0; z-index: 1; }
   .risk-room:has(.risk-map-stage:not(.is-collapsed)) .risk-map-stage {
@@ -119,4 +113,58 @@
 
 @media (min-width: 1180px) {
   .risk-room .risk-globe-label { bottom: 56px; }
+}
+
+/* One reading panel. The globe layout, controls and renderer are unchanged. */
+.risk-panel-mode {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  column-gap: 10px; border-bottom: 1px solid var(--research-line); margin-bottom: 12px;
+}
+.risk-panel-mode span { color: var(--text-secondary); font-size: 11px; }
+.risk-panel-mode button {
+  min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--research-ink);
+  font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.risk-panel-mode button:hover { background: var(--research-tint); }
+.risk-replay-dates button {
+  min-height: 44px; min-width: 0; border: 0; background: transparent;
+  color: var(--text-secondary); cursor: pointer; font: inherit; font-size: 13px;
+}
+.risk-replay-dates button:hover { background: var(--research-tint); }
+.risk-panel-mode button:focus-visible, .risk-replay-dates button:focus-visible, .risk-replay-sources summary:focus-visible {
+  outline: 2px solid var(--research-ink); outline-offset: -3px;
+}
+.risk-replay { padding-bottom: 10px; }
+.risk-replay-header h3 { color: var(--text-primary); font-size: clamp(20px, 2vw, 26px); line-height: 1.12; font-weight: 650; }
+.risk-replay p { color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+.risk-replay-header p { margin-top: 5px; }
+.risk-replay-dates {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 10px;
+  border-block: 1px solid var(--research-line);
+}
+.risk-replay-dates button { padding: 5px 2px; display: grid; align-content: center; gap: 1px; }
+.risk-replay-dates button + button { border-inline-start: 1px solid var(--research-line); }
+.risk-replay-dates time { font-weight: 650; color: var(--text-primary); }
+.risk-replay-dates span { font-size: 11px; }
+.risk-replay-dates button[aria-pressed="true"] { background: var(--research-selected); box-shadow: inset 0 -2px var(--research-ink); }
+.risk-replay .risk-replay-change-label { font-size: 11px; }
+.risk-replay-metrics {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 5px 0 9px; gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.risk-replay-metrics > div + div { border-inline-start: 1px solid var(--research-line); padding-inline-start: 10px; }
+.risk-replay-metrics dt { color: var(--text-secondary); font-size: 12px; }
+.risk-replay-value { margin: 1px 0; color: var(--text-primary); font-size: clamp(20px, 2vw, 26px); font-weight: 650; white-space: nowrap; }
+.risk-replay-value small { color: var(--text-secondary); margin-inline-start: 3px; font-size: 11px; font-weight: 400; }
+.risk-replay-delta { color: var(--research-ink); font-size: 12px; font-weight: 650; }
+.risk-replay-context { margin: 12px 0 3px; padding-top: 10px; border-top: 1px solid var(--research-line); }
+.risk-replay-context h4 { color: var(--text-primary); font-size: 13px; font-weight: 650; margin-bottom: 3px; }
+.risk-replay-sources { margin-top: 7px; border-block: 1px solid var(--research-line); }
+.risk-replay-sources summary { cursor: pointer; min-height: 44px; padding: 12px 2px; color: var(--research-ink); font-size: 13px; font-weight: 650; }
+.risk-replay-sources summary:hover { text-decoration: underline; text-underline-offset: 4px; }
+.risk-replay-sources > p + p { margin-top: 6px; }
+.risk-replay-sources ul { margin: 6px 0 8px; padding-inline-start: 17px; }
+.risk-replay-sources a { display: inline-block; padding-block: 5px; font-size: 12px; color: var(--research-ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 360px) {
+  .risk-replay-value small { display: block; margin-inline-start: 0; }
 }

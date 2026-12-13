@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import ResearchPage from "../components/layout/ResearchPage";
 import ErrorBoundary from "../components/ErrorBoundary";
+import OilShockReplay from "../components/OilShockReplay";
 import { mapConnection, riskChannels } from "../research/riskChannels";
 import "./global-risk.css";
 
@@ -10,6 +11,7 @@ const connections = riskChannels.map(mapConnection);
 const indiaView = { lat: 22, lng: 78, altitude: 2.1 };
 
 export default function GeoMap() {
+  const [panel, setPanel] = useState("replay");
   const [selectedId, setSelectedId] = useState(riskChannels[0].id);
   const [focus, setFocus] = useState(null);
   const [focusedChannel, setFocusedChannel] = useState(null);
@@ -31,6 +33,7 @@ export default function GeoMap() {
   function selectChannel(id, source) {
     const match = riskChannels.find(channel => channel.id === id);
     if (!match) return;
+    setPanel("scenarios");
     setSelectedId(id);
     setFocusedCountry("");
     if (focusedChannel === id) {
@@ -51,29 +54,36 @@ export default function GeoMap() {
   }
 
   return (
-    <ResearchPage className="risk-room" title="Global Risk" description="Start with a global event. See which Indian markets and data you would check next.">
-      <section className="research-section risk-desk" aria-labelledby="risk-paths-heading">
-        <header className="research-section-heading">
-          <h2 id="risk-paths-heading">How global events reach India</h2>
-          <span>Research scenarios · not a live feed</span>
-        </header>
+    <ResearchPage className="risk-room" title="Global Risk" description="Replay a global event and check what changed for India.">
+      <section className="research-section risk-desk" aria-label="Global Risk research">
         <div className="risk-workbench">
           <div className="risk-brief">
-            <ul className="risk-channel-list" aria-label="Choose a research scenario">
-              {riskChannels.map(channel => (
-                <li key={channel.id}>
-                  <button type="button" aria-controls="risk-channel-detail" aria-pressed={selectedId === channel.id}
-                    onClick={event => selectChannel(channel.id, event.currentTarget)}>
-                    <strong>{channel.name}</strong><span>{channel.region}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <article id="risk-channel-detail" className="risk-channel-detail" aria-live="polite">
-              <h3>{selected.question}</h3>
-              <p>{selected.compare}</p>
-              <p className="research-source"><Link to={selected.desk}>{selected.link}</Link></p>
-            </article>
+            <div className="risk-panel-mode">
+              <span>{panel === "replay" ? "Historical replay" : "Illustrative, not a live feed"}</span>
+              <button type="button" aria-controls="risk-panel-content"
+                onClick={() => setPanel(value => value === "replay" ? "scenarios" : "replay")}>
+                {panel === "replay" ? "Explore map scenarios" : "Back to replay"}
+              </button>
+            </div>
+            <div id="risk-panel-content">
+              {panel === "replay" ? <OilShockReplay /> : <>
+                <ul className="risk-channel-list" aria-label="Choose a research scenario">
+                  {riskChannels.map(channel => (
+                    <li key={channel.id}>
+                      <button type="button" aria-controls="risk-channel-detail" aria-pressed={selectedId === channel.id}
+                        onClick={event => selectChannel(channel.id, event.currentTarget)}>
+                        <strong>{channel.name}</strong><span>{channel.region}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <article id="risk-channel-detail" className="risk-channel-detail" aria-live="polite">
+                  <h3>{selected.question}</h3>
+                  <p>{selected.compare}</p>
+                  <p className="research-source"><Link to={selected.desk}>{selected.link}</Link></p>
+                </article>
+              </>}
+            </div>
           </div>
           <figure className="risk-map" aria-labelledby="risk-map-title">
             <div className="risk-map-tools">
@@ -91,12 +101,12 @@ export default function GeoMap() {
               </div>
             </div>
             <div className={mapVisible ? "risk-map-stage" : "risk-map-stage is-collapsed"} id="risk-map-stage">
-              {mapVisible ? <ErrorBoundary fallback={<p className="risk-map-message" role="status">The 3D globe is unavailable. All five scenarios are still readable in the list.</p>}>
+              {mapVisible ? <ErrorBoundary fallback={<p className="risk-map-message" role="status">The 3D globe is unavailable. The replay and scenarios are still available.</p>}>
                 <Suspense fallback={<p className="risk-map-message" role="status">Loading globe…</p>}>
                   <MainGlobe connections={visibleConnections} selectedId={focusedChannel} focus={focus}
                     rotationPaused={rotationPaused} onSelect={selectChannel} onCountrySelect={setFocusedCountry} />
                 </Suspense>
-              </ErrorBoundary> : <p className="risk-map-message">The map is optional. You can read every scenario without opening it.</p>}
+              </ErrorBoundary> : <p className="risk-map-message">The map is optional. You can read the replay and scenarios without opening it.</p>}
             </div>
             {mapVisible && focusedCountry && <p className="risk-country-focus" role="status">Selected country: <strong>{focusedCountry}</strong></p>}
             <figcaption>Lines show illustrative research connections. They do not show actual routes, incidents, or risk levels.</figcaption>
