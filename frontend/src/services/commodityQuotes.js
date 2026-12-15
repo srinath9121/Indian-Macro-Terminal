@@ -4,11 +4,27 @@ export const COMMODITY_MARKETS = [
   { id: "brent", name: "Brent Crude", category: "ENERGY", benchmark: "ICE Brent Crude", ticker: "BZ=F", unit: "$/bbl", note: "A global oil benchmark, not the price paid by Indian importers." },
   { id: "wti", name: "WTI Crude", category: "ENERGY", benchmark: "NYMEX WTI Crude", ticker: "CL=F", unit: "$/bbl", note: "A US crude benchmark. Compare with Brent for the same session." },
   { id: "natgas", name: "Natural Gas", category: "ENERGY", benchmark: "NYMEX Henry Hub", ticker: "NG=F", unit: "$/MMBtu", note: "A US gas benchmark, not the cost of imported LNG in India." },
-  { id: "gold", name: "Gold Bullion", category: "PRECIOUS", benchmark: "COMEX Gold", ticker: "GC=F", unit: "$/troy oz", reference: "IBJA Gold 999 PM rate", domesticUnit: "₹/10g", note: "The futures contract and India's domestic physical rate are different prices." },
-  { id: "silver", name: "Silver", category: "PRECIOUS", benchmark: "COMEX Silver", ticker: "SI=F", unit: "$/troy oz", reference: "IBJA Silver 999 PM rate", domesticUnit: "₹/kg", note: "Used in jewellery, electronics and solar equipment." },
+  { id: "gold", name: "Gold Bullion", category: "PRECIOUS", benchmark: "COMEX Gold", ticker: "GC=F", unit: "$/troy oz", note: "The futures contract and India's domestic physical rate are different prices." },
+  { id: "silver", name: "Silver", category: "PRECIOUS", benchmark: "COMEX Silver", ticker: "SI=F", unit: "$/troy oz", note: "Used in jewellery, electronics and solar equipment." },
   { id: "copper", name: "Copper", category: "BASE METALS", benchmark: "COMEX Copper", ticker: "HG=F", unit: "$/lb", reference: "LME Copper 3-month quote", note: "Copper is a cost input for cables, transformers and electric motors." },
   { id: "aluminium", name: "Aluminium", category: "BASE METALS", benchmark: "COMEX Aluminium", ticker: "ALI=F", unit: "$/metric tonne", reference: "LME Aluminium 3-month quote", note: "Used in construction, transport and packaging." },
   { id: "zinc", name: "Zinc", category: "BASE METALS", benchmark: "LME Zinc 3-month", reference: "LME Zinc 3-month quote", note: "The available vendor proxy has an unverified contract and unit." },
+];
+
+// Explicit mass conversions. These are currency equivalents, not landed costs
+// or Indian physical prices; no duty or GST assumptions enter the calculation.
+const INR_UNITS = {
+  brent: [1, "₹/barrel"], wti: [1, "₹/barrel"], natgas: [1, "₹/MMBtu"],
+  gold: [10 / 31.1034768, "₹/10g"], silver: [1000 / 31.1034768, "₹/kg"],
+  copper: [1000 / 453.59237, "₹/kg"], aluminium: [1 / 1000, "₹/kg"],
+};
+
+export const INDIAN_REFERENCES = [
+  { name: "Gold 999", market: "IBJA physical bullion · ₹/10g", timing: "AM and PM rates, before GST and making charges", link: "https://www.ibjarates.com/", provider: "Open IBJA gold rate" },
+  { name: "Silver 999", market: "IBJA physical bullion · ₹/kg", timing: "AM and PM rates, before GST and making charges", link: "https://www.ibjarates.com/", provider: "Open IBJA silver rate" },
+  { name: "Indian crude basket", market: "PPAC import benchmark · $/barrel", timing: "Published benchmark, not Brent or a fuel pump price", link: "https://ppac.gov.in/prices/international-prices-of-crude-oil", provider: "Open PPAC crude prices" },
+  { name: "Domestic natural gas", market: "PPAC notified price · $/MMBtu", timing: "Monthly notification, separate from Henry Hub and imported LNG", link: "https://ppac.gov.in/natural-gas/gas-price", provider: "Open PPAC gas prices" },
+  { name: "Copper, aluminium and zinc", market: "MCX Indian futures · INR", timing: "Daily exchange report; select the commodity and contract expiry", link: "https://www.mcxindia.com/market-data/bhavcopy?slinkpage=y", provider: "Open MCX daily prices" },
 ];
 
 const isPrice = (value) => Number.isFinite(value) && value > 0;
@@ -36,15 +52,14 @@ export function commodityQuotes(data, today) {
     if (!quoteOk) return { ...market, quote: null };
 
     const ageDays = (Date.parse(today) - Date.parse(asOf)) / 86400000;
-    // Rich INR values may use a hardcoded FX fallback. Only the legacy
-    // response exposes the FX input selected for the conversion.
-    const estimate = legacy && isPrice(row.inr_price) && Number.isFinite(row.fx_used) &&
-      row.fx_used > 60 && row.fx_used < 150 && typeof row.unit === "string" && row.unit.startsWith("₹/")
-      ? {
-          price: row.inr_price, unit: row.unit,
-          change: Number.isFinite(row.pct_change) ? row.pct_change : null,
-          history: Array.isArray(row.sparkline) && row.sparkline.length >= 2 && row.sparkline.every(isPrice) ? row.sparkline : [],
-        }
+    // fx_as_of describes the newest FX bar; accept an equivalent only
+    // when it exactly matches this futures session. Do not backfill it.
+    const fxAsOf = sessionDate(row.fx_as_of);
+    const conversion = INR_UNITS[market.id];
+    const estimate = legacy && conversion && fxAsOf === asOf &&
+      Number.isFinite(row.fx_used) && row.fx_used > 60 && row.fx_used < 150
+      ? { price: row.usd_price * row.fx_used * conversion[0],
+          unit: conversion[1], fxRate: row.fx_used, fxAsOf }
       : null;
 
     return {
