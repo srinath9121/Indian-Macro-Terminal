@@ -4,8 +4,7 @@ import { motion } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import Badge from "../components/ui/Badge";
 import { fetchApi } from "../services/api";
-import { commodityQuotes, comparableCommodityQuotes } from "../services/commodityQuotes";
-import { ResponsiveContainer, Area, AreaChart, YAxis, Tooltip } from "recharts";
+import { commodityQuotes, comparableCommodityQuotes, INDIAN_REFERENCES } from "../services/commodityQuotes";
 
 const CATEGORIES = ["ALL", "ENERGY", "PRECIOUS", "BASE METALS"];
 const BASKETS = [
@@ -24,29 +23,30 @@ const row = { display: "flex", justifyContent: "space-between", alignItems: "bas
 const panel = { background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 };
 const inlinePanel = { ...row, ...muted, background: "var(--bg-inset)", border: "1px dashed var(--border-subtle)", padding: "3px 6px" };
 
-function MiniSparkline({ estimate }) {
-  if (!estimate?.history.length) return null;
-  const chartData = estimate.history.map((v, i) => ({ i, v }));
-  const color = movementColor(estimate.change);
+function IndianBenchmarkSources() {
   return (
-    <div>
-      <div style={muted}>INR estimate history</div>
-      <ResponsiveContainer width="100%" height={42}>
-        <AreaChart data={chartData} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
-          <YAxis hide domain={["auto", "auto"]} />
-          <Area type="monotone" dataKey="v" stroke={color} fill={color} fillOpacity={0.12} dot={false} isAnimationActive={false} />
-          <Tooltip
-            contentStyle={{ ...mono, background: "var(--bg-card)", border: "1px solid var(--border-default)", fontSize: 9 }}
-            formatter={(v) => [rupees.format(v), "INR estimate"]}
-            labelFormatter={() => ""}
-          />
-        </AreaChart>
-      </ResponsiveContainer>
-    </div>
+    <section aria-labelledby="india-benchmarks" style={{ ...panel, padding: "14px 16px" }}>
+      <h2 id="india-benchmarks" style={{ margin: 0, fontSize: 16 }}>Indian benchmarks</h2>
+      <p style={{ color: "var(--text-secondary)", fontSize: 12, margin: "5px 0 10px" }}>
+        Open the original publisher for the actual rate. Indian quotes are not displayed here.
+      </p>
+      <dl style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 215px), 1fr))", gap: 10, margin: 0 }}>
+        {INDIAN_REFERENCES.map(({ name, market, timing, link, provider }) => (
+          <div key={name} style={{ borderTop: "1px solid var(--border-default)", paddingTop: 8 }}>
+            <dt style={{ fontSize: 13, fontWeight: 700 }}>{name}</dt>
+            <dd style={{ fontSize: 11, margin: "4px 0", color: "var(--text-secondary)" }}>{market}</dd>
+            <dd style={{ fontSize: 11, margin: "4px 0", color: "var(--text-muted)" }}>{timing}</dd>
+            <dd style={{ margin: 0 }}>
+              <a href={link} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: "var(--accent-teal)", textDecoration: "underline" }}>{provider}</a>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
-function CommodityCard({ item, selected, loading, onSelect }) {
+function CommodityCard({ item, selected, loading, showInr, onSelect }) {
   const { quote } = item;
   return (
     <article aria-label={item.name} style={{ ...panel, background: selected ? "var(--bg-panel-alt)" : "var(--bg-card)", borderColor: selected ? "var(--accent-teal)" : "var(--border-default)", padding: "10px 12px", display: "flex", flexDirection: "column", gap: 6 }}>
@@ -54,7 +54,7 @@ function CommodityCard({ item, selected, loading, onSelect }) {
         <button type="button" data-terminal-control="tab" className="tactile-press" aria-pressed={selected} onClick={onSelect} style={{ ...mono, fontWeight: 700 }}>
           {item.name.toUpperCase()}
         </button>
-        {quote && <Badge color={quote.stale || quote.delayed ? "amber" : "teal"}>{quote.stale ? "STALE" : quote.delayed ? "DELAYED" : "DAILY CLOSE"}</Badge>}
+        {quote && <Badge color={quote.stale || quote.delayed ? "amber" : "teal"}>{quote.stale ? "STALE" : quote.delayed ? "DELAYED" : "DAILY BAR"}</Badge>}
       </div>
       <div style={{ ...muted, color: "var(--accent-teal)", fontWeight: 600 }}>{item.benchmark}</div>
       {quote ? (
@@ -67,33 +67,24 @@ function CommodityCard({ item, selected, loading, onSelect }) {
             </div>
             {quote.change != null && <span style={{ ...muted, color: movementColor(quote.change) }}>{pct(quote.change)} USD vs prior bar</span>}
           </div>
-          {quote.estimate && (
-            <div style={inlinePanel} title="Converted from the futures price using the app's exchange-rate and duty inputs. Not a domestic quote or an import invoice.">
-              <span>INR estimate · ex-GST</span>
-              <strong style={{ color: "var(--text-secondary)" }}>
-                {rupees.format(quote.estimate.price)} {quote.estimate.unit}
-                {quote.estimate.change != null && <span style={{ color: movementColor(quote.estimate.change) }}> · {pct(quote.estimate.change)} INR</span>}
-              </strong>
+          {showInr && (
+            <div style={inlinePanel}>
+              <span>INR conversion only · no taxes or duties</span>
+              {quote.estimate ? (
+                <span>
+                  <strong>{rupees.format(quote.estimate.price)} {quote.estimate.unit}</strong>
+                  <span> · USD/INR {quote.estimate.fxRate} on {quote.estimate.fxAsOf}</span>
+                </span>
+              ) : <strong>Same-date FX not verified</strong>}
             </div>
           )}
-          <MiniSparkline estimate={quote.estimate} />
           <div style={{ ...row, ...muted, borderTop: "1px solid var(--border-default)", paddingTop: 4 }}>
             <a href={quote.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-teal)" }}>Yahoo Finance</a>
             <span>Session <time dateTime={quote.asOf}>{quote.asOf}</time></span>
           </div>
         </>
       ) : <strong style={{ ...mono, color: "var(--text-muted)", fontSize: 13 }}>{loading ? "Loading quote…" : "Quote unavailable"}</strong>}
-      {item.domesticUnit ? (
-        <div style={inlinePanel}>
-          <div>
-            <div>Indian benchmark</div>
-            <a href="https://www.ibjarates.com/" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-teal)", textDecoration: "underline" }}>
-              {item.reference}
-            </a>
-          </div>
-          <span>{item.domesticUnit} · before GST and making charges</span>
-        </div>
-      ) : item.reference && !loading && <div style={muted}>{item.reference} unavailable</div>}
+      {item.reference && item.id !== "zinc" && !loading && <div style={muted}>{item.reference} not shown</div>}
       <div style={{ fontSize: 9, color: "var(--text-secondary)", lineHeight: 1.4 }}>{item.note}</div>
     </article>
   );
@@ -126,6 +117,9 @@ export default function Commodities() {
   const [activeCategory, setActiveCategory] = useState("ALL");
   const [selectedId, setSelectedId] = useState("brent");
   const [oilShockDelta, setOilShockDelta] = useState(0);
+  const [volume, setVolume] = useState("");
+  const [showInr, setShowInr] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [feed, setFeed] = useState({ data: null, state: "loading" });
 
   useEffect(() => {
@@ -133,7 +127,9 @@ export default function Commodities() {
     async function refresh() {
       const data = await fetchApi("/commodities").catch(() => null);
       if (!active) return;
-      if (Array.isArray(data?.commodities)) setFeed({ data, state: "ready" });
+      if (commodityQuotes(data, dateInIndia.format(new Date())).some((item) => item.quote)) {
+        setFeed({ data, state: "ready" });
+      }
       else setFeed((previous) => ({ data: previous.data, state: "unavailable" }));
     }
     refresh();
@@ -142,124 +138,41 @@ export default function Commodities() {
       active = false;
       clearInterval(interval);
     };
-  }, []);
+  }, [retry]);
 
   const commodities = commodityQuotes(feed.data, dateInIndia.format(new Date()));
   const filtered = commodities.filter((item) => activeCategory === "ALL" || item.category === activeCategory);
   const selectedCommodity = filtered.find((item) => item.id === selectedId) || filtered[0];
   const brent = commodities.find((item) => item.id === "brent").quote;
-  const scenarioBase = brent && !brent.stale && !brent.delayed ? brent : null;
+  const scenarioBase = feed.state === "ready" && brent && !brent.stale && !brent.delayed ? brent : null;
+  const scenarioPrice = scenarioBase ? scenarioBase.price + oilShockDelta : null;
+  const barrels = Number(volume);
+  const costDifference = scenarioPrice > 0 && Number.isFinite(barrels) && barrels > 0
+    ? barrels * oilShockDelta : null;
   const coverage = commodities.filter((item) => item.quote).length;
 
   return (
     <Layout>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <IndianBenchmarkSources />
+
         <div className="terminal-toolbar">
           <div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)" }}>Benchmark coverage</div>
-            <div style={{ fontSize: 10, lineHeight: 1.4, marginTop: 2, color: "var(--text-muted)" }}>
-              Futures quotes from Yahoo Finance. INR estimates are not domestic spot prices or import invoices.
+            <h2 style={{ margin: 0, fontSize: 14 }}>Global futures</h2>
+            <div style={{ fontSize: 11, lineHeight: 1.4, marginTop: 2, color: "var(--text-secondary)" }}>
+              Dated Yahoo Finance bars, not live quotes or Indian spot prices.
             </div>
           </div>
+          <label style={{ fontSize: 12 }}>
+            <input type="checkbox" checked={showInr} onChange={(event) => setShowInr(event.target.checked)} /> Show INR conversions
+          </label>
           <span role="status" style={muted}>
             {feed.state === "loading" ? "Loading quotes…" : feed.state === "unavailable"
               ? (coverage ? "Refresh failed · showing last received quotes" : "Quote feed unavailable")
               : coverage + " of " + commodities.length + " quotes available"}
           </span>
-        </div>
-
-
-        {/* C1: COMMODITY SHOCK SENSITIVITY SCRUBBER */}
-        <div
-          style={{
-            background: "var(--bg-card)",
-            border: "1px solid var(--border-default)",
-            borderLeft: "3px solid var(--accent-amber)",
-            borderRadius: 2,
-            padding: "8px 14px",
-            display: "flex",
-            flexDirection: "column",
-            gap: 8,
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 10, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-amber)", letterSpacing: "0.06em" }}>
-                Brent shock scenario
-              </span>
-              <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
-                {scenarioBase ? "Base: " + dollars.format(scenarioBase.price) + "/bbl · " + scenarioBase.asOf : "Brent close unavailable"}
-              </span>
-            </div>
-            
-            {/* Presets */}
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
-              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginRight: 4 }}>PRESETS:</span>
-              {[-15, 0, 10, 25, 40].map((preset) => (
-                <button data-terminal-control="tab" type="button" aria-pressed={oilShockDelta === preset}
-                  key={preset}
-                  className="tactile-press"
-                  onClick={() => setOilShockDelta(preset)}
-                >
-                  {preset > 0 ? `+${preset}` : preset === 0 ? "BASE" : preset}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div style={muted}>Illustrative sensitivities, not forecasts. Changing the scenario does not change quotes.</div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 14, alignItems: "center" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>
-                <span>SHOCK: <strong style={{ color: oilShockDelta > 0 ? "var(--accent-red)" : oilShockDelta < 0 ? "var(--accent-teal)" : "var(--text-primary)" }}>{oilShockDelta > 0 ? `+${oilShockDelta}` : oilShockDelta} $/bbl</strong></span>
-                <span>SCENARIO PRICE: <strong style={{ color: "var(--text-primary)" }}>{scenarioBase ? dollars.format(scenarioBase.price + oilShockDelta) : "Unavailable"}</strong></span>
-              </div>
-              <input
-                type="range"
-                aria-label="Brent scenario change in dollars per barrel"
-                min="-20"
-                max="40"
-                step="1"
-                value={oilShockDelta}
-                onChange={(e) => setOilShockDelta(Number(e.target.value))}
-                style={{
-                  width: "100%",
-                  accentColor: "var(--accent-amber)",
-                  cursor: "ew-resize",
-                  height: 4,
-                  background: "var(--border-subtle)",
-                }}
-              />
-            </div>
-
-            {/* Illustrative scenario assumptions */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8, fontSize: 8.5, fontFamily: "var(--mono)" }}>
-              <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "4px 8px", borderRadius: 2 }}>
-                <div style={{ color: "var(--text-muted)", fontSize: 8 }}>ANNUAL IMPORT BILL</div>
-                <div style={{ color: oilShockDelta > 0 ? "var(--accent-red)" : oilShockDelta < 0 ? "var(--accent-teal)" : "var(--text-primary)", fontWeight: 700, marginTop: 1 }}>
-                  {oilShockDelta >= 0 ? "+" : ""}{((oilShockDelta / 10) * 15.2).toFixed(1)} Bn USD
-                </div>
-              </div>
-              <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "4px 8px", borderRadius: 2 }}>
-                <div style={{ color: "var(--text-muted)", fontSize: 8 }}>CAD IMPACT (% GDP)</div>
-                <div style={{ color: oilShockDelta > 0 ? "var(--accent-red)" : oilShockDelta < 0 ? "var(--accent-teal)" : "var(--text-primary)", fontWeight: 700, marginTop: 1 }}>
-                  {oilShockDelta >= 0 ? "+" : ""}{((oilShockDelta / 10) * 0.42).toFixed(2)}%
-                </div>
-              </div>
-              <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "4px 8px", borderRadius: 2 }}>
-                <div style={{ color: "var(--text-muted)", fontSize: 8 }}>CPI HEADLINE PASS-THROUGH</div>
-                <div style={{ color: oilShockDelta > 0 ? "var(--accent-red)" : oilShockDelta < 0 ? "var(--accent-teal)" : "var(--text-primary)", fontWeight: 700, marginTop: 1 }}>
-                  {oilShockDelta >= 0 ? "+" : ""}{Math.round((oilShockDelta / 10) * 38)} bps
-                </div>
-              </div>
-              <div style={{ background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "4px 8px", borderRadius: 2 }}>
-                <div style={{ color: "var(--text-muted)", fontSize: 8 }}>FISCAL SUBSIDY STRAIN</div>
-                <div style={{ color: oilShockDelta > 0 ? "var(--accent-red)" : oilShockDelta < 0 ? "var(--accent-teal)" : "var(--text-primary)", fontWeight: 700, marginTop: 1 }}>
-                  {oilShockDelta >= 0 ? "+" : ""}₹{Math.abs(Math.round((oilShockDelta / 10) * 18400)).toLocaleString("en-IN")} Cr
-                </div>
-              </div>
-            </div>
-          </div>
+          {feed.state === "unavailable" &&
+            <button type="button" data-terminal-control="secondary" onClick={() => setRetry((value) => value + 1)}>Retry quotes</button>}
         </div>
 
         {/* C2: CATEGORY SELECTOR BUTTONS WITH SLIDING PILL */}
@@ -297,7 +210,7 @@ export default function Commodities() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 290px), 1fr))", gap: 8 }}>
           {filtered.map((item) => (
             <CommodityCard key={item.id} item={item} selected={selectedCommodity.id === item.id}
-              loading={feed.state === "loading"} onSelect={() => setSelectedId(item.id)} />
+              loading={feed.state === "loading"} showInr={showInr} onSelect={() => setSelectedId(item.id)} />
           ))}
         </div>
 
@@ -313,6 +226,31 @@ export default function Commodities() {
           </div>
         </div>
         <CrossCommoditySummary commodities={commodities} />
+        <details style={{ ...panel, padding: "10px 14px" }}>
+          <summary style={{ cursor: "pointer", fontWeight: 700 }}>Brent cost scenario</summary>
+          <p style={{ color: "var(--text-secondary)", fontSize: 12 }}>
+            {scenarioBase ? `Base: ${dollars.format(scenarioBase.price)}/bbl from ${scenarioBase.asOf}.` : "A recent Brent benchmark is unavailable."}
+            {" "}An illustration for a volume you enter, not an estimate of India’s national import bill.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 12, fontSize: 12 }}>
+            <label>Price change ($/barrel)
+              <input type="range" aria-label="Brent scenario change in dollars per barrel"
+                min="-20" max="40" step="1" value={oilShockDelta}
+                onChange={(event) => setOilShockDelta(Number(event.target.value))}
+                style={{ display: "block", width: "100%" }} disabled={!scenarioBase} />
+              <output>{dollars.format(oilShockDelta)}/bbl</output>
+            </label>
+            <label>Volume (barrels)
+              <input type="number" min="1" step="1" inputMode="numeric" value={volume}
+                onChange={(event) => setVolume(event.target.value)} style={{ display: "block" }} />
+            </label>
+            <div>
+              <div>Scenario price: <strong>{scenarioPrice > 0 ? dollars.format(scenarioPrice) + "/bbl" : "Unavailable"}</strong></div>
+              <div>Cost difference: <strong>{costDifference === null ? "Unavailable" : dollars.format(costDifference)}</strong></div>
+              <div style={{ color: "var(--text-muted)" }}>Price change × volume. Excludes other costs.</div>
+            </div>
+          </div>
+        </details>
       </div>
     </Layout>
   );
