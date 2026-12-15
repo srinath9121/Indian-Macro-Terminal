@@ -3863,6 +3863,13 @@ async def get_event_by_id(event_id: str):
 
 
 # ── Frontend SPA ──
+@app.get("/api/health/pages")
+async def api_page_health():
+    from src.page_health import build_page_health
+
+    return build_page_health(DIST_DIR / "data", GLOBAL_STATE.get("commodities", []))
+
+
 DIST_DIR = BASE_DIR / "frontend" / "dist"
 logger.info(f"Frontend dist: {DIST_DIR} (exists={DIST_DIR.exists()})")
 if DIST_DIR.exists():
