@@ -47,6 +47,7 @@ export function latestSectorSession(rows) {
 
 export function readBenchmarks(snapshot) {
   if (!Array.isArray(snapshot?.data)) throw new Error("Invalid benchmark file");
+  if (snapshot.verification !== "official_close" || !/^https:\/\/www\.niftyindices\.com\/Daily_Snapshot\/ind_close_all_\d{8}\.csv$/.test(snapshot.source)) return [];
   return snapshot.data.filter(row => row && isSession(row.session)
-    && Number.isFinite(row.value) && row.value > 0);
+    && Number.isFinite(row.value) && row.value > 0).map(row => ({ ...row, source: snapshot.source }));
 }

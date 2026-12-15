@@ -24,20 +24,21 @@ const SEED_INDEX_MONITOR = [
 ];
 
 const HISTORICAL_MACRO_LEDGER = [
-  { id: "TX-2026-1008", date: "2026-10-08 14:30", event: "RBI MPC Policy Rate Decision", sector: "BANKING / CREDIT", weight: "28.4%", priorVal: "6.50%", observedVal: "6.50%", delta: "0.0 bps", zScore: "0.0σ", regime: "WITHDRAWAL", evidenceId: "EV-104", status: "VERIFIED" },
-  { id: "TX-2026-1007", date: "2026-10-07 11:15", event: "Strait of Hormuz Tanker Transit Drop", sector: "ENERGY / REFINING", weight: "14.2%", priorVal: "14.2 kts", observedVal: "10.0 kts", delta: "-4.2 kts", zScore: "-2.8σ", regime: "DISRUPTION", evidenceId: "EV-101", status: "VERIFIED" },
-  { id: "TX-2026-1006", date: "2026-10-06 18:00", event: "Arab Gulf Sweet/Sour Crack Compression", sector: "OIL MARKETING", weight: "8.6%", priorVal: "$6.40/bbl", observedVal: "$4.60/bbl", delta: "-$1.80", zScore: "-2.4σ", regime: "SQUEEZE", evidenceId: "EV-102", status: "VERIFIED" },
-  { id: "TX-2026-1005", date: "2026-10-05 16:00", event: "MOSPI Headline CPI Inflation Print", sector: "SOVEREIGN MACRO", weight: "100.0%", priorVal: "4.80%", observedVal: "3.65%", delta: "-115 bps", zScore: "-1.8σ", regime: "WITHIN TARGET", evidenceId: "EV-106", status: "VERIFIED" },
-  { id: "TX-2026-1004", date: "2026-10-04 15:30", event: "NSE Institutional Cash Settlement Outflow", sector: "EQUITY CASH", weight: "100.0%", priorVal: "+₹840 Cr", observedVal: "-₹3,247 Cr", delta: "-₹4,087 Cr", zScore: "-3.1σ", regime: "OUTFLOW", evidenceId: "EV-103", status: "VERIFIED" },
-  { id: "TX-2026-1003", date: "2026-10-03 12:45", event: "RBI Foreign Exchange Spot Intervention", sector: "FX LIQUIDITY", weight: "100.0%", priorVal: "₹83.42", observedVal: "₹83.24", delta: "-₹0.18", zScore: "-0.6σ", regime: "INTERVENTION", evidenceId: "EV-104", status: "VERIFIED" },
-  { id: "TX-2026-1002", date: "2026-10-02 17:30", event: "MOSPI Q1 GDP Growth Final Benchmark", sector: "REAL ECONOMY", weight: "100.0%", priorVal: "6.10%", observedVal: "7.80%", delta: "+170 bps", zScore: "+2.2σ", regime: "EXPANSION", evidenceId: "EV-106", status: "VERIFIED" },
-  { id: "TX-2026-1001", date: "2026-10-01 10:00", event: "PPAC Petroleum Import Basket Review", sector: "IMPORTS / CAD", weight: "12.8%", priorVal: "$79.20/bbl", observedVal: "$83.62/bbl", delta: "+$4.42", zScore: "+1.9σ", regime: "COST PUSH", evidenceId: "EV-107", status: "VERIFIED" },
-  { id: "TX-2026-0930", date: "2026-09-30 15:30", event: "Nifty Derivatives Monthly Expiry Roll", sector: "DERIVATIVES F&O", weight: "100.0%", priorVal: "72.4%", observedVal: "78.2%", delta: "+5.8%", zScore: "+0.9σ", regime: "ROLLOVER", evidenceId: "EV-103", status: "VERIFIED" },
-  { id: "TX-2026-0929", date: "2026-09-29 14:00", event: "LAF Daily Surplus Absorption Peak", sector: "INTERBANK LIQ", weight: "100.0%", priorVal: "₹1.42L Cr", observedVal: "₹1.62L Cr", delta: "+₹20k Cr", zScore: "+1.4σ", regime: "SURPLUS", evidenceId: "EV-104", status: "VERIFIED" },
+  { id: "TX-2026-1008", date: "2026-10-08 14:30", event: "RBI MPC Policy Rate Decision", sector: "BANKING / CREDIT", weight: "28.4%", priorVal: "6.50%", observedVal: "6.50%", delta: "0.0 bps", zScore: "0.0σ", regime: "WITHDRAWAL", evidenceId: "EV-104", status: "SAMPLE" },
+  { id: "TX-2026-1007", date: "2026-10-07 11:15", event: "Strait of Hormuz Tanker Transit Drop", sector: "ENERGY / REFINING", weight: "14.2%", priorVal: "14.2 kts", observedVal: "10.0 kts", delta: "-4.2 kts", zScore: "-2.8σ", regime: "DISRUPTION", evidenceId: "EV-101", status: "SAMPLE" },
+  { id: "TX-2026-1006", date: "2026-10-06 18:00", event: "Arab Gulf Sweet/Sour Crack Compression", sector: "OIL MARKETING", weight: "8.6%", priorVal: "$6.40/bbl", observedVal: "$4.60/bbl", delta: "-$1.80", zScore: "-2.4σ", regime: "SQUEEZE", evidenceId: "EV-102", status: "SAMPLE" },
+  { id: "TX-2026-1005", date: "2026-10-05 16:00", event: "MOSPI Headline CPI Inflation Print", sector: "SOVEREIGN MACRO", weight: "100.0%", priorVal: "4.80%", observedVal: "3.65%", delta: "-115 bps", zScore: "-1.8σ", regime: "WITHIN TARGET", evidenceId: "EV-106", status: "SAMPLE" },
+  { id: "TX-2026-1004", date: "2026-10-04 15:30", event: "NSE Institutional Cash Settlement Outflow", sector: "EQUITY CASH", weight: "100.0%", priorVal: "+₹840 Cr", observedVal: "-₹3,247 Cr", delta: "-₹4,087 Cr", zScore: "-3.1σ", regime: "OUTFLOW", evidenceId: "EV-103", status: "SAMPLE" },
+  { id: "TX-2026-1003", date: "2026-10-03 12:45", event: "RBI Foreign Exchange Spot Intervention", sector: "FX LIQUIDITY", weight: "100.0%", priorVal: "₹83.42", observedVal: "₹83.24", delta: "-₹0.18", zScore: "-0.6σ", regime: "INTERVENTION", evidenceId: "EV-104", status: "SAMPLE" },
+  { id: "TX-2026-1002", date: "2026-10-02 17:30", event: "MOSPI Q1 GDP Growth Final Benchmark", sector: "REAL ECONOMY", weight: "100.0%", priorVal: "6.10%", observedVal: "7.80%", delta: "+170 bps", zScore: "+2.2σ", regime: "EXPANSION", evidenceId: "EV-106", status: "SAMPLE" },
+  { id: "TX-2026-1001", date: "2026-10-01 10:00", event: "PPAC Petroleum Import Basket Review", sector: "IMPORTS / CAD", weight: "12.8%", priorVal: "$79.20/bbl", observedVal: "$83.62/bbl", delta: "+$4.42", zScore: "+1.9σ", regime: "COST PUSH", evidenceId: "EV-107", status: "SAMPLE" },
+  { id: "TX-2026-0930", date: "2026-09-30 15:30", event: "Nifty Derivatives Monthly Expiry Roll", sector: "DERIVATIVES F&O", weight: "100.0%", priorVal: "72.4%", observedVal: "78.2%", delta: "+5.8%", zScore: "+0.9σ", regime: "ROLLOVER", evidenceId: "EV-103", status: "SAMPLE" },
+  { id: "TX-2026-0929", date: "2026-09-29 14:00", event: "LAF Daily Surplus Absorption Peak", sector: "INTERBANK LIQ", weight: "100.0%", priorVal: "₹1.42L Cr", observedVal: "₹1.62L Cr", delta: "+₹20k Cr", zScore: "+1.4σ", regime: "SURPLUS", evidenceId: "EV-104", status: "SAMPLE" },
 ];
 
 export default function Pulse() {
   const { marketData, macroData } = useTerminalStore();
+  const marketRefresh = Date.parse(marketData?.timestamp ?? "");
   const [filterQuery, setFilterQuery] = useState("");
   const [sortKey, setSortKey] = useState("date");
   const [sortAsc, setSortAsc] = useState(false);
@@ -49,36 +50,36 @@ export default function Pulse() {
       if (item.id === "NIFTY" && marketData?.nifty) {
         return {
           ...item,
-          price: marketData.nifty.price ?? item.price,
-          chg: marketData.nifty.change ?? item.chg,
-          pct: marketData.nifty.pct_change ?? item.pct,
+          price: marketData.nifty.price ?? null,
+          chg: marketData.nifty.change ?? null,
+          pct: marketData.nifty.pct_change ?? null,
         };
       }
       if (item.id === "BANKNIFTY" && marketData?.bank_nifty) {
         return {
           ...item,
-          price: marketData.bank_nifty.price ?? item.price,
-          chg: marketData.bank_nifty.change ?? item.chg,
-          pct: marketData.bank_nifty.pct_change ?? item.pct,
+          price: marketData.bank_nifty.price ?? null,
+          chg: marketData.bank_nifty.change ?? null,
+          pct: marketData.bank_nifty.pct_change ?? null,
         };
       }
       if (item.id === "SENSEX" && marketData?.sensex) {
         return {
           ...item,
-          price: marketData.sensex.price ?? item.price,
-          chg: marketData.sensex.change ?? item.chg,
-          pct: marketData.sensex.pct_change ?? item.pct,
+          price: marketData.sensex.price ?? null,
+          chg: marketData.sensex.change ?? null,
+          pct: marketData.sensex.pct_change ?? null,
         };
       }
       if (item.id === "BRENT" && macroData?.brent_crude) {
         return {
           ...item,
-          price: macroData.brent_crude.price ?? item.price,
-          chg: macroData.brent_crude.change ?? item.chg,
-          pct: macroData.brent_crude.pct_change ?? item.pct,
+          price: macroData.brent_crude.price ?? null,
+          chg: macroData.brent_crude.change ?? null,
+          pct: macroData.brent_crude.pct_change ?? null,
         };
       }
-      return item;
+      return { ...item, sample: true };
     });
   }, [marketData, macroData]);
 
@@ -132,7 +133,10 @@ export default function Pulse() {
                   </span>
                 </div>
                 <p className="text-xs text-text-secondary mt-0.5">
-                  Real-time macroeconomic dislocations, index monitors, and point-in-time empirical ledgers.
+                  Market readings and illustrative macro dislocation examples.
+                  {Number.isFinite(marketRefresh) && (
+                    <> Market batch <time dateTime={marketData.timestamp}>{new Date(marketRefresh).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</time>.</>
+                  )}
                 </p>
               </div>
             </div>
@@ -174,13 +178,13 @@ export default function Pulse() {
           <div className="bg-surface border border-border-subtle rounded-card p-3.5 shadow-card">
             <div className="flex justify-between items-center text-xs">
               <span className="text-text-muted font-medium uppercase font-mono text-[10px]">Institutional Flow Net</span>
-              <Badge tone="amber">DII OFFSETTING</Badge>
+              <Badge tone="amber">SAMPLE</Badge>
             </div>
             <div className="text-xl font-bold font-mono text-text-primary mt-1.5 tabular-nums tabular-price">
-              -₹2,407 <span className="text-xs font-normal text-text-muted">Cr Net (FII + DII)</span>
+              -₹2,407 <span className="text-xs font-normal text-text-muted">Cr Net (illustrative FII + DII)</span>
             </div>
             <p className="text-[11px] text-text-secondary mt-1">
-              Domestic mutual fund inflows are systematically absorbing secondary market foreign institutional outflows.
+              Illustrative institutional flow figure.
             </p>
           </div>
         </div>
@@ -197,17 +201,17 @@ export default function Pulse() {
               >
                 <div className="flex justify-between items-center">
                   <span className="text-[11px] font-mono font-bold text-text-secondary">
-                    {idx.name}
+                    {idx.name}{idx.sample ? " · Sample" : ""}
                   </span>
                   <span className={`text-[10px] font-mono font-bold tabular-nums ${isUp ? "text-market-bullish" : "text-market-bearish"}`}>
-                    {isUp ? "+" : ""}{idx.pct.toFixed(2)}%
+                    {Number.isFinite(idx.pct) ? `${isUp ? "+" : ""}${idx.pct.toFixed(2)}%` : "Unavailable"}
                   </span>
                 </div>
 
                 <div className="flex items-baseline justify-between mt-1.5">
                   <span className="text-sm font-mono font-bold text-text-primary tabular-nums tabular-price">
                     <TickValue
-                      value={idx.price}
+                      value={idx.price ?? "—"}
                       format={(val) =>
                         typeof val === "number"
                           ? val > 1000
@@ -218,7 +222,7 @@ export default function Pulse() {
                     />
                   </span>
                   <span className="text-[10px] font-mono text-text-muted tabular-nums tabular-price">
-                    Δ {idx.chg >= 0 ? "+" : ""}{idx.chg.toFixed(2)}
+                    {Number.isFinite(idx.chg) ? `Δ ${idx.chg >= 0 ? "+" : ""}${idx.chg.toFixed(2)}` : "—"}
                   </span>
                 </div>
 
@@ -347,7 +351,7 @@ export default function Pulse() {
           {/* Table Footer Telemetry Details */}
           <div className="border-t border-border-subtle px-4 py-2 flex flex-wrap justify-between items-center text-[10px] font-mono text-text-muted bg-surface-inset">
             <span>Methodology: Rolling 252-day dislocation sampling with primary source attribution</span>
-            <span>Showing {sortedLedger.length} of {HISTORICAL_MACRO_LEDGER.length} macro dislocation events</span>
+            <span>Showing {sortedLedger.length} of {HISTORICAL_MACRO_LEDGER.length} illustrative macro dislocation events</span>
           </div>
         </div>
 

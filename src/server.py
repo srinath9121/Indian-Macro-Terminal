@@ -4,6 +4,8 @@ Phases 1-12 complete. Rate-limited. All 5 warning layers live.
 """
 
 import json
+import math
+from numbers import Integral, Real
 import os
 import sys
 import logging
@@ -26,6 +28,7 @@ import pytz
 import feedparser
 import threading
 from src.nse_fetcher import NSEMoversFetcher
+from scripts.run_ledger import expected_session
 
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException
@@ -246,7 +249,7 @@ async def unified_sync_service():
                     if os.path.exists(snap_path):
                         with open(snap_path, "r", encoding="utf-8") as sf:
                             snap_data = json.load(sf)
-                            for item in snap_data.get("data", []):
+                            for item in (snap_data.get("data", []) if snap_data.get("verification") == "official_close" else []):
                                 iname = item.get("name", "")
                                 s_key = "NIFTY" if "NIFTY 50" in iname else "SENSEX" if "SENSEX" in iname else "BANKNIFTY" if "BANK" in iname else "INDIAVIX" if "VIX" in iname else iname
                                 if s_key not in m_res:
@@ -504,7 +507,10 @@ async def unified_sync_service():
             GLOBAL_STATE["last_sync"] = datetime.now(IST).isoformat()
 
             # ── Broadcast ──
-            msg = json.dumps({"type": "price_update", "data": GLOBAL_STATE["signals"]})
+            msg = json.dumps(wire_values({
+                "type": "price_update", "data": GLOBAL_STATE["signals"],
+                "market": market_payload(m_res),
+            }), allow_nan=False)
             for ws in list(ws_clients):
                 try:   await ws.send_text(msg)
                 except: ws_clients.discard(ws)
@@ -626,7 +632,7 @@ async def api_home_snapshot(cutoff: Optional[str] = None):
 async def api_market_status(request: Request): return market_status()
 
 @app.get("/api/signals")
-async def api_signals(): return GLOBAL_STATE["signals"]
+async def api_signals(): return wire_values(GLOBAL_STATE["signals"])
 
 @app.get("/api/commodities")
 async def api_commodities():
@@ -804,8 +810,8 @@ def get_live_fii_dii():
     except Exception as e:
         logger.warning(f"NSE FII/DII fetch error: {e}")
     return {
-        "fii": {"net_value": 0.0, "trend": "neutral", "streak_days": 0, "provenance": "UNAVAILABLE"},
-        "dii": {"net_value": 0.0, "trend": "neutral", "streak_days": 0, "provenance": "UNAVAILABLE"},
+        "fii": {"net_value": None, "trend": "neutral", "streak_days": 0, "provenance": "UNAVAILABLE"},
+        "dii": {"net_value": None, "trend": "neutral", "streak_days": 0, "provenance": "UNAVAILABLE"},
         "unavailable": True,
         "provenance": "UNAVAILABLE"
     }
@@ -832,52 +838,140 @@ async def api_indices():
     return {"data": results}
 
 
-@app.get("/api/market")
+def wire_values(value):
+    """Encode numerical provider values without sending invalid JSON numbers."""
+    if isinstance(value, dict):
+        return {key: wire_values(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [wire_values(item) for item in value]
+    if isinstance(value, (bool, str)) or value is None:
+        return value
+    if isinstance(value, Integral):
+        return int(value)
+    if isinstance(value, Real):
+        return float(value) if math.isfinite(value) else None
+    if type(value).__module__.split(".")[0] == "numpy":
+        return wire_values(value.tolist())
+    return value
 
+
+def market_payload(market):
+    indices = {}
+    for key, provider_key, symbol in (
+        ("nifty", "NIFTY", "NIFTY 50"), ("sensex", "SENSEX", "SENSEX"),
+        ("bank_nifty", "BANKNIFTY", "BANKNIFTY"), ("vix", "INDIAVIX", "INDIAVIX"),
+    ):
+        row = market.get(provider_key) or {}
+        indices[key] = {
+            "symbol": symbol, "price": row.get("price"), "change": row.get("change"),
+            "pct_change": row.get("pChange"),
+            "direction": ("up" if row.get("is_up") else "down") if row else None,
+            "freshness": row.get("freshness", "PROVIDER_SNAPSHOT") if row else "UNAVAILABLE",
+            "observation_at": row.get("timestamp"),
+        }
+    nifty = indices["nifty"]
+    return wire_values({
+        **indices, "data_quality": nifty["freshness"], "timestamp": GLOBAL_STATE["last_sync"],
+    })
+
+
+@app.get("/api/market")
 async def api_market():
-    m = GLOBAL_STATE.get("market", {})
-    flows = get_live_fii_dii()
-    
-    nifty = m.get("NIFTY", {})
-    sensex = m.get("SENSEX", {})
-    bank = m.get("BANKNIFTY", {})
-    vix = m.get("INDIAVIX", {})
-    quality = "LIVE" if nifty.get("price", 0) > 0 else "EOD"
-    
+    flows = await asyncio.to_thread(get_live_fii_dii)
+    return wire_values({
+        **market_payload(GLOBAL_STATE["market"]),
+        "fii_flows": flows.get("fii", {}), "dii_flows": flows.get("dii", {}),
+    })
+
+
+PUBLIC_DATA = BASE_DIR / "frontend" / "public" / "data"
+
+
+def read_public_data(filename):
+    try:
+        path = PUBLIC_DATA / filename
+        if not path.is_file():
+            path = BASE_DIR / "frontend" / "dist" / "data" / filename
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def reviewed_macro_series(archive):
+    latest = {}
+    for release in sorted(archive.get("releases", []), key=lambda row: row["publishedOn"]):
+        for observation in release.get("observations", []):
+            series = observation["series"]
+            if observation["period"] >= latest.get(series, {}).get("observation_period", ""):
+                latest[series] = {
+                    "value": observation["value"], "status": observation["status"],
+                    "observation_period": observation["period"],
+                    "published_at": release.get("publishedAt", release["publishedOn"]),
+                    "provenance": release["publisher"], "source_url": release["url"],
+                }
+    return latest
+
+
+def observation_health(expected, actual, fetched=None, source=None, fallback=None, status=None):
     return {
-        "nifty": {
-            "symbol": "NIFTY 50",
-            "price": nifty.get("price", 0.0),
-            "change": nifty.get("change", 0.0),
-            "pct_change": nifty.get("pChange", 0.0),
-            "direction": "up" if nifty.get("is_up", True) else "down",
-        },
-        "sensex": {
-            "symbol": "SENSEX",
-            "price": sensex.get("price", 0.0),
-            "change": sensex.get("change", 0.0),
-            "pct_change": sensex.get("pChange", 0.0),
-            "direction": "up" if sensex.get("is_up", True) else "down",
-        },
-        "bank_nifty": {
-            "symbol": "BANKNIFTY",
-            "price": bank.get("price", 0.0),
-            "change": bank.get("change", 0.0),
-            "pct_change": bank.get("pChange", 0.0),
-            "direction": "up" if bank.get("is_up", True) else "down",
-        },
-        "vix": {
-            "symbol": "INDIAVIX",
-            "price": vix.get("price", 0.0),
-            "change": vix.get("change", 0.0),
-            "pct_change": vix.get("pChange", 0.0),
-            "direction": "up" if vix.get("is_up", True) else "down",
-        },
-        "fii_flows": flows.get("fii", {}),
-        "dii_flows": flows.get("dii", {}),
-        "data_quality": quality,
-        "timestamp": GLOBAL_STATE.get("last_sync", datetime.now(IST).isoformat())
+        "latest_expected_observation": expected,
+        "latest_actual_observation": actual,
+        "last_successful_fetch_at": fetched,
+        "source": source,
+        "fallback_source": fallback,
+        "status": status or ("unavailable" if not actual else "unverified_schedule" if not expected
+                             else "current" if actual == expected else "stale" if actual < expected else "unexpected_observation"),
     }
+
+
+@app.get("/api/page-health")
+async def api_page_health():
+    now = datetime.now(IST)
+    expected = expected_session(now)
+    session = expected.isoformat() if expected else None
+    benchmark = read_public_data("indices.json")
+    verified = benchmark.get("verification") == "official_close"
+    latest = next((row["session"] for row in benchmark.get("data", [])
+                   if verified and row.get("symbol") == "^NSEI"), None)
+    closes = observation_health(session, latest, benchmark.get("fetched_at") if verified else None,
+                                benchmark.get("source") if verified else None)
+    archive = read_public_data("economy-releases.json")
+    cpi = reviewed_macro_series(archive).get("cpi", {})
+    last_release = next((release for release in reversed(archive.get("releases", []))
+                         if any(row["series"] == "cpi" for row in release["observations"])), {})
+    next_due = last_release.get("next", {}).get("date")
+    due = bool(next_due and now.date().isoformat() >= next_due)
+    cpi_period = cpi.get("observation_period")
+    next_period = None
+    if cpi_period:
+        from calendar import monthrange
+        from datetime import date
+        period = date.fromisoformat(cpi_period)
+        month = period.month % 12 + 1
+        year = period.year + (month == 1)
+        next_period = date(year, month, monthrange(year, month)[1]).isoformat()
+    economy = observation_health(next_period if due else cpi_period, cpi_period,
+                                 source=cpi.get("source_url"))
+    economy["archive_checked_on"] = archive.get("checkedOn")
+    economy["publication_at"] = cpi.get("published_at")
+    replay = observation_health(None, "2022-02-25", source="https://www.eia.gov/dnav/pet/hist/rbrted.htm",
+                                status="historical_replay")
+    commodities = await api_commodities()
+    dates = [value[:10] for row in commodities["commodities"]
+             if isinstance((value := row.get("source_timestamp") or row.get("as_of")), str)
+             and len(value) >= 10]
+    latest_commodity = max(dates, default=None)
+    commodity = observation_health(None, latest_commodity, source="Yahoo Finance",
+                                   status="global_context" if dates else "unavailable")
+    return {"checked_at": now.isoformat(), "pages": {
+        "home": {"benchmarks": closes, "economy": economy},
+        "markets": {"benchmarks": closes},
+        "economy": {"cpi": economy},
+        "global_risk": {"oil_shock_replay": replay},
+        "commodities": {"global_futures": commodity,
+                        "indian_numeric_benchmarks": observation_health(None, None)},
+    }}
+
 
 @app.get("/api/macro")
 async def api_macro():
@@ -893,20 +987,22 @@ async def api_macro():
     gbp = m.get("GBP/INR", {})
     jpy = m.get("JPY/INR", {})
     
+    series = reviewed_macro_series(read_public_data("economy-releases.json"))
     return {
-        "gdp": {"label": "GDP Growth", "value": 7.8, "unit": "% YoY", "status": "Strong", "trend": "up", "provenance": "MOSPI Official EOD"},
-        "inflation": {"label": "CPI Inflation", "value": 3.65, "unit": "% YoY", "status": "Within Target", "trend": "down", "target": "4.0%", "provenance": "MOSPI Official EOD"},
-        "repo_rate": {"label": "Repo Rate", "value": 6.50, "unit": "%", "status": "Neutral", "trend": "flat", "stance": "Withdrawal of Accommodation", "provenance": "RBI MPC Official"},
-        "liquidity": {"label": "System Liq.", "value": 162345.0, "unit": "₹ Cr", "status": "Surplus", "trend": "up", "provenance": "RBI LAF Absorption"},
+        "gdp": {"label": "GDP Growth", "unit": "% YoY", **series.get("gdp", {})},
+        "inflation": {"label": "CPI Inflation", "unit": "% YoY", "target": "4.0%", **series.get("cpi", {})},
+        "food_inflation": {"label": "Food Inflation", "unit": "% YoY", **series.get("food", {})},
+        "repo_rate": {"label": "Repo Rate", "unit": "%", **series.get("repo", {})},
+        "liquidity": {"label": "System Liq.", "unit": "₹ Cr", "value": None, "status": "unavailable"},
         "brent_crude": {
-            "price": brent.get("price", 78.50),
+            "price": brent.get("price"),
             "change": brent.get("change", 0.0),
             "pct_change": brent.get("pChange", 0.0),
             "direction": "up" if brent.get("is_up", True) else "down",
             "unit": "$/bbl"
         },
         "usd_inr": {
-            "price": usd.get("price", 88.50),
+            "price": usd.get("price"),
             "change": usd.get("change", 0.0),
             "pct_change": usd.get("pChange", 0.0),
             "direction": "up" if usd.get("is_up", True) else "down",
@@ -920,8 +1016,8 @@ async def api_macro():
         },
         "irs": {"score": irs_score, "zone": irs_zone, "mode": irs_mode},
         "regime": sig.get("macro_regime", "NEUTRAL"),
-        "data_quality": sig.get("data_quality", "VERIFIED"),
-        "timestamp": GLOBAL_STATE.get("last_sync", datetime.now(IST).isoformat())
+        "data_quality": "REVIEWED_ARCHIVE" if series else "UNAVAILABLE",
+        "timestamp": GLOBAL_STATE.get("last_sync")
     }
 
 @app.get("/api/adani")
@@ -1094,7 +1190,8 @@ async def api_transmission_diagnostics():
 async def api_reactions_live():
     """Returns Event -> Market Reaction divergence analyses."""
     market_data = GLOBAL_STATE.get("market", {})
-    return {"reports": reaction_engine.evaluate_live_market_reactions(market_data)}
+    reports = await asyncio.to_thread(reaction_engine.evaluate_live_market_reactions, market_data)
+    return wire_values({"reports": reports, "status": "observed" if reports else "unavailable"})
 
 
 # ─────────────────────────────────────────────────────
@@ -1176,20 +1273,20 @@ async def api_reaction_history(taxonomy: Optional[str] = None):
 @app.get("/api/research/evaluations")
 async def api_research_evaluations():
     """Returns all Phase 11 research evaluation battery records with OOS tests, robustness, and FDR correction."""
-    summary = research_engine.run_all_evaluations()
-    return {
+    summary = await asyncio.to_thread(research_engine.run_all_evaluations)
+    return wire_values({
         "evaluations": summary.evaluations,
         "total": summary.total_evaluations,
         "verdict_breakdown": summary.verdict_breakdown,
         "methodology_version": summary.methodology_version,
         "timestamp": summary.timestamp
-    }
+    })
 
 
 @app.get("/api/research/evaluation/{evaluation_id}")
 async def api_research_evaluation_detail(evaluation_id: str):
     """Returns single detailed research evaluation record with in-sample, out-of-sample, risk, and regime tests."""
-    summary = research_engine.run_all_evaluations()
+    summary = await asyncio.to_thread(research_engine.run_all_evaluations)
     match = next((e for e in summary.evaluations if e["evaluation_id"] == evaluation_id), None)
     if not match:
         raise HTTPException(status_code=404, detail=f"Research evaluation {evaluation_id} not found")
@@ -1199,7 +1296,7 @@ async def api_research_evaluation_detail(evaluation_id: str):
 @app.get("/api/research/summary")
 async def api_research_summary():
     """Returns high-level synthesis of research desk metrics: verdicts, multiple-testing FDR, robust vs fragile counts, and factual verification tallies."""
-    summary = research_engine.run_all_evaluations()
+    summary = await asyncio.to_thread(research_engine.run_all_evaluations)
     return {
         "total_evaluations": summary.total_evaluations,
         "verdict_breakdown": summary.verdict_breakdown,
@@ -1227,7 +1324,8 @@ async def api_research_diagnostics():
 @app.get("/api/research/audit/phase10")
 async def api_research_phase10_audit(event_id: Optional[str] = None):
     """Returns explicit audit of Phase 10 methodological debt: zero-alpha model, CAR vs window-AR, horizon matching, operational z-score bands."""
-    return research_engine.evaluate_phase10_methodology_audit(event_id=event_id)
+    result = await asyncio.to_thread(research_engine.evaluate_phase10_methodology_audit, event_id=event_id)
+    return wire_values(result)
 
 
 
@@ -2253,38 +2351,28 @@ async def api_sentiment(request: Request, text: str):
 
 @app.get("/api/geopolitical-news")
 async def api_geopol_news(country: str = None):
-    cache_key = f"news_{country}" if country else "news_all"
+    cache_key = f"geopolitical_news_{country}" if country else "geopolitical_news"
     cached = get_cached(cache_key)
     if cached: return cached
     
-    from src.gdelt_fetcher import gdelt_fetcher
-    events = gdelt_fetcher.get_fallback_news()
-    
-    if country:
-        # filter or generate synthetic if no events
-        filtered = [e for e in events if e.get('sourcecountry', '').upper() == country.upper()]
-        if not filtered:
-            filtered = [{
-                "title": f"Recent geopolitical developments in {country} evaluated for macroeconomic impact.",
-                "domain": "GlobalData", "url": "#", "seendate": datetime.now(IST).strftime("%Y%m%dT%H%M%S"),
-                "sourcecountry": country, "tone": 0, "bias": "neutral"
-            }]
-        res = {"items": filtered, "country": country}
-    else:
-        # just format the events
-        formatted = []
-        for f in events:
-            formatted.append({
-                'headline': f['title'],
-                'title': f['title'],
-                'source': f['domain'],
-                'url': f['url'],
-                'date': f['seendate'],
-                'domain': f['domain'],
-                'bias': f['bias']
-            })
-        res = {"items": formatted}
-    
+    feed = await api_gdelt_events()
+    events = feed.get("events", [])
+    freshness = feed.get("freshness", "UNAVAILABLE")
+    items = []
+    for event in events:
+        if not isinstance(event, dict):
+            continue
+        if country and str(event.get("sourcecountry", "")).upper() != country.upper():
+            continue
+        if not event.get("url") or event["url"] == "#":
+            continue
+        items.append({
+            "headline": event.get("title"), "title": event.get("title"),
+            "source": event.get("domain"), "url": event["url"], "date": event.get("seendate"),
+            "domain": event.get("domain"), "bias": event.get("bias"), "freshness": freshness,
+        })
+    res = {"items": items, "country": country, "freshness": freshness if items else "UNAVAILABLE"}
+
     set_cached(cache_key, res, 600)
     return res
 
@@ -2384,11 +2472,11 @@ async def api_alerts():
             category = "Commodities"
         structured.append({
             "id": f"alert_{i}",
-            "title": a.get("stock", "SYSTEM") + " — " + a.get("event", "")[:40],
+            "title": (a.get("stock") or "SYSTEM") + " — " + a.get("event", "")[:40],
             "description": a.get("event", ""),
             "priority": priority,
             "category": category,
-            "timestamp": datetime.now(IST).isoformat(),
+            "timestamp": GLOBAL_STATE["last_sync"],
         })
 
     # Seed macro-level alerts if list is small or empty
@@ -2402,7 +2490,7 @@ async def api_alerts():
             "description": f"India Risk Score crossed 60. Geopolitical tension index elevated. Monitor macro environment.",
             "priority": "High" if irs > 75 else "Medium",
             "category": "Macro",
-            "timestamp": datetime.now(IST).isoformat(),
+            "timestamp": GLOBAL_STATE["last_sync"],
         })
     if vix and vix > 18:
         structured.insert(0, {
@@ -2411,35 +2499,7 @@ async def api_alerts():
             "description": f"India VIX above 18 indicates elevated market uncertainty. Options premium rising.",
             "priority": "High" if vix > 22 else "Medium",
             "category": "Market",
-            "timestamp": datetime.now(IST).isoformat(),
-        })
-
-    # Always ensure at least 3 informational alerts are shown
-    if len(structured) < 3:
-        dq = mkt.get("data_quality", "LIVE")
-        structured.append({
-            "id": "system_status",
-            "title": "TERMINAL OPERATIONAL",
-            "description": f"All systems nominal. Data quality: {dq}. Last sync: {GLOBAL_STATE.get('last_sync', 'pending')}.",
-            "priority": "Low",
-            "category": "Macro",
-            "timestamp": datetime.now(IST).isoformat(),
-        })
-        structured.append({
-            "id": "fii_monitor",
-            "title": "FII FLOW MONITORING ACTIVE",
-            "description": "Institutional flow tracking operational. Alert fires when net FII selling exceeds ₹2000 Cr.",
-            "priority": "Low",
-            "category": "FII/DII",
-            "timestamp": datetime.now(IST).isoformat(),
-        })
-        structured.append({
-            "id": "risk_monitor",
-            "title": "ADANI RISK RADAR MONITORING",
-            "description": "Rule-based danger scoring active across 10 Adani stocks. Alert fires when score crosses 60.",
-            "priority": "Low",
-            "category": "Risk",
-            "timestamp": datetime.now(IST).isoformat(),
+            "timestamp": GLOBAL_STATE["last_sync"],
         })
 
     high   = sum(1 for a in structured if a["priority"] == "High")
@@ -2453,7 +2513,7 @@ async def api_alerts():
         "low_count":    low,
         "total":        len(structured),
         "count":        len(structured[:50]),
-        "timestamp":    datetime.now(IST).isoformat(),
+        "timestamp":    GLOBAL_STATE["last_sync"],
     }
 
 @app.get("/api/fii-history")
@@ -2546,7 +2606,7 @@ async def api_market_overview():
     """Alias → aggregates /api/indices + /api/fii-history into one call."""
     mkt = GLOBAL_STATE.get("market", {})
     fii_data = get_cached("fii_dii") or {}
-    return {
+    return wire_values({
         "nifty":     mkt.get("NIFTY"),
         "sensex":    mkt.get("SENSEX"),
         "bankNifty": mkt.get("BANKNIFTY"),
@@ -2554,16 +2614,17 @@ async def api_market_overview():
         "usdInr":    mkt.get("USD/INR"),
         "brent":     mkt.get("BRENT"),
         "fiiFlows": {
-            "netValue":  fii_data.get("fii", {}).get("net", 0),
-            "trend":     "outflow" if (fii_data.get("fii", {}).get("net", 0) or 0) < 0 else "inflow",
+            "netValue":  (fii_data.get("fii") or {}).get("net", 0),
+            "trend":     "outflow" if ((fii_data.get("fii") or {}).get("net", 0) or 0) < 0 else "inflow",
         },
         "diiFlows": {
-            "netValue": fii_data.get("dii", {}).get("net", 0),
-            "trend":    "outflow" if (fii_data.get("dii", {}).get("net", 0) or 0) < 0 else "inflow",
+            "netValue": (fii_data.get("dii") or {}).get("net", 0),
+            "trend":    "outflow" if ((fii_data.get("dii") or {}).get("net", 0) or 0) < 0 else "inflow",
         },
         "dataQuality": mkt.get("data_quality", "LIVE"),
         "timestamp": GLOBAL_STATE.get("last_sync"),
-    }
+    })
+
 
 @app.get("/api/macro/indicators")
 async def api_macro_indicators():
@@ -2730,6 +2791,7 @@ async def api_warning_options(request: Request, symbol: str):
     return res
 
 from src.nse_fetcher import NSEMoversFetcher
+from scripts.run_ledger import expected_session
 @app.get("/warning/api/options-chain/{symbol}")
 @limiter.limit("20/minute")
 async def api_options_chain(request: Request, symbol: str):
@@ -3840,14 +3902,13 @@ async def ws_route(websocket: WebSocket):
     ws_clients.add(websocket)
     if GLOBAL_STATE["last_sync"]:
         await websocket.send_text(
-            json.dumps({
+            json.dumps(wire_values({
                 "type": "snapshot",
-                "market": GLOBAL_STATE.get("market"),
+                "market": market_payload(GLOBAL_STATE["market"]),
                 "signals": GLOBAL_STATE.get("signals"),
-                "alerts": GLOBAL_STATE.get("minute_alerts", []),
                 "data": GLOBAL_STATE.get("signals"),
                 "timestamp": GLOBAL_STATE.get("last_sync")
-            })
+            }), allow_nan=False)
         )
     try:
         while True: await websocket.receive_text()
