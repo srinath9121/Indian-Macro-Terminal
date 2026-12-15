@@ -32,8 +32,8 @@ export default function MarketBenchmarks() {
             {!sharedDate && <dd><time dateTime={row.session}>{sessionDate(row.session)}</time></dd>}
           </div>)}
         </dl>
-        <p className="research-source"><a href="/data/indices.json">Saved daily closes</a> from Yahoo Finance.</p>
-      </> : <ResearchState status={status} dataset="benchmark closes" emptyMessage="No dated benchmark closes are saved yet." onRetry={retry} />}
+        <p className="research-source"><a href="/data/indices.json">Saved daily closes</a> from <a href={rows[0].source}>NSE’s official closing report</a>.</p>
+      </> : <ResearchState status={status} dataset="benchmark closes" emptyMessage="Verified benchmark closes are unavailable." onRetry={retry} />}
     </section>
   );
 }

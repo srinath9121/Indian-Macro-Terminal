@@ -9,14 +9,12 @@ const STATIC_FALLBACK_MAP = {
   "/indices": "/data/indices.json",
   "/sectors": "/data/sectors.json",
   "/movers": "/data/movers.json",
-  "/fii-dii": "/data/fii-dii.json",
-  "/signals": "/data/signals.json",
   "/rbi": "/data/rbi.json",
   "/gdelt/india-events": "/data/gdelt_snapshot.json",
 };
 
 export async function fetchApi(endpoint, options = {}) {
-  const timeoutMs = options.timeout || 4000;
+  const { root = false, timeout: timeoutMs = 4000, ...requestOptions } = options;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -26,14 +24,14 @@ export async function fetchApi(endpoint, options = {}) {
   }
 
   try {
-    const response = await fetch(`${BASE_URL}${endpoint}`, {
+    const response = await fetch(`${root ? API_BASE : BASE_URL}${endpoint}`, {
       headers: {
         "Content-Type": "application/json",
         ...authHeaders,
-        ...options.headers,
+        ...requestOptions.headers,
       },
       signal: controller.signal,
-      ...options,
+      ...requestOptions,
     });
     clearTimeout(timer);
 
@@ -68,24 +66,6 @@ export async function fetchApi(endpoint, options = {}) {
         }
       } catch (staticErr) {
         console.warn(`[API] Static fallback failed for ${endpoint}:`, staticErr);
-      }
-    }
-
-    // Special fallback for /market endpoint
-    if (endpoint === "/market") {
-      try {
-        const staticResp = await fetch("/data/indices.json");
-        if (staticResp.ok) {
-          const indicesData = await staticResp.json();
-          return {
-            indices: indicesData.data || {},
-            freshness: "EOD_SNAPSHOT",
-            timestamp: indicesData.timestamp,
-            data_quality: "EOD_SNAPSHOT"
-          };
-        }
-      } catch (e) {
-        // ignore
       }
     }
 

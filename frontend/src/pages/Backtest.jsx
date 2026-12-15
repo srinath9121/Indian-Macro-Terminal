@@ -7,7 +7,6 @@ import {
 import Layout from '../components/layout/Layout';
 import ResearchDesk from '../components/intel/ResearchDesk';
 import { fetchApi as safeFetch } from '../services/api';
-import { telemetryStream } from '../services/telemetryStream';
 
 /** Theme-aware custom tooltip */
 const CustomTooltip = ({ active, payload, label }) => {
@@ -56,7 +55,7 @@ export default function Backtest() {
 
   useEffect(() => {
     setFetchProgress(0.15); // handshake
-    safeFetch('/warning/api/backtest/hindenburg').then(resp => {
+    safeFetch('/warning/api/backtest/hindenburg', { root: true }).then(resp => {
       setFetchProgress(0.7); // data arrived
       if (resp?.data && resp.data.length > 0) {
         setData(resp.data);
@@ -80,23 +79,7 @@ export default function Backtest() {
     // Safety fallback
     const safety = setTimeout(() => { setLoading(false); clearInterval(checkReady); }, 8000);
 
-    // Connect to live telemetry stream to keep the latest session price synchronized
-    const unsubscribe = telemetryStream.subscribe((stream) => {
-      if (!stream?.indices) return;
-      setData((prev) => {
-        if (!prev || prev.length === 0) return prev;
-        const lastIdx = prev.length - 1;
-        const currentPrice = stream.indices.NIFTY?.price || prev[lastIdx].price;
-        const updated = [...prev];
-        updated[lastIdx] = {
-          ...updated[lastIdx],
-          price: currentPrice,
-        };
-        return updated;
-      });
-    });
-
-    return () => { unsubscribe(); clearInterval(checkReady); clearTimeout(safety); };
+    return () => { clearInterval(checkReady); clearTimeout(safety); };
   }, []);
 
   /* Sync progress to sakuga-progress element */
@@ -213,14 +196,14 @@ export default function Backtest() {
               </div>
               <p style={{ color: 'var(--text-secondary)', fontSize: 12, lineHeight: 1.5, margin: 0, maxWidth: 800, fontFamily: 'var(--sans)' }}>
                 Tracks the evolution of the Risk Radar across the 2023–2026 period — capturing the Hindenburg crash,
-                structural recovery, and current live market volatility.
+                structural recovery, and recorded market volatility.
               </p>
 
               {data && (
                 <div style={{ marginTop: 12, background: 'var(--bg-inset)', padding: '8px 14px', borderRadius: 2, border: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', gap: 12 }}>
                   <span style={{ color: 'var(--accent-teal)', fontWeight: 700, fontSize: 11, fontFamily: 'var(--mono)' }}>LIVE INFERENCE</span>
                   <span style={{ color: 'var(--text-secondary)', fontSize: 11.5, fontFamily: 'var(--sans)' }}>
-                    Displaying <span style={{ color: 'var(--accent-teal)', fontWeight: 700 }}>{data.length} data points</span> — from the 2023 crash to today's live environment.
+                    Displaying <span style={{ color: 'var(--accent-teal)', fontWeight: 700 }}>{data.length} data points</span> — from the 2023 crash to the latest saved session.
                   </span>
                 </div>
               )}

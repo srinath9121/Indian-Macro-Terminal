@@ -29,10 +29,10 @@ jobs:
 
       - name: Run EOD Market Sync Script
         run: |
-          python scripts/sync_eod_data.py
+          python -m scripts.sync_eod_data
 
       - name: Commit and push changes
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "chore(data): auto-sync EOD market snapshot [skip ci]"
-          file_pattern: "frontend/public/data/*.json data/*.json"
+          file_pattern: "frontend/public/data/indices.json frontend/public/data/sectors.json frontend/public/data/movers.json frontend/public/data/fii-dii.json"

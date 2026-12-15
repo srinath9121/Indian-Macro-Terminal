@@ -10,7 +10,7 @@ vi.mock("../../components/layout/Layout", () => ({
 import economy from "../../../public/data/economy-releases.json";
 
 let indicesReplies;
-const savedIndices = { data: [{ symbol: "^NSEI", session: "2026-12-10", value: 25719.45, pChange: -0.94 }] };
+const savedIndices = { verification: "official_close", source: "https://www.niftyindices.com/Daily_Snapshot/ind_close_all_10122026.csv", data: [{ symbol: "^NSEI", session: "2026-12-10", value: 25719.45, pChange: -0.94 }] };
 function renderHome() { return render(<MemoryRouter><Home /></MemoryRouter>); }
 
 describe("Dated Home research", () => {
@@ -47,9 +47,9 @@ describe("Dated Home research", () => {
   });
 
   it("does not turn missing closes into zero, live status or recommendations", async () => {
-    indicesReplies.push({ data: [] });
+    indicesReplies.push({ data: savedIndices.data });
     renderHome();
-    expect(await screen.findByText("No dated benchmark closes are saved yet.")).toBeInTheDocument();
+    expect(await screen.findByText("Verified benchmark closes are unavailable.")).toBeInTheDocument();
     expect(screen.queryByText(/TACTICAL ACCUMULATE|NSE LIVE/)).not.toBeInTheDocument();
   });
 });

@@ -447,11 +447,22 @@ class ResearchEvaluationEngine:
         bpcl_obs = baseline_store.get_market_observations("BPCL", end_date=cutoff_date)[-60:]
         nifty_obs = baseline_store.get_market_observations("NIFTY 50", end_date=cutoff_date)[-60:]
 
-        b_closes = [o["close"] for o in bpcl_obs if o.get("close") and o["close"] > 0]
-        n_closes = [o["close"] for o in nifty_obs if o.get("close") and o["close"] > 0]
+        def closes_by_session(observations):
+            return {row["trading_date"]: row["close"] for row in observations
+                    if row.get("trading_date") and row.get("close") and row["close"] > 0}
 
+        bpcl_by_session = closes_by_session(bpcl_obs)
+        nifty_by_session = closes_by_session(nifty_obs)
+        sessions = sorted(bpcl_by_session.keys() & nifty_by_session.keys())
+        if len(sessions) < 3:
+            return {"status": "INSUFFICIENT_DATA", "reason": "Fewer than three matched BPCL and Nifty closes."}
+
+        b_closes = np.array([bpcl_by_session[session] for session in sessions])
+        n_closes = np.array([nifty_by_session[session] for session in sessions])
         b_rets = (np.diff(b_closes) / b_closes[:-1]) * 100.0
         n_rets = (np.diff(n_closes) / n_closes[:-1]) * 100.0
+        if not np.isfinite(n_rets).all() or not np.isfinite(b_rets).all() or np.var(n_rets, ddof=1) == 0:
+            return {"status": "INSUFFICIENT_DATA", "reason": "Matched returns cannot estimate a market model."}
 
         beta = float(np.cov(b_rets, n_rets)[0, 1] / np.var(n_rets, ddof=1))
         alpha = float(np.mean(b_rets) - beta * np.mean(n_rets))

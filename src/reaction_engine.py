@@ -1100,58 +1100,30 @@ class EventReactionEngine:
 
     def evaluate_live_market_reactions(self, market_state: Dict[str, Any]) -> List[Dict[str, Any]]:
         """Preserved for backward compatibility with live driver dislocation scanner."""
-        results = []
+        def observed_change(symbol):
+            row = market_state.get(symbol)
+            if not isinstance(row, dict) or row.get("freshness") == "EOD_SNAPSHOT":
+                return None
+            value = row.get("pChange")
+            return float(value) if isinstance(value, (float, int)) and np.isfinite(value) else None
 
-        brent_data = market_state.get("BRENT", {})
-        brent_pct = brent_data.get("pChange", 0.0) if isinstance(brent_data, dict) else 0.0
-        nifty_data = market_state.get("NIFTY", {})
-        nifty_pct = nifty_data.get("pChange", 0.0) if isinstance(nifty_data, dict) else 0.0
-        fx_data = market_state.get("USD/INR", {})
-        fx_pct = fx_data.get("pChange", 0.0) if isinstance(fx_data, dict) else 0.0
-
-        if abs(brent_pct) >= 1.5:
-            actuals = {
-                "NIFTY": nifty_pct,
-                "USD_INR": fx_pct,
-                "OMC_SECTOR": -0.8 if brent_pct > 0 else 0.5,
-                "PAINT_SECTOR": -0.4 if brent_pct > 0 else 0.2
-            }
-            res = self.analyze_event_reaction(
-                event_name="Brent Crude Significant Move",
-                driver_type="BRENT_CRUDE",
-                driver_move_pct=brent_pct,
-                actual_responses=actuals
-            )
-            results.append(res)
-
-        if abs(fx_pct) >= 0.25:
-            actuals = {
-                "NIFTY": nifty_pct,
-                "IT_SECTOR": 0.4 if fx_pct > 0 else -0.3,
-                "BANKING": -0.5 if fx_pct > 0 else 0.2
-            }
-            res = self.analyze_event_reaction(
-                event_name="USD/INR Currency Shift",
-                driver_type="USD_INR",
-                driver_move_pct=fx_pct,
-                actual_responses=actuals
-            )
-            results.append(res)
-
-        if not results:
-            results.append(self.analyze_event_reaction(
-                event_name="Daily Macro Baseline Tracking",
-                driver_type="BRENT_CRUDE",
-                driver_move_pct=brent_pct if brent_pct != 0 else 1.2,
-                actual_responses={
-                    "NIFTY": nifty_pct,
-                    "USD_INR": fx_pct,
-                    "OMC_SECTOR": -0.5,
-                    "PAINT_SECTOR": -0.3
-                }
+        brent_pct = observed_change("BRENT")
+        nifty_pct = observed_change("NIFTY")
+        fx_pct = observed_change("USD/INR")
+        actuals = {asset: value for asset, value in (("NIFTY", nifty_pct), ("USD_INR", fx_pct))
+                   if value is not None}
+        reports = []
+        if brent_pct is not None and abs(brent_pct) >= 1.5 and actuals:
+            reports.append(self.analyze_event_reaction(
+                event_name="Brent Crude Significant Move", driver_type="BRENT_CRUDE",
+                driver_move_pct=brent_pct, actual_responses=actuals,
             ))
-
-        return results
+        if fx_pct is not None and abs(fx_pct) >= 0.25 and nifty_pct is not None:
+            reports.append(self.analyze_event_reaction(
+                event_name="USD/INR Currency Shift", driver_type="USD_INR",
+                driver_move_pct=fx_pct, actual_responses={"NIFTY": nifty_pct},
+            ))
+        return reports
 
     def get_pre_event_historical_context(
         self,

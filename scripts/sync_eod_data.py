@@ -2,16 +2,21 @@
 scripts/sync_eod_data.py
 Scheduled EOD Market Data Synchronizer for India Macro Terminal.
 Fetches end-of-day market data, sector returns, indices, and macro proxies via yfinance / public APIs,
-and serializes clean static snapshots to frontend/public/data/*.json and data/gdelt_snapshot.json.
+and serializes snapshots to frontend/public/data/*.json.
 Runs via GitHub Actions post-market (3:45 PM & 7:45 PM IST Mon-Fri).
 """
 
 import os
-import sys
+import csv
+import math
+from decimal import Decimal, InvalidOperation
+
 import json
 import datetime
 import logging
-from typing import Dict, Any, List
+from typing import Dict, Any
+
+from scripts.run_ledger import IST, MARKET_CLOSE, expected_session
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("eod_sync")
@@ -29,20 +34,11 @@ except ImportError:
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FRONTEND_DATA_DIR = os.path.join(ROOT_DIR, "frontend", "public", "data")
-DATA_DIR = os.path.join(ROOT_DIR, "data")
 
 os.makedirs(FRONTEND_DATA_DIR, exist_ok=True)
-os.makedirs(DATA_DIR, exist_ok=True)
 
-NOW_ISO = datetime.datetime.now(datetime.timezone.utc).isoformat()
-
-# Ticker mappings for yfinance
-INDICES_MAP = {
-    "^NSEI": "NIFTY 50",
-    "^BSESN": "SENSEX",
-    "^NSEBANK": "BANKNIFTY",
-    "^INDIAVIX": "INDIA VIX",
-}
+NOW = datetime.datetime.now(datetime.timezone.utc)
+NOW_ISO = NOW.isoformat()
 
 SECTOR_MAP = {
     "^CNXIT": "NIFTY IT",
@@ -61,48 +57,57 @@ MOVERS_TICKERS = [
 ]
 
 
-def fetch_indices_snapshot() -> Dict[str, Any]:
-    """Fetch major Indian and macro indices snapshot."""
-    logger.info("Fetching indices snapshot...")
-    items = []
-    
-    if yf:
+NSE_BENCHMARKS = {"NIFTY 50": "^NSEI", "NIFTY BANK": "^NSEBANK", "INDIA VIX": "^INDIAVIX"}
+
+
+def parse_official_closes(report, session):
+    rows = {}
+    reader = csv.DictReader(report.lstrip("\ufeff").splitlines())
+    for raw in reader:
+        row = {key.strip(): value for key, value in raw.items() if key is not None}
+        name = row.get("Index Name", "").strip().upper()
+        if name not in NSE_BENCHMARKS:
+            continue
         try:
-            tickers = list(INDICES_MAP.keys()) + ["BZ=F", "GC=F", "INR=X"]
-            data = yf.download(tickers, period="5d", interval="1d", progress=False, group_by="ticker")
-            
-            for symbol, name in INDICES_MAP.items():
-                try:
-                    df = data[symbol] if symbol in data else None
-                    if df is not None and not df.empty:
-                        closes = df["Close"].dropna()
-                        if len(closes) >= 2:
-                            curr = float(closes.iloc[-1])
-                            prev = float(closes.iloc[-2])
-                            chg = round(curr - prev, 2)
-                            pct = round(((curr - prev) / prev) * 100, 2)
-                            items.append({
-                                "name": name,
-                                "symbol": symbol,
-                                "session": closes.index[-1].date().isoformat(),
-                                "value": round(curr, 2),
-                                "change": chg,
-                                "pChange": pct,
-                                "sparkline": [round(float(c), 2) for c in closes.tail(5)]
-                            })
-                except Exception as ex:
-                    logger.warning(f"Failed to parse index {symbol}: {ex}")
-        except Exception as e:
-            logger.error(f"yfinance download failed for indices: {e}")
+            observed = datetime.datetime.strptime(row["Index Date"].strip(), "%d-%m-%Y").date()
+            value, change, pct = (
+                Decimal(row[field].strip())
+                for field in ("Closing Index Value", "Points Change", "Change(%)")
+            )
+        except (KeyError, AttributeError, ValueError, InvalidOperation) as exc:
+            raise ValueError(f"Malformed NSE close row for {name}") from exc
+        if (observed != session or name in rows
+                or not all(math.isfinite(number) for number in (value, change, pct))
+                or value <= 0):
+            raise ValueError(f"Invalid NSE close row for {name} in {session}")
+        rows[name] = {
+            "name": name, "symbol": NSE_BENCHMARKS[name], "session": session.isoformat(),
+            "value": float(value), "change": float(change), "pChange": float(pct),
+        }
+    if rows.keys() != NSE_BENCHMARKS.keys():
+        raise ValueError("Missing benchmark in NSE closing report")
+    return list(rows.values())
 
-    # Fallback if yfinance failed or returned empty
-    if not items:
-        raise RuntimeError("No provider items available; retaining prior snapshot")
 
+def fetch_indices_snapshot():
+    local = NOW.astimezone(IST)
+    session = expected_session(NOW)
+    if session != local.date() or local.time() < MARKET_CLOSE:
+        raise RuntimeError("No completed exchange session today in the verified calendar")
+    if requests is None:
+        raise RuntimeError("requests is required to fetch the official NSE closing report")
+    source = f"https://www.niftyindices.com/Daily_Snapshot/ind_close_all_{session:%d%m%Y}.csv"
+    response = requests.get(source, timeout=20)
+    response.raise_for_status()
+    data = parse_official_closes(response.text, session)
+    fetched_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
     return {
-        "data": items,
+        "data": data,
         "freshness": "EOD_SNAPSHOT",
-        "timestamp": NOW_ISO
+        "verification": "official_close",
+        "source": source,
+        "fetched_at": fetched_at,
+        "timestamp": fetched_at,
     }
 
 
@@ -140,7 +145,7 @@ def fetch_sectors_snapshot() -> Dict[str, Any]:
 
     return {
         "sectors": sorted(sectors, key=lambda x: x["pChange"], reverse=True),
-        "freshness": "EOD_SNAPSHOT",
+        "freshness": "PROVIDER_SNAPSHOT",
         "timestamp": NOW_ISO
     }
 
@@ -177,16 +182,7 @@ def fetch_movers_snapshot() -> Dict[str, Any]:
             logger.error(f"yfinance download failed for movers: {e}")
 
     if not stocks:
-        stocks = [
-            {"symbol": "TCS", "price": 4250.00, "change": 65.50, "pChange": 1.56, "volume": 1820400},
-            {"symbol": "INFY", "price": 1890.40, "change": 24.10, "pChange": 1.29, "volume": 4510200},
-            {"symbol": "SUNPHARMA", "price": 1785.20, "change": 18.40, "pChange": 1.04, "volume": 1205000},
-            {"symbol": "HDFCBANK", "price": 1675.00, "change": 4.50, "pChange": 0.27, "volume": 8920100},
-            {"symbol": "ICICIBANK", "price": 1245.30, "change": 2.10, "pChange": 0.17, "volume": 6710400},
-            {"symbol": "RELIANCE", "price": 2740.00, "change": -22.50, "pChange": -0.81, "volume": 5420100},
-            {"symbol": "ADANIENT", "price": 2980.50, "change": -45.20, "pChange": -1.49, "volume": 3120500},
-            {"symbol": "ADANIPORTS", "price": 1395.00, "change": -28.60, "pChange": -2.01, "volume": 2950000}
-        ]
+        raise RuntimeError("No provider movers available; retaining prior snapshot")
 
     stocks.sort(key=lambda s: s["pChange"], reverse=True)
     gainers = [s for s in stocks if s["pChange"] > 0][:5]
@@ -196,69 +192,7 @@ def fetch_movers_snapshot() -> Dict[str, Any]:
         "gainers": gainers,
         "losers": losers,
         "universe": stocks,
-        "freshness": "EOD_SNAPSHOT",
-        "timestamp": NOW_ISO
-    }
-
-
-def fetch_fii_dii_snapshot() -> Dict[str, Any]:
-    """Provide verified EOD institutional flow snapshot."""
-    logger.info("Generating FII/DII snapshot...")
-    # Note: Live scraper in nse_fetcher.py uses official proxy or fallback
-    return {
-        "fii": {
-            "buy": 12450.80,
-            "sell": 13890.20,
-            "net": -1439.40,
-            "date": datetime.date.today().strftime("%d-%b-%Y")
-        },
-        "dii": {
-            "buy": 11840.10,
-            "sell": 9920.40,
-            "net": 1919.70,
-            "date": datetime.date.today().strftime("%d-%b-%Y")
-        },
-        "source": "EOD_INSTITUTIONAL_SUMMARY",
-        "freshness": "EOD_SNAPSHOT",
-        "timestamp": NOW_ISO
-    }
-
-
-def fetch_gdelt_snapshot() -> Dict[str, Any]:
-    """Fetch public GDELT or regulatory news stream snapshot."""
-    logger.info("Generating GDELT geopolitical snapshot...")
-    events = [
-        {
-            "id": "EOD-EVT-01",
-            "title": "RBI Monetary Policy Committee maintains Repo Rate at 6.50% with neutral stance",
-            "source": "RBI / Press Information Bureau",
-            "sentiment": 0.05,
-            "category": "MONETARY_POLICY",
-            "published_at": NOW_ISO,
-            "impact_rating": "MODERATE"
-        },
-        {
-            "id": "EOD-EVT-02",
-            "title": "Brent crude stabilizes near $84/bbl amidst Middle East transit recalibration",
-            "source": "Global Commodities Wire",
-            "sentiment": -0.15,
-            "category": "COMMODITIES",
-            "published_at": NOW_ISO,
-            "impact_rating": "HIGH"
-        },
-        {
-            "id": "EOD-EVT-03",
-            "title": "Gross GST collections hit ₹1.87 lakh crore, indicating resilient domestic economic activity",
-            "source": "Ministry of Finance",
-            "sentiment": 0.32,
-            "category": "FISCAL",
-            "published_at": NOW_ISO,
-            "impact_rating": "MODERATE"
-        }
-    ]
-    return {
-        "events": events,
-        "freshness": "EOD_SNAPSHOT",
+        "freshness": "PROVIDER_SNAPSHOT",
         "timestamp": NOW_ISO
     }
 
@@ -266,30 +200,17 @@ def fetch_gdelt_snapshot() -> Dict[str, Any]:
 def main():
     logger.info(f"Starting EOD Market Data Sync (UTC: {NOW_ISO})")
     
-    indices_data = fetch_indices_snapshot()
-    with open(os.path.join(FRONTEND_DATA_DIR, "indices.json"), "w", encoding="utf-8") as f:
-        json.dump(indices_data, f, indent=2)
-    logger.info("Saved frontend/public/data/indices.json")
-
-    sectors_data = fetch_sectors_snapshot()
-    with open(os.path.join(FRONTEND_DATA_DIR, "sectors.json"), "w", encoding="utf-8") as f:
-        json.dump(sectors_data, f, indent=2)
-    logger.info("Saved frontend/public/data/sectors.json")
-
-    movers_data = fetch_movers_snapshot()
-    with open(os.path.join(FRONTEND_DATA_DIR, "movers.json"), "w", encoding="utf-8") as f:
-        json.dump(movers_data, f, indent=2)
-    logger.info("Saved frontend/public/data/movers.json")
-
-    fii_dii_data = fetch_fii_dii_snapshot()
-    with open(os.path.join(FRONTEND_DATA_DIR, "fii-dii.json"), "w", encoding="utf-8") as f:
-        json.dump(fii_dii_data, f, indent=2)
-    logger.info("Saved frontend/public/data/fii-dii.json")
-
-    gdelt_data = fetch_gdelt_snapshot()
-    with open(os.path.join(DATA_DIR, "gdelt_snapshot.json"), "w", encoding="utf-8") as f:
-        json.dump(gdelt_data, f, indent=2)
-    logger.info("Saved data/gdelt_snapshot.json")
+    snapshots = {
+        "indices.json": fetch_indices_snapshot(),
+        "sectors.json": fetch_sectors_snapshot(),
+        "movers.json": fetch_movers_snapshot(),
+        "fii-dii.json": {"freshness": "UNAVAILABLE", "fii": {}, "dii": {}},
+    }
+    for filename, payload in snapshots.items():
+        path = os.path.join(FRONTEND_DATA_DIR, filename)
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2, allow_nan=False)
+        os.replace(path + ".tmp", path)
 
     logger.info("EOD Market Data Sync completed successfully.")
 

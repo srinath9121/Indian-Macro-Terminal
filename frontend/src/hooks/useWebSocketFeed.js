@@ -42,42 +42,27 @@ export function useWebSocketFeed() {
   const mountedRef = useRef(true);
 
   const applySnapshot = useCallback((data) => {
-    if (data.type === "price_update") {
-      const signals = data.data;
-      if (signals) {
-        useTerminalStore.setState({
-          globalSignal: signals,
-          marketData: signals.MARKET ?? useTerminalStore.getState().marketData,
-          lastUpdated: signals.timestamp ?? new Date().toISOString(),
-          wsConnected: true,
-          isBackendWaking: false,
-        });
-      }
-      retryDelay.current = MIN_RECONNECT_MS;
-      return;
-    }
+    if (!["snapshot", "price_update"].includes(data.type)) return;
 
-    if (data.type !== "snapshot") return;
-
-    const { market, signals, alerts } = data;
-
-    useTerminalStore.setState({
-      marketData:   market   ?? useTerminalStore.getState().marketData,
-      globalSignal: signals
-        ? {
-            ...signals,
-            irs:     market?.irs?.score ?? signals.irs,
-            irsZone: market?.irs?.zone ?? signals.zone,
-            irsMode: market?.irs?.mode ?? signals.mode,
-          }
-        : useTerminalStore.getState().globalSignal,
-      alertsData:   alerts   ?? useTerminalStore.getState().alertsData,
-      isLoading:    false,
-      lastUpdated:  data.timestamp ?? new Date().toISOString(),
-      wsConnected:  true,
+    const signal = data.signals ?? data.data;
+    useTerminalStore.setState(state => {
+      const currentTime = Date.parse(state.marketData?.timestamp ?? "");
+      const incomingTime = Date.parse(data.market?.timestamp ?? "");
+      const marketRefreshed = Number.isFinite(incomingTime)
+        && (!Number.isFinite(currentTime) || incomingTime >= currentTime);
+      return {
+        ...(marketRefreshed ? {
+          marketData: { ...state.marketData, ...data.market },
+          lastUpdated: data.market.timestamp,
+        } : {}),
+        globalSignal: signal ? {
+          ...signal, irsZone: signal.zone, irsMode: signal.mode,
+        } : state.globalSignal,
+        wsConnected: true,
+        isBackendWaking: false,
+      };
     });
-
-    retryDelay.current = MIN_RECONNECT_MS; // reset back-off on success
+    retryDelay.current = MIN_RECONNECT_MS;
   }, []);
 
   const connect = useCallback(() => {
@@ -95,7 +80,7 @@ export function useWebSocketFeed() {
     wsRef.current = ws;
 
     ws.onopen = () => {
-      console.info("[WS] Connected →", WS_URL);
+      console.info("[WS] Connected");
       useTerminalStore.setState({ wsConnected: true, isBackendWaking: false });
     };
 

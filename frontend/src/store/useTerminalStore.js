@@ -1,16 +1,3 @@
-/**
- * useTerminalStore.js
- *
- * Global Zustand store for all terminal data.
- *
- * Data delivery strategy:
- *   PRIMARY   — WebSocket feed (/ws/feed) via useWebSocketFeed hook.
- *               Snapshots arrive every ~5s and are written directly into
- *               this store by the hook.
- *   FALLBACK  — startPolling() via HTTP REST. Activates automatically when
- *               wsConnected=false (WS unavailable or still connecting).
- */
-
 import { create } from "zustand";
 import { getMarketOverview } from "../services/marketData";
 import { getMacroIndicators } from "../services/macroData";
@@ -26,6 +13,7 @@ export const useTerminalStore = create((set, get) => ({
   alertsData:   null,
 
   // ── Meta ──────────────────────────────────────────────────────────────────
+  httpRefreshInProgress: false,
   isLoading:       true,
   lastUpdated:     null,
   wsConnected:     false,   // set true by useWebSocketFeed when socket is OPEN
@@ -43,36 +31,40 @@ export const useTerminalStore = create((set, get) => ({
       fetchApi("/alerts"),
     ]);
 
-    set({
-      marketData:   market,
-      macroData:    macro,
-      adaniStocks:  adani ?? [],
-      globalSignal: signal
-        ? {
-            ...signal,
-            irs:     macro?.irs?.score,
-            irsZone: macro?.irs?.zone,
-            irsMode: macro?.irs?.mode,
-          }
-        : null,
-      alertsData:  alerts,
-      isLoading:   false,
-      lastUpdated: new Date().toISOString(),
+    set(state => {
+      const existingTime = Date.parse(state.marketData?.timestamp ?? "");
+      const fetchedTime = Date.parse(market?.timestamp ?? "");
+      const keepMarket = Number.isFinite(existingTime) && !(fetchedTime >= existingTime);
+      return {
+        marketData: keepMarket ? {
+          ...state.marketData,
+          fii_flows: market?.fii_flows ?? state.marketData.fii_flows,
+          dii_flows: market?.dii_flows ?? state.marketData.dii_flows,
+        } : market,
+        macroData: macro,
+        adaniStocks: adani ?? [],
+        globalSignal: signal ? {
+          ...signal, irsZone: signal.zone, irsMode: signal.mode,
+        } : state.wsConnected ? state.globalSignal : null,
+        alertsData: alerts,
+        isLoading: false,
+        lastUpdated: keepMarket ? state.lastUpdated : market?.timestamp ?? null,
+      };
     });
   },
 
-  /**
-   * startPolling — HTTP fallback loop.
-   *
-   * Skips a fetch cycle if wsConnected=true (WS already delivering data).
-   * This means the interval runs, but is a no-op whenever WS is healthy —
-   * no double-fetching, no wasted bandwidth.
-   */
   startPolling: (intervalMs = 15_000) => {
-    get().fetchData();                          // always do the first HTTP load
-    const id = setInterval(() => {
-      if (!get().wsConnected) get().fetchData(); // only poll when WS is down
-    }, intervalMs);
+    const refresh = async () => {
+      if (get().httpRefreshInProgress) return;
+      set({ httpRefreshInProgress: true });
+      try {
+        await get().fetchData();
+      } finally {
+        set({ httpRefreshInProgress: false });
+      }
+    };
+    refresh();
+    const id = setInterval(refresh, intervalMs);
     return id;
   },
 }));

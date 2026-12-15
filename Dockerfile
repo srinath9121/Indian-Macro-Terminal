@@ -25,6 +25,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy source code and pre-populated databases
 COPY --chown=user:user src/ ./src/
+COPY --chown=user:user scripts/run_ledger.py scripts/sector_review.py ./scripts/
 COPY --chown=user:user data/ ./data/
 
 # Copy built frontend from Stage 1 into frontend/dist

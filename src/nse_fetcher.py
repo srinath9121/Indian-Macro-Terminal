@@ -369,31 +369,11 @@ class NSEMoversFetcher:
         except Exception as e:
             logging.warning(f"Moneycontrol FII/DII fallback failed: {e}")
 
-        # Render Free-Tier fallback: Load timestamped EOD snapshot if available
-        snap = self._read_eod_snapshot("fii-dii.json")
-        if snap and "fii" in snap and snap["fii"].get("buy") is not None:
-            f_val = float(snap["fii"].get("net", 0) or 0)
-            d_val = float(snap["dii"].get("net", 0) or 0)
-            return {
-                "date": snap.get("fii", {}).get("date", "EOD Snapshot"),
-                "fii": {
-                    **snap.get("fii", {}),
-                    "net_label": "NET BUYERS" if f_val > 0 else "NET SELLERS"
-                },
-                "dii": {
-                    **snap.get("dii", {}),
-                    "net_label": "NET BUYERS" if d_val > 0 else "NET SELLERS"
-                },
-                "signal": "BULLISH" if f_val > 0 else "BEARISH" if f_val < -1000 else "NEUTRAL",
-                "freshness": "EOD_SNAPSHOT",
-                "snapshot_timestamp": snap.get("timestamp"),
-                "source": "EOD_SNAPSHOT"
-            }
-
         # Final fallback: return honest unavailable state without fabricating numbers
         proxy_data = self.get_fii_proxy()
         return {
-            "date": datetime.now(IST).strftime("%d %b %Y"),
+            "date": None,
+            "freshness": "UNAVAILABLE",
             "fii": {"buy": None, "sell": None, "net": None, "net_label": "DATA UNAVAILABLE"},
             "dii": {"buy": None, "sell": None, "net": None, "net_label": "DATA UNAVAILABLE"},
             "signal": proxy_data.get('signal', 'NEUTRAL'),
