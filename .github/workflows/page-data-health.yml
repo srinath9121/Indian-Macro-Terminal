@@ -1,0 +1,68 @@
+name: Check published page data health
+
+on:
+  schedule:
+    - cron: '30 5 * * 1-5'   # 11:00 IST, during regular trading
+    - cron: '0 15 * * 1-5'   # 20:30 IST, after both scheduled market checks
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: page-health-history
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restore the previous SQLite history
+        id: restore
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        shell: bash
+        run: |
+          mkdir -p health-history
+          id=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/artifacts" \
+            -f name=page-health-history -F per_page=100 |
+            jq -r --arg branch "$DEFAULT_BRANCH"               '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == $branch)] | max_by(.created_at) | .id // empty')
+          if [[ -n "$id" ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > prior-health.zip
+            unzip -p prior-health.zip page-health.sqlite3 > health-history/page-health.sqlite3
+            test -s health-history/page-health.sqlite3
+          else
+            echo "No recoverable prior history artifact. This run starts a new database."
+          fi
+      - name: Record the check even when the public endpoint fails
+        id: record
+        shell: bash
+        run: |
+          curl_exit=0
+          http_status=$(curl --silent --show-error --retry 2 --connect-timeout 12 --max-time 40 \
+            --write-out '%{http_code}' --output page-health.json \
+            'https://india-macro-terminal.onrender.com/api/health/pages') || curl_exit=$?
+          record_exit=0
+          python -m scripts.page_health_history --db health-history/page-health.sqlite3 \
+            --run-id "$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" --response page-health.json \
+            --http-status "${http_status:-0}" --curl-exit "$curl_exit" --summary "$GITHUB_STEP_SUMMARY" || record_exit=$?
+          if [[ "$record_exit" == "0" || "$record_exit" == "3" ]]; then
+            echo "saved=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$record_exit"
+      - name: Save history, including failed checks
+        if: always() && steps.restore.outcome == 'success' && steps.record.outputs.saved == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-health-history
+          path: health-history/page-health.sqlite3
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
