@@ -57,14 +57,14 @@ describe("Verified economy releases", () => {
 
   it("shows a sourced Home brief and keeps the historic replay", async () => {
     view(Home);
-    expect(await screen.findByRole("heading", { name: "Retail inflation rose to 6.09% in Oct 2026" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Retail inflation rose to 6.17% in Nov 2026" })).toBeInTheDocument();
     expect(screen.getByText("6.00%")).toBeInTheDocument();
     expect(screen.getByText("7.9%")).toBeInTheDocument();
     expect(screen.getByText("+50 bps")).toBeInTheDocument();
     const calendar = within(screen.getByRole("complementary", { name: "Sources and next release" }));
     expect(calendar.getByRole("link", { name: "February MPC meeting" })).toHaveAttribute("href", expect.stringContaining("64116"));
     expect(calendar.getByRole("link", { name: "Q3 GDP release" })).toHaveAttribute("href", expect.stringContaining("2343758"));
-    expect(screen.getByRole("link", { name: /MoSPI · October 2026 CPI release/ })).toHaveAttribute("href", expect.stringContaining("2335416"));
+    expect(screen.getByRole("link", { name: /MoSPI · November 2026 CPI release/ })).toHaveAttribute("href", expect.stringContaining("2349348"));
     expect(screen.getByRole("heading", { name: "Bank Nifty fell more on rate-cut day" })).toBeInTheDocument();
   });
 
@@ -73,9 +73,9 @@ describe("Verified economy releases", () => {
     const reading = await screen.findByRole("complementary", { name: "Selected period and source" });
     expect(within(reading).getByText("4.82%", { selector: "dd" })).toBeInTheDocument();
     expect(within(reading).queryByText("4.83%")).not.toBeInTheDocument();
-    expect(within(reading).queryByText("6.09%")).not.toBeInTheDocument();
+    expect(within(reading).queryByText("6.17%")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Latest releases" }));
-    expect(within(reading).getByText("6.09%", { selector: "dd" })).toBeInTheDocument();
+    expect(within(reading).getByText("6.17%", { selector: "dd" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Read a period"), { target: { value: "2026-08-31" } });
     expect(within(reading).getByText("4.83%", { selector: "dd" })).toBeInTheDocument();
     expect(within(reading).getAllByText(/\(provisional\)/)).toHaveLength(2);
