@@ -42,6 +42,53 @@ describe("Research screens", () => {
     expect(screen.queryByText("Bad date")).not.toBeInTheDocument();
   });
 
+  it("shows breadth and compares only against one official Nifty close from the sector session", async () => {
+    const official = {
+      verification: "official_close",
+      source: "https://www.niftyindices.com/Daily_Snapshot/ind_close_all_10122026.csv",
+      data: [{ symbol: "^NSEI", session: "2026-12-10", value: 25000, pChange: -0.5 }],
+    };
+    vi.stubGlobal("fetch", vi.fn(async path => ({
+      ok: true, json: async () => path.includes("indices") ? official : ledger,
+    })));
+    view(<Markets />);
+    expect(await screen.findByText("2 of 7 tracked sectors reported.")).toBeInTheDocument();
+    expect(screen.getByText(/Missing: FMCG, Metal, Pharma, Realty, Energy/)).toBeInTheDocument();
+    expect(within(screen.getByRole("button", { name: /Auto/ })).getByText("+0.42 pp")).toBeInTheDocument();
+    expect(within(screen.getByRole("button", { name: /IT/ })).getByText("−1.35 pp")).toBeInTheDocument();
+  });
+
+  it.each(["wrong file date", "different session", "duplicate Nifty", "missing return"])(
+    "does not substitute a benchmark when the saved close has %s", async (reason) => {
+      const row = { symbol: "^NSEI", session: reason === "different session" ? "2026-12-09" : "2026-12-10",
+        value: 25000, pChange: reason === "missing return" ? null : -0.5 };
+      const snapshot = {
+        verification: "official_close",
+        source: `https://www.niftyindices.com/Daily_Snapshot/ind_close_all_${reason === "wrong file date" ? "09122026" : "10122026"}.csv`,
+        data: reason === "duplicate Nifty" ? [row, { ...row }] : [row],
+      };
+      vi.stubGlobal("fetch", vi.fn(async path => ({
+        ok: true, json: async () => path.includes("indices") ? snapshot : ledger,
+      })));
+      view(<Markets />);
+      expect(await screen.findByText(/Nifty 50 comparison unavailable for this session/)).toBeInTheDocument();
+      expect(screen.queryByText("+0.42 pp")).not.toBeInTheDocument();
+    },
+  );
+
+  it("replaces the Markets benchmark strip with leadership for saved sessions only", async () => {
+    vi.stubGlobal("fetch", vi.fn(async path => ({
+      ok: true, json: async () => path.includes("indices") ? { data: [] } : ledger,
+    })));
+    view(<Markets />);
+    const history = within(await screen.findByRole("table", { name: "Sector leadership" }));
+    const sessions = history.getAllByRole("row").slice(1);
+    expect(sessions).toHaveLength(2);
+    expect(sessions[0]).toHaveTextContent(/10 Dec 2026.*Auto.*IT.*0 of 2 reported/);
+    expect(sessions[1]).toHaveTextContent(/9 Dec 2026.*IT.*Only one sector reported.*1 of 1 reported/);
+    expect(screen.queryByRole("heading", { name: "Benchmark closes" })).not.toBeInTheDocument();
+  });
+
   it("explains when the sector ledger exists but has no observations", async () => {
     vi.stubGlobal("fetch", vi.fn(async path => ({
       ok: true, json: async () => path.includes("indices") ? { data: [] } : { version: 1, observations: [] },
