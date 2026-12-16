@@ -3,7 +3,7 @@ scripts/sync_eod_data.py
 Scheduled EOD Market Data Synchronizer for India Macro Terminal.
 Fetches end-of-day market data, sector returns, indices, and macro proxies via yfinance / public APIs,
 and serializes snapshots to frontend/public/data/*.json.
-Runs via GitHub Actions post-market (3:45 PM & 7:45 PM IST Mon-Fri).
+Runs via GitHub Actions post-market (4:15 PM & 7:45 PM IST Mon-Fri).
 """
 
 import os
@@ -16,7 +16,7 @@ import datetime
 import logging
 from typing import Dict, Any
 
-from scripts.run_ledger import IST, MARKET_CLOSE, expected_session
+from scripts.run_ledger import IST, expected_session
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("eod_sync")
@@ -39,6 +39,9 @@ os.makedirs(FRONTEND_DATA_DIR, exist_ok=True)
 
 NOW = datetime.datetime.now(datetime.timezone.utc)
 NOW_ISO = NOW.isoformat()
+# The regular session close alone does not make the official close report ready.
+# The dated NSE report is still required after this conservative buffer.
+CLOSE_FETCH_NOT_BEFORE = datetime.time(16, 0)
 
 SECTOR_MAP = {
     "^CNXIT": "NIFTY IT",
@@ -92,8 +95,10 @@ def parse_official_closes(report, session):
 def fetch_indices_snapshot():
     local = NOW.astimezone(IST)
     session = expected_session(NOW)
-    if session != local.date() or local.time() < MARKET_CLOSE:
+    if session != local.date():
         raise RuntimeError("No completed exchange session today in the verified calendar")
+    if local.time() < CLOSE_FETCH_NOT_BEFORE:
+        raise RuntimeError("Official close fetch held until 16:00 IST")
     if requests is None:
         raise RuntimeError("requests is required to fetch the official NSE closing report")
     source = f"https://www.niftyindices.com/Daily_Snapshot/ind_close_all_{session:%d%m%Y}.csv"
@@ -197,22 +202,32 @@ def fetch_movers_snapshot() -> Dict[str, Any]:
     }
 
 
-def main():
-    logger.info(f"Starting EOD Market Data Sync (UTC: {NOW_ISO})")
-    
-    snapshots = {
-        "indices.json": fetch_indices_snapshot(),
-        "sectors.json": fetch_sectors_snapshot(),
-        "movers.json": fetch_movers_snapshot(),
-        "fii-dii.json": {"freshness": "UNAVAILABLE", "fii": {}, "dii": {}},
-    }
-    for filename, payload in snapshots.items():
-        path = os.path.join(FRONTEND_DATA_DIR, filename)
-        with open(path + ".tmp", "w", encoding="utf-8") as f:
-            json.dump(payload, f, indent=2, allow_nan=False)
-        os.replace(path + ".tmp", path)
+def write_snapshot(filename, payload):
+    path = os.path.join(FRONTEND_DATA_DIR, filename)
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, allow_nan=False)
+    os.replace(path + ".tmp", path)
 
-    logger.info("EOD Market Data Sync completed successfully.")
+
+def main():
+    logger.info("Starting EOD Market Data Sync (UTC: %s)", NOW_ISO)
+
+    # Keep the official close independent of optional provider snapshots.
+    official = fetch_indices_snapshot()
+    write_snapshot("indices.json", official)
+    logger.info("Saved verified NSE benchmark close from %s", official["source"])
+
+    for filename, fetch in (
+        ("sectors.json", fetch_sectors_snapshot),
+        ("movers.json", fetch_movers_snapshot),
+    ):
+        try:
+            write_snapshot(filename, fetch())
+        except (RuntimeError, OSError, ValueError) as exc:
+            logger.warning("Retaining prior %s: %s", filename, exc)
+
+    write_snapshot("fii-dii.json", {"freshness": "UNAVAILABLE", "fii": {}, "dii": {}})
+    logger.info("EOD Market Data Sync completed.")
 
 
 if __name__ == "__main__":

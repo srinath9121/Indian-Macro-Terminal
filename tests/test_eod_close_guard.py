@@ -1,5 +1,8 @@
 import datetime
+import json
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from scripts import sync_eod_data as sync
@@ -21,10 +24,17 @@ class OfficialCloseGuardTests(unittest.TestCase):
                 sync.fetch_indices_snapshot()
             provider.get.assert_not_called()
 
+    def test_after_regular_close_still_waits_for_official_report_window(self):
+        instant = datetime.datetime(2026, 12, 15, 15, 59, tzinfo=sync.IST)
+        with patch.object(sync, "NOW", instant), patch.object(sync, "requests") as provider:
+            with self.assertRaisesRegex(RuntimeError, "held until 16:00 IST"):
+                sync.fetch_indices_snapshot()
+            provider.get.assert_not_called()
+
     def test_post_close_uses_dated_exchange_report(self):
         provider = Mock()
         provider.get.return_value.text = REPORT
-        instant = datetime.datetime(2026, 12, 15, 15, 45, tzinfo=sync.IST)
+        instant = datetime.datetime(2026, 12, 15, 16, 15, tzinfo=sync.IST)
         with patch.object(sync, "NOW", instant), patch.object(sync, "requests", provider), \
              patch.object(sync.datetime, "datetime", wraps=datetime.datetime) as clock:
             clock.now.return_value = instant.astimezone(datetime.UTC)
@@ -44,3 +54,29 @@ class OfficialCloseGuardTests(unittest.TestCase):
             with self.subTest(report=report):
                 with self.assertRaises(ValueError):
                     sync.parse_official_closes(report, SESSION)
+
+    def test_provider_failure_does_not_block_official_close(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "sectors.json").write_text('{"prior":true}', encoding="utf-8")
+            official = {"source": "https://example.test/official", "data": [{"value": 25001.25}]}
+            with patch.object(sync, "FRONTEND_DATA_DIR", folder), \
+                 patch.object(sync, "fetch_indices_snapshot", return_value=official), \
+                 patch.object(sync, "fetch_sectors_snapshot", side_effect=RuntimeError("no sectors")), \
+                 patch.object(sync, "fetch_movers_snapshot", side_effect=RuntimeError("no movers")):
+                sync.main()
+            self.assertEqual(json.loads((root / "indices.json").read_text(encoding="utf-8")), official)
+            self.assertEqual(json.loads((root / "sectors.json").read_text(encoding="utf-8")), {"prior": True})
+            self.assertFalse((root / "movers.json").exists())
+
+    def test_unverified_official_close_does_not_touch_saved_files(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "indices.json"
+            path.write_text('{"prior":true}', encoding="utf-8")
+            with patch.object(sync, "FRONTEND_DATA_DIR", folder), \
+                 patch.object(sync, "fetch_indices_snapshot", side_effect=ValueError("missing index")), \
+                 patch.object(sync, "fetch_sectors_snapshot") as optional:
+                with self.assertRaisesRegex(ValueError, "missing index"):
+                    sync.main()
+                optional.assert_not_called()
+            self.assertEqual(path.read_text(encoding="utf-8"), '{"prior":true}')

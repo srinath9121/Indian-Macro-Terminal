@@ -2,8 +2,9 @@ name: EOD Market Data Sync
 
 on:
   schedule:
-    # 3:45 PM IST (10:15 UTC) and 7:45 PM IST (14:15 UTC), Mon-Fri
-    - cron: '15 10,14 * * 1-5'
+    # 4:15 PM IST (10:45 UTC) and 7:45 PM IST (14:15 UTC), Mon-Fri
+    - cron: '45 10 * * 1-5'
+    - cron: '15 14 * * 1-5'
   workflow_dispatch:
 
 permissions:
@@ -28,7 +29,11 @@ jobs:
           pip install yfinance requests pandas
 
       - name: Run EOD Market Sync Script
+        env:
+          TRIGGER_EVENT: ${{ github.event_name }}
+          TRIGGER_CRON: ${{ github.event.schedule }}
         run: |
+          printf 'Trigger: %s; configured cron: %s\n' "$TRIGGER_EVENT" "${TRIGGER_CRON:-n/a}"
           python -m scripts.sync_eod_data
 
       - name: Commit and push changes
