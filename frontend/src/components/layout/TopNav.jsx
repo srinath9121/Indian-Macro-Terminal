@@ -32,6 +32,17 @@ const NAV_CATEGORIES = [
     ],
   },
   {
+    id: "macro",
+    label: "Macro",
+    icon: BarChart3,
+    defaultPath: "/macro",
+    tabs: [
+      { path: "/macro", label: "Macro & RBI", code: "MAC", desc: "Dated policy, inflation and growth comparisons" },
+      { path: "/transmission", label: "Transmission", code: "TRX", desc: "7-stage global catalyst propagation network" },
+      { path: "/exposure", label: "Exposure Desk", code: "EXP", desc: "Point-in-time audited corporate commodity sensitivities" },
+    ],
+  },
+  {
     id: "markets",
     label: "Markets",
     icon: TrendingUp,
@@ -44,14 +55,12 @@ const NAV_CATEGORIES = [
     ],
   },
   {
-    id: "macro",
-    label: "Macro",
-    icon: BarChart3,
-    defaultPath: "/macro",
+    id: "commodities",
+    label: "Commodities",
+    icon: Flame,
+    defaultPath: "/commodities",
     tabs: [
-      { path: "/macro", label: "Macro & RBI", code: "MAC", desc: "Dated policy, inflation and growth comparisons" },
-      { path: "/transmission", label: "Transmission", code: "TRX", desc: "7-stage global catalyst propagation network" },
-      { path: "/exposure", label: "Exposure Desk", code: "EXP", desc: "Point-in-time audited corporate commodity sensitivities" },
+      { path: "/commodities", label: "Energy & Metals", code: "COM", desc: "Brent crude, Gold, Silver landed price transmission" },
     ],
   },
   {
@@ -64,15 +73,6 @@ const NAV_CATEGORIES = [
       { path: "/anomalies", label: "Anomalies", code: "ANM", desc: "Cross-asset volume and statistical anomaly scan" },
       { path: "/risk-radar", label: "Risk Radar", code: "RSK", desc: "Multi-factor India Stress Index (IMSI) monitor" },
       { path: "/alerts", label: "Live Alerts", code: "ALT", desc: "Rule engine alerts and real-time triggers" },
-    ],
-  },
-  {
-    id: "commodities",
-    label: "Commodities",
-    icon: Flame,
-    defaultPath: "/commodities",
-    tabs: [
-      { path: "/commodities", label: "Energy & Metals", code: "COM", desc: "Brent crude, Gold, Silver landed price transmission" },
     ],
   },
   {
