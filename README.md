@@ -30,13 +30,17 @@ Home preserves a dated replay of the **7 February 2025 RBI decision**. The brief
 
 ## How the system works
 
-1. The FastAPI service in [`src/server.py`](src/server.py) collects and serves data through HTTP endpoints and the `/ws/feed` WebSocket.
-2. The React application in `frontend/` reads the API. It uses WebSocket updates when available and falls back to HTTP polling.
-3. For selected datasets, the browser can use JSON snapshots in `frontend/public/data/` when the API is unavailable.
+- **Saved releases and closes.** Home and Economy read the [reviewed economy archive](frontend/public/data/economy-releases.json). Home and Markets read the [saved benchmark closes](frontend/public/data/indices.json) and the [sector ledger](frontend/public/data/sector-review.json). These views use the saved files directly, not just when a live API fails.
+- **Server data.** FastAPI in [`src/server.py`](src/server.py) serves HTTP endpoints and a WebSocket. Some screens use those feeds instead of the saved files. A current server quote does not prove that the saved close on Home or Markets has been updated.
+- **Historical research.** The RBI decision and global risk replays are dated examples. Use their original sources and periods when comparing results.
 
-The snapshot fallback is limited to the datasets configured in [`frontend/src/services/api.js`](frontend/src/services/api.js); it does not replace the full API.
+### Trace a Nifty 50 close
 
-The first economy archive, its verification rules, and known gaps are documented in [Flagship foundation](docs/flagship-foundation.md).
+1. Open the [saved benchmark file](frontend/public/data/indices.json) and find the `^NSEI` row. `session` is the trading date, `value` is the index close, and `source` links to the report used.
+2. Check whether the [end-of-day workflow](.github/workflows/eod_market_sync.yml) actually wrote a new snapshot. [Run Ledger](docs/run-ledger.md) checks the saved Nifty row against the expected session. It does not independently fetch the official price.
+3. Check the [published page health](https://india-macro-terminal.onrender.com/api/health/pages). If the observed session is earlier than the expected session, the site is still serving the last saved close. An HTTP 200 or a green job alone is not proof that today's data reached Home.
+
+The economy archive's verification rules and known gaps are documented in [Flagship foundation](docs/flagship-foundation.md).
 
 ## What is in the application
 
@@ -53,7 +57,7 @@ The browser routes are declared in [`frontend/src/App.jsx`](frontend/src/App.jsx
 | --- | --- |
 | `src/` | FastAPI application and backend engines |
 | `frontend/` | React application, Vite configuration, and static assets |
-| `frontend/public/data/` | Static JSON snapshots used by selected frontend fallbacks |
+| `frontend/public/data/` | Saved releases, benchmark closes, and sector observations |
 | `data/` | Backend data files |
 | `tests/` | Python backend tests |
 | [`scripts/sync_eod_data.py`](scripts/sync_eod_data.py) | End-of-day dataset synchronization script |
