@@ -2,12 +2,18 @@
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, .34fr); gap: clamp(15px, 3vw, 34px);
   align-items: start;
 }
-.sector-counts { padding: 0 0 8px; color: var(--text-secondary); font-size: 13px; }
+.sector-session-brief {
+  display: grid; gap: 4px; margin-bottom: 12px; padding: 11px 0;
+  border-bottom: 1px solid var(--research-line); font-size: 13px; color: var(--text-secondary);
+}
+.sector-session-brief strong { color: var(--text-primary); }
+.sector-session-brief a { text-decoration: underline; text-underline-offset: 2px; }
 .sector-row {
-  display: grid; grid-template-columns: minmax(66px, 106px) minmax(0, 1fr) minmax(68px, 82px);
+  display: grid; grid-template-columns: minmax(65px, 100px) minmax(0, 1fr) minmax(63px, 76px) minmax(62px, 74px);
   gap: 10px; align-items: center; width: 100%; text-align: left;
 }
-.sector-row > :last-child { text-align: right; }
+.sector-row > :nth-child(3), .sector-row > :last-child { text-align: right; }
+.sector-relative { font: 12px/1.3 var(--mono); white-space: nowrap; color: var(--text-secondary); }
 .sector-row-labels { padding: 8px; color: var(--text-secondary); font-size: 11px; }
 .sector-axis { display: flex; justify-content: space-between; font-family: var(--mono); }
 .sector-list { list-style: none; padding: 0; margin: 0; }
@@ -29,7 +35,8 @@
 @media (max-width: 650px) {
   .sector-desk { grid-template-columns: minmax(0, 1fr); }
   .sector-reading { padding: 11px 0 0; border-left: 0; border-top: 1px solid var(--research-line); }
-  .sector-row { grid-template-columns: minmax(68px, .64fr) minmax(0, 1fr) 63px; gap: 7px; }
+  .sector-row { grid-template-columns: minmax(62px, 1fr) 66px 66px; gap: 7px; }
+  .sector-axis, .sector-track { display: none; }
 }
 
 .sector-list button:hover { background: var(--research-tint); }
@@ -46,3 +53,16 @@
 }
 .sector-reading h3 { color: var(--research-ink); }
 .sector-reading .research-facts > div { border-bottom-color: var(--research-line-color); }
+
+.sector-history-note { margin-bottom: 12px; color: var(--text-secondary); font-size: 13px; }
+.sector-history-scroll { overflow-x: auto; }
+.sector-history table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+.sector-history th, .sector-history td { padding: 10px clamp(7px, 1.5vw, 16px); border-bottom: 1px solid var(--research-line); }
+.sector-history thead th { color: var(--text-secondary); background: var(--research-tint); font-weight: 550; }
+.sector-history tbody th { font-weight: 600; white-space: nowrap; }
+.sector-history td span { margin-left: 4px; font: 600 12px/1.35 var(--mono); white-space: nowrap; }
+.sector-history td:last-child { white-space: nowrap; }
+@media (max-width: 650px) {
+  .sector-history th, .sector-history td { padding: 8px 6px; font-size: 12px; }
+  .sector-history td span { display: block; margin: 2px 0 0; }
+}
