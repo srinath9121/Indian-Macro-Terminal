@@ -1,19 +1,28 @@
 import useSavedDataset from "../hooks/useSavedDataset";
 import ResearchState from "./ui/ResearchState";
-import { points, readBenchmarks, sessionDate, signed } from "../research/savedMarket.mjs";
+import { isSession, points, readBenchmarks, sessionDate, signed } from "../research/savedMarket.mjs";
 
 const benchmarks = [
   ["^NSEI", "Nifty 50"], ["^BSESN", "Sensex"],
   ["^NSEBANK", "Bank Nifty"], ["^INDIAVIX", "India VIX"],
 ];
 
+function readCloseHealth(payload) {
+  return payload?.pages?.home?.nifty_close ?? null;
+}
+
 export default function MarketBenchmarks() {
   const { status, data, retry } = useSavedDataset("/data/indices.json", readBenchmarks);
+  const health = useSavedDataset("/api/health/pages", readCloseHealth).data;
   const rows = benchmarks.flatMap(([symbol, name]) => {
     const row = data?.find(item => item.symbol === symbol);
     return row ? [{ ...row, name }] : [];
   });
   const sharedDate = rows.length && rows.every(row => row.session === rows[0].session) ? rows[0].session : null;
+
+  const stale = health?.status === "stale" && isSession(health.expected_on)
+    && rows.some(row => row.symbol === "^NSEI" && row.session === health.observed_on)
+    && health.observed_on < health.expected_on;
 
   return (
     <section id="market-context" aria-labelledby="benchmarks-title" className="research-section">
@@ -22,6 +31,9 @@ export default function MarketBenchmarks() {
         {sharedDate && <time dateTime={sharedDate}>{sessionDate(sharedDate)}</time>}
       </div>
       {rows.length ? <>
+        {stale && <p className="research-source" role="status">
+          The official close for {sessionDate(health.expected_on)} hasn’t been published here yet. Showing the last saved close.
+        </p>}
         <dl className="benchmark-strip">
           {rows.map(row => <div key={row.symbol} className="benchmark-reading">
             <dt>{row.name}</dt>

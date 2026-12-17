@@ -1,0 +1,52 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import Markets from "../Markets";
+import MarketBenchmarks from "../../components/MarketBenchmarks";
+
+vi.mock("../../components/layout/Layout", () => ({ default: ({ children }) => <main>{children}</main> }));
+afterEach(() => vi.unstubAllGlobals());
+
+function setup({ closed = false, official = "2026-12-15", value = 25900.6 } = {}) {
+  const row = { symbol: "^NSEI", kind: "daily_bar", source: "Yahoo Finance", price: 25659, observed_on: "2026-12-17" };
+  const responses = {
+    "/api/market/latest-quotes": { market_state: closed ? "closed" : "open", expected_close_session: "2026-12-17", quotes: [row] },
+    "/data/indices.json": {
+      verification: "official_close",
+      source: official === "2026-12-17"
+        ? "https://www.niftyindices.com/Daily_Snapshot/ind_close_all_17122026.csv"
+        : "https://www.niftyindices.com/Daily_Snapshot/ind_close_all_15122026.csv",
+      data: [{ symbol: "^NSEI", session: official, value, pChange: -0.03 }],
+    },
+    "/api/health/pages": { pages: { home: { nifty_close: { status: "stale", expected_on: "2026-12-17", observed_on: "2026-12-15" } } } },
+    "/data/sector-review.json": { version: 1, observations: [] },
+  };
+  vi.stubGlobal("fetch", vi.fn(async path => ({ ok: true, json: async () => responses[path] })));
+}
+
+it("keeps the Home close and labels its staleness instead of using a quote", async () => {
+  setup();
+  render(<MarketBenchmarks />);
+  expect(await screen.findByText(/hasn’t been published here yet/)).toBeInTheDocument();
+  expect(screen.getByText("25,900.6")).toBeInTheDocument();
+  expect(screen.queryByText("25,659")).not.toBeInTheDocument();
+});
+
+it("labels a provider bar with its session but does not invent a time or call it a close", async () => {
+  setup({ closed: true });
+  render(<MemoryRouter><Markets /></MemoryRouter>);
+  const section = within(screen.getByRole("region", { name: "Latest available quotes" }));
+  expect(await section.findByText("25,659")).toBeInTheDocument();
+  expect(section.getByText(/Quote time unavailable/)).toBeInTheDocument();
+  expect(section.getByText("17 Dec 2026")).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Official close" })).not.toBeInTheDocument();
+});
+
+it("shows the matching official close when the market is closed", async () => {
+  setup({ closed: true, official: "2026-12-17", value: 25660.25 });
+  render(<MemoryRouter><Markets /></MemoryRouter>);
+  const section = within(await screen.findByRole("region", { name: "Official close" }));
+  expect(section.getByText("25,660.25")).toBeInTheDocument();
+  expect(section.getByRole("link", { name: "official NSE closing report" })).toHaveAttribute("href", expect.stringContaining("17122026.csv"));
+  expect(screen.queryByText("25,659")).not.toBeInTheDocument();
+});

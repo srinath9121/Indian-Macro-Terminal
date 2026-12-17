@@ -29,6 +29,7 @@ import feedparser
 import threading
 from src.nse_fetcher import NSEMoversFetcher
 from scripts.run_ledger import expected_session
+from src.market_quotes import build_quote_view
 
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException
@@ -212,6 +213,8 @@ async def unified_sync_service():
                         "change":  round(ch,   2),
                         "pChange": round(ch / prev * 100, 2),
                         "is_up":   ch >= 0,
+                        "quote_source": "yahoo_daily",
+                        "observed_on": close.index[-1].date().isoformat(),
                     }
                 except Exception: continue
 
@@ -230,6 +233,7 @@ async def unified_sync_service():
                                 "change": ch,
                                 "pChange": float(item.get('percentChange', 0)),
                                 "is_up": ch >= 0,
+                                "quote_source": "nse_snapshot",
                             }
                             break
                 except Exception as e:
@@ -2600,6 +2604,11 @@ async def api_sectors():
 # These thin wrappers normalise the payload shape the
 # frontend expects without duplicating any fetch logic.
 # ─────────────────────────────────────────────────────
+
+@app.get("/api/market/latest-quotes")
+async def api_latest_market_quotes():
+    return build_quote_view(GLOBAL_STATE.get("market", {}), datetime.now(timezone.utc))
+
 
 @app.get("/api/market/overview")
 async def api_market_overview():
