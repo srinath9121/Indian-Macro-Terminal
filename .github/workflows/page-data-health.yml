@@ -3,7 +3,7 @@ name: Check published page data health
 on:
   schedule:
     - cron: '30 5 * * 1-5'   # 11:00 IST, during regular trading
-    - cron: '0 15 * * 1-5'   # 20:30 IST, after both scheduled market checks
+    - cron: '7 15 * * 1-5'   # 20:37 IST, after both scheduled market checks
   workflow_dispatch:
 
 permissions:
@@ -66,3 +66,18 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 7
+
+      - name: Detect a missing scheduled close run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          start=$(python -m scripts.close_schedule_watch)
+          if [[ -z "$start" ]]; then exit 0; fi
+          runs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/eod_market_sync.yml/runs" -f branch=main -f event=schedule -f created=">=$start" -F per_page=1 --jq '.total_count')
+          if [[ "$runs" == "0" ]]; then
+            echo "::error::No scheduled EOD Market Data Sync run appeared after the 16:00 IST close gate."
+            echo "No scheduled writer run was found after the close gate. See the EOD Market Data Sync history." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi

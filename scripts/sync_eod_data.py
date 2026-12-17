@@ -6,7 +6,9 @@ and serializes snapshots to frontend/public/data/*.json.
 Runs via GitHub Actions post-market (4:15 PM & 7:45 PM IST Mon-Fri).
 """
 
+import argparse
 import os
+import time
 import csv
 import math
 from decimal import Decimal, InvalidOperation
@@ -102,11 +104,20 @@ def fetch_indices_snapshot():
     if requests is None:
         raise RuntimeError("requests is required to fetch the official NSE closing report")
     source = f"https://www.niftyindices.com/Daily_Snapshot/ind_close_all_{session:%d%m%Y}.csv"
-    response = requests.get(source, timeout=20)
-    response.raise_for_status()
+    for attempt in range(1, 4):
+        try:
+            response = requests.get(source, timeout=20)
+            response.raise_for_status()
+            break
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout, requests.exceptions.HTTPError) as exc:
+            status = exc.response.status_code if getattr(exc, "response", None) is not None else None
+            if attempt == 3 or (status is not None and status not in (404, 429) and status < 500):
+                raise
+            logger.warning("NSE close report temporarily unavailable (attempt %s, HTTP %s)", attempt, status)
+            time.sleep(10 * attempt)
     data = parse_official_closes(response.text, session)
     fetched_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    return {
+    snapshot = {
         "data": data,
         "freshness": "EOD_SNAPSHOT",
         "verification": "official_close",
@@ -114,6 +125,11 @@ def fetch_indices_snapshot():
         "fetched_at": fetched_at,
         "timestamp": fetched_at,
     }
+    run_id = os.environ.get("GITHUB_RUN_ID")
+    run_attempt = os.environ.get("GITHUB_RUN_ATTEMPT")
+    if run_id and run_attempt:
+        snapshot["publication"] = {"run_id": run_id, "run_attempt": run_attempt}
+    return snapshot
 
 
 def fetch_sectors_snapshot() -> Dict[str, Any]:
@@ -209,14 +225,14 @@ def write_snapshot(filename, payload):
     os.replace(path + ".tmp", path)
 
 
-def main():
-    logger.info("Starting EOD Market Data Sync (UTC: %s)", NOW_ISO)
-
-    # Keep the official close independent of optional provider snapshots.
+def save_official_close():
+    logger.info("Starting official close sync (UTC: %s)", NOW_ISO)
     official = fetch_indices_snapshot()
     write_snapshot("indices.json", official)
     logger.info("Saved verified NSE benchmark close from %s", official["source"])
 
+
+def save_optional_snapshots():
     for filename, fetch in (
         ("sectors.json", fetch_sectors_snapshot),
         ("movers.json", fetch_movers_snapshot),
@@ -228,6 +244,16 @@ def main():
 
     write_snapshot("fii-dii.json", {"freshness": "UNAVAILABLE", "fii": {}, "dii": {}})
     logger.info("EOD Market Data Sync completed.")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--stage", choices=("official", "optional", "all"), default="all")
+    args = parser.parse_args(argv)
+    if args.stage in ("official", "all"):
+        save_official_close()
+    if args.stage in ("optional", "all"):
+        save_optional_snapshots()
 
 
 if __name__ == "__main__":

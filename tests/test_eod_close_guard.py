@@ -36,10 +36,12 @@ class OfficialCloseGuardTests(unittest.TestCase):
         provider.get.return_value.text = REPORT
         instant = datetime.datetime(2026, 12, 15, 16, 15, tzinfo=sync.IST)
         with patch.object(sync, "NOW", instant), patch.object(sync, "requests", provider), \
+             patch.dict(sync.os.environ, {"GITHUB_RUN_ID": "42", "GITHUB_RUN_ATTEMPT": "2"}), \
              patch.object(sync.datetime, "datetime", wraps=datetime.datetime) as clock:
             clock.now.return_value = instant.astimezone(datetime.UTC)
             snapshot = sync.fetch_indices_snapshot()
         self.assertEqual(snapshot["verification"], "official_close")
+        self.assertEqual(snapshot["publication"], {"run_id": "42", "run_attempt": "2"})
         self.assertTrue(snapshot["source"].endswith("_15122026.csv"))
         self.assertEqual(snapshot["data"][0]["value"], 25001.25)
         self.assertEqual({row["session"] for row in snapshot["data"]}, {SESSION.isoformat()})
@@ -64,7 +66,7 @@ class OfficialCloseGuardTests(unittest.TestCase):
                  patch.object(sync, "fetch_indices_snapshot", return_value=official), \
                  patch.object(sync, "fetch_sectors_snapshot", side_effect=RuntimeError("no sectors")), \
                  patch.object(sync, "fetch_movers_snapshot", side_effect=RuntimeError("no movers")):
-                sync.main()
+                sync.main([])
             self.assertEqual(json.loads((root / "indices.json").read_text(encoding="utf-8")), official)
             self.assertEqual(json.loads((root / "sectors.json").read_text(encoding="utf-8")), {"prior": True})
             self.assertFalse((root / "movers.json").exists())
@@ -77,6 +79,38 @@ class OfficialCloseGuardTests(unittest.TestCase):
                  patch.object(sync, "fetch_indices_snapshot", side_effect=ValueError("missing index")), \
                  patch.object(sync, "fetch_sectors_snapshot") as optional:
                 with self.assertRaisesRegex(ValueError, "missing index"):
-                    sync.main()
+                    sync.main([])
                 optional.assert_not_called()
             self.assertEqual(path.read_text(encoding="utf-8"), '{"prior":true}')
+
+    def test_official_stage_does_not_run_optional_code(self):
+        with patch.object(sync, "save_official_close") as official, \
+             patch.object(sync, "save_optional_snapshots") as optional:
+            sync.main(["--stage", "official"])
+        official.assert_called_once_with()
+        optional.assert_not_called()
+
+    def test_transient_exchange_failure_retries(self):
+        class ConnectionError(Exception):
+            pass
+
+        class Timeout(Exception):
+            pass
+
+        class HTTPError(Exception):
+            pass
+
+        provider = Mock()
+        provider.exceptions.ConnectionError = ConnectionError
+        provider.exceptions.Timeout = Timeout
+        provider.exceptions.HTTPError = HTTPError
+        response = Mock()
+        response.text = REPORT
+        provider.get.side_effect = [Timeout(), response]
+        instant = datetime.datetime(2026, 12, 15, 16, 15, tzinfo=sync.IST)
+        with patch.object(sync, "NOW", instant), patch.object(sync, "requests", provider), \
+             patch.object(sync.time, "sleep") as sleep:
+            snapshot = sync.fetch_indices_snapshot()
+        self.assertEqual(snapshot["data"][0]["value"], 25001.25)
+        self.assertEqual(provider.get.call_count, 2)
+        sleep.assert_called_once_with(10)

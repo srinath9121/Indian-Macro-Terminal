@@ -50,6 +50,10 @@ def audit(snapshot, expected, as_of):
         "expected_session": expected.isoformat() if expected else None,
         "observed_session": None,
         "saved_at": None,
+        "close": None,
+        "verification": None,
+        "source": None,
+        "publication": None,
     }
 
     def outcome(status, detail):
@@ -64,6 +68,15 @@ def audit(snapshot, expected, as_of):
 
     if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
         return outcome("invalid", "Snapshot needs a data array.")
+
+    receipt["verification"] = payload.get("verification")
+    receipt["source"] = payload.get("source")
+    publication = payload.get("publication")
+    if isinstance(publication, dict):
+        receipt["publication"] = {
+            "run_id": publication.get("run_id"),
+            "run_attempt": publication.get("run_attempt"),
+        }
 
     rows = [row for row in payload["data"]
             if isinstance(row, dict) and row.get("symbol") == SYMBOL]
@@ -82,6 +95,7 @@ def audit(snapshot, expected, as_of):
     value = row.get("value")
     if type(value) not in (float, int) or value <= 0 or (isinstance(value, float) and not math.isfinite(value)):
         return outcome("invalid", "Nifty 50 close must be a finite, positive number.")
+    receipt["close"] = value
     if expected is None:
         return outcome("unverified_calendar", "No verified trading calendar covers this check.")
     if observed < expected:
@@ -91,6 +105,25 @@ def audit(snapshot, expected, as_of):
     return outcome("fresh", "The Nifty 50 row matches the expected session date.")
 
 
+def publication_status(receipt, as_of, conclusion, run_id, run_attempt):
+    """Distinguish a valid saved file from a new publication by a specific run."""
+    if conclusion != "success":
+        return "upstream_not_successful"
+    if receipt["status"] != "fresh":
+        return "snapshot_not_fresh"
+    if not run_id or not run_attempt:
+        return "missing_run_identity"
+    if receipt["publication"] != {"run_id": run_id, "run_attempt": run_attempt}:
+        return "run_not_matched"
+    session = parse_date(receipt["observed_session"])
+    expected_source = f"https://www.niftyindices.com/Daily_Snapshot/ind_close_all_{session:%d%m%Y}.csv"
+    if receipt["verification"] != "official_close" or receipt["source"] != expected_source:
+        return "unverified_source"
+    if parse_time(receipt["saved_at"]) < as_of:
+        return "snapshot_predates_run"
+    return "published_by_run"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, default=SNAPSHOT)
@@ -98,10 +131,28 @@ def main():
                         help="Set an independently verified session for a manual replay.")
     parser.add_argument("--as-of", type=parse_time,
                         help="Compare as of this ISO timestamp, with timezone.")
+    parser.add_argument("--snapshot-commit", help="Git commit that supplied the snapshot.")
+    parser.add_argument("--sync-conclusion", help="Conclusion of the triggering market sync.")
+    parser.add_argument("--sync-run-id", help="GitHub run ID of the triggering market sync.")
+    parser.add_argument("--sync-run-attempt", help="GitHub attempt of the triggering market sync.")
     args = parser.parse_args()
     as_of = args.as_of or datetime.now(UTC)
     expected = args.expected_session or expected_session(as_of)
     receipt = audit(args.snapshot, expected, as_of)
+    if args.snapshot_commit:
+        receipt["snapshot_commit"] = args.snapshot_commit
+    if args.sync_conclusion is not None:
+        receipt["sync_conclusion"] = args.sync_conclusion
+        receipt["sync_run_id"] = args.sync_run_id
+        receipt["sync_run_attempt"] = args.sync_run_attempt
+        receipt["publication_status"] = publication_status(
+            receipt, as_of, args.sync_conclusion, args.sync_run_id, args.sync_run_attempt,
+        )
+        if receipt["publication_status"] == "published_by_run" and not args.snapshot_commit:
+            receipt["publication_status"] = "missing_data_commit"
+        print(json.dumps(receipt, indent=2))
+        return 0 if receipt["publication_status"] == "published_by_run" else 3
+
     print(json.dumps(receipt, indent=2))
     return {"fresh": 0, "unverified_calendar": 2}.get(receipt["status"], 1)
 

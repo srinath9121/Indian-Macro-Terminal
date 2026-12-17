@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.run_ledger import audit, expected_session
+from scripts.run_ledger import audit, expected_session, publication_status
 
 FRIDAY = date(2026, 12, 11)
 SATURDAY = datetime(2026, 12, 12, 13, 0, tzinfo=UTC)
@@ -78,6 +78,64 @@ class RunLedgerTests(unittest.TestCase):
         for value in (None, False, -1, "not-measured", float("nan"), float("inf")):
             with self.subTest(value=value):
                 self.assertEqual(self.check_row(value=value)["status"], "invalid")
+
+    def test_workflow_receipt_requires_current_run_identity_and_official_source(self):
+        as_of = datetime(2026, 12, 11, 11, 0, tzinfo=UTC)
+        row = self.check_row()
+        row.update(
+            publication={"run_id": "42", "run_attempt": "2"},
+            verification="official_close",
+            source="https://www.niftyindices.com/Daily_Snapshot/ind_close_all_11122026.csv",
+        )
+        for args, changes, status in [
+            (("success", "42", "2"), {}, "published_by_run"),
+            (("success", "42", "1"), {}, "run_not_matched"),
+            (("success", "43", "2"), {}, "run_not_matched"),
+            (("success", "42", "2"), {"publication": None}, "run_not_matched"),
+            (("success", "", "2"), {}, "missing_run_identity"),
+            (("success", "42", "2"), {"status": "unverified_calendar"}, "snapshot_not_fresh"),
+            (("success", "42", "2"), {"status": "stale"}, "snapshot_not_fresh"),
+            (("success", "42", "2"), {"source": "https://example.test/close.csv"}, "unverified_source"),
+            (("success", "42", "2"), {"saved_at": "2026-12-11T10:59:59+00:00"}, "snapshot_predates_run"),
+            (("failure", "42", "2"), {}, "upstream_not_successful"),
+            (("cancelled", "42", "2"), {}, "upstream_not_successful"),
+        ]:
+            with self.subTest(args=args, changes=changes):
+                self.assertEqual(publication_status({**row, **changes}, as_of, *args), status)
+
+    def test_publication_cli_requires_commit_and_reports_price(self):
+        self.path.write_text(json.dumps({
+            "timestamp": SAVED,
+            "data": [{"symbol": "^NSEI", "session": "2026-12-11", "value": 25921.8}],
+            "publication": {"run_id": "42", "run_attempt": "2"},
+            "verification": "official_close",
+            "source": "https://www.niftyindices.com/Daily_Snapshot/ind_close_all_11122026.csv",
+        }), encoding="utf8")
+        cmd = [sys.executable, "-m", "scripts.run_ledger", "--snapshot", str(self.path),
+               "--as-of", "2026-12-11T11:00:00+00:00", "--sync-conclusion", "success",
+               "--sync-run-id", "42", "--sync-run-attempt", "2"]
+        without = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        self.assertEqual(without.returncode, 3)
+        self.assertEqual(json.loads(without.stdout)["publication_status"], "missing_data_commit")
+        with_commit = subprocess.run(cmd + ["--snapshot-commit", "a" * 40],
+                                     capture_output=True, text=True, check=False)
+        self.assertEqual(with_commit.returncode, 0)
+        receipt = json.loads(with_commit.stdout)
+        self.assertEqual(receipt["close"], 25921.8)
+        self.assertEqual(receipt["snapshot_commit"], "a" * 40)
+
+    def test_failed_sync_can_have_a_fresh_file_without_publishing(self):
+        self.check_row()
+        run = subprocess.run(
+            [sys.executable, "-m", "scripts.run_ledger", "--snapshot", str(self.path),
+             "--expected-session", FRIDAY.isoformat(), "--sync-conclusion", "failure",
+             "--sync-run-id", "42", "--sync-run-attempt", "1"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(run.returncode, 3, run.stderr)
+        receipt = json.loads(run.stdout)
+        self.assertEqual(receipt["status"], "fresh")
+        self.assertEqual(receipt["publication_status"], "upstream_not_successful")
 
     def test_cli_fails_for_stale_data_and_still_prints_receipt(self):
         self.check_row("2026-12-10")

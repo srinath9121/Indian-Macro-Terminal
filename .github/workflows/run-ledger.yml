@@ -4,9 +4,12 @@ on:
   pull_request:
     paths:
       - '.github/workflows/run-ledger.yml'
+      - '.github/workflows/eod_market_sync.yml'
       - 'scripts/run_ledger.py'
       - 'scripts/sector_review.py'
       - 'tests/test_run_ledger.py'
+      - 'scripts/sync_eod_data.py'
+      - 'tests/test_eod_close_guard.py'
   workflow_run:
     workflows: [EOD Market Data Sync]
     types: [completed]
@@ -29,26 +32,49 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - name: Test the verifier
-        run: python -m unittest discover -s tests -p test_run_ledger.py
+        run: |
+          python -m unittest discover -s tests -p test_run_ledger.py
+          python -m unittest discover -s tests -p test_eod_close_guard.py
+          python -m unittest discover -s tests -p test_close_schedule_watch.py
       - name: Check Nifty 50 snapshot and write receipt
         shell: bash
         env:
           EXPECTED_SESSION: ${{ inputs.expected_session }}
           AS_OF: ${{ github.event.workflow_run.run_started_at }}
           SYNC_RESULT: ${{ github.event.workflow_run.conclusion }}
+          SYNC_RUN_ID: ${{ github.event.workflow_run.id }}
+          SYNC_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           SYNC_URL: ${{ github.event.workflow_run.html_url }}
         run: |
           args=()
           if [[ -n "$EXPECTED_SESSION" ]]; then args+=(--expected-session "$EXPECTED_SESSION"); fi
           if [[ -n "$AS_OF" ]]; then args+=(--as-of "$AS_OF"); fi
+          path=frontend/public/data/indices.json
+          snapshot_sha=$(git rev-parse HEAD)
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_run" ]]; then
+            args+=(--sync-conclusion "$SYNC_RESULT" --sync-run-id "$SYNC_RUN_ID" --sync-run-attempt "$SYNC_RUN_ATTEMPT")
+            data_commit=""
+            if [[ "$SYNC_RUN_ID" =~ ^[0-9]+$ && "$SYNC_RUN_ATTEMPT" =~ ^[0-9]+$ ]]; then
+              data_commit=$(git log -1 --grep="^Market sync run $SYNC_RUN_ID attempt $SYNC_RUN_ATTEMPT$" --format=%H -- "$path")
+            fi
+            if [[ -n "$data_commit" ]]; then
+              snapshot=$(mktemp)
+              trap 'rm -f "$snapshot"' EXIT
+              git show "$data_commit:$path" > "$snapshot"
+              args+=(--snapshot "$snapshot" --snapshot-commit "$data_commit")
+              snapshot_sha="$data_commit"
+            fi
+          fi
 
           {
             echo "## Nifty 50 snapshot receipt"
-            echo "Snapshot checked: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/frontend/public/data/indices.json"
+            echo "Snapshot checked: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/${snapshot_sha}/$path"
             if [[ -n "$SYNC_URL" ]]; then echo "Upstream sync: [$SYNC_RESULT]($SYNC_URL)"; fi
             echo '~~~json'
           } >> "$GITHUB_STEP_SUMMARY"
@@ -60,6 +86,9 @@ jobs:
             echo "::warning::Run Ledger could not verify a trading calendar. See the run summary."
           elif [[ "$result" -eq 1 && "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             echo "::warning::The pull request snapshot did not pass the data check. See the run summary."
+          elif [[ "$result" -eq 3 ]]; then
+            echo "::error::No official Nifty close proven for this sync. Check publication_status separately from the saved-file status."
+            exit "$result"
           elif [[ "$result" -ne 0 ]]; then
             exit "$result"
           fi
