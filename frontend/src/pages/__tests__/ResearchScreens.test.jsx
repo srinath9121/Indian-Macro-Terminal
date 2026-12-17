@@ -22,6 +22,19 @@ const ledger = {
 const view = component => render(<MemoryRouter>{component}</MemoryRouter>);
 
 describe("Research screens", () => {
+  it("shows both historical return periods, values and expandable original sources on Macro", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ schemaVersion: 1, checkedOn: "2026-12-13", releases: [] }) })));
+    view(<Macro />);
+    const chart = within(screen.getByRole("figure", { name: "Change between closing prices" }));
+    for (const label of ["Decision day", "Next five trading days"]) expect(chart.getByRole("heading", { name: label })).toBeInTheDocument();
+    for (const value of ["−0.44%", "−0.18%", "−2.11%", "−2.68%"]) expect(chart.getByText(value)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See the market reaction" })).toHaveAttribute("href", "/macro#policy-replay");
+    fireEvent.click(screen.getByText("Sources & calculation"));
+    expect(screen.getAllByRole("link", { name: /NSE closing file/ })).toHaveLength(3);
+    expect(screen.getByRole("link", { name: "RBI policy statement" })).toHaveAttribute("href", expect.stringContaining("59694"));
+    await screen.findByText(/No verified prices releases/);
+  });
+
   it("uses the latest observed session and ignores invalid dates or earlier duplicates", () => {
     const session = latestSectorSession(readSectorRows(ledger));
     expect(session.session).toBe("2026-12-10");

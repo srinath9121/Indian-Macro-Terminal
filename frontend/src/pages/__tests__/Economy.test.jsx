@@ -55,7 +55,7 @@ describe("Verified economy releases", () => {
     expect(movement(...seriesAt(releaseHistory(fixture, "2026-12-13"), "cpi").slice(-2).reverse())).toBe(0.55);
   });
 
-  it("shows a sourced Home brief and keeps the historic replay", async () => {
+  it("shows a sourced Home brief with a compact link to the replay", async () => {
     view(Home);
     expect(await screen.findByRole("heading", { name: "Retail inflation rose to 6.17% in Nov 2026" })).toBeInTheDocument();
     expect(screen.getByText("6.00%")).toBeInTheDocument();
@@ -65,7 +65,8 @@ describe("Verified economy releases", () => {
     expect(calendar.getByRole("link", { name: "February MPC meeting" })).toHaveAttribute("href", expect.stringContaining("64116"));
     expect(calendar.getByRole("link", { name: "Q3 GDP release" })).toHaveAttribute("href", expect.stringContaining("2343758"));
     expect(screen.getByRole("link", { name: /MoSPI · November 2026 CPI release/ })).toHaveAttribute("href", expect.stringContaining("2349348"));
-    expect(screen.getByRole("heading", { name: "Bank Nifty fell more on rate-cut day" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /See an RBI rate-cut example/ })).toHaveAttribute("href", "/macro#policy-replay");
+    expect(screen.queryByRole("figure", { name: "Change between closing prices" })).not.toBeInTheDocument();
   });
 
   it("uses the cutoff date when switching from the latest chart to a vintage", async () => {

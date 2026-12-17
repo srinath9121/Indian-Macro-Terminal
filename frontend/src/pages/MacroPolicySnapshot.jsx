@@ -73,7 +73,7 @@ export default function MacroPolicySnapshot() {
             <a href={indicator.href}>{indicator.source}</a>
             <time dateTime={indicator.date}>Published {indicator.published}</time>
           </div>
-          <Link to="/#policy-replay">See the market reaction on Home</Link>
+          <Link to="/macro#policy-replay">See the market reaction</Link>
         </aside>
       </div>
     </section>

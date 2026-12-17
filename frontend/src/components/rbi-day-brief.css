@@ -1,0 +1,40 @@
+
+.rbi-replay { scroll-margin-top: 95px; }
+.rbi-replay h2 { margin: 8px 0 6px; font-size: clamp(22px, 3vw, 34px); line-height: 1.17; letter-spacing: -.035em; }
+.rbi-replay > p { color: var(--text-secondary); font-size: 14px; line-height: 1.5; }
+.rbi-dot-chart { margin: 16px 0; border: 1px solid var(--research-line-color); padding: 14px clamp(12px, 2vw, 22px); background: var(--research-tint); }
+.rbi-dot-chart figcaption { color: var(--research-ink); font-size: 13px; font-weight: 650; }
+.rbi-dot-axis { position: relative; display: flex; justify-content: space-between; margin-top: 14px; color: var(--text-secondary); font: 11px/1.5 var(--mono); }
+.rbi-dot-axis span:nth-child(2) { position: absolute; left: var(--zero); transform: translateX(-50%); color: var(--text-primary); }
+.rbi-dot-row { border-top: 1px solid var(--research-line-color); padding: 8px 0 4px; }
+.rbi-dot-row h3 { margin: 0; font-size: 14px; font-weight: 650; }
+.rbi-dot-dates { margin: 1px 0 0; color: var(--text-secondary); font-size: 11px; }
+.rbi-dot-plot { position: relative; height: 66px; }
+.rbi-dot-plot::before { content: ""; position: absolute; left: var(--zero); inset-block: 20px; border-left: 1px dashed var(--text-secondary); }
+.rbi-dot-guide, .rbi-dot-connector { position: absolute; top: 50%; height: 1px; }
+.rbi-dot-guide { inset-inline: 0; background: var(--research-line-color); }
+.rbi-dot-connector { left: var(--from); width: calc(var(--to) - var(--from)); height: 2px; background: var(--text-muted); }
+.rbi-dot { position: absolute; top: 50%; left: var(--point); width: 10px; height: 10px; border: 1px solid var(--text-primary); transform: translate(-50%, -50%); border-radius: 50%; background: var(--research-focus); }
+.rbi-dot[data-series="market"] { border-radius: 0; transform: translate(-50%, -50%) rotate(45deg); background: var(--text-primary); width: 7px; height: 7px; }
+.rbi-dot-label { position: absolute; left: clamp(55px, var(--point), calc(100% - 55px)); transform: translateX(-50%); margin: 0; white-space: nowrap; color: var(--text-primary); font-size: 11px; }
+.rbi-dot-label[data-series="bank"] { top: 4px; }
+.rbi-dot-label[data-series="market"] { bottom: 4px; }
+.rbi-dot-label strong { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.rbi-replay__note { margin-bottom: 9px; }
+.desk-evidence__note { margin-top: 4px; font-size: 12px; color: var(--text-secondary); }
+.desk-evidence__sources { padding: 0; margin: 10px 0 0; list-style: none; }
+.desk-evidence__sources li {
+  display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 8px;
+  border-top: 1px solid var(--research-line); padding-block: 8px; font-size: 12px;
+}
+.desk-evidence__sources time { color: var(--text-secondary); }
+.desk-proof { border-top: 1px solid var(--research-line); }
+.desk-proof summary { cursor: pointer; min-height: 44px; display: flex; gap: 6px; align-items: center; justify-content: space-between; font-size: 13px; }
+.desk-proof summary::-webkit-details-marker { display: none; }
+.desk-proof[open] summary svg { transform: rotate(180deg); }
+.desk-proof summary:hover { color: var(--research-focus); }
+.desk-proof__rows { padding: 0; margin: 0; list-style: none; }
+.desk-proof__rows li { padding-block: 6px; border-top: 1px solid var(--research-line); font-size: 12px; }
+.desk-proof__prices > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; color: var(--text-secondary); }
+.desk-proof__prices dd { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.desk-proof__method { padding-block: 5px; color: var(--text-secondary); font-size: 12px; }

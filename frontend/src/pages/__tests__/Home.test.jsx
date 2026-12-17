@@ -24,24 +24,19 @@ describe("Dated Home research", () => {
     }));
   });
 
-  it("shows dated closing returns with links to the original releases", async () => {
+  it("shows the dated live-page snapshot and links to the historical replay", async () => {
     renderHome();
-    expect(screen.getByRole("heading", { name: "Bank Nifty fell more on rate-cut day" })).toBeInTheDocument();
-    expect(screen.getByText("-0.26 pp")).toBeInTheDocument();
-    expect(screen.getByText("+0.56 pp")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /NSE closing file/ })).toHaveLength(3);
-    expect(screen.getByRole("link", { name: "RBI policy statement" })).toHaveAttribute("href", expect.stringContaining("prid=59694"));
-    fireEvent.click(screen.getByText("Prices and calculation"));
-    expect(screen.getByText(/ending close/)).toBeVisible();
+    expect(screen.getByRole("link", { name: /See an RBI rate-cut example/ })).toHaveAttribute("href", "/macro#policy-replay");
+    expect(screen.queryByRole("figure", { name: "Change between closing prices" })).not.toBeInTheDocument();
     expect(await screen.findByText("25,719.45")).toBeInTheDocument();
     expect(screen.getByText("10 Dec 2026")).toBeInTheDocument();
   });
 
-  it("keeps the RBI replay visible when saved benchmark data cannot load", async () => {
+  it("keeps the RBI replay link visible when saved benchmark data cannot load", async () => {
     indicesReplies.push(new Error("offline"));
     renderHome();
     expect(await screen.findByText("Could not load benchmark closes.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Bank Nifty fell more on rate-cut day" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /See an RBI rate-cut example/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("25,719.45")).toBeInTheDocument();
   });
