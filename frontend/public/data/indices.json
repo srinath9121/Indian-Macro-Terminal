@@ -3,31 +3,31 @@
     {
       "name": "NIFTY 50",
       "symbol": "^NSEI",
-      "session": "2026-12-15",
-      "value": 25900.6,
-      "change": -30.9,
-      "pChange": -0.12
+      "session": "2026-12-17",
+      "value": 25660.25,
+      "change": -6.45,
+      "pChange": -0.03
     },
     {
       "name": "NIFTY BANK",
       "symbol": "^NSEBANK",
-      "session": "2026-12-15",
-      "value": 64081.75,
-      "change": -309.9,
-      "pChange": -0.48
+      "session": "2026-12-17",
+      "value": 63579.75,
+      "change": 328.8,
+      "pChange": 0.52
     },
     {
       "name": "INDIA VIX",
       "symbol": "^INDIAVIX",
-      "session": "2026-12-15",
-      "value": 14.25,
-      "change": -0.72,
-      "pChange": -4.83
+      "session": "2026-12-17",
+      "value": 14.16,
+      "change": -0.42,
+      "pChange": -2.85
     }
   ],
   "freshness": "EOD_SNAPSHOT",
   "verification": "official_close",
-  "source": "https://www.niftyindices.com/Daily_Snapshot/ind_close_all_15122026.csv",
-  "fetched_at": "2026-12-15T13:21:19.171Z",
-  "timestamp": "2026-12-15T13:21:19.171Z"
+  "source": "https://www.niftyindices.com/Daily_Snapshot/ind_close_all_17122026.csv",
+  "fetched_at": "2026-12-17T17:06:20.238Z",
+  "timestamp": "2026-12-17T17:06:20.238Z"
 }
