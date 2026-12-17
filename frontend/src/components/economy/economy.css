@@ -73,7 +73,6 @@
   .econ-lead, .econ-lab { grid-template-columns: minmax(0, 1fr); }
   .econ-evidence { border-inline-start: 0; border-block-start: 2px solid var(--evidence-line); }
   .econ-kpi { padding-inline: 9px; }
-  .econ-plot .econ-svg-label { font-size: 17px; }
   .econ-kpi dt a { min-height: 42px; }
   .econ-kpi dd { font-size: 11px; }
 }
@@ -87,3 +86,7 @@
 .econ-release-calendar li { display: grid; gap: 1px; min-width: 0; }
 .econ-release-calendar a { font-size: 13px; font-weight: 600; }
 .econ-release-calendar small { color: var(--text-secondary); font-size: 11px; line-height: 1.35; }
+
+.econ-chart-note { font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
+.econ-bar { fill: var(--econ-series); }
+.econ-point-value { font-weight: 650; }

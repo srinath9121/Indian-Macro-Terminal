@@ -17,6 +17,25 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Verified economy releases", () => {
+  it("renders source archive values in all three charts and keeps the correct scale", async () => {
+    view(Macro);
+    const prices = await screen.findByRole("img", { name: /Retail inflation and Food inflation/ });
+    expect(prices.querySelectorAll('circle')).toHaveLength(10);
+    expect(prices.querySelector('[data-period="2026-11-30"][data-value="9.04"]')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Growth" }));
+    const growth = screen.getByRole("img", { name: /Real GDP growth, % YoY/ });
+    expect(growth.querySelectorAll(".econ-bar")).toHaveLength(2);
+    expect(growth.querySelector(".econ-bar").getAttribute("height")).not.toBe("0");
+    expect(growth).toHaveTextContent("7.9%");
+    fireEvent.click(screen.getByRole("button", { name: "Rates" }));
+    const rates = screen.getByRole("img", { name: /RBI repo rate, %/ });
+    expect(rates).toHaveTextContent("5.25%");
+    expect(rates).toHaveTextContent("5.50%");
+    expect(rates).toHaveTextContent("6.00%");
+    expect(rates.querySelector("path").getAttribute("d")).toMatch(/ H .* V .* H .* V /);
+    expect(rates.closest("figure").querySelector(".econ-chart-note")).toHaveTextContent(/Zoomed rate axis/);
+  });
+
   it("retains original and revised readings for the same month without hindsight", () => {
     const data = readEconomyReleases(fixture);
     const reading = date => seriesAt(releaseHistory(data, date), "cpi").find(row => row.period === "2026-08-31");

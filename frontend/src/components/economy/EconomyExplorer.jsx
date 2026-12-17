@@ -3,11 +3,11 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Download } from "lucide-react";
 import useSavedDataset from "../../hooks/useSavedDataset";
 import ResearchState from "../ui/ResearchState";
+import EconomyPlot from "./EconomyPlot";
 import { ECONOMY_PATH, PANELS, SERIES, STATUS, formatDay, formatValue, isDay, readEconomyReleases, releaseHistory, seriesAt, toCsv, todayInIndia } from "../../research/economyReleases.mjs";
 import "./economy.css";
 
 const COLOURS = ["#225d50", "#775382"];
-const DAY = 86400000;
 const maxPoints = 12;
 
 function save(content, mime, filename) {
@@ -17,58 +17,6 @@ function save(content, mime, filename) {
   anchor.download = filename;
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function Geometry({ sets, activePeriod, unit, chartRef }) {
-  const series = sets.map(group => ({ ...group, rows: group.rows.slice(-maxPoints) })).filter(group => group.rows.length);
-  const rows = series.flatMap(group => group.rows);
-  if (!rows.length) return null;
-
-  const values = rows.map(r => r.value);
-  const step = Math.max(1, Math.ceil((Math.max(0, ...values) - Math.min(0, ...values)) / 5));
-  const high = Math.max(step, Math.ceil(Math.max(...values) / step) * step);
-  const low = Math.min(0, Math.floor(Math.min(...values) / step) * step);
-  const periods = [...new Map(rows.map(row => [row.period, row.label])).entries()].sort(([a], [b]) => a.localeCompare(b));
-  const dates = periods.map(([date]) => Date.parse(date) / DAY);
-  const start = dates[0];
-  const end = dates.at(-1);
-  const x = date => start === end ? 300 : 54 + (Date.parse(date) / DAY - start) * 501 / (end - start);
-  const y = value => 175 - 133 * (value - low) / (high - low);
-  const ticks = Array.from({ length: (high - low) / step + 1 }, (_, i) => low + i * step);
-  const xLabels = periods.filter((_, i) => periods.length <= 5 || i === 0 || i === periods.length - 1 || i % Math.ceil(periods.length / 4) === 0);
-  return (
-    <svg ref={chartRef} className="econ-plot" viewBox="0 0 600 230" role="img"
-      xmlns="http://www.w3.org/2000/svg" aria-label={series.map(s => SERIES[s.id].label).join(" and ") + ", " + unit}
-      fontFamily="system-ui, sans-serif">
-      <title>{series.map(s => SERIES[s.id].label).join(" and ") + " — India"}</title>
-      <rect className="econ-plot-bg" x="0" y="0" width="600" height="230" fill="#ffffff" />
-      <text className="econ-svg-label" x="54" y="26" fill="#46514a" fontSize="13">{unit}</text>
-      {ticks.map(v => <g key={v}>
-        <line className="econ-gridline" x1="54" x2="555" y1={y(v)} y2={y(v)} stroke="#cfdbd4" strokeWidth={v === 0 ? 2 : 1} />
-        <text className="econ-svg-label" x="45" y={y(v) + 4} fill="#46514a" fontSize="13" textAnchor="end">{v}%</text>
-      </g>)}
-      {activePeriod && <line className="econ-gridline" x1={x(activePeriod)} x2={x(activePeriod)} y1="38" y2="176" stroke="#cfdbd4" strokeDasharray="4 4" />}
-      {xLabels.map(([date, label], i) => (
-        <text className="econ-svg-label" x={x(date)} y="197" fill="#46514a" fontSize="12" key={date}
-          textAnchor={xLabels.length === 1 ? "middle" : i === 0 ? "start" : i === xLabels.length - 1 ? "end" : "middle"}>{label}</text>
-      ))}
-      {series.map(({ id, rows: group, colour, alt }, i) => {
-        const path = group.map((r, index) => {
-          const point = x(r.period) + " " + y(r.value);
-          return index === 0 ? "M " + point : id === "repo" ? "H " + x(r.period) + " V " + y(r.value) : "L " + point;
-        }).join(" ");
-        return <g key={id}>
-          <path className={"econ-series " + (alt ? "econ-series-alt" : "")} d={path} fill="none" stroke={colour} strokeWidth="2.5" strokeDasharray={alt ? "6 4" : undefined} />
-          {group.map(r => <circle className={"econ-series " + (alt ? "econ-series-alt" : "")} key={r.period} cx={x(r.period)} cy={y(r.value)}
-            r={r.period === activePeriod ? "5" : "3"} stroke={colour} fill="#fff" strokeWidth="2">
-            <title>{r.label + ": " + formatValue(id, r.value)}</title>
-          </circle>)}
-          <text className="econ-svg-label" x={54 + i * 165} y="220" fontSize="12" fill="#46514a">{SERIES[id].label}</text>
-          <line className={"econ-series " + (alt ? "econ-series-alt" : "")} x1={34 + i * 165} x2={48 + i * 165} y1="216" y2="216" stroke={colour} strokeWidth="2.5" strokeDasharray={alt ? "4 3" : undefined} />
-        </g>;
-      })}
-    </svg>
-  );
 }
 
 function DataTable({ rows }) {
@@ -89,7 +37,8 @@ function Comparison({ history, panel, asOf }) {
   const [chosenPeriod, setChosenPeriod] = useState("");
   const activeIds = PANELS[panel].series.filter(id => id !== "food" || showFood);
   const sets = activeIds.map((id, i) => ({ id, rows: seriesAt(history, id), colour: COLOURS[i], alt: i > 0 }));
-  const plotted = sets.flatMap(group => group.rows.slice(-maxPoints));
+  const visibleSets = sets.map(group => ({ ...group, rows: group.rows.slice(-maxPoints) }));
+  const plotted = visibleSets.flatMap(group => group.rows);
   const rows = sets.flatMap(group => group.rows).sort((a, b) => b.period.localeCompare(a.period) || activeIds.indexOf(a.series) - activeIds.indexOf(b.series));
   const options = [...new Map(plotted.map(r => [r.period, r.label])).entries()].sort(([a], [b]) => b.localeCompare(a));
   const activePeriod = options.some(([date]) => chosenPeriod === date) ? chosenPeriod : options[0]?.[0];
@@ -103,17 +52,17 @@ function Comparison({ history, panel, asOf }) {
     const copy = chartRef.current.cloneNode(true);
     // XMLSerializer writes the namespace from the SVG node itself.
     copy.removeAttribute("xmlns");
-    copy.setAttribute("width", "1200");
-    copy.setAttribute("height", "460");
+    const [, , width, height] = copy.getAttribute("viewBox").split(" ").map(Number);
+    copy.setAttribute("width", String(width * 2));
+    copy.setAttribute("height", String(height * 2));
     const title = copy.querySelector("title");
     title.textContent += " | Indian Macro | As known on " + asOf + " (IST)";
-    const metadata = document.createElementNS("http://www.w3.org/2000/svg", "desc");
-    metadata.textContent = "Sources: " + [...new Set(plotted.map(row => row.release.url))].join(" | ");
-    copy.insertBefore(metadata, title.nextSibling);
+    const metadata = copy.querySelector("desc");
+    metadata.textContent += " Sources: " + [...new Set(plotted.map(row => row.release.url))].join(" | ");
     const credit = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    credit.setAttribute("x", "555");
-    credit.setAttribute("y", "220");
-    credit.setAttribute("font-size", "10");
+    credit.setAttribute("x", String(width - 14));
+    credit.setAttribute("y", String(height - 3));
+    credit.setAttribute("font-size", "9");
     credit.setAttribute("fill", "#46514a");
     credit.setAttribute("text-anchor", "end");
     credit.textContent = "Indian Macro · As known " + asOf;
@@ -135,7 +84,7 @@ function Comparison({ history, panel, asOf }) {
           </label>
           {panel === "prices" && <label className="econ-check"><input type="checkbox" checked={showFood} onChange={e => setShowFood(e.target.checked)} /> Compare food inflation</label>}
         </div>
-        <Geometry sets={sets} activePeriod={activePeriod} unit={SERIES[activeIds[0]].unit} chartRef={chartRef} />
+        <EconomyPlot series={visibleSets} panel={panel} activePeriod={activePeriod} unit={SERIES[activeIds[0]].unit} chartRef={chartRef} />
         <div className="econ-actions">
           <button type="button" onClick={() => save(toCsv(rows, asOf), "text/csv;charset=utf-8", "indian-macro-" + panel + "-" + asOf + ".csv")}><Download size={14} aria-hidden="true" /> CSV</button>
           <button type="button" onClick={exportSvg}><Download size={14} aria-hidden="true" /> SVG</button>
