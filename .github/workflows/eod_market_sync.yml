@@ -32,7 +32,13 @@ jobs:
       - name: Install official close dependency
         run: python -m pip install requests
 
+      - name: Test close publishing rules
+        run: python -m unittest discover -s tests -p test_eod_close_guard.py
+
+      # This writer validates the exchange report before any data commit.
+      # Optional provider failures must never block official publication.
       - name: Fetch official NSE close
+        timeout-minutes: 5
         env:
           TRIGGER_EVENT: ${{ github.event_name }}
           TRIGGER_CRON: ${{ github.event.schedule }}

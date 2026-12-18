@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
+from scripts import run_ledger
 from scripts import sync_eod_data as sync
 
 
@@ -30,6 +31,61 @@ class OfficialCloseGuardTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "held until 16:00 IST"):
                 sync.fetch_indices_snapshot()
             provider.get.assert_not_called()
+
+    def test_delayed_schedule_uses_yesterday_including_friday_close(self):
+        for day, expected in ((18, 17), (19, 18)):
+            with self.subTest(day=day):
+                instant = datetime.datetime(2026, 12, day, 0, 28, tzinfo=sync.IST)
+                self.assertEqual(sync.official_close_session(instant, "schedule"),
+                                 datetime.date(2026, 12, expected))
+
+    def test_no_overnight_catchup_for_manual_late_or_holiday_runs(self):
+        for month, day, hour, minute, event in (
+            (12, 18, 0, 28, "workflow_dispatch"),
+            (12, 18, 1, 0, "schedule"),
+            (12, 26, 0, 28, "schedule"),  # Dec 25 was closed.
+        ):
+            with self.subTest(day=day, hour=hour, event=event):
+                instant = datetime.datetime(2026, month, day, hour, minute, tzinfo=sync.IST)
+                with self.assertRaisesRegex(RuntimeError, "No completed exchange session"):
+                    sync.official_close_session(instant, event)
+        with self.assertRaisesRegex(RuntimeError, "No completed exchange session"):
+            sync.official_close_session(
+                datetime.datetime(2027, 1, 1, 0, 28, tzinfo=sync.IST), "schedule")
+
+    def test_overnight_publish_matches_ledger_receipt(self):
+        instant = datetime.datetime(2026, 12, 18, 0, 28, tzinfo=sync.IST)
+        provider = Mock()
+        provider.get.return_value.text = REPORT.replace("15-12-2026", "17-12-2026")
+        with TemporaryDirectory() as folder, \
+             patch.object(sync, "FRONTEND_DATA_DIR", folder), \
+             patch.object(sync, "NOW", instant), \
+             patch.object(sync, "requests", provider), \
+             patch.dict(sync.os.environ, {"TRIGGER_EVENT": "schedule",
+                                         "GITHUB_RUN_ID": "25", "GITHUB_RUN_ATTEMPT": "1"}), \
+             patch.object(sync.datetime, "datetime", wraps=datetime.datetime) as clock:
+            clock.now.return_value = instant.astimezone(datetime.UTC)
+            sync.main(["--stage", "official"])
+            provider.get.assert_called_once_with(
+                "https://www.niftyindices.com/Daily_Snapshot/ind_close_all_17122026.csv",
+                timeout=(5, 20))
+            # Ledger checks as of the actual writer start.
+            receipt = run_ledger.audit(Path(folder) / "indices.json",
+                                       run_ledger.expected_session(instant), instant)
+            self.assertEqual(run_ledger.publication_status(receipt, instant, "success", "25", "1"),
+                             "published_by_run")
+
+    def test_overnight_recovery_keeps_newer_snapshot(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "indices.json"
+            current = json.dumps({"data": [{"session": "2026-12-18"}]})
+            path.write_text(current, encoding="utf-8")
+            candidate = {"data": [{"session": "2026-12-17"}]}
+            with patch.object(sync, "FRONTEND_DATA_DIR", folder), \
+                 patch.object(sync, "fetch_indices_snapshot", return_value=candidate):
+                with self.assertRaisesRegex(RuntimeError, "Refusing to replace a newer snapshot"):
+                    sync.save_official_close()
+            self.assertEqual(path.read_text(encoding="utf-8"), current)
 
     def test_post_close_uses_dated_exchange_report(self):
         provider = Mock()
@@ -61,7 +117,8 @@ class OfficialCloseGuardTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "sectors.json").write_text('{"prior":true}', encoding="utf-8")
-            official = {"source": "https://example.test/official", "data": [{"value": 25001.25}]}
+            official = {"source": "https://example.test/official",
+                        "data": [{"value": 25001.25, "session": SESSION.isoformat()}]}
             with patch.object(sync, "FRONTEND_DATA_DIR", folder), \
                  patch.object(sync, "fetch_indices_snapshot", return_value=official), \
                  patch.object(sync, "fetch_sectors_snapshot", side_effect=RuntimeError("no sectors")), \
@@ -113,4 +170,6 @@ class OfficialCloseGuardTests(unittest.TestCase):
             snapshot = sync.fetch_indices_snapshot()
         self.assertEqual(snapshot["data"][0]["value"], 25001.25)
         self.assertEqual(provider.get.call_count, 2)
+        self.assertEqual([c.kwargs["timeout"] for c in provider.get.call_args_list],
+                         [(5, 20), (5, 35)])
         sleep.assert_called_once_with(10)

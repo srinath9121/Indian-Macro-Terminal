@@ -44,6 +44,8 @@ NOW_ISO = NOW.isoformat()
 # The regular session close alone does not make the official close report ready.
 # The dated NSE report is still required after this conservative buffer.
 CLOSE_FETCH_NOT_BEFORE = datetime.time(16, 0)
+SCHEDULED_CATCHUP_BEFORE = datetime.time(1, 0)
+CLOSE_READ_TIMEOUTS = (20, 35, 50)
 
 SECTOR_MAP = {
     "^CNXIT": "NIFTY IT",
@@ -94,26 +96,42 @@ def parse_official_closes(report, session):
     return list(rows.values())
 
 
+def official_close_session(now, trigger_event):
+    local = now.astimezone(IST)
+    session = expected_session(now)
+    if session == local.date():
+        if local.time() < CLOSE_FETCH_NOT_BEFORE:
+            raise RuntimeError("Official close fetch held until 16:00 IST")
+        return session
+
+    # A delayed GitHub schedule may start after IST midnight. Only recover
+    # yesterday's verified trading session, never an arbitrary older close.
+    yesterday = local.date() - datetime.timedelta(days=1)
+    if (trigger_event == "schedule" and local.time() < SCHEDULED_CATCHUP_BEFORE
+            and session == yesterday):
+        logger.info("Delayed scheduled run: targeting previous trading session %s", session)
+        return session
+    raise RuntimeError("No completed exchange session today in the verified calendar")
+
+
 def fetch_indices_snapshot():
-    local = NOW.astimezone(IST)
-    session = expected_session(NOW)
-    if session != local.date():
-        raise RuntimeError("No completed exchange session today in the verified calendar")
-    if local.time() < CLOSE_FETCH_NOT_BEFORE:
-        raise RuntimeError("Official close fetch held until 16:00 IST")
+    session = official_close_session(NOW, os.environ.get("TRIGGER_EVENT"))
     if requests is None:
         raise RuntimeError("requests is required to fetch the official NSE closing report")
     source = f"https://www.niftyindices.com/Daily_Snapshot/ind_close_all_{session:%d%m%Y}.csv"
-    for attempt in range(1, 4):
+    for attempt, read_timeout in enumerate(CLOSE_READ_TIMEOUTS, start=1):
         try:
-            response = requests.get(source, timeout=20)
+            response = requests.get(source, timeout=(5, read_timeout))
             response.raise_for_status()
             break
         except (requests.exceptions.ConnectionError, requests.exceptions.Timeout, requests.exceptions.HTTPError) as exc:
             status = exc.response.status_code if getattr(exc, "response", None) is not None else None
-            if attempt == 3 or (status is not None and status not in (404, 429) and status < 500):
+            logger.warning("NSE close %s: attempt %s/%s failed (%s, HTTP %s, read limit %ss)",
+                           session, attempt, len(CLOSE_READ_TIMEOUTS), type(exc).__name__,
+                           status, read_timeout)
+            if (attempt == len(CLOSE_READ_TIMEOUTS)
+                    or (status is not None and status not in (404, 429) and status < 500)):
                 raise
-            logger.warning("NSE close report temporarily unavailable (attempt %s, HTTP %s)", attempt, status)
             time.sleep(10 * attempt)
     data = parse_official_closes(response.text, session)
     fetched_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -228,6 +246,14 @@ def write_snapshot(filename, payload):
 def save_official_close():
     logger.info("Starting official close sync (UTC: %s)", NOW_ISO)
     official = fetch_indices_snapshot()
+    candidate = datetime.date.fromisoformat(official["data"][0]["session"])
+    path = os.path.join(FRONTEND_DATA_DIR, "indices.json")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as existing_file:
+            existing = json.load(existing_file)
+        for row in existing["data"]:
+            if datetime.date.fromisoformat(row["session"]) > candidate:
+                raise RuntimeError(f"Refusing to replace a newer snapshot with {candidate}")
     write_snapshot("indices.json", official)
     logger.info("Saved verified NSE benchmark close from %s", official["source"])
 
