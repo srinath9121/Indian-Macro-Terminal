@@ -4,7 +4,8 @@ import { motion } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import Badge from "../components/ui/Badge";
 import { fetchApi } from "../services/api";
-import { commodityQuotes, comparableCommodityQuotes, INDIAN_REFERENCES } from "../services/commodityQuotes";
+import { commodityQuotes, comparableCommodityQuotes } from "../services/commodityQuotes";
+import "./Commodities.css";
 
 const CATEGORIES = ["ALL", "ENERGY", "PRECIOUS", "BASE METALS"];
 const BASKETS = [
@@ -14,39 +15,91 @@ const BASKETS = [
 ];
 const dateInIndia = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" });
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 3 });
-const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+const formatIndianPrice = {
+  INR: new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2, minimumFractionDigits: 0 }),
+  USD: dollars,
+};
+const displayDate = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const pct = (value) => (value > 0 ? "+" : "") + value.toFixed(2) + "%";
 const movementColor = (value) => value > 0 ? "var(--accent-teal)" : value < 0 ? "var(--accent-red)" : "var(--text-muted)";
 const mono = { fontFamily: "var(--mono)" };
 const muted = { ...mono, fontSize: 9, color: "var(--text-muted)" };
 const row = { display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 5 };
 const panel = { background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 };
-const inlinePanel = { ...row, ...muted, background: "var(--bg-inset)", border: "1px dashed var(--border-subtle)", padding: "3px 6px" };
+const MCX = "https://www.mcxindia.com/market-data/bhavcopy";
+const IBJA = "https://www.ibjarates.com/";
+const PPAC = "https://ppac.gov.in/prices/international-prices-of-crude-oil";
+const INDIAN_GROUPS = [
+  { label: "Gold and Silver", tone: "bullion", items: [
+    { id: "gold", name: "Gold", detail: "24K gold", unit: "per 10 grams", source: "IBJA", href: IBJA },
+    { id: "silver", name: "Silver", detail: "999 purity", unit: "per kilogram", source: "IBJA", href: IBJA },
+  ] },
+  { label: "Energy", tone: "energy", items: [
+    { id: "crude", name: "Crude oil", unit: "per barrel", source: "MCX", href: MCX },
+    { id: "basket", name: "Indian crude basket", unit: "per barrel", source: "PPAC", href: PPAC, currency: "USD" },
+    { id: "gas", name: "Natural gas", unit: "per MMBtu", source: "MCX", href: MCX },
+  ] },
+  { label: "Industrial metals", tone: "metals", items: [
+    { id: "copper", name: "Copper", unit: "per kilogram", source: "MCX", href: MCX },
+    { id: "aluminium", name: "Aluminium", unit: "per kilogram", source: "MCX", href: MCX },
+    { id: "zinc", name: "Zinc", unit: "per kilogram", source: "MCX", href: MCX },
+  ] },
+];
 
-function IndianBenchmarkSources() {
+function localIndianSample() {
+  // Dated design samples are never included in a production build.
+  if (!import.meta.env.DEV || !import.meta.env.VITE_INDIAN_COMMODITY_SAMPLE) return null;
+  try {
+    return JSON.parse(import.meta.env.VITE_INDIAN_COMMODITY_SAMPLE);
+  } catch {
+    return null;
+  }
+}
+
+function IndianPrices() {
+  const sample = localIndianSample();
   return (
-    <section aria-labelledby="india-benchmarks" style={{ ...panel, padding: "14px 16px" }}>
-      <h2 id="india-benchmarks" style={{ margin: 0, fontSize: 16 }}>Indian benchmarks</h2>
-      <p style={{ color: "var(--text-secondary)", fontSize: 12, margin: "5px 0 10px" }}>
-        Open the original publisher for the actual rate. Indian quotes are not displayed here.
-      </p>
-      <dl style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 215px), 1fr))", gap: 10, margin: 0 }}>
-        {INDIAN_REFERENCES.map(({ name, market, timing, link, provider }) => (
-          <div key={name} style={{ borderTop: "1px solid var(--border-default)", paddingTop: 8 }}>
-            <dt style={{ fontSize: 13, fontWeight: 700 }}>{name}</dt>
-            <dd style={{ fontSize: 11, margin: "4px 0", color: "var(--text-secondary)" }}>{market}</dd>
-            <dd style={{ fontSize: 11, margin: "4px 0", color: "var(--text-muted)" }}>{timing}</dd>
-            <dd style={{ margin: 0 }}>
-              <a href={link} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: "var(--accent-teal)", textDecoration: "underline" }}>{provider}</a>
-            </dd>
+    <section aria-labelledby="indian-prices-heading" className="commodity-india">
+      <div className="commodity-india-notice">
+        <h2 id="indian-prices-heading">Indian prices</h2>
+        <p>{sample ? "Local preview · dated reference prices, not live quotes." : "Open the original source for rates. This site does not republish Indian quotes."}</p>
+      </div>
+      {INDIAN_GROUPS.map(({ label, tone, items }) => (
+        <section key={tone} className={"commodity-group commodity-group--" + tone} aria-labelledby={"commodity-group-" + tone}>
+          <h3 id={"commodity-group-" + tone} className={tone === "bullion" ? "sr-only" : "commodity-group-band"}>{label}</h3>
+          <div className="commodity-group-grid">
+            {items.map(({ id, name, detail, unit, source, href, currency = "INR" }) => {
+              const quote = sample?.[id];
+              const dateValue = typeof quote?.asOf === "string" && /^\d{4}-\d{2}-\d{2}$/.test(quote.asOf)
+                ? new Date(quote.asOf + "T00:00:00Z") : null;
+              const valid = Number.isFinite(quote?.price) && quote.price > 0 && dateValue && Number.isFinite(dateValue.getTime());
+              return (
+                <article key={id} aria-label={name} className={"commodity-indian-card commodity-indian-card--" + id}>
+                  <header><h4>{name}</h4>{detail && <span>{detail}</span>}</header>
+                  <div className="commodity-indian-card-body">
+                    {valid ? (
+                      <>
+                        <div className="commodity-indian-price-row">
+                          <strong>{formatIndianPrice[currency].format(quote.price)}</strong>
+                          <span>{unit}{currency === "USD" && " · USD as published"}</span>
+                        </div>
+                        <p><time dateTime={quote.asOf}>{displayDate.format(dateValue)}</time>{quote.note && " · " + quote.note}</p>
+                      </>
+                    ) : <p>{unit}{currency === "USD" && " · USD as published"}</p>}
+                    <a href={href} target="_blank" rel="noopener noreferrer" aria-label={"Open " + source + " for " + name}>View {source} rate →</a>
+                  </div>
+                </article>
+              );
+            })}
           </div>
-        ))}
-      </dl>
+          {tone === "bullion" && <p className="commodity-india-note">IBJA rates exclude GST and making charges. MCX prices below are futures, not shop rates.</p>}
+        </section>
+      ))}
     </section>
   );
 }
 
-function CommodityCard({ item, selected, loading, showInr, onSelect }) {
+function CommodityCard({ item, selected, loading, onSelect }) {
   const { quote } = item;
   return (
     <article aria-label={item.name} style={{ ...panel, background: selected ? "var(--bg-panel-alt)" : "var(--bg-card)", borderColor: selected ? "var(--accent-teal)" : "var(--border-default)", padding: "10px 12px", display: "flex", flexDirection: "column", gap: 6 }}>
@@ -67,17 +120,6 @@ function CommodityCard({ item, selected, loading, showInr, onSelect }) {
             </div>
             {quote.change != null && <span style={{ ...muted, color: movementColor(quote.change) }}>{pct(quote.change)} USD vs prior bar</span>}
           </div>
-          {showInr && (
-            <div style={inlinePanel}>
-              <span>INR conversion only · no taxes or duties</span>
-              {quote.estimate ? (
-                <span>
-                  <strong>{rupees.format(quote.estimate.price)} {quote.estimate.unit}</strong>
-                  <span> · USD/INR {quote.estimate.fxRate} on {quote.estimate.fxAsOf}</span>
-                </span>
-              ) : <strong>Same-date FX not verified</strong>}
-            </div>
-          )}
           <div style={{ ...row, ...muted, borderTop: "1px solid var(--border-default)", paddingTop: 4 }}>
             <a href={quote.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-teal)" }}>Yahoo Finance</a>
             <span>Session <time dateTime={quote.asOf}>{quote.asOf}</time></span>
@@ -118,11 +160,12 @@ export default function Commodities() {
   const [selectedId, setSelectedId] = useState("brent");
   const [oilShockDelta, setOilShockDelta] = useState(0);
   const [volume, setVolume] = useState("");
-  const [showInr, setShowInr] = useState(false);
+  const [view, setView] = useState("india");
   const [retry, setRetry] = useState(0);
   const [feed, setFeed] = useState({ data: null, state: "loading" });
 
   useEffect(() => {
+    if (view !== "global") return;
     let active = true;
     async function refresh() {
       const data = await fetchApi("/commodities").catch(() => null);
@@ -138,7 +181,7 @@ export default function Commodities() {
       active = false;
       clearInterval(interval);
     };
-  }, [retry]);
+  }, [retry, view]);
 
   const commodities = commodityQuotes(feed.data, dateInIndia.format(new Date()));
   const filtered = commodities.filter((item) => activeCategory === "ALL" || item.category === activeCategory);
@@ -154,7 +197,13 @@ export default function Commodities() {
   return (
     <Layout>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <IndianBenchmarkSources />
+        <div className="commodity-price-switch" role="group" aria-label="Commodity markets">
+          <button type="button" data-terminal-control="tab" aria-pressed={view === "india"} onClick={() => setView("india")}>Indian prices</button>
+          <button type="button" data-terminal-control="tab" aria-pressed={view === "global"} onClick={() => setView("global")}>Global benchmarks</button>
+        </div>
+
+        {view === "india" ? <IndianPrices /> : <>
+
 
         <div className="terminal-toolbar">
           <div>
@@ -163,9 +212,6 @@ export default function Commodities() {
               Dated Yahoo Finance bars, not live quotes or Indian spot prices.
             </div>
           </div>
-          <label style={{ fontSize: 12 }}>
-            <input type="checkbox" checked={showInr} onChange={(event) => setShowInr(event.target.checked)} /> Show INR conversions
-          </label>
           <span role="status" style={muted}>
             {feed.state === "loading" ? "Loading quotes…" : feed.state === "unavailable"
               ? (coverage ? "Refresh failed · showing last received quotes" : "Quote feed unavailable")
@@ -210,7 +256,7 @@ export default function Commodities() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 290px), 1fr))", gap: 8 }}>
           {filtered.map((item) => (
             <CommodityCard key={item.id} item={item} selected={selectedCommodity.id === item.id}
-              loading={feed.state === "loading"} showInr={showInr} onSelect={() => setSelectedId(item.id)} />
+              loading={feed.state === "loading"} onSelect={() => setSelectedId(item.id)} />
           ))}
         </div>
 
@@ -251,6 +297,7 @@ export default function Commodities() {
             </div>
           </div>
         </details>
+        </>}
       </div>
     </Layout>
   );
