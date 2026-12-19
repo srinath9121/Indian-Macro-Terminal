@@ -34,6 +34,36 @@ Home preserves a dated replay of the **7 February 2025 RBI decision**. The brief
 - **Server data.** FastAPI in [`src/server.py`](src/server.py) serves HTTP endpoints and a WebSocket. Some screens use those feeds instead of the saved files. A current server quote does not prove that the saved close on Home or Markets has been updated.
 - **Historical research.** The RBI decision and global risk replays are dated examples. Use their original sources and periods when comparing results.
 
+### Architecture
+
+The terminal has two data paths: published files for dated closes and economic releases, and Python APIs for provider snapshots and analysis. The frontend does not treat the two as interchangeable.
+
+```mermaid
+flowchart LR
+    NSE["NSE Indices: official closing CSV"] --> Sync["Python Market Sync / GitHub Actions"]
+    Sync --> Close["Saved indices.json"]
+    Sync -.-> Ledger["Run Ledger: checks publication"]
+    Close -.-> Ledger
+    Close --> MarketPages["React: Home and Markets"]
+
+    Yahoo["Yahoo Finance: daily sector bars"] --> Sector["Python Sector Review / GitHub Actions"]
+    Sector --> SectorFile["Saved sector-review.json"] --> MarketPages
+
+    Releases["RBI decisions and MoSPI / PIB releases"] --> Review["Intake and review"]
+    Review --> Archive["Saved economy-releases.json"] --> MacroPages["React: Home and Economy"]
+
+    Providers["Yahoo Finance, NSE snapshots, GDELT"] --> Python["Python fetchers and analysis"]
+    Evidence["Stored baselines and bundled evidence"] --> Python
+    Python --> API["FastAPI: HTTP and WebSocket"]
+    API --> Desks["React: quotes, commodities and research desks"]
+
+    History["Bundled historical study with source links"] --> Replay["React: Global Risk replay"]
+```
+
+GitHub holds the published JSON files; Render serves the React build and FastAPI from the same deployment. Runtime provider results and saved files can have different dates. The [page health endpoint](https://india-macro-terminal.onrender.com/api/health/pages) reports the observed and expected market sessions separately. **Run Ledger checks what was saved; it does not fetch the NSE report or publish to the site.**
+
+On Commodities, **IBJA, MCX and PPAC are reference links**, not connected domestic price feeds. The Global Risk replay is a sourced historical example, not a live feed.
+
 ### Trace a Nifty 50 close
 
 1. Open the [saved benchmark file](frontend/public/data/indices.json) and find the `^NSEI` row. `session` is the trading date, `value` is the index close, and `source` links to the report used.
