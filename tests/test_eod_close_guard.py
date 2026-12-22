@@ -33,16 +33,25 @@ class OfficialCloseGuardTests(unittest.TestCase):
             provider.get.assert_not_called()
 
     def test_delayed_schedule_uses_yesterday_including_friday_close(self):
-        for day, expected in ((18, 17), (19, 18)):
-            with self.subTest(day=day):
-                instant = datetime.datetime(2026, 12, day, 0, 28, tzinfo=sync.IST)
+        for day, expected, hour, minute in (
+            (18, 17, 0, 28), (19, 18, 0, 28),
+            (22, 21, 1, 28), (22, 21, 3, 33), (22, 21, 15, 29),
+        ):
+            with self.subTest(day=day, hour=hour, minute=minute):
+                instant = datetime.datetime(2026, 12, day, hour, minute, tzinfo=sync.IST)
                 self.assertEqual(sync.official_close_session(instant, "schedule"),
                                  datetime.date(2026, 12, expected))
 
-    def test_no_overnight_catchup_for_manual_late_or_holiday_runs(self):
+    def test_schedule_at_regular_close_waits_for_today_report(self):
+        instant = datetime.datetime(2026, 12, 22, 15, 30, tzinfo=sync.IST)
+        with self.assertRaisesRegex(RuntimeError, "held until 16:00 IST"):
+            sync.official_close_session(instant, "schedule")
+
+    def test_no_overnight_catchup_for_manual_or_nonadjacent_sessions(self):
         for month, day, hour, minute, event in (
             (12, 18, 0, 28, "workflow_dispatch"),
-            (12, 18, 1, 0, "schedule"),
+            (12, 22, 3, 33, "workflow_dispatch"),
+            (12, 21, 3, 33, "schedule"),  # Friday is not yesterday.
             (12, 26, 0, 28, "schedule"),  # Dec 25 was closed.
         ):
             with self.subTest(day=day, hour=hour, event=event):
@@ -54,9 +63,9 @@ class OfficialCloseGuardTests(unittest.TestCase):
                 datetime.datetime(2027, 1, 1, 0, 28, tzinfo=sync.IST), "schedule")
 
     def test_overnight_publish_matches_ledger_receipt(self):
-        instant = datetime.datetime(2026, 12, 18, 0, 28, tzinfo=sync.IST)
+        instant = datetime.datetime(2026, 12, 22, 3, 33, tzinfo=sync.IST)
         provider = Mock()
-        provider.get.return_value.text = REPORT.replace("15-12-2026", "17-12-2026")
+        provider.get.return_value.text = REPORT.replace("15-12-2026", "21-12-2026")
         with TemporaryDirectory() as folder, \
              patch.object(sync, "FRONTEND_DATA_DIR", folder), \
              patch.object(sync, "NOW", instant), \
@@ -67,7 +76,7 @@ class OfficialCloseGuardTests(unittest.TestCase):
             clock.now.return_value = instant.astimezone(datetime.UTC)
             sync.main(["--stage", "official"])
             provider.get.assert_called_once_with(
-                "https://www.niftyindices.com/Daily_Snapshot/ind_close_all_17122026.csv",
+                "https://www.niftyindices.com/Daily_Snapshot/ind_close_all_21122026.csv",
                 timeout=(5, 20))
             # Ledger checks as of the actual writer start.
             receipt = run_ledger.audit(Path(folder) / "indices.json",
