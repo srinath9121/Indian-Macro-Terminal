@@ -55,6 +55,23 @@ class PageHealthTests(unittest.TestCase):
         self.assertEqual(market["status"], "stale")
         self.assertEqual(market["expected_on"], "2026-12-15")
 
+    def test_year_rollover_and_holiday_health(self):
+        self.put("indices.json", {
+            "timestamp": "2026-12-31T16:00:00+05:30",
+            "data": [{"symbol": "^NSEI", "session": "2026-12-31", "value": 25000}],
+        })
+        self.at = datetime.fromisoformat("2027-01-01T10:00:00+05:30")
+        self.assertEqual(self.view()["home"]["nifty_close"]["status"], "session_matches")
+        self.at = datetime.fromisoformat("2027-01-01T17:00:00+05:30")
+        self.assertEqual(self.view()["home"]["nifty_close"]["status"], "stale")
+        self.assertEqual(self.view()["markets"]["nifty_close"]["expected_on"], "2027-01-01")
+        self.put("indices.json", {
+            "timestamp": "2027-01-25T16:00:00+05:30",
+            "data": [{"symbol": "^NSEI", "session": "2027-01-25", "value": 25000}],
+        })
+        self.at = datetime.fromisoformat("2027-01-26T17:00:00+05:30")
+        self.assertEqual(self.view()["home"]["nifty_close"]["status"], "session_matches")
+
     def test_due_release_and_archive_check_are_distinct(self):
         self.put("economy-releases.json", {"checkedOn": "2026-12-13", "releases": [
             {"publishedOn": "2026-11-12", "next": {"date": "2026-12-14"},

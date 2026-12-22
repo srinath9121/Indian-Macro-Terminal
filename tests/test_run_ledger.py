@@ -43,8 +43,28 @@ class RunLedgerTests(unittest.TestCase):
         instant = datetime(2026, 12, 25, 13, 0, tzinfo=UTC)
         self.assertEqual(expected_session(instant), date(2026, 12, 24))
 
+    def test_2027_rollover_and_weekend(self):
+        for day, hour, expected in (
+            (1, 9, date(2026, 12, 31)),
+            (1, 13, date(2027, 1, 1)),
+            (2, 13, date(2027, 1, 1)),
+            (4, 13, date(2027, 1, 4)),
+        ):
+            with self.subTest(day=day, hour=hour):
+                self.assertEqual(expected_session(datetime(2027, 1, day, hour, tzinfo=UTC)), expected)
+
+    def test_2027_exchange_holidays_expect_last_regular_session(self):
+        for month, day, expected_day in (
+            (1, 26, 25), (3, 10, 9), (3, 22, 19), (3, 26, 25),
+            (4, 14, 13), (4, 15, 13), (4, 19, 16), (5, 17, 14),
+            (6, 16, 15), (10, 29, 28),
+        ):
+            with self.subTest(month=month, day=day):
+                self.assertEqual(expected_session(datetime(2027, month, day, 13, tzinfo=UTC)),
+                                 date(2027, month, expected_day))
+
     def test_unverified_calendar_does_not_guess(self):
-        self.assertIsNone(expected_session(datetime(2027, 1, 1, 13, tzinfo=UTC)))
+        self.assertIsNone(expected_session(datetime(2028, 1, 1, 13, tzinfo=UTC)))
         self.assertEqual(self.check_row(expected=None)["status"], "unverified_calendar")
 
     def test_fresh_friday_snapshot_can_be_saved_saturday(self):

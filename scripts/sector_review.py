@@ -16,10 +16,20 @@ WINDOW = 60
 HORIZON = 5
 
 
-# NSE CMTR/71775. Coverage begins with the first published ledger session.
+# NSE Capital Market circulars: CMTR/71775 (2026), CMTR/78111 (2027).
+# https://nsearchives.nseindia.in/content/circulars/CMTR78111.pdf
+# Coverage begins with the first published ledger session.
+# Regular-session calendar only. Oct 29, 2027 Muhurat trading times are
+# pending a separate NSE circular; do not assume a normal 15:30 close.
 CALENDAR_START = date(2026, 12, 4)
-CALENDAR_END = date(2026, 12, 31)
-CLOSED = {date(2026, 12, 25)}
+CALENDAR_END = date(2027, 12, 31)
+CLOSED = {
+    date(2026, 12, 25),
+    date(2027, 1, 26),
+    date(2027, 3, 10), date(2027, 3, 22), date(2027, 3, 26),
+    date(2027, 4, 14), date(2027, 4, 15), date(2027, 4, 19),
+    date(2027, 5, 17), date(2027, 6, 16), date(2027, 10, 29),
+}
 
 
 def maturity_session(session):
