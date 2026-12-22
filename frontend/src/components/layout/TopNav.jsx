@@ -9,7 +9,7 @@ import "./terminal-nav.css";
 import {
   Home, TrendingUp, BarChart3, Globe, Flame, Shuffle,
   Search, Crosshair, Radio, FileText, Bell,
-  FlaskConical, Gauge, ShieldAlert, List, X, Menu, Terminal
+  FlaskConical, Gauge, ShieldAlert, List, X, Menu, Terminal, Clock
 } from "lucide-react";
 
 const researchRoutes = new Set(["/", "/macro", "/markets", "/geo-map"]);
@@ -114,7 +114,8 @@ function LiveClock() {
   }, []);
   return (
     <time className="terminal-nav-clock" dateTime={now.toISOString()} title="Indian Standard Time">
-      {istClockFormat.format(now)} IST
+      <Clock size={14} strokeWidth={1.75} aria-hidden="true" />
+      <span>{istClockFormat.format(now)} IST</span>
     </time>
   );
 }
