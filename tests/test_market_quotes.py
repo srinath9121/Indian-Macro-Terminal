@@ -22,7 +22,9 @@ class QuoteViewTests(unittest.TestCase):
         for at, state, session in [
             (datetime(2026, 12, 17, 5, tzinfo=UTC), "open", "2026-12-16"),
             (datetime(2026, 12, 19, 5, tzinfo=UTC), "closed", "2026-12-18"),
-            (datetime(2027, 1, 4, 5, tzinfo=UTC), "unknown", None),
+            (datetime(2027, 1, 4, 5, tzinfo=UTC), "open", "2027-01-01"),
+            (datetime(2027, 1, 26, 5, tzinfo=UTC), "closed", "2027-01-25"),
+            (datetime(2028, 1, 4, 5, tzinfo=UTC), "unknown", None),
         ]:
             with self.subTest(at=at):
                 view = build_quote_view({}, at)

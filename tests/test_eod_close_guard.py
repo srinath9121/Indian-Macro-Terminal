@@ -60,7 +60,17 @@ class OfficialCloseGuardTests(unittest.TestCase):
                     sync.official_close_session(instant, event)
         with self.assertRaisesRegex(RuntimeError, "No completed exchange session"):
             sync.official_close_session(
-                datetime.datetime(2027, 1, 1, 0, 28, tzinfo=sync.IST), "schedule")
+                datetime.datetime(2028, 1, 1, 0, 28, tzinfo=sync.IST), "schedule")
+
+    def test_2027_rollover_and_holiday_close_guard(self):
+        for instant, expected in (
+            (datetime.datetime(2027, 1, 1, 0, 28, tzinfo=sync.IST), datetime.date(2026, 12, 31)),
+            (datetime.datetime(2027, 1, 1, 16, 15, tzinfo=sync.IST), datetime.date(2027, 1, 1)),
+        ):
+            self.assertEqual(sync.official_close_session(instant, "schedule"), expected)
+        with self.assertRaisesRegex(RuntimeError, "No completed exchange session"):
+            sync.official_close_session(
+                datetime.datetime(2027, 1, 26, 16, 15, tzinfo=sync.IST), "schedule")
 
     def test_overnight_publish_matches_ledger_receipt(self):
         instant = datetime.datetime(2026, 12, 22, 3, 33, tzinfo=sync.IST)

@@ -51,7 +51,9 @@ class SectorReviewTests(unittest.TestCase):
     def test_missing_benchmark_bar_does_not_shift_maturity(self):
         self.assertEqual(maturity_session("2026-12-04"), "2026-12-11")
         self.assertEqual(maturity_session("2026-12-21"), "2026-12-29")
-        self.assertIsNone(maturity_session("2026-12-28"))
+        self.assertEqual(maturity_session("2026-12-28"), "2027-01-04")
+        self.assertEqual(maturity_session("2027-01-22"), "2027-02-01")
+        self.assertIsNone(maturity_session("2027-12-28"))
         dates = [(date(2026, 8, 1) + timedelta(days=i)).isoformat() for i in range(136)]
         market = {day: 100 + i for i, day in enumerate(dates)}
         sector = {day: 200 + i for i, day in enumerate(dates)}
