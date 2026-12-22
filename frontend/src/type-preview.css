@@ -1,0 +1,172 @@
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap');
+
+/* Draft: public Kite demo typography, Groww stock-page information rhythm.
+   Keep the Terminal palette, charts, values, source labels and interaction. */
+:root {
+  --sans: 'Open Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --terminal-code: 'JetBrains Mono', 'Departure Mono', ui-monospace, monospace;
+  --terminal-page-width: 1264px;
+  --terminal-title-size: clamp(22px, 2vw, 28px);
+  --terminal-control-height: 40px;
+  --terminal-control-radius: 6px;
+  --terminal-panel-radius: 8px;
+  --type-body: 14px;
+  --type-meta: 12px;
+  --type-label: 13px;
+  --type-heading: 18px;
+}
+.terminal-shell {
+  --mono: var(--sans);
+  --font-mono: var(--sans);
+  font-family: var(--sans);
+  font-size: var(--type-body);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.terminal-shell :is(pre, code, kbd, samp) { font-family: var(--terminal-code); }
+.terminal-shell .font-mono,
+.terminal-shell :is(.tabular-price, .benchmark-reading dd, .terminal-nav-clock) {
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "zero" 0;
+}
+.terminal-shell .terminal-main:not(.terminal-main--full) {
+  padding-inline: clamp(16px, 2.5vw, 24px);
+  padding-block: 24px 32px;
+}
+.terminal-shell .terminal-main:has(> .research-page) { padding-block-start: 8px; }
+.terminal-shell .research-page { gap: 32px; max-width: 1216px; min-width: 0; }
+.terminal-shell :is(.terminal-page-heading, .research-page-heading) h1 {
+  font-family: var(--sans);
+  font-size: var(--terminal-title-size);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+}
+.terminal-shell :is(.terminal-page-heading, .research-page-heading) p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.terminal-shell :is(.research-section-heading h2, .terminal-section-title) {
+  font-size: var(--type-heading);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.terminal-shell .terminal-section-subtitle,
+.terminal-shell .research-source,
+.terminal-shell .research-section-heading :is(time, span) { font-size: var(--type-meta); line-height: 1.55; }
+.terminal-shell :is(.research-shortcuts a,.terminal-subnav-link,.terminal-nav-button,.terminal-brand) { font-size: 14px; }
+.terminal-shell .terminal-section-tabs::part(tab) { font-size: 14px; font-weight: 600; min-height: 44px; }
+.terminal-shell .terminal-nav-primary { min-height: 56px; }
+.terminal-shell .terminal-nav-secondary { min-height: 44px; }
+.terminal-shell .terminal-main [data-terminal-control]:not([data-terminal-control="citation"]) { font-size: 13px; }
+.terminal-shell .terminal-main :is(.terminal-table, .sector-history table) { font-size: 13px; }
+.terminal-shell .terminal-main .terminal-table :is(th,td) { padding-block: 9px; }
+.terminal-shell .terminal-main .panel-header { padding: 12px 16px; }
+.terminal-shell .benchmark-reading { padding-block: 12px 16px; }
+.terminal-shell .benchmark-reading dt { font-size: 13px; }
+.terminal-shell .benchmark-reading strong { font-size: clamp(18px, 1.75vw, 24px); font-weight: 600; }
+.terminal-shell .benchmark-reading dd { font-family: var(--sans); }
+.terminal-shell .research-facts > div { font-size: 14px; padding-block: 12px; }
+.terminal-shell .research-facts dd { font-family: var(--sans); font-size: 13px; }
+.terminal-shell .commodity-indian-card header { padding-inline: 16px; }
+.terminal-shell .commodity-indian-card-body { padding-inline: 16px; }
+.terminal-shell .commodity-group-grid { gap: 12px; }
+.terminal-shell .commodity-indian-price-row strong { font-family: var(--sans); font-weight: 600; }
+.terminal-shell .commodity-indian-card h4 { font-size: 16px; }
+.terminal-shell .commodity-indian-card-body p { font-size: 13px; }
+.terminal-shell .sector-list button > span:first-child { font-size: 14px; }
+.terminal-shell .sector-list button strong { font: 600 14px/1.4 var(--sans); }
+.terminal-shell .sector-list button { min-height: 48px; }
+.terminal-shell .sector-relative { font-size: 13px; }
+/* Preview-only compatibility for legacy compact desk labels.
+   Targets HTML text only, never SVG or chart axis attributes. */
+.terminal-shell .terminal-main :is([class~="text-[8px]"],[class~="text-[9px]"],[class~="text-[10px]"],[class~="text-[11px]"],[class~="text-xs"]):not(svg, svg *) { font-size: 12px; }
+.terminal-shell .terminal-main :is([style*="font-size: 8px;"],[style*="font-size: 9px;"],[style*="font-size: 10px;"],[style*="font-size: 11px;"]):not(svg, svg *) { font-size: 12px !important; }
+.terminal-shell .terminal-main :is([style*="font-size: 12px;"]):not(svg, svg *) { font-size: 13px !important; }
+.terminal-shell .terminal-main :is([style*="font-size: 13px;"]):not(svg, svg *) { font-size: 14px !important; }
+.terminal-shell .terminal-main .research-source { overflow-wrap: anywhere; }
+.terminal-shell .terminal-main :is(.research-section,.terminal-surface,.panel-card,.grid-12) { min-width: 0; }
+@media (max-width: 767px) {
+  :root { --terminal-title-size: 22px; --terminal-control-height: 44px; --type-heading: 18px; }
+  .terminal-shell .terminal-main:not(.terminal-main--full) { padding-inline: 16px !important; padding-block: 16px 24px; }
+  .terminal-shell .terminal-main:has(> .research-page) { padding-block-start: 0; }
+  .terminal-shell .research-page { gap: 24px; padding-block: 18px 24px; }
+  .terminal-shell .terminal-page-heading { margin-block-end: 20px; }
+  .terminal-shell :is(.terminal-page-heading,.research-page-heading) h1 { font-size: 22px; }
+  .terminal-shell .terminal-main [data-terminal-control]:not([data-terminal-control="citation"]) { min-height: 44px; }
+  .terminal-shell .terminal-main [data-terminal-field] { min-height: 44px; font-size: 16px; }
+  .terminal-shell .terminal-main .panel-header { padding: 10px 12px; }
+  .terminal-shell .sector-list button { min-height: 48px; }
+  .terminal-shell .benchmark-reading strong { font-size: 20px; }
+  .terminal-shell .terminal-nav-button { min-height: 44px; }
+  .terminal-shell .terminal-nav-clock { font-size: 11px; }
+  .terminal-shell .terminal-main--full { height: calc(100dvh - 100px); }
+}
+@media (max-width: 374px) {
+  .terminal-shell .terminal-main:not(.terminal-main--full) { padding-inline: 12px !important; }
+  .terminal-shell .benchmark-reading strong { font-size: 18px; }
+}
+
+/* Narrow-screen checks: preserve access to tables, keep desk grids shrinkable. */
+.terminal-shell .risk-room:has(.risk-map-stage:not(.is-collapsed)) .research-page-heading h1 {
+  font-size: var(--terminal-title-size);
+}
+@media (max-width: 767px) {
+  .terminal-shell .terminal-main :is(.events-workspace-grid,.exposure-split-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .terminal-shell .terminal-main :is(.events-workspace-grid,.exposure-split-grid) > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .terminal-shell .terminal-main :is(div,section):has(> table) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .terminal-shell .terminal-main[data-terminal-route="/anomalies"] .flex.items-center.gap-2:has(> sakuga-tabs) {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .terminal-shell .terminal-main[data-terminal-route="/anomalies"] sakuga-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .terminal-shell .terminal-main[data-terminal-route="/anomalies"] sakuga-tabs::part(tabs) {
+    min-width: 0;
+  }
+  .terminal-shell .econ-kpi dd { font-size: 12px; }
+}
+@media (max-width: 480px) {
+  .terminal-shell .econ-kpis { grid-template-columns: minmax(0, 1fr); }
+  .terminal-shell .econ-kpi { grid-template-columns: minmax(0, 1fr) auto; padding: 12px; gap: 4px 12px; }
+  .terminal-shell .econ-kpi + .econ-kpi { border-inline-start: 0; border-top: 1px solid var(--research-line-color); }
+  .terminal-shell .econ-kpi dt a { min-height: 28px; }
+  .terminal-shell .econ-kpi dd.econ-kpi-value { justify-content: flex-end; align-self: center; font-size: 24px; }
+  .terminal-shell .econ-kpi-value small { flex-basis: auto; }
+  .terminal-shell .econ-kpi dd:not(.econ-kpi-value) { grid-column: 1 / -1; }
+}
+
+@media (max-width: 1100px) {
+  .terminal-shell .terminal-main :is(.events-workspace-grid,.exposure-split-grid) {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .terminal-shell .terminal-main :is(.events-workspace-grid,.exposure-split-grid) > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  .terminal-shell :is(.transmission-leads-grid,.transmission-detail-grid) {
+    grid-template-columns: minmax(0,1fr) !important;
+  }
+  .terminal-shell :is(.transmission-leads-grid,.transmission-detail-grid) > * { min-width: 0; }
+  .terminal-shell :is(.transmission-leads-grid,.transmission-detail-grid) :is(span,p) { overflow-wrap: anywhere; }
+  .terminal-shell .anomaly-filter-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .terminal-shell .anomaly-filter-grid button { width: 100%; min-width: 0; }
+}

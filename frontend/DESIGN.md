@@ -19,3 +19,8 @@ Reviewed December 11, 2026. The historical references inform the relationships b
 - Daylight keeps the uncluttered Groww-style white base. Paper pairs warm cream with fuller indigo and blossom tones. Midnight uses blue ink and a dark plum version of the source tint.
 
 Prices and yields retain their precise values, signs and dates. The tones sit on flat surfaces. No gradients, ornamental graphics, new motion, branding assets, or data changes are introduced.
+
+## Typography preview (22 December 2026)
+- Sources: https://groww.in/stocks/reliance-industries-ltd and https://kite-demo.zerodha.com/ public web pages, desktop 1440 x 900 and mobile 390 x 844. Groww uses Groww Sans/Söhne (not reused); measured stock page sizes: 20px title, 18px section, 16px subheading, 14px body, 10px radius. Kite demo uses Open Sans, 24px main heading, 16px subsection, 4px spacing rhythm, 3px radius. Its 10px compact body scale is too small for first-time readers; only the licensed Open Sans family is reused.
+- Proposed: 28px desktop / 22px mobile title, 18px section, 14px prose, 12px metadata, 24px desktop / 20px mobile leading price, 40px desktop / 44px mobile controls, 24px desktop / 16px mobile gutters, 1216px maximum content width. These are adopted Terminal tokens, not pixel-perfect claims of the native applications.
+- No new data, theme, chart, navigation or source values. Draft legacy text overrides are scoped to HTML, not SVG axis text; replace with component tokens before shipping if needed.

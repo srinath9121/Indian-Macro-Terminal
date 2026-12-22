@@ -122,7 +122,7 @@ export default function IndiaTransmissionDesk() {
           </div>
 
           {chainData && (
-            <div style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--mono)", fontSize: 10 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", maxWidth: "100%", minWidth: 0, alignItems: "center", gap: 8, fontFamily: "var(--mono)", fontSize: 10 }}>
               <span style={{ color: "var(--text-muted)" }}>CHAIN STATUS:</span>
               <span style={{
                 background: chainData.status === "COMPLETE" ? "var(--badge-green-bg)" : chainData.status === "BROKEN" ? "var(--badge-red-bg)" : "var(--badge-amber-bg)",
@@ -364,7 +364,7 @@ export default function IndiaTransmissionDesk() {
       </div>
 
       {/* ── TWO-COLUMN SECTION: WHY? INSPECTOR & OFFSETTING CHANNELS ── */}
-      <div style={{ display: "grid", gridTemplateColumns: "1.1fr 0.9fr", gap: 12 }}>
+      <div className="transmission-detail-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.1fr) minmax(0, 0.9fr)", gap: 12 }}>
         {/* WHY? INSPECTOR DRAWER */}
         <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "10px 14px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-subtle)", paddingBottom: 6, marginBottom: 8 }}>
@@ -554,7 +554,7 @@ export default function IndiaTransmissionDesk() {
           </span>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 8 }}>
+        <div className="transmission-leads-grid" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
           {leadsData.map((lead) => (
             <div
               key={lead.lead_id}
