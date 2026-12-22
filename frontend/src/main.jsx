@@ -7,6 +7,7 @@ import './themes.css'
 import { applyTheme, loadTheme } from './hooks/useTheme.js'
 import './mobile.css'
 import './terminal-retouch.css'
+import './type-preview.css'
 
 applyTheme(loadTheme())
 

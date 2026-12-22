@@ -284,7 +284,7 @@ export default function Anomalies() {
                 <span style={{ fontWeight: 700, color: "var(--accent-amber)" }}>STATISTICAL DISCOVERY GUARD:</span>
                 <span style={{ color: "var(--text-muted)" }}>Control false discovery rate across {tableData.length} parallel asset tests</span>
               </div>
-              <div style={{ display: "flex", gap: 4 }}>
+              <div className="anomaly-filter-grid" style={{ display: "flex", gap: 4 }}>
                 {[
                   { id: "ALL", label: `ALL RAW (${tableData.length})` },
                   { id: "FDR", label: "FDR q < 0.05 (|z| ≥ 2.5σ)" },
