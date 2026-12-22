@@ -4,9 +4,9 @@ An India-focused market research terminal for checking what moved, how it compar
 
 **[Open the terminal](https://india-macro-terminal.onrender.com/)** · **[Run it locally](#run-locally)**
 
-[![Transmission dashboard showing how a global event can affect Indian markets](docs/transmission-dashboard.jpg)](https://india-macro-terminal.onrender.com/transmission)
+[![Indian Macro Terminal home with India Pulse, sourced economic releases and dated benchmark closes](docs/home-dashboard.jpg)](https://india-macro-terminal.onrender.com/)
 
-*Transmission view. The screenshot illustrates the workflow; values are a snapshot.*
+*Home view, captured from the deployed terminal on 22 December 2026. Release and benchmark dates remain visible; displayed values are a snapshot.*
 
 ## Where to start
 
