@@ -18,7 +18,7 @@ import datetime
 import logging
 from typing import Dict, Any
 
-from scripts.run_ledger import IST, expected_session
+from scripts.run_ledger import IST, MARKET_CLOSE, expected_session
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("eod_sync")
@@ -44,7 +44,6 @@ NOW_ISO = NOW.isoformat()
 # The regular session close alone does not make the official close report ready.
 # The dated NSE report is still required after this conservative buffer.
 CLOSE_FETCH_NOT_BEFORE = datetime.time(16, 0)
-SCHEDULED_CATCHUP_BEFORE = datetime.time(1, 0)
 CLOSE_READ_TIMEOUTS = (20, 35, 50)
 
 SECTOR_MAP = {
@@ -105,9 +104,10 @@ def official_close_session(now, trigger_event):
         return session
 
     # A delayed GitHub schedule may start after IST midnight. Only recover
-    # yesterday's verified trading session, never an arbitrary older close.
+    # yesterday's verified trading session before today's regular close,
+    # never an arbitrary older close.
     yesterday = local.date() - datetime.timedelta(days=1)
-    if (trigger_event == "schedule" and local.time() < SCHEDULED_CATCHUP_BEFORE
+    if (trigger_event == "schedule" and local.time() < MARKET_CLOSE
             and session == yesterday):
         logger.info("Delayed scheduled run: targeting previous trading session %s", session)
         return session
