@@ -1,48 +1,42 @@
 {
   "sectors": [
     {
-      "sector": "AUTO",
-      "name": "NIFTY AUTO",
-      "pChange": 1.11,
-      "value": 28994.3
-    },
-    {
-      "sector": "IT",
-      "name": "NIFTY IT",
-      "pChange": 0.77,
-      "value": 34200.4
-    },
-    {
       "sector": "PHARMA",
       "name": "NIFTY PHARMA",
-      "pChange": 0.31,
-      "value": 30717.95
-    },
-    {
-      "sector": "METAL",
-      "name": "NIFTY METAL",
-      "pChange": 0.25,
-      "value": 11705.25
-    },
-    {
-      "sector": "FMCG",
-      "name": "NIFTY FMCG",
-      "pChange": -0.36,
-      "value": 48627.1
-    },
-    {
-      "sector": "ENERGY",
-      "name": "NIFTY ENERGY",
-      "pChange": -0.39,
-      "value": 36514.5
+      "pChange": 1.35,
+      "value": 31650.4
     },
     {
       "sector": "REALTY",
       "name": "NIFTY REALTY",
-      "pChange": -0.76,
-      "value": 953.05
+      "pChange": 0.52,
+      "value": 933.9
+    },
+    {
+      "sector": "AUTO",
+      "name": "NIFTY AUTO",
+      "pChange": 0.5,
+      "value": 28382.9
+    },
+    {
+      "sector": "FMCG",
+      "name": "NIFTY FMCG",
+      "pChange": 0.07,
+      "value": 48589.85
+    },
+    {
+      "sector": "ENERGY",
+      "name": "NIFTY ENERGY",
+      "pChange": -0.28,
+      "value": 36208.8
+    },
+    {
+      "sector": "IT",
+      "name": "NIFTY IT",
+      "pChange": -1.19,
+      "value": 32353.1
     }
   ],
-  "freshness": "EOD_SNAPSHOT",
-  "timestamp": "2026-12-15T07:43:23.160716+00:00"
+  "freshness": "PROVIDER_SNAPSHOT",
+  "timestamp": "2026-12-23T15:07:32.168659+00:00"
 }
