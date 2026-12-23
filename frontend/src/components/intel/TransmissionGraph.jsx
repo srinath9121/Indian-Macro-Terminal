@@ -248,7 +248,7 @@ export default function TransmissionGraph() {
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <span>Global → India Transmission Map</span>
           <span style={{ color: "var(--text-micro)", fontWeight: 500 }}>
-            {scenario.code} · AS OF {scenario.asOf} · <span style={{ color: "var(--accent-amber)", fontWeight: 700 }}>ILLUSTRATIVE MODEL PRESET (STATIC)</span>
+            {scenario.code} · <span style={{ color: "var(--accent-amber)", fontWeight: 700 }}>ILLUSTRATIVE MODEL PRESET • NOT VERIFIED DATA</span>
           </span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -520,7 +520,7 @@ export default function TransmissionGraph() {
           background: "var(--bg-inset)",
         }}
       >
-        <span>β = standardized elasticity of target to 1σ source shock · Lag = median transmission lag · Conf = rolling fit 2015–2026</span>
+        <span>β = standardized elasticity of target to 1σ source shock · Lag = median transmission lag · Conf = illustrative confidence assumption (not verified statistical fit)</span>
         <span>SRC: NSE · RBI DBIE · FRED · EIA · GDELT 2.0</span>
       </div>
     </div>
