@@ -1,6 +1,6 @@
 # Run Ledger: Nifty 50 snapshot check
 
-A successful sync, a recent file save, and a fresh market observation are three different things. This read-only job checks whether the published Nifty 50 snapshot contains the expected NSE session. It does not verify the price independently, the full dashboard, or which run originally wrote the file.
+A successful sync, a recent file save, and a fresh market observation are three different things. This read-only job checks whether the published Nifty 50 snapshot contains the expected NSE session. It does not independently verify the exchange price or the full dashboard. The automatic receipt also checks the publication run identity and matching data commit.
 
 ## Reproduce one check
 
@@ -15,9 +15,9 @@ Use `--expected-session YYYY-MM-DD` for a manual comparison when you have verifi
 
 ## On GitHub
 
-Once this workflow is on the default branch, **Actions → Run Ledger** runs after EOD Market Data Sync finishes. Its run summary links the exact snapshot it checked and the upstream run. This workflow does not fetch quotes, edit the repository or site, or call a model. It can also be started manually. The pull request runs the tests and shows a non-blocking data preview.
+Once this workflow is on the default branch, **Actions → Run Ledger** runs after EOD Market Data Sync finishes. Its run summary links the exact snapshot it checked and the upstream run. This workflow does not fetch quotes, edit the repository or site, or call a model. It can also be started manually. A pull request touching market-close files runs tests and validates all three benchmarks before merging; the freshness preview is non-blocking. The daily sync uses the same structural check before committing.
 
-The shared NSE calendar currently covers December 4–31, 2026. An uncovered date shows a warning, not a freshness verdict. Verify the exchange circular and extend the shared coverage before relying on automatic results for later dates.
+The shared NSE calendar currently covers December 4, 2026 through December 31, 2027. An uncovered date shows a warning, not a freshness verdict. Verify the exchange circular and extend the shared coverage before relying on automatic results for later dates.
 
 ## Published page health and SQLite history
 

@@ -13,6 +13,15 @@ IST = timezone(timedelta(hours=5, minutes=30))
 MARKET_CLOSE = time(15, 30)
 
 
+def official_close_sources(session):
+    """The two official exchange locations for the same dated index report."""
+    filename = f"ind_close_all_{session:%d%m%Y}.csv"
+    return (
+        f"https://www.niftyindices.com/Daily_Snapshot/{filename}",
+        f"https://archives.nseindia.com/content/indices/{filename}",
+    )
+
+
 def parse_date(value):
     parsed = date.fromisoformat(value)
     if parsed.isoformat() != value:
@@ -55,10 +64,10 @@ def validate_official_snapshot(snapshot):
                 raise ValueError(f"{symbol} {field} must be a finite number.")
             if field == "value" and value <= 0:
                 raise ValueError(f"{symbol} close must be positive.")
-    expected_source = f"https://www.niftyindices.com/Daily_Snapshot/ind_close_all_{session:%d%m%Y}.csv"
+    expected_sources = official_close_sources(session)
     if (payload.get("verification") != "official_close"
             or payload.get("freshness") != "EOD_SNAPSHOT"
-            or payload.get("source") != expected_source):
+            or payload.get("source") not in expected_sources):
         raise ValueError("Snapshot must declare the dated official close source.")
     parse_time(payload["timestamp"])
     parse_time(payload["fetched_at"])
@@ -154,8 +163,8 @@ def publication_status(receipt, as_of, conclusion, run_id, run_attempt):
     if receipt["publication"] != {"run_id": run_id, "run_attempt": run_attempt}:
         return "run_not_matched"
     session = parse_date(receipt["observed_session"])
-    expected_source = f"https://www.niftyindices.com/Daily_Snapshot/ind_close_all_{session:%d%m%Y}.csv"
-    if receipt["verification"] != "official_close" or receipt["source"] != expected_source:
+    expected_sources = official_close_sources(session)
+    if receipt["verification"] != "official_close" or receipt["source"] not in expected_sources:
         return "unverified_source"
     if parse_time(receipt["saved_at"]) < as_of:
         return "snapshot_predates_run"

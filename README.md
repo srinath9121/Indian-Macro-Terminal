@@ -40,8 +40,8 @@ The terminal has two data paths: published files for dated closes and economic r
 
 ```mermaid
 flowchart LR
-    NSE["NSE Indices: official closing CSV"] --> Sync["Python Market Sync / GitHub Actions"]
-    Sync --> Close["Saved indices.json"]
+    NSE["NSE Indices / NSE archive: official closing CSV"] --> Sync["Python Market Sync / GitHub Actions"]
+    Sync --> Guard["Validate all three closes"] --> Close["Saved indices.json"]
     Sync -.-> Ledger["Run Ledger: checks publication"]
     Close -.-> Ledger
     Close --> MarketPages["React: Home and Markets"]
@@ -67,7 +67,7 @@ On Commodities, **IBJA, MCX and PPAC are reference links**, not connected domest
 ### Trace a Nifty 50 close
 
 1. Open the [saved benchmark file](frontend/public/data/indices.json) and find the `^NSEI` row. `session` is the trading date, `value` is the index close, and `source` links to the report used.
-2. Check whether the [end-of-day workflow](.github/workflows/eod_market_sync.yml) actually wrote a new snapshot. [Run Ledger](docs/run-ledger.md) checks the saved Nifty row against the expected session. It does not independently fetch the official price.
+2. Check whether the [end-of-day workflow](.github/workflows/eod_market_sync.yml) actually wrote a new snapshot. [Run Ledger](docs/run-ledger.md) checks the saved Nifty row against the expected session. The sync accepts only the same dated official report from NSE Indices or the official NSE archive; if neither can supply valid data, it keeps the last verified close. The ledger does not independently fetch the official price.
 3. Check the [published page health](https://india-macro-terminal.onrender.com/api/health/pages). If the observed session is earlier than the expected session, the site is still serving the last saved close. An HTTP 200 or a green job alone is not proof that today's data reached Home.
 
 The economy archive's verification rules and known gaps are documented in [Flagship foundation](docs/flagship-foundation.md).
@@ -174,6 +174,18 @@ Run the Python tests from the repository root. Install `pytest` in the active en
 ```bash
 python -m pip install pytest
 python -m pytest
+```
+
+### Reproducibility limits
+
+The full Python suite is not yet self-contained: some commodity and event-reaction tests need populated historical observations in SQLite. The populated database is not included in a fresh clone. Missing historical data must be reported as unavailable, not filled with invented prices or returns. Passing the market-close/ledger checks is not equivalent to passing every research test.
+
+For the dated market-close publication checks, no external price request or populated database is required:
+
+```bash
+python -m unittest discover -s tests -p test_eod_close_guard.py
+python -m unittest discover -s tests -p test_run_ledger.py
+python -m scripts.run_ledger --validate-structure
 ```
 
 Run the sector checks from the repository root:

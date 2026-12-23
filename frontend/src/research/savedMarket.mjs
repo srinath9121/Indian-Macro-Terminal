@@ -47,7 +47,12 @@ export function latestSectorSession(rows) {
 
 export function readBenchmarks(snapshot) {
   if (!Array.isArray(snapshot?.data)) throw new Error("Invalid benchmark file");
-  if (snapshot.verification !== "official_close" || !/^https:\/\/www\.niftyindices\.com\/Daily_Snapshot\/ind_close_all_\d{8}\.csv$/.test(snapshot.source)) return [];
-  return snapshot.data.filter(row => row && isSession(row.session)
-    && Number.isFinite(row.value) && row.value > 0).map(row => ({ ...row, source: snapshot.source }));
+  if (snapshot.verification !== "official_close") return [];
+  return snapshot.data.filter(row => {
+    if (!row || !isSession(row.session) || !Number.isFinite(row.value) || row.value <= 0) return false;
+    const [year, month, day] = row.session.split("-");
+    const filename = `ind_close_all_${day}${month}${year}.csv`;
+    return snapshot.source === `https://www.niftyindices.com/Daily_Snapshot/${filename}`
+      || snapshot.source === `https://archives.nseindia.com/content/indices/${filename}`;
+  }).map(row => ({ ...row, source: snapshot.source }));
 }

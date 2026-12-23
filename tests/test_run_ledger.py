@@ -109,6 +109,8 @@ class RunLedgerTests(unittest.TestCase):
         )
         for args, changes, status in [
             (("success", "42", "2"), {}, "published_by_run"),
+            (("success", "42", "2"), {"source": "https://archives.nseindia.com/content/indices/ind_close_all_11122026.csv"}, "published_by_run"),
+            (("success", "42", "2"), {"source": "https://archives.nseindia.com/content/indices/ind_close_all_10122026.csv"}, "unverified_source"),
             (("success", "42", "1"), {}, "run_not_matched"),
             (("success", "43", "2"), {}, "run_not_matched"),
             (("success", "42", "2"), {"publication": None}, "run_not_matched"),
@@ -196,6 +198,16 @@ class OfficialSnapshotStructureTests(unittest.TestCase):
     def test_valid_historical_snapshot_is_allowed(self):
         self.write(self.candidate())
         self.assertEqual(validate_official_snapshot(self.path), FRIDAY)
+
+    def test_official_archive_snapshot_must_match_exact_session(self):
+        candidate = self.candidate()
+        candidate["source"] = "https://archives.nseindia.com/content/indices/ind_close_all_11122026.csv"
+        self.write(candidate)
+        self.assertEqual(validate_official_snapshot(self.path), FRIDAY)
+        candidate["source"] = candidate["source"].replace("11122026", "10122026")
+        self.write(candidate)
+        with self.assertRaisesRegex(ValueError, "dated official close source"):
+            validate_official_snapshot(self.path)
 
     def test_rejects_missing_bank_nifty_even_if_nifty_is_fresh(self):
         candidate = self.candidate()
