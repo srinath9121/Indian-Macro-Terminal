@@ -116,6 +116,9 @@ GLOBAL_STATE = {
     "last_sync": None,
     "adani_prices": {},
     "minute_alerts": [],
+    "alert_scan_at": None,
+    "alert_scan_observed": 0,
+    "alert_scan_expected": 0,
 }
 ws_clients = set()
 
@@ -367,7 +370,8 @@ async def unified_sync_service():
                         "observed_on": close.index[-1].date().isoformat(),
                         "danger_score": model_output['score'],
                         "decision": model_output['decision'],
-                        "causal_chain": model_output['causal_chain']
+                        "causal_chain": model_output['causal_chain'],
+                        "observed_on": close.index[-1].date().isoformat()
                     }
                 except Exception as e: 
                     logger.warning(f"Model failed for {sym}: {e}")
@@ -380,13 +384,20 @@ async def unified_sync_service():
             GLOBAL_STATE["last_sync"] = datetime.now(IST).isoformat()
             
             # ── GENERATE MINUTE ALERTS (Live Activity Log — Block B) ──
+            scan_at = datetime.now(IST).isoformat()
             new_alerts = []
+            scan_observed = 0
             for sym, data in adani_prices.items():
-                pct = data.get('pct', 0.0)
+                pct = data.get('pct')
+                if type(pct) not in (int, float) or not math.isfinite(pct) or not data.get("observed_on"):
+                    continue
+                scan_observed += 1
                 # Price volatility alert
                 if pct < -1.5:  # significant drop -> RISK
                     new_alerts.append({
                         "time": datetime.now(IST).strftime("%H:%M"),
+                        "generated_at": scan_at,
+                        "observed_on": data.get("observed_on"),
                         "stock": sym + ".NS",
                         "event": f"Crossed -1.5% alert threshold: Fell {pct:+.2f}%",
                         "severity": "HIGH" if pct < -3.0 else "MEDIUM"
@@ -394,6 +405,8 @@ async def unified_sync_service():
                 elif pct > 1.5:  # significant rise -> OPPORTUNITY
                     new_alerts.append({
                         "time": datetime.now(IST).strftime("%H:%M"),
+                        "generated_at": scan_at,
+                        "observed_on": data.get("observed_on"),
                         "stock": sym + ".NS",
                         "event": f"Upward Opportunity: Surged {pct:+.2f}%",
                         "severity": "OPPORTUNITY"
@@ -406,10 +419,16 @@ async def unified_sync_service():
                     severity = "HIGH" if decision == "EXIT" else "MEDIUM"
                     new_alerts.append({
                         "time": datetime.now(IST).strftime("%H:%M"),
+                        "generated_at": scan_at,
+                        "observed_on": data.get("observed_on"),
                         "stock": sym + ".NS",
-                        "event": f"[{decision}] {model.get('causal_chain', 'Score elevated')}",
+                        "event": f"[Indicative model: {decision}] {model.get('causal_chain', 'Score elevated')}",
                         "severity": severity
                     })
+
+            GLOBAL_STATE["alert_scan_at"] = scan_at
+            GLOBAL_STATE["alert_scan_observed"] = scan_observed
+            GLOBAL_STATE["alert_scan_expected"] = len(ADANI_STOCKS)
 
             # Prepend and cap at 50
             if new_alerts:
@@ -2512,44 +2531,56 @@ async def api_alerts():
             "description": a.get("event", ""),
             "priority": priority,
             "category": category,
-            "timestamp": GLOBAL_STATE["last_sync"],
+            "timestamp": a.get("generated_at"),
+            "observed_on": a.get("observed_on"),
         })
 
-    # Seed macro-level alerts if list is small or empty
-    irs = sig.get("irs", 50)
-    vix = mkt.get("INDIAVIX", {}).get("price", 0) if isinstance(mkt.get("INDIAVIX"), dict) else 0
+    # Additional threshold alerts from available model/provider snapshots
+    irs = sig.get("irs")
+    vix_row = mkt.get("INDIAVIX") or {}
+    vix = vix_row.get("price") if isinstance(vix_row, dict) else None
 
-    if irs > 60:
+    if type(irs) in (int, float) and math.isfinite(irs) and irs > 60:
         structured.insert(0, {
             "id": "macro_irs",
             "title": f"IRS ELEVATED — Score {irs}/100",
-            "description": f"India Risk Score crossed 60. Geopolitical tension index elevated. Monitor macro environment.",
+            "description": f"Indicative model risk score above 60; it is not independent confirmation of geopolitical conditions.",
             "priority": "High" if irs > 75 else "Medium",
             "category": "Macro",
-            "timestamp": GLOBAL_STATE["last_sync"],
+            "timestamp": sig.get("timestamp"),
         })
-    if vix and vix > 18:
+    if type(vix) in (int, float) and math.isfinite(vix) and vix > 18:
         structured.insert(0, {
             "id": "market_vix",
             "title": f"INDIA VIX ELEVATED — {vix:.1f}",
-            "description": f"India VIX above 18 indicates elevated market uncertainty. Options premium rising.",
+            "description": f"The available India VIX observation is above 18; its source date may differ from the scan.",
             "priority": "High" if vix > 22 else "Medium",
             "category": "Market",
-            "timestamp": GLOBAL_STATE["last_sync"],
+            "timestamp": None,
+            "observed_on": vix_row.get("observed_on"),
         })
 
     high   = sum(1 for a in structured if a["priority"] == "High")
     medium = sum(1 for a in structured if a["priority"] == "Medium")
     low    = sum(1 for a in structured if a["priority"] == "Low")
 
+    scan_at = GLOBAL_STATE.get("alert_scan_at")
+    observed = GLOBAL_STATE.get("alert_scan_observed") or 0
+    expected = GLOBAL_STATE.get("alert_scan_expected") or 0
+    scan_status = ("unavailable" if not scan_at or not observed else
+                   "complete" if expected and observed >= expected else "partial")
     return {
+        "scan_status": scan_status,
+        "scan_at": scan_at,
+        "observed_stocks": observed,
+        "expected_stocks": expected,
         "alerts": structured[:50],
         "high_count":   high,
         "medium_count": medium,
         "low_count":    low,
         "total":        len(structured),
         "count":        len(structured[:50]),
-        "timestamp":    GLOBAL_STATE["last_sync"],
+        "timestamp":    GLOBAL_STATE.get("last_sync"),
     }
 
 @app.get("/api/fii-history")

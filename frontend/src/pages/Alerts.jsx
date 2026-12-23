@@ -5,11 +5,14 @@ import Card from "../components/ui/Card";
 import Section from "../components/ui/Section";
 import Badge from "../components/ui/Badge";
 import { useTerminalStore } from "../store/useTerminalStore";
+import { formatAlertTimestamp, readAlertSnapshot } from "../research/alertSnapshot.mjs";
+import { isSession } from "../research/savedMarket.mjs";
 
 const PRIORITY_META = {
   High:   { color: "red",    dot: "#ef4444", label: "HIGH" },
   Medium: { color: "yellow", dot: "#f59e0b", label: "MED"  },
   Low:    { color: "green",  dot: "#22c55e", label: "LOW"  },
+  Unknown: { color: "grey", dot: "var(--text-muted)", label: "UNKNOWN" },
 };
 
 const CATEGORIES = ["All", "Macro", "Market", "Commodities", "FII/DII", "Risk", "Opportunity"];
@@ -30,45 +33,36 @@ const COMPANY_NAMES = {
 
 const parseAlert = (a) => {
   const titleStr = a.title || "";
-  const descStr = a.description || "";
+  const descStr = typeof a.description === "string" ? a.description : "";
   
   let ticker = "SYSTEM";
   let pctStr = "";
   let isDown = true;
-  let numericPct = 0;
+  let numericPct = null;
   
   const tickerMatch = titleStr.match(/^([A-Z0-9.]+)/i);
   if (tickerMatch) {
     ticker = tickerMatch[1];
   }
   
-  const pctMatch = (titleStr + " " + descStr).match(/([+-]?\d+\.?\d*)\s*%/);
+  const pctMatch = (descStr + " " + titleStr).match(/(?:Fell|Rose|Surged|Price fluctuation)\s+([+-]?\d+\.?\d*)\s*%/i);
   if (pctMatch) {
     numericPct = Math.abs(parseFloat(pctMatch[1]));
     pctStr = pctMatch[1] + "%";
     isDown = parseFloat(pctMatch[1]) < 0;
   }
   
-  const companyName = COMPANY_NAMES[ticker] || ticker;
+  const companyName = COMPANY_NAMES[ticker] || titleStr || ticker;
   const triangle = pctStr ? (isDown ? "▼" : "▲") : "";
   const pctColor = pctStr ? (isDown ? "var(--accent-red)" : "var(--accent-teal)") : "var(--text-primary)";
   
-  const priorityBadge = `[${(a.priority || "LOW").toUpperCase().slice(0, 3)}]`;
-  
-  let line2 = descStr || "Threshold crossed — monitoring active.";
-  if (ticker.includes("ADANI") || COMPANY_NAMES[ticker]) {
-    const threshold = isDown ? "-2%" : "+2%";
-    const directionWord = isDown ? "Fell" : "Rose";
-    line2 = `${directionWord} below ${threshold} alert threshold · 5th decline in 7 sessions`;
-  }
-  
-  const category = a.category === "Risk" ? "ADANI GROUP" : (a.category || "SYSTEM").toUpperCase();
-  const formatTime24 = (isoStr) => {
-    if (!isoStr) return "20:00:41 IST";
-    const d = new Date(isoStr);
-    return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) + " IST";
-  };
-  const timeStr = formatTime24(a.timestamp);
+  const priorityBadge = `[${(PRIORITY_META[a.priority] || PRIORITY_META.Unknown).label}]`;
+  const line2 = descStr || titleStr || "Details unavailable";
+  const category = (typeof a.category === "string" ? a.category : "Unknown").toUpperCase();
+  const recorded = formatAlertTimestamp(a.timestamp);
+  const timeStr = recorded ? `Recorded ${recorded}` : "Recorded time unavailable";
+  const observation = isSession(a.observed_on)
+    ? `Observation: ${a.observed_on}` : "Observation date unavailable";
   
   return {
     companyName,
@@ -79,7 +73,8 @@ const parseAlert = (a) => {
     priorityBadge,
     line2,
     category,
-    timeStr
+    timeStr,
+    observation
   };
 };
 
@@ -90,33 +85,38 @@ export default function Alerts() {
   const [thresholdPct, setThresholdPct] = useState(1.0); // AL1: Threshold filter
   const [dismissedIds, setDismissedIds] = useState(new Set()); // AL2: Dismissed IDs
 
-  const rawAlerts = alertsData?.alerts || [];
+  const snapshot = readAlertSnapshot(alertsData);
+  const rawAlerts = snapshot.records;
   const filtered = rawAlerts.filter((a) => {
     if (dismissedIds.has(a.id || a.title)) return false;
     const pMatch = priorityFilter === "All" || a.priority === priorityFilter;
     const cMatch = categoryFilter === "All" || a.category === categoryFilter;
     const parsed = parseAlert(a);
-    const tMatch = parsed.numericPct === 0 || parsed.numericPct >= thresholdPct;
+    const tMatch = parsed.numericPct === null || parsed.numericPct >= thresholdPct;
     return pMatch && cMatch && tMatch;
   });
 
-  const high   = alertsData?.high_count   ?? rawAlerts.filter((a) => a.priority === "High").length;
-  const medium = alertsData?.medium_count ?? rawAlerts.filter((a) => a.priority === "Medium").length;
-  const low    = alertsData?.low_count    ?? rawAlerts.filter((a) => a.priority === "Low").length;
-  const total  = alertsData?.total        ?? rawAlerts.length;
-
-  const highPct   = total > 0 ? (high   / total) * 100 : 0;
+  const high   = rawAlerts.filter((a) => a.priority === "High").length;
+  const medium = rawAlerts.filter((a) => a.priority === "Medium").length;
+  const low    = rawAlerts.filter((a) => a.priority === "Low").length;
+  const total  = rawAlerts.length;
+  const unknown = total - high - medium - low;
+  const countLabel = count => snapshot.hasSnapshot ? count : "—";
+  const highPct = total > 0 ? (high / total) * 100 : 0;
   const mediumPct = total > 0 ? (medium / total) * 100 : 0;
-  const donutBg   = `conic-gradient(
+  const lowPct = total > 0 ? (low / total) * 100 : 0;
+  const donutBg = total === 0 ? "var(--border-default)" : `conic-gradient(
     #ef4444 0% ${highPct}%,
     #f59e0b ${highPct}% ${highPct + mediumPct}%,
-    #22c55e ${highPct + mediumPct}% 100%
+    #22c55e ${highPct + mediumPct}% ${highPct + mediumPct + lowPct}%,
+    var(--border-default) ${highPct + mediumPct + lowPct}% 100%
   )`;
-
   const highestPriorityLabel = () => {
+    if (!snapshot.hasSnapshot) return "—";
     if (high > 0) return `${high} HIGH`;
     if (medium > 0) return `${medium} MED`;
-    return `${low} LOW`;
+    if (low > 0) return `${low} LOW`;
+    return unknown > 0 ? "UNKNOWN" : "NONE";
   };
 
   return (
@@ -129,15 +129,15 @@ export default function Alerts() {
             { label: "HIGH PRIORITY", val: high,   color: high > 0 ? "red" : "grey" },
             { label: "MEDIUM PRIORITY", val: medium, color: medium > 0 ? "yellow" : "grey" },
             { label: "LOW PRIORITY", val: low,    color: low > 0 ? "green" : "grey" },
-            { label: "TOTAL ALERTS", val: total,  color: "blue" },
+            { label: "RETURNED ALERTS", val: total, color: total > 0 ? "blue" : "grey" },
           ].map(s => {
             const isActive = s.color !== "grey";
             return (
               <Card key={s.label}>
                 <div style={{ color: "var(--text-muted)", fontSize: 9.5, fontWeight: 650, letterSpacing: "0.04em", fontFamily: "var(--sans)", marginBottom: 4 }}>{s.label}</div>
-                <div style={{ color: "var(--text-primary)", fontSize: 24, fontWeight: 700, fontFamily: "var(--mono)" }}>{s.val}</div>
+                <div style={{ color: "var(--text-primary)", fontSize: 24, fontWeight: 700, fontFamily: "var(--mono)" }}>{countLabel(s.val)}</div>
                 <div style={{ marginTop: 6 }}>
-                  <Badge color={s.color}>{isActive ? "ACTIVE" : "CLEAR"}</Badge>
+                  <Badge color={s.color}>{!snapshot.hasSnapshot ? "UNAVAILABLE" : isActive ? "REPORTED" : "NONE REPORTED"}</Badge>
                 </div>
               </Card>
             );
@@ -205,7 +205,7 @@ export default function Alerts() {
                             }}
                           />
                         )}
-                        {p} ({count})
+                        {p} ({countLabel(count)})
                       </button>
                     );
                   })}
@@ -225,7 +225,7 @@ export default function Alerts() {
                         onClick={() => setCategoryFilter(c)}
                         style={{ textAlign: "left" }}
                       >
-                        {c} ({count})
+                        {c} ({countLabel(count)})
                       </button>
                     );
                   })}
@@ -235,20 +235,24 @@ export default function Alerts() {
           </Section>
 
           {/* Section 4.8 3-line alert message format + AL2 Dismissal */}
-          <Section title={`LIVE ALERTS ${isLoading ? "(POLLING...)" : ""} · ${filtered.length} ACTIVE`}>
+          <Section title={`ALERT RECORDS · ${snapshot.hasSnapshot ? filtered.length + " RETURNED" : "UNAVAILABLE"}`}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <p className="type-micro" style={{ color: "var(--text-muted)" }}>{snapshot.scanLabel}</p>
               {rawAlerts.length === 0 ? (
                 <div style={{ padding: "48px 24px", textAlign: "center", border: "1px dashed var(--border-default)", borderRadius: 2, background: "var(--bg-card)" }}>
-                  <div style={{ color: "var(--accent-teal)", fontSize: 28, marginBottom: 8 }}>✓</div>
-                  <div style={{ color: "var(--text-primary)", fontSize: 13, fontWeight: 700, fontFamily: "var(--mono)", marginBottom: 6 }}>No active alerts</div>
-                  <div style={{ color: "var(--text-secondary)", fontSize: 11, fontFamily: "var(--mono)" }}>All risk thresholds within normal range. System is monitoring continuously.</div>
+                  <div style={{ color: "var(--text-primary)", fontSize: 13, fontWeight: 700, fontFamily: "var(--mono)", marginBottom: 6 }}>
+                    {isLoading && !snapshot.hasSnapshot ? "Checking alerts…" : snapshot.scanAvailable ? "No alerts reported in this scan" : "Alert data unavailable"}
+                  </div>
+                  <div style={{ color: "var(--text-secondary)", fontSize: 11, fontFamily: "var(--mono)" }}>
+                    {snapshot.scanAvailable ? "Only covered inputs were evaluated. This does not establish normal risk." : "No dated scan with observed inputs is available. Risk cannot be assessed from an empty response."}
+                  </div>
                 </div>
               ) : filtered.length === 0 ? (
                 <div style={{ padding: "40px 0", textAlign: "center", color: "var(--text-muted)", fontSize: 11, fontFamily: "var(--mono)" }}>NO ALERTS MATCHING FILTERS</div>
               ) : (
                 <AnimatePresence>
                   {filtered.map(a => {
-                    const meta = PRIORITY_META[a.priority] || PRIORITY_META.Low;
+                    const meta = PRIORITY_META[a.priority] || PRIORITY_META.Unknown;
                     const details = parseAlert(a);
                     const alertKey = a.id || a.title;
                     return (
@@ -299,6 +303,7 @@ export default function Alerts() {
                         {/* Line 2: Explanation & frequency context */}
                         <div style={{ color: "var(--text-secondary)", fontSize: 10, fontFamily: "var(--sans)" }}>
                           {details.line2}
+                          {details.observation && <div>{details.observation}</div>}
                         </div>
                         
                         {/* Line 3: Category (uppercase) and timestamp (24-hour IST) */}
@@ -325,13 +330,13 @@ export default function Alerts() {
                   </div>
                 </div>
                 <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 6 }}>
-                  {[["High", high, "var(--accent-red)"], ["Medium", medium, "var(--accent-amber)"], ["Low", low, "var(--accent-teal)"]].map(([l, c, col]) => (
+                  {[["High", high, "var(--accent-red)"], ["Medium", medium, "var(--accent-amber)"], ["Low", low, "var(--accent-teal)"], ...(unknown > 0 ? [["Unknown", unknown, "var(--text-muted)"]] : [])].map(([l, c, col]) => (
                     <div key={l} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 10, fontFamily: "var(--mono)" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         <span style={{ width: 6, height: 6, borderRadius: "50%", background: col }} />
                         <span style={{ color: "var(--text-secondary)" }}>{l}</span>
                       </div>
-                      <span style={{ color: "var(--text-primary)", fontWeight: 700 }}>{c}</span>
+                      <span style={{ color: "var(--text-primary)", fontWeight: 700 }}>{countLabel(c)}</span>
                     </div>
                   ))}
                 </div>
