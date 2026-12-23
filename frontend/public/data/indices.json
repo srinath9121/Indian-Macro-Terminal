@@ -28,10 +28,10 @@
   "freshness": "EOD_SNAPSHOT",
   "verification": "official_close",
   "source": "https://archives.nseindia.com/content/indices/ind_close_all_23122026.csv",
-  "fetched_at": "2026-12-23T15:07:19.098225+00:00",
-  "timestamp": "2026-12-23T15:07:19.098225+00:00",
+  "fetched_at": "2026-12-23T17:37:35.918335+00:00",
+  "timestamp": "2026-12-23T17:37:35.918335+00:00",
   "publication": {
-    "run_id": "51364289937",
+    "run_id": "51396386586",
     "run_attempt": "1"
   }
 }
