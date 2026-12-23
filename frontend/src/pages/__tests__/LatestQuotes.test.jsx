@@ -38,7 +38,8 @@ it("labels a provider bar with its session but does not invent a time or call it
   render(<MemoryRouter><Markets /></MemoryRouter>);
   const section = within(screen.getByRole("region", { name: "Latest available quotes" }));
   expect(await section.findByText("25,659")).toBeInTheDocument();
-  expect(section.getByText(/Quote time unavailable/)).toBeInTheDocument();
+  expect(section.queryByText(/Quote time unavailable/)).not.toBeInTheDocument();
+  expect(section.getByText(/Yahoo Finance · Daily bar/)).toBeInTheDocument();
   expect(section.getByText("17 Dec 2026")).toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Official close" })).not.toBeInTheDocument();
 });

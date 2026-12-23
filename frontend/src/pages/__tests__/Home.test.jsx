@@ -24,6 +24,14 @@ describe("Dated Home research", () => {
     }));
   });
 
+  it("keeps each Home shortcut as an accessible section link", async () => {
+    renderHome();
+    await screen.findByText("25,719.45");
+    expect(screen.getByRole("link", { name: "India Pulse", exact: true })).toHaveAttribute("href", "#india-pulse");
+    expect(screen.getByRole("link", { name: "Benchmark closes", exact: true })).toHaveAttribute("href", "#market-context");
+    expect(screen.getByRole("link", { name: "Sector research", exact: true })).toHaveAttribute("href", "#sector-research");
+  });
+
   it("shows the dated live-page snapshot and links to the historical replay", async () => {
     renderHome();
     expect(screen.getByRole("link", { name: /See an RBI rate-cut example/ })).toHaveAttribute("href", "/macro#policy-replay");
