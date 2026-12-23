@@ -1691,7 +1691,9 @@ async def api_evidence_retrieve(payload: Dict[str, Any]):
                 "semantic_score": r.semantic_score,
                 "authority_boost": r.authority_boost,
                 "component_scores": r.component_scores,
-                "provenance_chain": r.provenance_chain
+                "provenance_chain": r.provenance_chain,
+                "source_reference": getattr(evidence_retrieval_engine.documents.get(r.document_id), "url_or_reference", None),
+                "verification": "UNVERIFIED_INDEXED_REFERENCE"
             }
             for r in resp.results
         ]
@@ -1758,8 +1760,10 @@ from src.contracts import PITValidationState
 
 @app.get("/api/evidence/all")
 async def api_evidence_all():
-    """Returns all verified evidence records from Evidence Vault."""
-    evs = evidence_engine.get_all_evidence()
+    """Return bundled evidence records, not independently verified observations."""
+    evs = [{**e, "verified": False, "verification": "UNVERIFIED_BUNDLED",
+            "admissibility": None, "confidence": None, "provenance_type": "UNKNOWN"}
+           for e in evidence_engine.get_all_evidence()]
     return {"evidence": evs, "count": len(evs), "methodology_version": "14.0.0"}
 
 
@@ -2975,18 +2979,21 @@ async def api_hindenburg_backtest():
       1. Hindenburg Research report — Jan 24, 2023
       2. DoJ indictment — Nov 20, 2024
     
-    Reports signal_lead_days honestly. If system missed it, says so.
-    Also returns the full daily risk timeline for chart rendering.
+    Retrospective scenario using historical provider prices and fixed
+    macro/news/flow assumptions, not proof of predictive performance.
     """
-    cached = get_cached("full_history_backtest")
+    cached = get_cached("historical_assumption_backtest_v2")
     if cached: return cached
 
     loop = asyncio.get_event_loop()
     def _fetch():
         try:
-            # Fetch from 2022 for 52W high context
-            df = yf.Ticker("ADANIENT.NS").history(start="2022-01-01")
+            # Fetch from 2022 to supply earlier rolling context
+            from src.backtest_integrity import completed_history, session_return
+            df = completed_history(yf.Ticker("ADANIENT.NS").history(
+                start="2022-01-01", auto_adjust=False), datetime.now(IST).date())
             if df.empty: return {"data": [], "events": []}
+            if len(df) < 21: return {"data": [], "events": []}
 
             # ── Known crash events to validate against ──
             KNOWN_EVENTS = [
@@ -3003,8 +3010,11 @@ async def api_hindenburg_backtest():
             if len(df) - start_idx > 800: step = 2
 
             timeline = []
-            for i in range(start_idx, len(df), step):
-                window = df.iloc[max(0, i-20):i+1]  # 20d rolling window for context
+            indices = list(range(start_idx, len(df), step))
+            if indices[-1] != len(df) - 1:
+                indices.append(len(df) - 1)
+            for i in indices:
+                window = df.iloc[max(0, i-20):i+1]  # 20 preceding rows plus current
                 raw_date = df.index[i].strftime("%Y-%m-%d")
 
                 # Run the 5-layer model on historical window
@@ -3013,7 +3023,7 @@ async def api_hindenburg_backtest():
                     'usd_inr_5d_pct': 0, 'brent_pct': 0,
                     'fii_net_cr': 0, 'headlines': [],
                     'gdelt_tone_avg': 0, 'negative_ratio': 0.3,
-                    'keyword_density': 0, 'data_quality': 'LIVE'
+                    'keyword_density': 0, 'data_quality': 'HISTORICAL_ASSUMPTIONS'
                 }
                 from src.model_engine import run_model_pipeline
                 result = run_model_pipeline("ADANIENT", window, macro_ctx)
@@ -3032,8 +3042,13 @@ async def api_hindenburg_backtest():
             for event in KNOWN_EVENTS:
                 event_date = event["date"]
                 try:
-                    event_dt = df.index[df.index.get_indexer([event_date], method='nearest')[0]]
-                    event_i = df.index.get_loc(event_dt)
+                    matching = [i for i, d in enumerate(df.index) if d.strftime("%Y-%m-%d") == event_date]
+                    if not matching:
+                        event_results.append({"event": event["name"], "event_date": event_date,
+                                              "error": "No provider observation on this event date"})
+                        continue
+                    event_i = matching[0]
+                    event_dt = df.index[event_i]
 
                     # Find first signal day BEFORE event
                     reduce_signal_date = None
@@ -3047,7 +3062,7 @@ async def api_hindenburg_backtest():
                             'usd_inr_5d_pct': 0, 'brent_pct': 0,
                             'fii_net_cr': 0, 'headlines': [],
                             'gdelt_tone_avg': 0, 'negative_ratio': 0.3,
-                            'keyword_density': 0, 'data_quality': 'LIVE'
+                            'keyword_density': 0, 'data_quality': 'HISTORICAL_ASSUMPTIONS'
                         }
                         from src.model_engine import run_model_pipeline
                         r = run_model_pipeline("ADANIENT", window, macro_ctx)
@@ -3056,36 +3071,35 @@ async def api_hindenburg_backtest():
                         if exit_signal_date is None and r['score'] >= event["exit_threshold"]:
                             exit_signal_date = df.index[j].strftime("%Y-%m-%d")
 
-                    # Compute max drawdown 1d, 5d, 10d after event
-                    price_at_event = float(df.iloc[event_i]["Close"]) if event_i < len(df) else 0
-                    drawdowns = {}
+                    # Close-to-close returns, requiring each full observed horizon.
+                    price_at_event = float(df.iloc[event_i]["Close"])
+                    returns = {}
                     for days, label in [(1, "1d"), (5, "5d"), (10, "10d")]:
-                        future_i = min(event_i + days, len(df) - 1)
-                        future_price = float(df.iloc[future_i]["Close"])
-                        drawdowns[label] = round((future_price - price_at_event) / price_at_event * 100, 1)
+                        value = session_return(df["Close"], event_i, days)
+                        returns[label] = f"{value:+.1f}%" if value is not None else "Unavailable"
 
                     # Signal lead days
                     if reduce_signal_date:
                         from datetime import date
                         lead = (event_dt.date() - date.fromisoformat(reduce_signal_date)).days
-                        reduce_lead_msg = f"System fired REDUCE on {reduce_signal_date} — {lead} days before crash."
+                        reduce_lead_msg = f"Retrospective REDUCE threshold reached on {reduce_signal_date} — {lead} days before crash."
                     else:
-                        reduce_lead_msg = "System did NOT fire REDUCE before this event."
+                        reduce_lead_msg = "Replay did not reach the REDUCE threshold before this event."
 
                     if exit_signal_date:
                         lead_exit = (event_dt.date() - date.fromisoformat(exit_signal_date)).days
-                        exit_lead_msg = f"System fired EXIT on {exit_signal_date} — {lead_exit} days before crash."
+                        exit_lead_msg = f"Retrospective EXIT threshold reached on {exit_signal_date} — {lead_exit} days before crash."
                     else:
-                        exit_lead_msg = "System did NOT fire EXIT before this event."
+                        exit_lead_msg = "Replay did not reach the EXIT threshold before this event."
 
                     event_results.append({
                         "event": event["name"],
                         "event_date": event_date,
                         "reduce_signal": reduce_lead_msg,
                         "exit_signal": exit_lead_msg,
-                        "drawdown_1d": f"{drawdowns.get('1d', 0):+.1f}%",
-                        "drawdown_5d": f"{drawdowns.get('5d', 0):+.1f}%",
-                        "drawdown_10d": f"{drawdowns.get('10d', 0):+.1f}%",
+                        "drawdown_1d": returns["1d"],
+                        "drawdown_5d": returns["5d"],
+                        "drawdown_10d": returns["10d"],
                         "price_at_event": round(price_at_event, 2),
                     })
                 except Exception as ev_err:
@@ -3095,8 +3109,13 @@ async def api_hindenburg_backtest():
             return {
                 "data": timeline,
                 "events": event_results,
-                "title": "FORENSIC BACKTEST — ADANIENT.NS (2023-2026)",
-                "symbol": "ADANIENT.NS"
+                "title": "HISTORICAL SCENARIO REPLAY - ADANIENT.NS",
+                "symbol": "ADANIENT.NS",
+                "source": "Yahoo Finance daily Close and Volume (ADANIENT.NS, auto_adjust=False)",
+                "as_of": timeline[-1]["raw_date"],
+                "methodology": "Retrospective price/volume replay with fixed macro, news and flow assumptions; not a validated forecast.",
+                "sample_step": step,
+                "return_definition": "Close-to-close returns over observed provider sessions, not maximum drawdowns."
             }
         except Exception as e:
             logger.error(f"Backtest failed: {e}")
@@ -3104,7 +3123,7 @@ async def api_hindenburg_backtest():
 
     res = await loop.run_in_executor(None, _fetch)
     if res and res.get("data"):
-        set_cached("full_history_backtest", res, 3600)
+        set_cached("historical_assumption_backtest_v2", res, 3600)
     return res
 
 

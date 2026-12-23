@@ -724,71 +724,76 @@ class InvestigatorEngine:
         Public analyst workstation endpoint compatible with both canonical
         InvestigationReport and the existing Investigate.jsx workstation interface.
         """
-        req = InvestigationRequest(
-            question=query,
-            cutoff_datetime=cutoff_datetime,
-            symbols=symbols,
-            max_steps=max_steps,
-            mode=mode
-        )
-        report = self.run_investigation(req, market_state=market_state)
-
-        # Flatten report to backward-compatible dictionary for server & frontend
-        res_dict = {
-            # Canonical Report Schema
-            "question": report.question,
-            "answer": report.answer,
-            "key_findings": report.key_findings,
-            "key_drivers": report.key_findings,
-            "evidence": report.evidence,
-            "contradictions": [
-                {
-                    "claim": c["claim"] if isinstance(c, dict) else c.claim,
-                    "counter": c["counter"] if isinstance(c, dict) else c.counter,
-                    "resolution": c["resolution"] if isinstance(c, dict) else c.resolution,
-                    "state": c["state"] if isinstance(c, dict) else c.state,
-                    "refs": c["refs"] if isinstance(c, dict) else c.refs,
-                }
-                for c in report.contradictions
-            ],
-            "uncertainty": report.uncertainty,
-            "epistemic_states": report.epistemic_states,
-            "tool_trace": [
-                {
-                    "step_id": s.step_id,
-                    "tool_name": s.tool_name,
-                    "purpose": s.purpose,
-                    "status": s.status,
-                    "result_summary": s.result_summary,
-                    "epistemic_state": s.epistemic_state,
-                    "execution_time_ms": s.execution_time_ms,
-                    "provenance": s.provenance_references
-                }
-                for s in report.tool_trace
-            ],
-            "limitations": report.limitations,
-            "generated_at": report.generated_at,
-            "cutoff_datetime": report.cutoff_datetime,
-            "status": report.status,
-
-            # Institutional Workstation Compatibility Fields (Investigate.jsx)
-            "case_title": report.case_title,
-            "risk": report.risk,
-            "confidence": report.confidence,
-            "transmission": report.transmission,
-            "exposure": report.exposure,
-            "unknowns": report.unknowns,
-            "top_anomalies": report.top_anomalies,
-            "hypotheses": report.hypotheses,
-            "steps": report.steps,
-            "observations": report.observations,
-            "timeline": report.timeline,
-            "scope": report.scope,
-            "retrieval": report.retrieval,
-            "assessment": report.assessment or report.answer,
-            "timestamp": report.generated_at
+        # The legacy synthesis contains fixed scenarios, prices and confidence
+        # values. They are not evidence for a newly submitted question. Expose
+        # only actual retrieval matches, clearly marked as unverified references.
+        q = query.strip()
+        response = evidence_retrieval_engine.retrieve(RetrievalQuery(
+            query=q, known_at_cutoff=cutoff_datetime, top_k=6,
+            retrieval_mode=RetrievalMode.HYBRID,
+        ))
+        evidence = []
+        for r in response.results:
+            doc = evidence_retrieval_engine.documents.get(r.document_id)
+            evidence.append({
+                "id": r.citation_id,
+                "ts": r.known_at,
+                "source": r.source_name,
+                "type": "INDEXED_REFERENCE",
+                "excerpt": r.text,
+                "relevance": r.relevance_score,
+                "grade": "UNVERIFIED",
+                "source_reference": doc.url_or_reference if doc else None,
+            })
+        answer = ("No verified conclusion can be drawn from the indexed matches. "
+                  "The references below have not been independently checked against the original publications."
+                  if evidence else
+                  "Insufficient evidence: no relevant indexed references were returned for this question.")
+        limitations = [
+            "Text similarity is not factual verification or causal evidence.",
+            "The bundled research corpus is not a live verified data feed.",
+        ]
+        return {
+            "question": q,
+            "answer": answer,
+            "status": "INSUFFICIENT_EVIDENCE",
+            "case_title": "Evidence search",
+            "risk": None,
+            "confidence": None,
+            "key_findings": [],
+            "key_drivers": [],
+            "evidence": evidence,
+            "contradictions": [],
+            "uncertainty": limitations,
+            "unknowns": limitations,
+            "limitations": limitations,
+            "epistemic_states": {},
+            "tool_trace": [],
+            "transmission": None,
+            "exposure": [],
+            "top_anomalies": [],
+            "hypotheses": [],
+            "steps": [],
+            "observations": [],
+            "timeline": [],
+            "scope": {
+                "entities": symbols or [],
+                "window": f"Known-at cutoff: {response.known_at_cutoff}",
+                "corpus": ["Indexed references (unverified)"],
+            },
+            "retrieval": {"retrieved": len(evidence), "cited": 0, "discarded": None},
+            "assessment": {
+                "verdict": "Insufficient verified evidence",
+                "confidence": None,
+                "analyticConfidence": "Not measured",
+                "summary": answer,
+                "implications": [],
+                "gaps": limitations,
+            },
+            "generated_at": response.timestamp,
+            "cutoff_datetime": cutoff_datetime,
+            "timestamp": response.timestamp,
         }
-        return res_dict
 
     # ── Internal Synthesis ───────────────────────────────────────────────────
 

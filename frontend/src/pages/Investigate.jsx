@@ -1,10 +1,9 @@
 import { createContext, useContext, useState, useEffect, useRef } from "react";
 import Layout from "../components/layout/Layout";
-import { ACTIVE_CASE, CASE_QUEUE, ESTIMATIVE_BANDS, estimativeWord } from "../components/intel/investigationCases";
+import { ESTIMATIVE_BANDS, estimativeWord } from "../components/intel/investigationCases";
 import { fetchApi } from "../services/api";
-import TrustInspector from "../components/intel/TrustInspector";
 import { SakugaInput } from "../components/common/SakugaControls";
-import { Search, FileText } from "lucide-react";
+import { Search } from "lucide-react";
 
 /**
  * Investigation Desk — analyst workstation for AI-assisted investigations.
@@ -27,7 +26,7 @@ const C = {
 const STATUS_TONE = {
   SUPPORTED: C.green, PARTIAL: C.amber, REJECTED: C.red,
   RECONCILED: C.green, UNRESOLVED: C.red,
-  ASSESSED: C.green, RUNNING: C.amber, QUEUED: C.muted, CLOSED: C.muted,
+  INSUFFICIENT_EVIDENCE: C.amber, UNAVAILABLE: C.amber, READY: C.muted, ASSESSED: C.green, RUNNING: C.amber, QUEUED: C.muted, CLOSED: C.muted,
 };
 
 const FocusCtx = createContext({ focus: null, setFocus: () => {} });
@@ -127,11 +126,11 @@ function ProbabilityScale({ p }) {
 }
 
 // ── Sections ──────────────────────────────────────────────────────────────────
-function CaseHeader({ c, runNote, onRun }) {
+function CaseHeader({ c, runNote, onRun, running }) {
   const [q, setQ] = useState(c.question);
 
   useEffect(() => {
-    if (c.question) setQ(c.question);
+    setQ(c.question);
   }, [c.question]);
 
   return (
@@ -155,11 +154,12 @@ function CaseHeader({ c, runNote, onRun }) {
               placeholder="Ask an investigation question..."
               value={q}
               onChange={(val) => setQ(val)}
-              onKeyDown={(e) => { if (e.key === "Enter") onRun(q); }}
+              onKeyDown={(e) => { if (e.key === "Enter" && !running) onRun(q); }}
               style={{ flex: 1, minWidth: 0, "--sk-input-width": "100%" }}
             />
             <button data-terminal-control="primary" type="button"
               id="inv-run"
+              disabled={running}
               onClick={() => onRun(q)}
               style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
             >
@@ -179,9 +179,9 @@ function CaseHeader({ c, runNote, onRun }) {
 
         <div className="investigate-metrics-row">
           {[
-            ["CONFIDENCE", `${Math.round(c.assessment.confidence * 100)}%`, estimativeWord(c.assessment.confidence)],
+            ["CONFIDENCE", Number.isFinite(c.assessment.confidence) ? `${Math.round(c.assessment.confidence * 100)}%` : "Not measured", Number.isFinite(c.assessment.confidence) ? estimativeWord(c.assessment.confidence) : "no measured probability"],
             ["ANALYTIC CONF.", c.assessment.analyticConfidence, "source quality"],
-            ["EVIDENCE", `${c.retrieval.cited} / ${c.retrieval.retrieved}`, `cited / retrieved · ${c.retrieval.discarded} discarded`],
+            ["EVIDENCE", `${c.retrieval.cited} / ${c.retrieval.retrieved}`, "verified citations / indexed matches"],
             ["CONTRADICTIONS", c.contradictions.filter((x) => x.state === "UNRESOLVED").length, "unresolved"],
           ].map(([k, v, sub]) => (
             <div key={k} style={{ padding: "0 14px", borderRight: "1px solid var(--border-subtle)" }}>
@@ -196,38 +196,11 @@ function CaseHeader({ c, runNote, onRun }) {
   );
 }
 
-function CaseQueue() {
-  return (
-    <Panel title="Case Queue" meta={`${CASE_QUEUE.length} CASES`}>
-      {CASE_QUEUE.map((q) => (
-        <div
-          key={q.id}
-          title={q.loaded ? undefined : "Case not loaded in this build"}
-          style={{
-            padding: "6px 10px", borderBottom: "1px solid var(--border-subtle)",
-            background: q.loaded ? C.hi : "transparent",
-            boxShadow: q.loaded ? `inset 2px 0 0 ${C.hiBorder}` : "none",
-            opacity: q.loaded ? 1 : 0.6,
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "var(--mono)", fontSize: 8.5, color: "var(--text-muted)" }}>
-            <span>{q.id}</span>
-            <span>{q.age}</span>
-          </div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 2, gap: 6 }}>
-            <span style={{ fontSize: 11, color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{q.title}</span>
-            <Tag tone={STATUS_TONE[q.status]}>{q.status}</Tag>
-          </div>
-        </div>
-      ))}
-    </Panel>
-  );
-}
-
 function Hypotheses({ list }) {
   return (
     <Panel title="Competing Hypotheses" meta="POSTERIOR">
       <div style={{ padding: "4px 10px 8px" }}>
+        {list.length === 0 && <p style={{ color: C.muted }}>No verified hypotheses.</p>}
         {list.map((h, i) => (
           <div
             key={h.label}
@@ -315,16 +288,18 @@ function ObservationRow({ o, onAudit }) {
 
 function Assessment({ a }) {
   return (
-    <Panel title="Assessment" meta="ICD-203 SCALE" accent="teal">
+    <Panel title="Assessment" meta="VERIFICATION STATE" accent="teal">
       <div style={{ padding: "8px 10px" }}>
         <div style={{ fontFamily: "var(--mono)", fontSize: 11.5, fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>{a.verdict}</div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 8 }}>
-          <Label>Probability</Label>
-          <span style={{ fontFamily: "var(--mono)", fontSize: 10.5, color: C.steel }}>
-            {Math.round(a.confidence * 100)}% · {estimativeWord(a.confidence)}
-          </span>
-        </div>
-        <ProbabilityScale p={a.confidence} />
+        {Number.isFinite(a.confidence) ? (
+          <>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 8 }}>
+              <Label>Probability</Label>
+              <span>{Math.round(a.confidence * 100)}% {estimativeWord(a.confidence)}</span>
+            </div>
+            <ProbabilityScale p={a.confidence} />
+          </>
+        ) : <p style={{ color: C.muted }}>Probability not measured.</p>}
         <p style={{ fontSize: 11.5, color: "var(--text-secondary)", lineHeight: 1.55, margin: "10px 0 0" }}>{a.summary}</p>
 
         <Label style={{ marginTop: 10 }}>Implications</Label>
@@ -402,11 +377,16 @@ function EvidenceRow({ e, onAudit }) {
         </div>
       </td>
       <td style={{ color: "var(--text-muted)", whiteSpace: "nowrap" }}>{e.ts}</td>
-      <td style={{ fontFamily: "var(--sans)", color: "var(--text-primary)", whiteSpace: "nowrap" }}>{e.source}</td>
+      <td style={{ fontFamily: "var(--sans)", color: "var(--text-primary)", whiteSpace: "nowrap" }}>
+        {e.source}
+        <div style={{ color: C.muted }}>Attributed source, not verified</div>
+        {typeof e.source_reference === "string" && /^https?:\/\//i.test(e.source_reference) &&
+          <a href={e.source_reference} target="_blank" rel="noreferrer">Unverified source reference</a>}
+      </td>
       <td style={{ color: "var(--text-muted)" }}>{e.type}</td>
       <td style={{ fontFamily: "var(--sans)", color: "var(--text-secondary)", lineHeight: 1.45 }}>{e.excerpt}</td>
       <td style={{ textAlign: "right" }}>
-        <div style={{ fontVariantNumeric: "tabular-nums" }}>{(e.relevance ?? 0).toFixed(2)}</div>
+        <div style={{ fontVariantNumeric: "tabular-nums" }}>{Number.isFinite(e.relevance) ? e.relevance.toFixed(2) : "Unavailable"}</div>
         <div style={{ height: 2, background: "var(--bg-inset)", marginTop: 2 }}>
           <div style={{ height: "100%", width: `${(e.relevance ?? 0) * 100}%`, background: "var(--accent-teal)" }} />
         </div>
@@ -441,13 +421,25 @@ function TimelineRow({ t, last }) {
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
+function emptyCase(question = "", status = "READY", summary = "Enter a question to search the available indexed references.") {
+  return {
+    question, status, id: "EVIDENCE SEARCH", opened: "NOT RUN",
+    agent: "INVESTIGATOR · retrieval",
+    scope: { entities: [], window: "Unavailable", corpus: [] },
+    retrieval: { cited: 0, retrieved: 0, discarded: null },
+    hypotheses: [], steps: [], observations: [], evidence: [], timeline: [], contradictions: [],
+    assessment: { verdict: "No verified conclusion", confidence: null, analyticConfidence: "Not measured",
+      summary, implications: [], gaps: [] },
+  };
+}
+
 export default function Investigate() {
-  const [caseData, setCaseData] = useState(ACTIVE_CASE);
+  const [caseData, setCaseData] = useState(() => emptyCase());
   const [focus, setFocus] = useState(null);
-  const [inspectTargetId, setInspectTargetId] = useState(null);
   const [runNote, setRunNote] = useState(null);
   const [running, setRunning] = useState(false);
   const invProgressRef = useRef(null);
+  const requestId = useRef(0);
 
   /* Sync sakuga-progress to running state */
   useEffect(() => {
@@ -460,63 +452,50 @@ export default function Investigate() {
   }, [running]);
 
   const onRun = async (queryText) => {
-    setRunning(true);
-    setRunNote("Executing 12-step analytical investigation pipeline...");
-    if (invProgressRef.current?.set) invProgressRef.current.set(0.15);
-    try {
-      if (invProgressRef.current?.set) invProgressRef.current.set(0.4);
-      const q = typeof queryText === "string" ? queryText : "Why is India risk increasing today?";
-      const res = await fetchApi(`/investigator/query?q=${encodeURIComponent(q)}`);
-      if (res && (res.assessment || res.answer)) {
-        setCaseData((prev) => ({
-          ...prev,
-          id: res.id || prev.id,
-          title: res.case_title || prev.title,
-          question: q,
-          status: res.status || "ASSESSED",
-          scope: res.scope || prev.scope,
-          retrieval: res.retrieval || prev.retrieval,
-          hypotheses: (res.hypotheses && res.hypotheses.length > 0) ? res.hypotheses : prev.hypotheses,
-          steps: (res.steps && res.steps.length > 0) ? res.steps : prev.steps,
-          observations: (res.observations && res.observations.length > 0) ? res.observations : prev.observations,
-          timeline: (res.timeline && res.timeline.length > 0) ? res.timeline : prev.timeline,
-          evidence: (res.evidence && res.evidence.length > 0) ? res.evidence : prev.evidence,
-          assessment: {
-            ...prev.assessment,
-            verdict: res.risk ? `${res.risk} — ${res.confidence}` : prev.assessment.verdict,
-            summary: typeof res.assessment === "string" ? res.assessment : (res.assessment?.summary || res.answer),
-            implications: res.key_drivers || res.key_findings || prev.assessment.implications,
-            gaps: res.unknowns || res.uncertainty || prev.assessment.gaps,
-          },
-          contradictions: (res.contradictions && res.contradictions.length > 0)
-            ? res.contradictions.map((c) => ({
-                claim: c.claim || "Market expectation",
-                counter: c.counter || (typeof c === "string" ? c : "Counter-evidence"),
-                resolution: c.resolution || "Absorbed / unproven",
-                state: c.state || "RECONCILED",
-                refs: c.refs || ["EV-103", "EV-104"]
-              }))
-            : prev.contradictions,
-        }));
-        const citedCount = res.evidence?.length || 0;
-        const traceCount = res.tool_trace?.length || res.steps?.length || 0;
-        setRunNote(`✓ Brief Generated: ${res.confidence || 'ASSESSED'} · Cited: ${citedCount} Records · Executed: ${traceCount} Tool Steps`);
-        const fx = window.SakugaFX;
-        const runBtn = document.getElementById("inv-run");
-        if (fx && runBtn) {
-          fx.syncPalette?.();
-          const c = fx.at(runBtn);
-          fx.kira(c.x, c.y - 12, { r: 8, life: 0.5 });
-          fx.sfx("kachi", c.x + 20, c.y + 22, { size: 36, rot: -0.06, life: 0.55 });
-        }
-      } else {
-        setRunNote("INSUFFICIENT EVIDENCE for definitive conclusion. Review raw feeds.");
-      }
-    } catch (err) {
-      setRunNote(`Investigation error: ${err.message}`);
-    } finally {
-      if (invProgressRef.current?.set) invProgressRef.current.set(1);
+    const q = typeof queryText === "string" ? queryText.trim() : "";
+    const id = ++requestId.current;
+    setFocus(null);
+    setCaseData(emptyCase(q, q ? "RUNNING" : "READY", q ? "Searching indexed references..." : "Enter a question."));
+    if (!q) {
+      setRunNote("Enter a question.");
       setRunning(false);
+      return;
+    }
+    setRunning(true);
+    setRunNote("Searching indexed references...");
+    try {
+      const res = await fetchApi(`/investigator/query?q=${encodeURIComponent(q)}`);
+      if (id !== requestId.current) return;
+      // Fail closed if an older API still serves the legacy seeded assessment.
+      if (!res || res.status !== "INSUFFICIENT_EVIDENCE" || res.question !== q) {
+        setCaseData(emptyCase(q, "UNAVAILABLE", "Verified investigation result unavailable."));
+        setRunNote("Investigation unavailable. Please retry.");
+        return;
+      }
+      const evidence = Array.isArray(res.evidence) ? res.evidence.filter(e =>
+        e?.grade === "UNVERIFIED" && typeof e.id === "string" && e.id.startsWith("CIT-") && typeof e.excerpt === "string") : [];
+      const summary = evidence.length
+        ? "No verified conclusion can be drawn from these indexed matches. Original publications have not been independently checked."
+        : "Insufficient evidence: no relevant indexed references returned.";
+      const next = emptyCase(q, "INSUFFICIENT_EVIDENCE", summary);
+      setCaseData({ ...next,
+        opened: res.generated_at || "Date unavailable",
+        scope: { entities: Array.isArray(res.scope?.entities) ? res.scope.entities : [],
+          window: res.scope?.window || "Unavailable", corpus: ["Indexed references (unverified)"] },
+        evidence,
+        retrieval: { cited: 0, retrieved: evidence.length, discarded: null },
+        assessment: { ...next.assessment, gaps: ["Text similarity does not establish factual verification or causation."] },
+      });
+      setRunNote(`${evidence.length} indexed matches; no verified conclusion.`);
+    } catch (err) {
+      if (id !== requestId.current) return;
+      setCaseData(emptyCase(q, "UNAVAILABLE", "Investigation unavailable."));
+      setRunNote("Investigation unavailable. Please retry.");
+    } finally {
+      if (id === requestId.current) {
+        if (invProgressRef.current?.set) invProgressRef.current.set(1);
+        setRunning(false);
+      }
     }
   };
 
@@ -534,7 +513,7 @@ export default function Investigate() {
     <Layout>
       <FocusCtx.Provider value={{ focus, setFocus }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <CaseHeader c={c} runNote={runNote} onRun={onRun} />
+          <CaseHeader c={c} runNote={runNote} onRun={onRun} running={running} />
           {running && (
             <div style={{ display: "flex", justifyContent: "center", padding: "12px 0" }}>
               <sakuga-progress ref={invProgressRef} label="Running investigation pipeline" style={{ "--sk-progress-width": "260px" }} />
@@ -544,16 +523,16 @@ export default function Investigate() {
           <div className="grid-12">
             {/* Left rail */}
             <div className="col-span-3" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <CaseQueue />
               <Hypotheses list={c.hypotheses} />
             </div>
 
             {/* Reasoning + observations */}
             <div className="col-span-6" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <Panel title="Reasoning Chain" meta={`${c.steps.length} STEPS · STATUS · STEP CONFIDENCE`}>
+                {!c.steps.length && <p style={{ color: C.muted, padding: 10 }}>No verified reasoning steps.</p>}
                 {c.steps.map((s, i) => <Step key={i} s={s} n={i + 1} last={i === c.steps.length - 1} />)}
               </Panel>
-              <Panel title="Quantitative Observations" meta="VS 20-DAY BASELINE">
+              <Panel title="Quantitative Observations" meta="VERIFIED OBSERVATIONS ONLY">
                 <table className="terminal-table">
                   <thead>
                     <tr>
@@ -565,8 +544,9 @@ export default function Investigate() {
                     </tr>
                   </thead>
                   <tbody>
+                    {!c.observations.length && <tr><td colSpan="5">No verified observations.</td></tr>}
                     {c.observations.map((o) => (
-                      <ObservationRow key={o.metric} o={o} onAudit={setInspectTargetId} />
+                      <ObservationRow key={o.metric} o={o} />
                     ))}
                   </tbody>
                 </table>
@@ -578,14 +558,14 @@ export default function Investigate() {
               <Assessment a={c.assessment} />
               <Panel title="Contradictions" meta={`${c.contradictions.length} TESTED`} accent="amber">
                 {c.contradictions.map((x, i) => (
-                  <Contradiction key={i} x={x} last={i === c.contradictions.length - 1} onAudit={setInspectTargetId} />
+                  <Contradiction key={i} x={x} last={i === c.contradictions.length - 1} />
                 ))}
               </Panel>
             </div>
           </div>
 
           <div className="grid-12">
-            <Panel title="Retrieved Evidence & Source References" meta="ADMIRALTY GRADE · CLICK TO TRACE" style={{ gridColumn: "span 8 / span 8" }}>
+            <Panel title="Retrieved Evidence & Source References" meta="UNVERIFIED INDEXED REFERENCES" style={{ gridColumn: "span 8 / span 8" }}>
               <div style={{ overflowX: "auto" }}>
                 <table className="terminal-table">
                   <thead>
@@ -600,8 +580,9 @@ export default function Investigate() {
                     </tr>
                   </thead>
                   <tbody>
+                    {!c.evidence.length && <tr><td colSpan="7">No references for this investigation.</td></tr>}
                     {c.evidence.map((e) => (
-                      <EvidenceRow key={e.id} e={e} onAudit={setInspectTargetId} />
+                      <EvidenceRow key={e.id} e={e} />
                     ))}
                   </tbody>
                 </table>
@@ -613,28 +594,12 @@ export default function Investigate() {
           </div>
 
           <div style={{ fontFamily: "var(--mono)", fontSize: 8.5, color: "var(--text-micro)", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 2px" }}>
-            <span>Grades: source reliability A (reliable) to F (cannot judge) · information credibility 1 (confirmed) to 6 (cannot judge)</span>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span>{focus ? `TRACING ${focus}` : "Select an evidence ID to trace"}</span>
-              {focus && (
-                <button data-terminal-control="secondary" type="button"
-                  id="btn-inspect-focus"
-                  onClick={() => setInspectTargetId(focus)}
-                >
-                  View source audit
-                </button>
-              )}
-            </div>
+            <span>Search matches are not verified factual evidence.</span>
+            <span>{focus ? `TRACING ${focus}` : "Select a reference ID to trace"}</span>
           </div>
         </div>
       </FocusCtx.Provider>
 
-      {/* Institutional Phase 14 Trust / Provenance Inspector Drawer */}
-      <TrustInspector
-        targetId={inspectTargetId}
-        onClose={() => setInspectTargetId(null)}
-        cutoff="2026-10-06T00:00:00"
-      />
     </Layout>
   );
 }

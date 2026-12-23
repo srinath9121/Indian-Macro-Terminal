@@ -34,7 +34,7 @@ import math
 import json
 import hashlib
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 from typing import Dict, List, Any, Optional, Tuple, Set
 
 import numpy as np
@@ -74,6 +74,20 @@ AUTHORITY_WEIGHTS: Dict[str, float] = {
 DEFAULT_WEIGHT_LEXICAL = 0.40
 DEFAULT_WEIGHT_SEMANTIC = 0.40
 DEFAULT_WEIGHT_AUTHORITY = 0.20
+
+
+def reference_time(value: str):
+    """Normalize timestamps; date-only means the end of that UTC date."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if len(value) == 10:
+            parsed = datetime.combine(parsed.date(), time.max)
+        # The search UI specifies UTC if the caller omits a zone.
+        return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed.astimezone(timezone.utc)
+    except (ValueError, OverflowError):
+        return None
 
 
 def compute_sha256(text: str) -> str:
@@ -408,7 +422,8 @@ class EvidenceRetrievalEngine:
         """
         q_text = query_request.query.strip()
         query_id = f"ret_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}_{compute_sha256(q_text)[:8]}"
-        cutoff = query_request.known_at_cutoff or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        cutoff = query_request.known_at_cutoff or datetime.now(timezone.utc).isoformat()
+        cutoff_instant = reference_time(cutoff)
 
         if not q_text:
             return RetrievalResponse(
@@ -493,9 +508,8 @@ class EvidenceRetrievalEngine:
 
             # ── 3.1 Point-in-Time Safety Check ──
             # Strict chronological condition: document known_at must be <= query cutoff
-            doc_known_date = doc.known_at.split("T")[0]
-            cutoff_date = cutoff.split("T")[0]
-            if doc_known_date > cutoff_date:
+            known_instant = reference_time(doc.known_at)
+            if known_instant is None or cutoff_instant is None or known_instant > cutoff_instant:
                 # Quarantined: future information leakage prevented
                 continue
 
@@ -684,7 +698,7 @@ class EvidenceRetrievalEngine:
 
             # Check point-in-time compliance
             for r in resp.results:
-                if r.known_at.split("T")[0] > eq["cutoff"].split("T")[0]:
+                if reference_time(r.known_at) is None or reference_time(eq["cutoff"]) is None or reference_time(r.known_at) > reference_time(eq["cutoff"]):
                     pit_violations += 1
                     failure_breakdown["TEMPORAL_VIOLATION"] += 1
 
@@ -755,7 +769,7 @@ class EvidenceRetrievalEngine:
 
     def _index_canonical_terminal_corpus(self):
         """
-        Indexes verified evidence documents from:
+        Indexes bundled reference descriptions attributed to:
         1. Existing Evidence Vault records (EV-101 to EV-107)
         2. Official Reserve Bank of India MPC Policy Resolutions
         3. National Stock Exchange Bulk Deals & Filing Baselines
@@ -962,6 +976,11 @@ class EvidenceRetrievalEngine:
         ]
 
         for d in corpus_docs:
+            # These descriptions were bundled in source code, not fetched from
+            # the original reports. Do not treat their source names as proof.
+            d.factual_verification_status = FactualVerificationStatus.UNVERIFIED
+            d.data_quality = QualityState.UNKNOWN
+            d.evidence_state = "UNKNOWN"
             self.ingest_document(d)
 
     # =========================================================================
