@@ -12,9 +12,11 @@ function readResearchLedger(book) {
   };
 }
 
+const readSectorHealth = payload => payload?.pages?.home?.sectors ?? null;
+
 export default function SectorReview() {
   const { status, data, retry } = useSavedDataset("/data/sector-review.json", readResearchLedger);
-  const sectorHealth = useSavedDataset("/api/health/pages", payload => payload?.pages?.home?.sectors ?? null).data;
+  const sectorHealth = useSavedDataset("/api/health/pages", readSectorHealth).data;
   const rows = data?.rows ?? [];
   const latest = latestSectorSession(rows);
   const ranked = latest.rows.sort((a,b) => Math.abs(b.residual) - Math.abs(a.residual));

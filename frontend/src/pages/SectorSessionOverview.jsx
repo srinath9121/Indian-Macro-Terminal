@@ -59,9 +59,11 @@ function SectorLeadership({ observations }) {
   );
 }
 
+const readSectorHealth = payload => payload?.pages?.markets?.sectors ?? null;
+
 export default function SectorSessionOverview({ benchmarks = null }) {
   const { status, data, retry } = useSavedDataset("/data/sector-review.json", readSectorRows);
-  const sectorHealth = useSavedDataset("/api/health/pages", payload => payload?.pages?.markets?.sectors ?? null).data;
+  const sectorHealth = useSavedDataset("/api/health/pages", readSectorHealth).data;
   const [selectedSymbol, setSelectedSymbol] = useState("");
   const { rows, session } = latestSectorSession(data ?? []);
   const largest = rows.reduce((previous, row) => !previous || Math.abs(row.observed) > Math.abs(previous.observed) ? row : previous, null);
