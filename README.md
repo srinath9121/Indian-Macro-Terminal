@@ -176,6 +176,18 @@ python -m pip install pytest
 python -m pytest
 ```
 
+### Reproducibility limits
+
+The full Python suite is not yet self-contained: some commodity and event-reaction tests need populated historical observations in SQLite. The populated database is not included in a fresh clone. Missing historical data must be reported as unavailable, not filled with invented prices or returns. Passing the market-close/ledger checks is not equivalent to passing every research test.
+
+For the dated market-close publication checks, no external price request or populated database is required:
+
+```bash
+python -m unittest discover -s tests -p test_eod_close_guard.py
+python -m unittest discover -s tests -p test_run_ledger.py
+python -m scripts.run_ledger --validate-structure
+```
+
 Run the sector checks from the repository root:
 
 ```bash
