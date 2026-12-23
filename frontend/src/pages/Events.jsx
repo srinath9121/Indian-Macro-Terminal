@@ -41,6 +41,15 @@ function getCategoryIcon(cat, size = 11) {
   }
 }
 
+function reportedDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}(?:T.*(?:Z|[+-]\d{2}:\d{2}))?$/.test(value)) return "Date unavailable";
+  const time = Date.parse(value);
+  const day = new Date(value.slice(0, 10) + "T00:00:00Z");
+  if (!Number.isFinite(time) || time > Date.now() || !Number.isFinite(day.getTime())
+      || day.toISOString().slice(0, 10) !== value.slice(0, 10)) return "Date unavailable";
+  return value.length === 10 ? value : new Date(time).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+}
+
 export default function Events() {
   const [filter, setFilter] = useState("ALL");
   const [indiaFilter, setIndiaFilter] = useState("ALL");
@@ -49,36 +58,39 @@ export default function Events() {
   const [diagnostics, setDiagnostics] = useState(null);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [isLive, setIsLive] = useState(false);
+  const [feedError, setFeedError] = useState(false);
 
   // Fetch events, clusters and diagnostics
-  const loadData = () => {
+  const loadData = (refresh = false) => {
     setLoading(true);
-    fetch("/api/events")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data?.events && data.events.length > 0) {
-          setEventsList(data.events);
-          setSelectedEvent(data.events[0]);
-          setIsLive(data.freshness === "LIVE" || data.freshness === "RECENT");
-        }
+    setFeedError(false);
+    fetch(refresh ? "/api/events?refresh=true" : "/api/events")
+      .then((res) => {
+        if (!res.ok) throw new Error("Events unavailable");
+        return res.json();
       })
-      .catch((err) => console.error("Events fetch failed:", err))
+      .then((data) => {
+        if (!Array.isArray(data?.events)) throw new Error("Invalid events payload");
+        setEventsList(data.events);
+        setSelectedEvent(data.events[0] ?? null);
+      })
+      .catch((err) => {
+        console.error("Events fetch failed:", err);
+        setEventsList([]);
+        setSelectedEvent(null);
+        setFeedError(true);
+      })
       .finally(() => setLoading(false));
 
     fetch("/api/events/clusters")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data?.clusters) setClusters(data.clusters);
-      })
-      .catch((err) => console.error("Clusters fetch failed:", err));
+      .then((res) => res.ok ? res.json() : Promise.reject(new Error("Clusters unavailable")))
+      .then((data) => setClusters(Array.isArray(data?.clusters) ? data.clusters : []))
+      .catch(() => setClusters([]));
 
     fetch("/api/events/diagnostics")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data) setDiagnostics(data);
-      })
-      .catch((err) => console.error("Diagnostics fetch failed:", err));
+      .then((res) => res.ok ? res.json() : Promise.reject(new Error("Diagnostics unavailable")))
+      .then((data) => setDiagnostics(data ?? null))
+      .catch(() => setDiagnostics(null));
   };
 
   useEffect(() => {
@@ -117,7 +129,8 @@ export default function Events() {
               </div>
             )}
             <button data-terminal-control="secondary" type="button"
-              onClick={loadData}
+              onClick={() => loadData(true)}
+              disabled={loading}
             >
               Refresh feed
             </button>
@@ -141,7 +154,7 @@ export default function Events() {
           <span>
             [METHODOLOGY NOTE]: Events do NOT claim to have caused market moves. All displayed market observations represent contemporaneous temporal co-movement only.
           </span>
-          <span>METHODOLOGY V8.0.0</span>
+          <span>Report date is not the event occurrence time.</span>
         </div>
 
         {/* FILTER TOOLBAR WITH SLIDING PILLS */}
@@ -237,8 +250,8 @@ export default function Events() {
           <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
             <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span>Global Event Surveillance Radar ({filtered.length})</span>
-              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: isLive ? "var(--accent-green)" : "var(--accent-amber)" }}>
-                {isLive ? "● LIVE INGESTION" : "● RECENT SNAPSHOT"}
+              <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-amber)" }}>
+                {loading ? "Loading reports" : feedError ? "Feed unavailable" : eventsList.length ? "Cached report snapshot" : "No reports returned"}
               </span>
             </div>
 
@@ -246,7 +259,7 @@ export default function Events() {
               <table className="terminal-table">
                 <thead>
                   <tr>
-                    <th>Time / ID</th>
+                    <th>Reported / seen date / ID</th>
                     <th>Canonical Event</th>
                     <th>Type / Subtype</th>
                     <th style={{ textAlign: "center" }}>India Rel.</th>
@@ -259,7 +272,7 @@ export default function Events() {
                   {filtered.length === 0 ? (
                     <tr>
                       <td colSpan={7} style={{ textAlign: "center", padding: 20, color: "var(--text-muted)", fontFamily: "var(--mono)", fontSize: 10 }}>
-                        {loading ? "Ingesting and deduplicating global telemetry..." : "No events match current filter."}
+                        {loading ? "Loading reports..." : feedError ? "Event feed unavailable." : eventsList.length ? "No events match current filter." : "No reports returned; current coverage is unknown."}
                       </td>
                     </tr>
                   ) : (
@@ -281,7 +294,7 @@ export default function Events() {
                           }}
                         >
                           <td style={{ fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--text-muted)", whiteSpace: "nowrap" }}>
-                            <div>{e.event_timestamp ? e.event_timestamp.slice(11, 16) + " UTC" : "RECENT"}</div>
+                            <div>{reportedDate(e.event_timestamp)}</div>
                             <div style={{ fontSize: 8, color: "var(--text-muted)" }}>{e.event_id}</div>
                           </td>
 
@@ -393,7 +406,7 @@ export default function Events() {
                 {/* INDIA RELEVANCE DEEP-DIVE */}
                 <div className="panel-card border-accent-amber" style={{ padding: 6, marginBottom: 8 }}>
                   <div style={{ fontSize: 9, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-amber)", marginBottom: 4 }}>
-                    INDIA TRANSMISSION RELEVANCE ({selectedEvent.india_relevance?.score || 0}/100)
+                    INDIA TRANSMISSION RELEVANCE ({Number.isFinite(selectedEvent.india_relevance?.score) ? `${selectedEvent.india_relevance.score}/100` : "Unavailable"})
                   </div>
                   <div style={{ fontSize: 9, color: "var(--text-secondary)", marginBottom: 6 }}>
                     {selectedEvent.india_relevance?.rationale || "No specific India channel rationale noted."}
@@ -429,6 +442,7 @@ export default function Events() {
                           <th>Domain</th>
                           <th>Quality</th>
                           <th>Reported Headline</th>
+                          <th>Reported / seen date</th>
                           <th style={{ textAlign: "right" }}>URL</th>
                         </tr>
                       </thead>
@@ -438,13 +452,14 @@ export default function Events() {
                             <td style={{ fontFamily: "var(--mono)", color: "var(--accent-teal)" }}>{s.domain || s.source_name}</td>
                             <td style={{ fontFamily: "var(--mono)", fontSize: 8 }}>{s.quality}</td>
                             <td style={{ maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.title}</td>
+                            <td style={{ whiteSpace: "nowrap" }}>{reportedDate(s.published_at)}</td>
                             <td style={{ textAlign: "right" }}>
                               {s.url && s.url !== "#" ? (
                                 <a href={s.url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-teal)", textDecoration: "none" }}>
                                   LINK ↗
                                 </a>
                               ) : (
-                                <span style={{ color: "var(--text-muted)" }}>OFFICIAL</span>
+                                <span style={{ color: "var(--text-muted)" }}>Unavailable</span>
                               )}
                             </td>
                           </tr>

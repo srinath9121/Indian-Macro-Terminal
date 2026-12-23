@@ -33,7 +33,7 @@ from src.contracts import (
     EventSourceCitation,
     StructuredEventRecord,
 )
-from src.event_engine import GlobalEventEngine, event_engine
+from src.event_engine import GlobalEventEngine, event_engine, event_report_snapshot, METHODOLOGY_VERSION
 from src.baseline_store import baseline_store
 from src.gdelt_fetcher import GDELTFetcher
 
@@ -59,6 +59,7 @@ def test_normalize_valid_article(test_engine):
     assert cit.is_primary is True
     assert cit.domain == "federalreserve.gov"
     assert cit.tone == -1.5
+    assert cit.published_at == "2024-05-01T18:00:00+00:00"
 
 
 def test_normalize_malformed_article(test_engine):
@@ -73,7 +74,61 @@ def test_normalize_malformed_article(test_engine):
     assert cit.tone == 0.0
     assert cit.quality == EventSourceQuality.AGGREGATOR
     assert cit.is_primary is False
-    assert cit.published_at is not None
+    assert cit.published_at is None
+
+
+@pytest.mark.parametrize("value", ["", "20260230T120000Z", "2026-02-30", "29990101T000000Z", "2026-02-01T10:00:00"])
+def test_normalization_does_not_invent_report_date(test_engine, value):
+    citation = test_engine.normalize_article({"title": "Undated report", "date": value})
+    assert citation.published_at is None
+
+
+def test_undated_primary_event_is_only_cached(test_engine):
+    citation = test_engine.normalize_article({"title": "Undated report", "domain": "rbi.org.in"})
+    event = test_engine.build_structured_event("undated", [citation])
+    assert event.event_timestamp == ""
+    assert event.first_seen_timestamp == ""
+    assert event.last_seen_timestamp == ""
+    assert event.freshness.value == "CACHED"
+
+
+def test_legacy_event_does_not_expose_invented_datetime():
+    event = event_report_snapshot({
+        "methodology_version": "8.0.0",
+        "event_timestamp": "2026-12-23T07:00:00+00:00",
+        "freshness": "LIVE",
+        "sources": [{"published_at": "2026-12-23T07:00:00+00:00"}],
+    })
+    assert event["event_timestamp"] == ""
+    assert event["sources"][0]["published_at"] is None
+    assert event["freshness"] == "CACHED"
+
+
+def test_legacy_compact_and_new_iso_dates_are_preserved():
+    for version, value in [("8.0.0", "20240501T180000Z"), (METHODOLOGY_VERSION, "2024-05-01T18:00:00+00:00")]:
+        event = event_report_snapshot({"methodology_version": version, "freshness": "LIVE",
+                                       "sources": [{"published_at": value}]})
+        assert event["event_timestamp"] == "2024-05-01T18:00:00+00:00"
+        assert event["freshness"] == "CACHED"
+
+
+def test_events_api_reports_cached_or_unavailable_without_live_claim(monkeypatch):
+    import asyncio
+    from unittest.mock import AsyncMock
+    from src.server import get_global_events
+
+    event = {"methodology_version": "8.0.0", "freshness": "LIVE",
+             "event_timestamp": "2026-12-23T07:00:00+00:00",
+             "sources": [{"published_at": "20240501T180000Z"}]}
+    monkeypatch.setattr(baseline_store, "list_structured_events", lambda **_: [event])
+    response = asyncio.run(get_global_events())
+    assert response["freshness"] == "CACHED"
+    assert response["events"][0]["event_timestamp"] == "2024-05-01T18:00:00+00:00"
+    monkeypatch.setattr(baseline_store, "list_structured_events", lambda **_: [])
+    monkeypatch.setattr(event_engine, "process_and_sync_events", AsyncMock(return_value=[]))
+    response = asyncio.run(get_global_events())
+    assert response["freshness"] == "UNAVAILABLE"
+    assert response["events"] == []
 
 
 # ── 2. ARTICLE VS EVENT DEDUPLICATION ─────────────────────────────────────────

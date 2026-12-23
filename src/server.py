@@ -3576,7 +3576,7 @@ async def compute_historical_features(request: Request):
 # ─────────────────────────────────────────────────────
 # PHASE 8: GLOBAL EVENT INTELLIGENCE API ENDPOINTS
 # ─────────────────────────────────────────────────────
-from src.event_engine import event_engine
+from src.event_engine import event_engine, event_report_snapshot, METHODOLOGY_VERSION as EVENT_METHODOLOGY_VERSION
 
 @app.get("/api/events")
 async def get_global_events(
@@ -3610,10 +3610,10 @@ async def get_global_events(
         )
 
     return {
-        "events": cached_events,
+        "events": [event_report_snapshot(event) for event in cached_events],
         "count": len(cached_events),
-        "methodology_version": "8.0.0",
-        "freshness": "LIVE" if any(e.get("freshness") == "LIVE" for e in cached_events) else "RECENT",
+        "methodology_version": EVENT_METHODOLOGY_VERSION,
+        "freshness": "CACHED" if cached_events else "UNAVAILABLE",
         "causal_disclaimer": "Observed market relationships represent temporal co-movement only; does not establish causal attribution.",
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
