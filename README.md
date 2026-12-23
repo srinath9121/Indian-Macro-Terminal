@@ -17,7 +17,7 @@ An India-focused market research terminal for checking what moved, how it compar
 | [Markets](https://india-macro-terminal.onrender.com/markets) | Explore benchmarks and market tables. Check each table’s data label before interpreting it. |
 | [Transmission](https://india-macro-terminal.onrender.com/transmission) | Follow a possible path from an economic event to market exposure. Use the audit trail to see what supports it. |
 
-The terminal does not place trades. A displayed value may be delayed or come from a saved snapshot. Check the source and timestamp before using it; a suggested transmission path is not evidence of causation.
+The terminal is a dated research tool, not an exchange live feed. Pages that require an unconnected corporate filing, verified anomaly, or historical data source report unavailable instead of filling gaps with samples. The terminal does not place trades. A displayed value may be delayed or come from a saved snapshot. Check the source and timestamp before using it; a suggested transmission path is not evidence of causation.
 
 ## Verify a market move
 
@@ -178,7 +178,7 @@ python -m pytest
 
 ### Reproducibility limits
 
-The full Python suite is not yet self-contained: some commodity and event-reaction tests need populated historical observations in SQLite. The populated database is not included in a fresh clone. Missing historical data must be reported as unavailable, not filled with invented prices or returns. Passing the market-close/ledger checks is not equivalent to passing every research test.
+Historical calculation tests use explicitly synthetic fixtures in isolated temporary SQLite databases. They verify the calculations and API contracts, not actual market observations. The populated production database is not included in a fresh clone; missing historical data is reported as unavailable, never replaced by invented prices or returns.
 
 For the dated market-close publication checks, no external price request or populated database is required:
 

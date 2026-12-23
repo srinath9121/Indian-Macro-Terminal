@@ -354,25 +354,24 @@ async def unified_sync_service():
                 try:
                     if yf_sym not in df.columns.levels[0]: continue
                     
-                    # Run the full Model Pipeline (Blocks A, B, G)
-                    model_output = run_model_pipeline(sym, df[yf_sym], macro_ctx)
-                    set_cached(f'model_output_{sym}', model_output, ttl=3600)
-                    
                     close = df[yf_sym]["Close"].dropna()
-                    if len(close) < 2: continue
+                    if len(close) < 2:
+                        continue
                     curr, prev = float(close.iloc[-1]), float(close.iloc[-2])
+                    if not math.isfinite(curr) or not math.isfinite(prev) or min(curr, prev) <= 0:
+                        continue
                     adani_prices[sym] = {
-                        "price": round(curr, 2),
-                        "change": round(curr - prev, 2),
+                        "price": round(curr, 2), "change": round(curr - prev, 2),
                         "pct": round((curr - prev) / prev * 100, 2),
-                        "is_up": (curr - prev) >= 0,
-                        "quote_source": "yahoo_daily",
+                        "is_up": curr >= prev, "quote_source": "yahoo_daily",
                         "observed_on": close.index[-1].date().isoformat(),
-                        "danger_score": model_output['score'],
-                        "decision": model_output['decision'],
-                        "causal_chain": model_output['causal_chain'],
-                        "observed_on": close.index[-1].date().isoformat()
                     }
+                    # Keep research model internals independent from published quotes.
+                    try:
+                        model_output = run_model_pipeline(sym, df[yf_sym], macro_ctx)
+                        set_cached(f'model_output_{sym}', model_output, ttl=3600)
+                    except Exception as exc:
+                        logger.warning(f"Research model failed for {sym}: {exc}")
                 except Exception as e: 
                     logger.warning(f"Model failed for {sym}: {e}")
                     continue
@@ -408,24 +407,10 @@ async def unified_sync_service():
                         "generated_at": scan_at,
                         "observed_on": data.get("observed_on"),
                         "stock": sym + ".NS",
-                        "event": f"Upward Opportunity: Surged {pct:+.2f}%",
-                        "severity": "OPPORTUNITY"
+                        "event": f"Daily price rose {pct:+.2f}%",
+                        "severity": "MEDIUM"
                     })
                 
-                # Model decision alert (Block B causal chain)
-                model = get_cached(f'model_output_{sym}')
-                if model and model.get('score', 0) > 35:
-                    decision = model.get('decision', 'HOLD')
-                    severity = "HIGH" if decision == "EXIT" else "MEDIUM"
-                    new_alerts.append({
-                        "time": datetime.now(IST).strftime("%H:%M"),
-                        "generated_at": scan_at,
-                        "observed_on": data.get("observed_on"),
-                        "stock": sym + ".NS",
-                        "event": f"[Indicative model: {decision}] {model.get('causal_chain', 'Score elevated')}",
-                        "severity": severity
-                    })
-
             GLOBAL_STATE["alert_scan_at"] = scan_at
             GLOBAL_STATE["alert_scan_observed"] = scan_observed
             GLOBAL_STATE["alert_scan_expected"] = len(ADANI_STOCKS)
@@ -1094,48 +1079,17 @@ async def api_adani():
 
 @app.get("/api/india-risk-score")
 async def api_irs():
-    cached = get_cached("irs_endpoint")
-    if cached: return cached
-    
-    sig = GLOBAL_STATE.get("signals", {})
-    factors = sig.get("irs_factors", {
-        "event_volume": 0, "avg_severity": 0, "market_stress": 0, "keyword_density": 0
-    })
-    
-    res = {
-        "irs":  sig.get("irs", 52.0),
-        "zone": sig.get("zone", "MODERATE"),
-        "mode": sig.get("mode", "NEUTRAL"),
-        "factors": factors,
-        "updated_at": GLOBAL_STATE.get("last_sync", datetime.now(IST).isoformat()),
-    }
-    set_cached("irs_endpoint", res, 600)
-    return res
+    return {"irs": None, "zone": "UNAVAILABLE", "mode": "UNAVAILABLE",
+            "factors": {}, "updated_at": None, "status": "UNAVAILABLE"}
+
 
 @app.get("/api/fuel-prices")
 @limiter.limit("30/minute")
 async def api_fuel_prices(request: Request):
-    """Phase 10: Fuel prices — hardcoded latest data (no reliable public API)."""
-    cached = get_cached("fuel_prices")
-    if cached: return cached
-    res = {
-        "prices": [
-            {"fuel": "Petrol", "city": "Delhi", "price": 94.72, "unit": "₹/L", "change": -0.10},
-            {"fuel": "Petrol", "city": "Mumbai", "price": 103.44, "unit": "₹/L", "change": -0.10},
-            {"fuel": "Diesel", "city": "Delhi", "price": 87.62, "unit": "₹/L", "change": -0.05},
-            {"fuel": "Diesel", "city": "Mumbai", "price": 89.97, "unit": "₹/L", "change": -0.05},
-            {"fuel": "CNG", "city": "Delhi", "price": 74.09, "unit": "₹/kg", "change": 0.0},
-            {"fuel": "LPG", "city": "India", "price": 803.0, "unit": "₹/14.2kg", "change": 0.0},
-        ],
-        "last_updated": datetime.now(IST).strftime("%Y-%m-%d"),
-        "note": "Prices are indicative. Updated periodically."
-    }
-    set_cached("fuel_prices", res, 86400)
-    return res
+    return {"prices": [], "last_updated": None, "status": "UNAVAILABLE",
+            "note": "No verified domestic fuel price feed is connected."}
 
-# ─────────────────────────────────────────────────────
-# INTELLIGENCE ARCHITECTURE ROUTES
-# ─────────────────────────────────────────────────────
+
 from src.transmission_engine import transmission_engine
 from src.reaction_engine import reaction_engine
 from src.research_engine import research_engine
@@ -2540,15 +2494,6 @@ async def api_alerts():
     vix_row = mkt.get("INDIAVIX") or {}
     vix = vix_row.get("price") if isinstance(vix_row, dict) else None
 
-    if type(irs) in (int, float) and math.isfinite(irs) and irs > 60:
-        structured.insert(0, {
-            "id": "macro_irs",
-            "title": f"IRS ELEVATED — Score {irs}/100",
-            "description": f"Indicative model risk score above 60; it is not independent confirmation of geopolitical conditions.",
-            "priority": "High" if irs > 75 else "Medium",
-            "category": "Macro",
-            "timestamp": sig.get("timestamp"),
-        })
     if type(vix) in (int, float) and math.isfinite(vix) and vix > 18:
         structured.insert(0, {
             "id": "market_vix",
