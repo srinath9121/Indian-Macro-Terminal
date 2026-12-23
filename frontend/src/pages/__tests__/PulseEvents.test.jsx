@@ -37,6 +37,17 @@ it("shows valid provider values without inherited sample high/low and history", 
   expect(screen.queryByText(/24,185|23,980|0.00%/)).not.toBeInTheDocument();
 });
 
+it("shows only individually validated dated institutional flows", () => {
+  useTerminalStore.setState({ marketData: {
+    fii_flows: { status: "observed", provenance: "NSE Official Daily EOD", net_value: -123.45, date: "2026-12-17" },
+    dii_flows: { status: "unavailable", provenance: "NSE Official Daily EOD", net_value: 0, date: "2026-12-17" },
+  } });
+  view(<Pulse />);
+  expect(screen.getByText("FII: -123.45 Cr")).toBeInTheDocument();
+  expect(screen.getByText("DII: Unavailable")).toBeInTheDocument();
+  expect(screen.queryByText("DII: 0 Cr")).not.toBeInTheDocument();
+});
+
 function mockEvents(events, { fail = false } = {}) {
   const fetcher = vi.fn(async (url) => {
     const payload = url === "/api/events/clusters" ? { clusters: [] } : url === "/api/events/diagnostics" ? null : { events, freshness: "LIVE" };
