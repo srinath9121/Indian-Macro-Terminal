@@ -15,10 +15,6 @@ const BASKETS = [
 ];
 const dateInIndia = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" });
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 3 });
-const formatIndianPrice = {
-  INR: new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2, minimumFractionDigits: 0 }),
-  USD: dollars,
-};
 const displayDate = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const pct = (value) => (value > 0 ? "+" : "") + value.toFixed(2) + "%";
 const movementColor = (value) => value > 0 ? "var(--accent-teal)" : value < 0 ? "var(--accent-red)" : "var(--text-muted)";
@@ -46,46 +42,23 @@ const INDIAN_GROUPS = [
   ] },
 ];
 
-function localIndianSample() {
-  // Dated design samples are never included in a production build.
-  if (!import.meta.env.DEV || !import.meta.env.VITE_INDIAN_COMMODITY_SAMPLE) return null;
-  try {
-    return JSON.parse(import.meta.env.VITE_INDIAN_COMMODITY_SAMPLE);
-  } catch {
-    return null;
-  }
-}
-
 function IndianPrices() {
-  const sample = localIndianSample();
   return (
     <section aria-labelledby="indian-prices-heading" className="commodity-india">
       <div className="commodity-india-notice">
         <h2 id="indian-prices-heading">Indian prices</h2>
-        <p>{sample ? "Local preview · dated reference prices, not live quotes." : "Open the original source for rates. This site does not republish Indian quotes."}</p>
+        <p>Open the original source for rates. This site does not republish Indian quotes.</p>
       </div>
       {INDIAN_GROUPS.map(({ label, tone, items }) => (
         <section key={tone} className={"commodity-group commodity-group--" + tone} aria-labelledby={"commodity-group-" + tone}>
           <h3 id={"commodity-group-" + tone} className={tone === "bullion" ? "sr-only" : "commodity-group-band"}>{label}</h3>
           <div className="commodity-group-grid">
             {items.map(({ id, name, detail, unit, source, href, currency = "INR" }) => {
-              const quote = sample?.[id];
-              const dateValue = typeof quote?.asOf === "string" && /^\d{4}-\d{2}-\d{2}$/.test(quote.asOf)
-                ? new Date(quote.asOf + "T00:00:00Z") : null;
-              const valid = Number.isFinite(quote?.price) && quote.price > 0 && dateValue && Number.isFinite(dateValue.getTime());
               return (
                 <article key={id} aria-label={name} className={"commodity-indian-card commodity-indian-card--" + id}>
                   <header><h4>{name}</h4>{detail && <span>{detail}</span>}</header>
                   <div className="commodity-indian-card-body">
-                    {valid ? (
-                      <>
-                        <div className="commodity-indian-price-row">
-                          <strong>{formatIndianPrice[currency].format(quote.price)}</strong>
-                          <span>{unit}{currency === "USD" && " · USD as published"}</span>
-                        </div>
-                        <p><time dateTime={quote.asOf}>{displayDate.format(dateValue)}</time>{quote.note && " · " + quote.note}</p>
-                      </>
-                    ) : <p>{unit}{currency === "USD" && " · USD as published"}</p>}
+                    <p>{unit}{currency === "USD" && " · USD as published"}</p>
                     <a href={href} target="_blank" rel="noopener noreferrer" aria-label={"Open " + source + " for " + name}>View {source} rate →</a>
                   </div>
                 </article>

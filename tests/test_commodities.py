@@ -48,3 +48,21 @@ def test_stale_flag_and_tz_aware_input():
     fx = _series([93.0] * 40, "2026-09-20")
     it = process_series(C["gold"], close, fx, NOV20, False)
     assert it["status"] == "STALE" and it["as_of"] == "2026-10-07"
+
+def test_usd_quote_does_not_backfill_fx_from_future():
+    close = _series([80.0, 81.0], "2026-11-13")
+    fx = _series([95.0, 96.0], "2026-11-15")
+    item = process_series(C["brent"], close, fx, NOV20, False)
+    assert item["usd_price"] == 81.0
+    assert item["inr_price"] is None
+    assert item["fx_used"] is None
+    assert item["fx_as_of"] is None
+    assert item["inr_change"] is None
+
+
+def test_fx_provenance_is_the_actual_rate_used_not_later_bar():
+    close = _series([80.0, 81.0], "2026-11-13")
+    fx = _series([94.0, 95.0, 96.0], "2026-11-13")
+    item = process_series(C["brent"], close, fx, NOV20, False)
+    assert item["fx_used"] == 95
+    assert item["fx_as_of"] == "2026-11-14"

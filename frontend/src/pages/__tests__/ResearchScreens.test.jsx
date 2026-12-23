@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Macro from "../Macro";
 import Markets from "../Markets";
-import { latestSectorSession, readSectorRows } from "../../research/savedMarket.mjs";
+import { latestSectorSession, readSectorRows, sectorIsStale } from "../../research/savedMarket.mjs";
 
 vi.mock("../../components/layout/Layout", () => ({
   default: ({ children }) => <main>{children}</main>,
@@ -126,4 +126,11 @@ describe("Research screens", () => {
     expect(screen.getByText("8.2%")).toBeInTheDocument();
     expect(screen.getByText(/not a final result/)).toBeInTheDocument();
   });
+});
+
+it("warns only when the stale receipt corresponds to the displayed sector date", () => {
+  const receipt = { status: "stale", observed_on: "2026-12-10", expected_on: "2026-12-11" };
+  expect(sectorIsStale(receipt, "2026-12-10")).toBe(true);
+  expect(sectorIsStale(receipt, "2026-12-09")).toBe(false);
+  expect(sectorIsStale({ ...receipt, status: "saved_research" }, "2026-12-10")).toBe(false);
 });

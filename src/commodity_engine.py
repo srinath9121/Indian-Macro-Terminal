@@ -381,12 +381,20 @@ class CommodityEngine:
         source_authority = "PRIMARY" if is_direct_primary else "SECONDARY"
 
         # Fetch latest USD/INR FX rate
+        if not ts_str or not math.isfinite(price_usd) or price_usd <= 0:
+            return None
         fx_obs = self.store.get_market_observations("USDINR")
-        fx_rate = 83.50  # reasonable fallback if store empty
-        fx_ts = ts_str
-        if fx_obs:
-            fx_rate = float(fx_obs[-1].get("close", 83.50))
-            fx_ts = fx_obs[-1].get("trading_date") or fx_obs[-1].get("timestamp")
+        # No future FX and no fabricated currency conversion.
+        eligible_fx = [row for row in fx_obs if (row.get("trading_date") or row.get("timestamp") or "") <= ts_str]
+        if not eligible_fx:
+            return None
+        fx_ts = eligible_fx[-1].get("trading_date") or eligible_fx[-1].get("timestamp")
+        try:
+            fx_rate = float(eligible_fx[-1]["close"])
+        except (KeyError, ValueError, TypeError):
+            return None
+        if not fx_ts or not math.isfinite(fx_rate) or not 60 <= fx_rate <= 150:
+            return None
 
         unadj_inr, landed_inr, conv_rec, is_stale = compute_india_conversion(
             clean_id, price_usd, fx_rate, fx_ts, obs_timestamp=ts_str
@@ -487,9 +495,9 @@ class CommodityEngine:
             snap = self.hist_engine.get_historical_snapshot(cid)
             tail_ctx = self.hist_engine.get_tail_context(cid)
 
-            ret_1d = snap.one_day_return or 0.0
-            pct_chg = round(ret_1d * 100, 2)
-            direction = "up" if pct_chg >= 0 else "down"
+            ret_1d = snap.one_day_return
+            pct_chg = round(ret_1d * 100, 2) if ret_1d is not None else None
+            direction = "unavailable" if pct_chg is None else "up" if pct_chg >= 0 else "down"
             is_shock = tail_ctx.classification.value in ("EXTREME", "RARE")
 
             is_direct_primary = obs.source_id in ("SRC-ICE-DIRECT", "SRC-CME-DIRECT", "SRC-LME-DIRECT", "SRC-IBJA-DIRECT")
@@ -843,11 +851,13 @@ class CommodityEngine:
                 if snap.sigma_20 is not None:
                     vols.append(snap.sigma_20)
 
-            avg_ret = float(np.mean(returns)) if returns else 0.0
-            avg_vol = float(np.mean(vols)) if vols else 0.0
+            avg_ret = float(np.mean(returns)) if returns else None
+            avg_vol = float(np.mean(vols)) if vols else None
 
             # Volatility regime of basket
-            if avg_vol >= 0.025:
+            if avg_vol is None:
+                regime = "UNAVAILABLE"
+            elif avg_vol >= 0.025:
                 regime = "HIGH_VOLATILITY"
             elif avg_vol >= 0.015:
                 regime = "ELEVATED_VOLATILITY"
@@ -855,15 +865,15 @@ class CommodityEngine:
                 regime = "NORMAL_VOLATILITY"
 
             # Dominant driver (highest absolute 1D move)
-            dominant = max(drivers, key=lambda x: x[0])[1] if drivers else comm_list[0]
+            dominant = max(drivers, key=lambda x: x[0])[1] if drivers else None
 
             results.append(CommodityBasketRecord(
                 basket_id=b_id,
                 basket_name=b_name,
                 category=b_id,
                 commodities=comm_list,
-                average_1d_return=round(avg_ret * 100, 2),
-                basket_volatility=round(avg_vol * 100, 2),
+                average_1d_return=round(avg_ret * 100, 2) if avg_ret is not None else None,
+                basket_volatility=round(avg_vol * 100, 2) if avg_vol is not None else None,
                 regime=regime,
                 dominant_driver=dominant,
                 timestamp=now_ts
@@ -885,11 +895,11 @@ class CommodityEngine:
         silver_obs = self.get_latest_commodity_observation("SILVER")
 
         brent_wti_spread = None
-        if brent_obs and wti_obs:
+        if brent_obs and wti_obs and brent_obs.timestamp == wti_obs.timestamp:
             brent_wti_spread = round(brent_obs.price_usd - wti_obs.price_usd, 2)
 
         gold_silver_ratio = None
-        if gold_obs and silver_obs and silver_obs.price_usd > 0:
+        if gold_obs and silver_obs and gold_obs.timestamp == silver_obs.timestamp and silver_obs.price_usd > 0:
             gold_silver_ratio = round(gold_obs.price_usd / silver_obs.price_usd, 2)
 
         # Cross-commodity rolling correlations

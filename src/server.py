@@ -29,6 +29,7 @@ import feedparser
 import threading
 from src.nse_fetcher import NSEMoversFetcher
 from scripts.run_ledger import expected_session
+from scripts.sector_review import CLOSED, CALENDAR_END
 from src.market_quotes import build_quote_view
 
 
@@ -136,6 +137,10 @@ def market_status():
     today_str = now.strftime("%Y-%m-%d")
     if today_str in _NSE_HOLIDAYS:
         return {"status": f"HOLIDAY ({_NSE_HOLIDAYS[today_str]})", "is_open": False, "color": "grey", "next_event": "Next Trading Day 9:15 AM"}
+    if now.date() > CALENDAR_END:
+        return {"status": "SESSION UNVERIFIED", "is_open": False, "color": "grey", "next_event": None}
+    if now.date() in CLOSED:
+        return {"status": "HOLIDAY / SPECIAL SESSION UNVERIFIED", "is_open": False, "color": "grey", "next_event": None}
     m_open  = now.replace(hour=9,  minute=15, second=0, microsecond=0)
     m_close = now.replace(hour=15, minute=30, second=0, microsecond=0)
     if m_open <= now <= m_close:
@@ -263,7 +268,9 @@ async def unified_sync_service():
                                         "pChange": item.get("pChange"),
                                         "is_up": (item.get("change") or 0) >= 0,
                                         "freshness": "EOD_SNAPSHOT",
-                                        "timestamp": snap_data.get("timestamp")
+                                        "timestamp": snap_data.get("timestamp"),
+                                        "observed_on": item.get("session"),
+                                        "quote_source": "official_saved",
                                     }
                             logger.info("Hydrated market indices from static EOD snapshot")
                 except Exception as e_snap:
@@ -277,8 +284,6 @@ async def unified_sync_service():
             
             # Extract the validated FX rate to use for commodities
             fx = validation['fx_rate']
-            if "USD/INR" in m_res:
-                m_res["USD/INR"]["price"] = fx
 
             # We can store the data quality flag in the global state so the UI knows if data is STALE/LIVE
             pulse_extra = {'data_quality': validation['data_quality']}
@@ -288,7 +293,7 @@ async def unified_sync_service():
 
             # Pulse dashboard expects Gold/Silver/Copper entries
             for item in c_res:
-                if item["id"].upper() in ("GOLD", "SILVER", "COPPER"):
+                if item["id"].upper() in ("GOLD", "SILVER", "COPPER") and item.get("inr_change") is not None:
                     pulse_extra[item["id"].upper()] = {
                         "price":     item["inr_price"],
                         "change":    item["inr_change"],
@@ -300,14 +305,16 @@ async def unified_sync_service():
             # ── BRENT for Pulse (normalized to $/bbl for HomeEngine & macro) ──
             for item in c_res:
                 if item["id"] == "brent":
-                    usd_price = item.get("usd_price") or item["inr_price"]
-                    usd_pct = item.get("usd_pct_change", item["pct_change"])
-                    usd_change = round(usd_price * usd_pct / (100.0 + usd_pct), 2) if (100.0 + usd_pct) != 0 else 0.0
+                    usd_price = finite_provider_number(item.get("usd_price"))
+                    usd_pct = finite_provider_number(item.get("usd_pct_change"))
+                    if usd_price is None or usd_price <= 0:
+                        continue
+                    usd_change = round(usd_price * usd_pct / (100.0 + usd_pct), 2) if usd_pct is not None and usd_pct != -100 else None
                     m_res["BRENT"] = {
-                        "price":   usd_price,
-                        "change":  usd_change,
-                        "pChange": usd_pct,
-                        "is_up":   usd_pct >= 0,
+                        "price": usd_price, "change": usd_change, "pChange": usd_pct,
+                        "is_up": usd_pct >= 0 if usd_pct is not None else None,
+                        "quote_source": "yahoo_daily", "observed_on": item.get("as_of"),
+                        "freshness": item.get("freshness", "PROVIDER_SNAPSHOT"),
                     }
 
             # ── GEOPOLITICAL & MACRO CONTEXT (Pre-fetch for Model Engine) ──
@@ -764,6 +771,58 @@ async def api_commodity_detail(commodity_id: str):
         "analogues": [dataclasses.asdict(a) for a in analogues]
     }
 
+def finite_provider_number(value):
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+        return number if math.isfinite(number) else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def parse_flow_date(value):
+    if not isinstance(value, str):
+        return None
+    for fmt in ("%d-%b-%Y", "%d %b %Y", "%Y-%m-%d"):
+        try:
+            day = datetime.strptime(value, fmt).date()
+            if day <= datetime.now(IST).date():
+                return day.isoformat()
+        except ValueError:
+            continue
+    return None
+
+
+def parse_institutional_flows(records):
+    candidates = {"fii": {}, "dii": {}}
+    for item in records if isinstance(records, list) else []:
+        if not isinstance(item, dict):
+            continue
+        category = str(item.get("category", "")).upper()
+        key = "fii" if "FII" in category or "FPI" in category else "dii" if "DII" in category else None
+        day = parse_flow_date(item.get("date"))
+        net = finite_provider_number(item.get("netValue"))
+        if key is None or day is None or net is None:
+            continue
+        candidates[key][day] = {
+            "buy_value": finite_provider_number(item.get("buyValue")),
+            "sell_value": finite_provider_number(item.get("sellValue")),
+            "net_value": net, "date": day,
+            "trend": "inflow" if net > 0 else "outflow" if net < 0 else "neutral",
+            "streak_days": None, "provenance": "NSE Official Daily EOD",
+            "status": "observed",
+        }
+    unavailable = {"net_value": None, "buy_value": None, "sell_value": None,
+                   "date": None, "trend": "unavailable", "streak_days": None,
+                   "provenance": "UNAVAILABLE", "status": "unavailable"}
+    day = max((d for group in candidates.values() for d in group), default=None)
+    result = {k: group.get(day, dict(unavailable)) for k, group in candidates.items()}
+    result["unavailable"] = any(result[k]["net_value"] is None for k in candidates)
+    result["provenance"] = "NSE Official Daily EOD" if day else "UNAVAILABLE"
+    return result
+
+
 def get_live_fii_dii():
     """Fetch official EOD institutional activity from NSE."""
     cached = get_cached("nse_fii_dii_eod")
@@ -771,54 +830,16 @@ def get_live_fii_dii():
         return cached
     try:
         url = "https://www.nseindia.com/api/fiidiiTradeReact"
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-            "Accept": "*/*"
-        }
+        headers = {"User-Agent": "Mozilla/5.0", "Accept": "*/*"}
         resp = requests.get(url, headers=headers, timeout=5)
         if resp.status_code == 200:
-            records = resp.json()
-            fii_item, dii_item = {}, {}
-            for item in records:
-                cat = item.get("category", "")
-                if "FII" in cat or "FPI" in cat:
-                    net_val = float(item.get("netValue", 0))
-                    fii_item = {
-                        "buy_value": float(item.get("buyValue", 0)),
-                        "sell_value": float(item.get("sellValue", 0)),
-                        "net_value": net_val,
-                        "date": item.get("date", ""),
-                        "trend": "inflow" if net_val >= 0 else "outflow",
-                        "streak_days": 1,
-                        "provenance": "NSE Official Daily EOD"
-                    }
-                elif "DII" in cat:
-                    net_val = float(item.get("netValue", 0))
-                    dii_item = {
-                        "buy_value": float(item.get("buyValue", 0)),
-                        "sell_value": float(item.get("sellValue", 0)),
-                        "net_value": net_val,
-                        "date": item.get("date", ""),
-                        "trend": "inflow" if net_val >= 0 else "outflow",
-                        "streak_days": 1,
-                        "provenance": "NSE Official Daily EOD"
-                    }
-            res = {
-                "fii": fii_item,
-                "dii": dii_item,
-                "unavailable": False,
-                "provenance": "NSE Official Daily EOD"
-            }
-            set_cached("nse_fii_dii_eod", res, 1800)
-            return res
+            result = parse_institutional_flows(resp.json())
+            set_cached("nse_fii_dii_eod", result, 60 if result["unavailable"] else 1800)
+            return result
     except Exception as e:
         logger.warning(f"NSE FII/DII fetch error: {e}")
-    return {
-        "fii": {"net_value": None, "trend": "neutral", "streak_days": 0, "provenance": "UNAVAILABLE"},
-        "dii": {"net_value": None, "trend": "neutral", "streak_days": 0, "provenance": "UNAVAILABLE"},
-        "unavailable": True,
-        "provenance": "UNAVAILABLE"
-    }
+    return parse_institutional_flows([])
+
 
 @app.get("/api/market/indices")
 @app.get("/api/indices")
@@ -826,19 +847,12 @@ async def api_indices():
     results = []
     for k, v in GLOBAL_STATE["market"].items():
         if k in MARKET_TICKERS:
-            price = v.get("price", 0.0) if isinstance(v, dict) else 0.0
-            ch = v.get("change", 0.0) if isinstance(v, dict) else 0.0
-            pch = v.get("pChange", 0.0) if isinstance(v, dict) else 0.0
-            is_up = v.get("is_up", ch >= 0) if isinstance(v, dict) else True
-            results.append({
-                "symbol": k,
-                "name": k,
-                "price": price,
-                "value": price,
-                "change": ch,
-                "pChange": pch,
-                "is_up": is_up
-            })
+            row = dated_provider_quote(v)
+            if row["price"] is None:
+                continue
+            results.append({"symbol": k, "name": k, **row, "value": row["price"],
+                            "pChange": row["pct_change"],
+                            "is_up": row["direction"] == "up" if row["direction"] else None})
     return {"data": results}
 
 
@@ -859,6 +873,24 @@ def wire_values(value):
     return value
 
 
+def dated_provider_quote(row):
+    row = row if isinstance(row, dict) else {}
+    source = {"yahoo_daily": "Yahoo Finance", "nse_snapshot": "NSE",
+              "official_saved": "NSE official closing report"}.get(row.get("quote_source"))
+    price = finite_provider_number(row.get("price"))
+    observed_on = parse_flow_date(row.get("observed_on"))
+    if source is None or price is None or price <= 0:
+        return {"price": None, "change": None, "pct_change": None,
+                "direction": None, "source": None, "observed_on": None,
+                "freshness": "UNAVAILABLE"}
+    change = finite_provider_number(row.get("change"))
+    pct = finite_provider_number(row.get("pChange"))
+    return {"price": price, "change": change, "pct_change": pct,
+            "direction": None if change is None else "up" if change > 0 else "down" if change < 0 else "flat",
+            "source": source, "observed_on": observed_on,
+            "freshness": "EOD_SNAPSHOT" if row.get("quote_source") == "official_saved" else "PROVIDER_SNAPSHOT"}
+
+
 def market_payload(market):
     indices = {}
     for key, provider_key, symbol in (
@@ -866,13 +898,7 @@ def market_payload(market):
         ("bank_nifty", "BANKNIFTY", "BANKNIFTY"), ("vix", "INDIAVIX", "INDIAVIX"),
     ):
         row = market.get(provider_key) or {}
-        indices[key] = {
-            "symbol": symbol, "price": row.get("price"), "change": row.get("change"),
-            "pct_change": row.get("pChange"),
-            "direction": ("up" if row.get("is_up") else "down") if row else None,
-            "freshness": row.get("freshness", "PROVIDER_SNAPSHOT") if row else "UNAVAILABLE",
-            "observation_at": row.get("timestamp"),
-        }
+        indices[key] = {"symbol": symbol, **dated_provider_quote(row), "observation_at": None}
     nifty = indices["nifty"]
     return wire_values({
         **indices, "data_quality": nifty["freshness"], "timestamp": GLOBAL_STATE["last_sync"],
@@ -981,10 +1007,6 @@ async def api_page_health():
 async def api_macro():
     sig = GLOBAL_STATE.get("signals", {})
     m = GLOBAL_STATE.get("market", {})
-    irs_score = sig.get("irs", 52.0)
-    irs_zone = sig.get("zone", "MODERATE")
-    irs_mode = sig.get("mode", "NEUTRAL")
-    
     brent = m.get("BRENT", {})
     usd = m.get("USD/INR", {})
     eur = m.get("EUR/INR", {})
@@ -998,28 +1020,16 @@ async def api_macro():
         "food_inflation": {"label": "Food Inflation", "unit": "% YoY", **series.get("food", {})},
         "repo_rate": {"label": "Repo Rate", "unit": "%", **series.get("repo", {})},
         "liquidity": {"label": "System Liq.", "unit": "₹ Cr", "value": None, "status": "unavailable"},
-        "brent_crude": {
-            "price": brent.get("price"),
-            "change": brent.get("change", 0.0),
-            "pct_change": brent.get("pChange", 0.0),
-            "direction": "up" if brent.get("is_up", True) else "down",
-            "unit": "$/bbl"
-        },
-        "usd_inr": {
-            "price": usd.get("price"),
-            "change": usd.get("change", 0.0),
-            "pct_change": usd.get("pChange", 0.0),
-            "direction": "up" if usd.get("is_up", True) else "down",
-            "unit": "₹"
-        },
+        "brent_crude": {**dated_provider_quote(brent), "unit": "$/bbl"},
+        "usd_inr": {**dated_provider_quote(usd), "unit": "INR/USD"},
         "fx_crosses": {
             "USD/INR": usd,
             "EUR/INR": eur,
             "GBP/INR": gbp,
             "JPY/INR": jpy,
         },
-        "irs": {"score": irs_score, "zone": irs_zone, "mode": irs_mode},
-        "regime": sig.get("macro_regime", "NEUTRAL"),
+        "irs": {"score": None, "zone": "UNAVAILABLE", "mode": "UNAVAILABLE"},
+        "regime": "UNAVAILABLE",
         "data_quality": "REVIEWED_ARCHIVE" if series else "UNAVAILABLE",
         "timestamp": GLOBAL_STATE.get("last_sync")
     }
@@ -1101,8 +1111,8 @@ async def api_transmission_chains():
 async def api_transmission_live():
     """Evaluates live market conditions against the transmission graph."""
     market_data = GLOBAL_STATE.get("market", {})
-    irs_score = GLOBAL_STATE.get("signals", {}).get("irs", 50.0)
-    return transmission_engine.evaluate_live_transmission(market_data, global_risk_score=irs_score)
+    # IRS includes unverified assumptions; do not treat it as measured risk.
+    return transmission_engine.evaluate_live_transmission(market_data, global_risk_score=None)
 
 
 # ── PHASE 9: CANONICAL INDIA TRANSMISSION ENGINE ENDPOINTS ───────────────────
@@ -2523,69 +2533,28 @@ async def api_alerts():
 @app.get("/api/fii-history")
 async def api_fii_dii():
     cached = get_cached("fii_dii")
-    if cached: return cached
-    loop = asyncio.get_event_loop()
-    try:
-        res = await loop.run_in_executor(None, _nse.fetch_fii_dii)
-        if res and 'fii' in res:
-            res.setdefault("provenance", {
-                "source": res.get("source", "NSE_FII_DII"),
-                "freshness": res.get("freshness", "LIVE"),
-            })
-            set_cached("fii_dii", res, 300)
-            return res
-    except Exception as e:
-        logger.warning(f"Real FII data fetch failed: {e}")
-        
-    # Fix C: Do NOT return fake random numbers. Show 'Data unavailable' so the
-    # frontend can display an honest message instead of misleading stale figures.
-    res = {
-        "fii": {"net": None, "net_label": "Data unavailable"},
-        "dii": {"net": None, "net_label": "Data unavailable"},
-        "month_to_date_fii_net": None,
-        "date": datetime.now(IST).strftime("%d %b %Y"),
-        "note": "NSE API blocked on this server. Static file downloads are not affected.",
-        "unavailable": True,
-        "provenance": {"source": "UNAVAILABLE", "freshness": "UNAVAILABLE"},
-    }
-    set_cached("fii_dii", res, 60)   # short TTL so it retries soon
-    return res
+    if cached:
+        return cached
+    flows = await asyncio.to_thread(get_live_fii_dii)
+    def as_legacy(row):
+        return {"net": row.get("net_value"), "buy": row.get("buy_value"), "sell": row.get("sell_value"),
+                "net_label": {"inflow": "NET BUYERS", "outflow": "NET SELLERS",
+                              "neutral": "UNCHANGED"}.get(row.get("trend"), "DATA UNAVAILABLE"),
+                "date": row.get("date")}
+    result = {k: as_legacy(flows[k]) for k in ("fii", "dii")}
+    result.update({"date": flows["fii"].get("date") or flows["dii"].get("date"),
+                   "month_to_date_fii_net": None, "unavailable": flows["unavailable"],
+                   "provenance": {"source": flows["provenance"],
+                                  "freshness": "UNAVAILABLE" if flows["unavailable"] else "EOD"}})
+    set_cached("fii_dii", result, 60 if flows["unavailable"] else 300)
+    return result
+
 
 @app.get("/api/fii-history-chart")
 async def api_fii_history_chart():
-    cached = get_cached("fii_history_chart")
-    if cached: return cached
-    
-    # Bug #4 fix: Use Nifty returns as FII flow proxy instead of random noise.
-    # FII flows correlate with Nifty direction — negative days = FII selling, positive = buying.
-    # Not perfect, but directionally correct and based on real market data.
-    loop = asyncio.get_event_loop()
-    def _fetch_proxy():
-        try:
-            nifty = yf.Ticker("^NSEI").history(period="2mo", interval="1d")
-            if nifty.empty or len(nifty) < 5:
-                return []
-            res = []
-            for i in range(1, len(nifty)):
-                row = nifty.iloc[i]
-                prev = nifty.iloc[i-1]
-                pct_change = (row['Close'] - prev['Close']) / prev['Close'] * 100
-                # Scale: 1% Nifty move ≈ ₹2000 Cr FII flow (rough proxy)
-                fii_proxy = round(pct_change * 2000, 2)
-                d = nifty.index[i]
-                res.append({
-                    "date": d.strftime("%d %b"),
-                    "fii_net": fii_proxy
-                })
-            return res[-22:]  # last ~22 trading days (1 month)
-        except Exception as e:
-            logger.warning(f"FII proxy chart failed: {e}")
-            return []
-    
-    res = await loop.run_in_executor(None, _fetch_proxy)
-    if res:
-        set_cached("fii_history_chart", res, 3600)
-    return res
+    # A stock-index return is not institutional cash flow.
+    return []
+
 
 @app.get("/api/sector-performance")
 async def api_sectors():
@@ -2615,6 +2584,11 @@ async def api_market_overview():
     """Alias → aggregates /api/indices + /api/fii-history into one call."""
     mkt = GLOBAL_STATE.get("market", {})
     fii_data = get_cached("fii_dii") or {}
+    def flow_view(key):
+        row = fii_data.get(key) or {}
+        net = finite_provider_number(row.get("net")) if row.get("date") else None
+        return {"netValue": net, "date": row.get("date") if net is not None else None,
+                "trend": "unavailable" if net is None else "inflow" if net > 0 else "outflow" if net < 0 else "neutral"}
     return wire_values({
         "nifty":     mkt.get("NIFTY"),
         "sensex":    mkt.get("SENSEX"),
@@ -2622,15 +2596,8 @@ async def api_market_overview():
         "vix":       mkt.get("INDIAVIX"),
         "usdInr":    mkt.get("USD/INR"),
         "brent":     mkt.get("BRENT"),
-        "fiiFlows": {
-            "netValue":  (fii_data.get("fii") or {}).get("net", 0),
-            "trend":     "outflow" if ((fii_data.get("fii") or {}).get("net", 0) or 0) < 0 else "inflow",
-        },
-        "diiFlows": {
-            "netValue": (fii_data.get("dii") or {}).get("net", 0),
-            "trend":    "outflow" if ((fii_data.get("dii") or {}).get("net", 0) or 0) < 0 else "inflow",
-        },
-        "dataQuality": mkt.get("data_quality", "LIVE"),
+        "fiiFlows": flow_view("fii"), "diiFlows": flow_view("dii"),
+        "dataQuality": mkt.get("data_quality", "UNAVAILABLE"),
         "timestamp": GLOBAL_STATE.get("last_sync"),
     })
 
@@ -2643,23 +2610,14 @@ async def api_macro_indicators():
     brent = mkt.get("BRENT") or {}
     usd   = mkt.get("USD/INR") or {}
     return {
-        "irs": {
-            "score": sig.get("irs", 52),
-            "zone":  sig.get("zone", "MODERATE"),
-            "mode":  sig.get("mode", "NEUTRAL"),
-        },
-        "regime":    sig.get("macro_regime", "NEUTRAL"),
-        "brentCrude": {
-            "price":     brent.get("price", 0),
-            "direction": "up" if brent.get("is_up") else "down",
-        },
-        "usdInr": {
-            "price":     usd.get("price", 83.5),
-            "direction": "up" if usd.get("is_up") else "down",
-        },
-        "dataQuality": mkt.get("data_quality", "LIVE"),
+        "irs": {"score": None, "zone": "UNAVAILABLE", "mode": "UNAVAILABLE"},
+        "regime": "UNAVAILABLE",
+        "brentCrude": dated_provider_quote(brent),
+        "usdInr": dated_provider_quote(usd),
+        "dataQuality": mkt.get("data_quality", "UNAVAILABLE"),
         "timestamp": GLOBAL_STATE.get("last_sync"),
     }
+
 
 @app.get("/api/adani/stocks")
 async def api_adani_stocks():
@@ -2820,67 +2778,11 @@ async def api_options_chain(request: Request, symbol: str):
 
 # ── Layer 2: Macro Pressure (Phase 11 — existing) ──
 def compute_macro_pressure(symbol: str) -> dict:
-    """Reads existing cached terminal data — no new fetching."""
-    sig = GLOBAL_STATE.get("signals", {})
-    market = sig.get("MARKET", {})
-    score = 0
-    factors = {}
+    """No calibrated macro-pressure score is supported by the available inputs."""
+    return {"symbol": symbol, "macro_pressure_score": None, "signal": "UNAVAILABLE",
+            "factors": {}, "adani_specific_risk": symbol in ADANI_STOCKS,
+            "timestamp": None, "status": "UNAVAILABLE"}
 
-    # Brent pressure
-    brent = market.get("BRENT", {})
-    brent_pct = brent.get("pChange", 0)
-    if brent_pct > 3: score += 15
-    if brent_pct > 6: score += 10
-    factors['brent_pct'] = brent_pct
-
-    # VIX level
-    vix_data = market.get("INDIAVIX", {})
-    vix = vix_data.get("price", 15)
-    if vix > 20: score += 20
-    if vix > 25: score += 15
-    factors['vix'] = vix
-
-    # FII net selling
-    fii_cache = get_cached("fii_dii")
-    fii_net = 0
-    if fii_cache and 'fii' in fii_cache:
-        fii_net = fii_cache['fii'].get('net', 0)
-    if fii_net < -2000: score += 20
-    if fii_net < -4000: score += 15
-    factors['fii_net'] = fii_net
-
-    # FII derivatives short
-    fii_deriv = get_cached("macro_fii_deriv")
-    ls_ratio = 1.0
-    if fii_deriv:
-        ls_ratio = fii_deriv.get('long_short_ratio', 1.0)
-    if ls_ratio < 0.8: score += 15
-    factors['fii_deriv_ratio'] = ls_ratio
-
-    # IRS composite stress
-    irs_val = sig.get("irs", 50)
-    if irs_val > 65: score += 15
-    factors['irs'] = irs_val
-
-    # USDINR weakness (Adani has USD debt)
-    usdinr = market.get("USD/INR", {})
-    usdinr_pct = usdinr.get("pChange", 0)
-    if usdinr_pct > 0.5: score += 5
-    factors['usdinr_pct'] = usdinr_pct
-
-    # Stock-specific multipliers
-    if symbol in ('ADANIPOWER', 'ADANIGREEN'):
-        score = int(score * 1.2)
-    elif symbol in ('ADANIPORTS',):
-        score = int(score * 1.1)
-
-    score = min(100, score)
-    signal = 'CRITICAL' if score > 75 else 'HIGH' if score > 50 else 'MODERATE' if score > 25 else 'LOW'
-    return {
-        'symbol': symbol, 'macro_pressure_score': score, 'signal': signal,
-        'factors': factors, 'adani_specific_risk': symbol in ADANI_STOCKS,
-        'timestamp': datetime.now(IST).isoformat()
-    }
 
 @app.get("/warning/api/macro-pressure/{symbol}")
 @limiter.limit("30/minute")
@@ -2936,59 +2838,12 @@ async def api_warning_legal(request: Request, symbol: str):
 
 # ── Layer 4: Smart Money (Phase 7/10) ──
 def compute_smart_money(symbol: str) -> dict:
-    """Promoter pledge proxy + FII holding change estimation."""
-    score = 0
-    # Promoter pledge — hardcoded known values for Adani (quarterly data)
-    KNOWN_PLEDGES = {
-        'ADANIENT': 17.3, 'ADANIPORTS': 17.0, 'ADANIPOWER': 3.5,
-        'ADANIGREEN': 12.5, 'ADANIENSOL': 5.8, 'ATGL': 0.0,
-        'NDTV': 0.0, 'AMBUJACEM': 0.0, 'ACC': 0.0, 'ADANIWILM': 0.0,
-    }
-    # Quarterly pledge history for timeline visualization
-    PLEDGE_HISTORY = {
-        'ADANIENT':   [{'q': 'Q1 FY23', 'pct': 4.1}, {'q': 'Q2 FY23', 'pct': 4.5}, {'q': 'Q3 FY23', 'pct': 10.2}, {'q': 'Q4 FY23', 'pct': 13.8}, {'q': 'Q1 FY24', 'pct': 15.1}, {'q': 'Q2 FY24', 'pct': 16.0}, {'q': 'Q3 FY24', 'pct': 17.3}],
-        'ADANIPORTS': [{'q': 'Q1 FY23', 'pct': 7.2}, {'q': 'Q2 FY23', 'pct': 9.0}, {'q': 'Q3 FY23', 'pct': 12.5}, {'q': 'Q4 FY23', 'pct': 14.0}, {'q': 'Q1 FY24', 'pct': 15.5}, {'q': 'Q2 FY24', 'pct': 16.2}, {'q': 'Q3 FY24', 'pct': 17.0}],
-        'ADANIGREEN': [{'q': 'Q1 FY23', 'pct': 2.0}, {'q': 'Q2 FY23', 'pct': 4.5}, {'q': 'Q3 FY23', 'pct': 7.8}, {'q': 'Q4 FY23', 'pct': 9.2}, {'q': 'Q1 FY24', 'pct': 10.5}, {'q': 'Q2 FY24', 'pct': 11.8}, {'q': 'Q3 FY24', 'pct': 12.5}],
-    }
-    # FII holding timeline (simulated quarterly snapshots)
-    FII_HOLDING_HISTORY = {
-        'ADANIENT':   [{'q': 'Q1 FY23', 'pct': 19.8}, {'q': 'Q2 FY23', 'pct': 18.2}, {'q': 'Q3 FY23', 'pct': 14.1}, {'q': 'Q4 FY23', 'pct': 11.5}, {'q': 'Q1 FY24', 'pct': 10.8}, {'q': 'Q2 FY24', 'pct': 10.2}, {'q': 'Q3 FY24', 'pct': 9.6}],
-        'ADANIPORTS': [{'q': 'Q1 FY23', 'pct': 22.1}, {'q': 'Q2 FY23', 'pct': 20.5}, {'q': 'Q3 FY23', 'pct': 17.8}, {'q': 'Q4 FY23', 'pct': 15.3}, {'q': 'Q1 FY24', 'pct': 14.0}, {'q': 'Q2 FY24', 'pct': 13.1}, {'q': 'Q3 FY24', 'pct': 12.2}],
-        'ADANIGREEN': [{'q': 'Q1 FY23', 'pct': 16.5}, {'q': 'Q2 FY23', 'pct': 14.8}, {'q': 'Q3 FY23', 'pct': 11.2}, {'q': 'Q4 FY23', 'pct': 9.0}, {'q': 'Q1 FY24', 'pct': 8.2}, {'q': 'Q2 FY24', 'pct': 7.6}, {'q': 'Q3 FY24', 'pct': 7.0}],
-    }
+    """The previous holding series was simulated, not sourced filings."""
+    return {"symbol": symbol, "smart_money_score": None, "signal": "UNAVAILABLE",
+            "pledge_pct": None, "pledge_level": "UNAVAILABLE", "pledge_history": [],
+            "fii_net_flow": None, "fii_holding_pct": None, "fii_delta": None,
+            "fii_holding_history": [], "timestamp": None, "status": "UNAVAILABLE"}
 
-    pledge_pct = KNOWN_PLEDGES.get(symbol, 0)
-    if pledge_pct > 60: score += 40
-    elif pledge_pct > 40: score += 20
-    elif pledge_pct > 20: score += 10
-    pledge_level = 'CRITICAL' if pledge_pct > 60 else 'HIGH' if pledge_pct > 40 else 'MODERATE' if pledge_pct > 20 else 'LOW'
-
-    # FII holding delta proxy from market data
-    fii_cache = get_cached("fii_dii")
-    fii_net = 0
-    if fii_cache and 'fii' in fii_cache:
-        fii_net = fii_cache['fii'].get('net', 0)
-    if fii_net < -3000: score += 30
-    elif fii_net < -1500: score += 15
-
-    # Compute FII delta from history
-    fii_hist = FII_HOLDING_HISTORY.get(symbol, [])
-    fii_current = fii_hist[-1]['pct'] if fii_hist else 10.0
-    fii_prev = fii_hist[-2]['pct'] if len(fii_hist) >= 2 else fii_current
-    fii_delta = round(fii_current - fii_prev, 2)
-
-    score = min(100, score)
-    signal = 'CRITICAL' if score > 75 else 'HIGH' if score > 50 else 'MODERATE' if score > 25 else 'LOW'
-    return {
-        'symbol': symbol, 'smart_money_score': score, 'signal': signal,
-        'pledge_pct': pledge_pct, 'pledge_level': pledge_level,
-        'pledge_history': PLEDGE_HISTORY.get(symbol, []),
-        'fii_net_flow': fii_net,
-        'fii_holding_pct': fii_current,
-        'fii_delta': fii_delta,
-        'fii_holding_history': fii_hist,
-        'timestamp': datetime.now(IST).isoformat()
-    }
 
 @app.get("/warning/api/smart-money/{symbol}")
 @limiter.limit("30/minute")

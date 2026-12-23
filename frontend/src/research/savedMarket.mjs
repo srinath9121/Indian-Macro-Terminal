@@ -56,3 +56,9 @@ export function readBenchmarks(snapshot) {
       || snapshot.source === `https://archives.nseindia.com/content/indices/${filename}`;
   }).map(row => ({ ...row, source: snapshot.source }));
 }
+
+// The health result is a separate receipt; warn only when it matches the displayed ledger.
+export function sectorIsStale(health, session) {
+  return health?.status === "stale" && health.observed_on === session
+    && isSession(session) && isSession(health.expected_on) && session < health.expected_on;
+}
