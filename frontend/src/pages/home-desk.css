@@ -15,3 +15,28 @@
 .home-replay-link { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; }
 .home-replay-link > span { color: var(--text-secondary); font-size: 12px; }
 .home-replay-link a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; }
+
+
+/* Home section shortcuts remain anchor links, with clear touch and press affordance. */
+.home-page .research-page-heading .research-shortcuts {
+  gap: 8px;
+  margin-block-start: 8px;
+}
+.home-page .research-page-heading .research-shortcuts a {
+  justify-content: center;
+  padding-inline: 12px;
+  border: 1px solid var(--research-line);
+  border-radius: 6px;
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+.home-page .research-page-heading .research-shortcuts a:hover,
+.home-page .research-page-heading .research-shortcuts a:active {
+  border-color: var(--research-focus);
+  text-decoration: none;
+}
+.home-page .research-page-heading .research-shortcuts a:active {
+  background: var(--research-tint);
+}
