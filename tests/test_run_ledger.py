@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.run_ledger import audit, expected_session, publication_status
+from scripts.run_ledger import audit, expected_session, publication_status, validate_official_snapshot
 
 FRIDAY = date(2026, 12, 11)
 SATURDAY = datetime(2026, 12, 12, 13, 0, tzinfo=UTC)
@@ -165,6 +165,78 @@ class RunLedgerTests(unittest.TestCase):
                              capture_output=True, text=True, check=False)
         self.assertEqual(run.returncode, 1, run.stderr)
         self.assertEqual(json.loads(run.stdout)["status"], "stale")
+
+
+class OfficialSnapshotStructureTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.path = Path(temp.name) / "indices.json"
+
+    def candidate(self):
+        return {
+            "data": [
+                {"symbol": "^NSEI", "name": "NIFTY 50", "session": FRIDAY.isoformat(),
+                 "value": 25000, "change": -10, "pChange": -0.04},
+                {"symbol": "^NSEBANK", "name": "NIFTY BANK", "session": FRIDAY.isoformat(),
+                 "value": 64000, "change": 30, "pChange": 0.05},
+                {"symbol": "^INDIAVIX", "name": "INDIA VIX", "session": FRIDAY.isoformat(),
+                 "value": 14.29, "change": 0.13, "pChange": 0.92},
+            ],
+            "source": "https://www.niftyindices.com/Daily_Snapshot/ind_close_all_11122026.csv",
+            "freshness": "EOD_SNAPSHOT",
+            "verification": "official_close",
+            "timestamp": SAVED,
+            "fetched_at": SAVED,
+        }
+
+    def write(self, candidate):
+        self.path.write_text(json.dumps(candidate), encoding="utf-8")
+
+    def test_valid_historical_snapshot_is_allowed(self):
+        self.write(self.candidate())
+        self.assertEqual(validate_official_snapshot(self.path), FRIDAY)
+
+    def test_rejects_missing_bank_nifty_even_if_nifty_is_fresh(self):
+        candidate = self.candidate()
+        candidate["data"].pop(1)
+        self.write(candidate)
+        self.assertEqual(audit(self.path, FRIDAY, SATURDAY)["status"], "fresh")
+        with self.assertRaisesRegex(ValueError, "exactly Nifty 50"):
+            validate_official_snapshot(self.path)
+
+    def test_rejects_mismatched_duplicate_or_invalid_benchmarks(self):
+        for change in (
+            lambda c: c["data"][1].update(session="2026-12-10"),
+            lambda c: c["data"].__setitem__(1, dict(c["data"][0])),
+            lambda c: c["data"][2].update(name="NIFTY 50"),
+            lambda c: c["data"][1].update(value=0),
+            lambda c: c["data"][1].update(value=True),
+            lambda c: c["data"][2].update(pChange=float("nan")),
+            lambda c: c["data"][2].update(change=None),
+            lambda c: c.update(source="https://www.niftyindices.com/Daily_Snapshot/ind_close_all_10122026.csv"),
+            lambda c: c.update(verification="provider_snapshot"),
+            lambda c: c.update(timestamp="2026-12-12T03:26:11"),
+        ):
+            candidate = self.candidate()
+            change(candidate)
+            self.write(candidate)
+            with self.subTest(candidate=repr(candidate)):
+                with self.assertRaises(ValueError):
+                    validate_official_snapshot(self.path)
+
+    def test_structure_cli_returns_nonzero_for_corrupt_data(self):
+        cmd = [sys.executable, "-m", "scripts.run_ledger",
+               "--snapshot", str(self.path), "--validate-structure"]
+        candidate = self.candidate()
+        self.write(candidate)
+        passed = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        self.assertEqual(passed.returncode, 0, passed.stdout)
+        candidate["data"].pop()
+        self.write(candidate)
+        failed = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        self.assertEqual(failed.returncode, 1, failed.stdout)
+        self.assertIn("FAIL: invalid official snapshot", failed.stdout)
 
 
 if __name__ == "__main__":
