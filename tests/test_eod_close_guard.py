@@ -197,12 +197,22 @@ class OfficialCloseGuardTests(unittest.TestCase):
         sleep.assert_not_called()
 
     def test_archive_timeout_and_missing_primary_never_publish_old_data(self):
-        import requests
+        class ConnectionError(Exception):
+            pass
+
+        class Timeout(Exception):
+            pass
+
+        class HTTPError(Exception):
+            pass
+
         provider = Mock()
-        provider.exceptions = requests.exceptions
+        provider.exceptions.ConnectionError = ConnectionError
+        provider.exceptions.Timeout = Timeout
+        provider.exceptions.HTTPError = HTTPError
         response = Mock()
         response.text = REPORT.replace("15-12-2026", "14-12-2026")
-        provider.get.side_effect = [requests.exceptions.Timeout(), response] * 3
+        provider.get.side_effect = [Timeout(), response] * 3
         instant = datetime.datetime(2026, 12, 15, 16, 15, tzinfo=sync.IST)
         with TemporaryDirectory() as folder, \
              patch.object(sync, "FRONTEND_DATA_DIR", folder), \
