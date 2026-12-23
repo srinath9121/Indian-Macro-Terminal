@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Markets from "../Markets";
 import MarketBenchmarks from "../../components/MarketBenchmarks";
+import { readBenchmarks } from "../../research/savedMarket.mjs";
 
 vi.mock("../../components/layout/Layout", () => ({ default: ({ children }) => <main>{children}</main> }));
 afterEach(() => vi.unstubAllGlobals());
@@ -49,4 +50,13 @@ it("shows the matching official close when the market is closed", async () => {
   expect(section.getByText("25,660.25")).toBeInTheDocument();
   expect(section.getByRole("link", { name: "official NSE closing report" })).toHaveAttribute("href", expect.stringContaining("17122026.csv"));
   expect(screen.queryByText("25,659")).not.toBeInTheDocument();
+});
+
+it("accepts only an exact dated official archive URL", () => {
+  const source = "https://archives.nseindia.com/content/indices/ind_close_all_17122026.csv";
+  const snapshot = { verification: "official_close", source,
+    data: [{ symbol: "^NSEI", session: "2026-12-17", value: 25660.25 }] };
+  expect(readBenchmarks(snapshot)).toEqual([{ ...snapshot.data[0], source }]);
+  expect(readBenchmarks({ ...snapshot, source: source.replace("17122026", "15122026") })).toEqual([]);
+  expect(readBenchmarks({ ...snapshot, source: source.replace("archives.nseindia.com", "example.com") })).toEqual([]);
 });

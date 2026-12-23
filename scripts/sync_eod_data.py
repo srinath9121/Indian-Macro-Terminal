@@ -18,7 +18,7 @@ import datetime
 import logging
 from typing import Dict, Any
 
-from scripts.run_ledger import IST, MARKET_CLOSE, expected_session
+from scripts.run_ledger import IST, MARKET_CLOSE, expected_session, official_close_sources
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("eod_sync")
@@ -118,22 +118,34 @@ def fetch_indices_snapshot():
     session = official_close_session(NOW, os.environ.get("TRIGGER_EVENT"))
     if requests is None:
         raise RuntimeError("requests is required to fetch the official NSE closing report")
-    source = f"https://www.niftyindices.com/Daily_Snapshot/ind_close_all_{session:%d%m%Y}.csv"
+    sources = official_close_sources(session)
+    last_error = None
+    data = None
     for attempt, read_timeout in enumerate(CLOSE_READ_TIMEOUTS, start=1):
-        try:
-            response = requests.get(source, timeout=(5, read_timeout))
-            response.raise_for_status()
+        for source in sources:
+            try:
+                response = requests.get(source, timeout=(5, read_timeout))
+                response.raise_for_status()
+                data = parse_official_closes(response.text, session)
+                break
+            except (requests.exceptions.ConnectionError, requests.exceptions.Timeout,
+                    requests.exceptions.HTTPError, ValueError) as exc:
+                status = exc.response.status_code if getattr(exc, "response", None) is not None else None
+                logger.warning("NSE close %s: %s, round %s/%s failed (%s, HTTP %s)",
+                               session, source, attempt, len(CLOSE_READ_TIMEOUTS),
+                               type(exc).__name__, status)
+                if status is not None and status not in (404, 429) and status < 500:
+                    raise
+                last_error = exc
+                if status == 429:
+                    # Respect the provider's rate limit: do not switch hosts on this round.
+                    break
+        if data is not None:
             break
-        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout, requests.exceptions.HTTPError) as exc:
-            status = exc.response.status_code if getattr(exc, "response", None) is not None else None
-            logger.warning("NSE close %s: attempt %s/%s failed (%s, HTTP %s, read limit %ss)",
-                           session, attempt, len(CLOSE_READ_TIMEOUTS), type(exc).__name__,
-                           status, read_timeout)
-            if (attempt == len(CLOSE_READ_TIMEOUTS)
-                    or (status is not None and status not in (404, 429) and status < 500)):
-                raise
+        if attempt < len(CLOSE_READ_TIMEOUTS):
             time.sleep(10 * attempt)
-    data = parse_official_closes(response.text, session)
+    if data is None:
+        raise RuntimeError(f"No valid official NSE close report for {session}") from last_error
     fetched_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
     snapshot = {
         "data": data,

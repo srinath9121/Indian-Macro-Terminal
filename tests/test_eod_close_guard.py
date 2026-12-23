@@ -190,5 +190,27 @@ class OfficialCloseGuardTests(unittest.TestCase):
         self.assertEqual(snapshot["data"][0]["value"], 25001.25)
         self.assertEqual(provider.get.call_count, 2)
         self.assertEqual([c.kwargs["timeout"] for c in provider.get.call_args_list],
-                         [(5, 20), (5, 35)])
-        sleep.assert_called_once_with(10)
+                         [(5, 20), (5, 20)])
+        self.assertEqual([c.args[0] for c in provider.get.call_args_list],
+                         list(run_ledger.official_close_sources(SESSION)))
+        self.assertEqual(snapshot["source"], run_ledger.official_close_sources(SESSION)[1])
+        sleep.assert_not_called()
+
+    def test_archive_timeout_and_missing_primary_never_publish_old_data(self):
+        import requests
+        provider = Mock()
+        provider.exceptions = requests.exceptions
+        response = Mock()
+        response.text = REPORT.replace("15-12-2026", "14-12-2026")
+        provider.get.side_effect = [requests.exceptions.Timeout(), response] * 3
+        instant = datetime.datetime(2026, 12, 15, 16, 15, tzinfo=sync.IST)
+        with TemporaryDirectory() as folder, \
+             patch.object(sync, "FRONTEND_DATA_DIR", folder), \
+             patch.object(sync, "NOW", instant), patch.object(sync, "requests", provider), \
+             patch.object(sync.time, "sleep"):
+            path = Path(folder) / "indices.json"
+            path.write_text('{"prior":true}', encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "No valid official NSE close"):
+                sync.save_official_close()
+            self.assertEqual(path.read_text(encoding="utf-8"), '{"prior":true}')
+        self.assertEqual(provider.get.call_count, 6)
