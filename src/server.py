@@ -363,6 +363,8 @@ async def unified_sync_service():
                         "change": round(curr - prev, 2),
                         "pct": round((curr - prev) / prev * 100, 2),
                         "is_up": (curr - prev) >= 0,
+                        "quote_source": "yahoo_daily",
+                        "observed_on": close.index[-1].date().isoformat(),
                         "danger_score": model_output['score'],
                         "decision": model_output['decision'],
                         "causal_chain": model_output['causal_chain']
@@ -1034,22 +1036,42 @@ async def api_macro():
         "timestamp": GLOBAL_STATE.get("last_sync")
     }
 
+def _adani_quote_rows():
+    """Dated Yahoo daily bars, never model recommendations or invented defaults."""
+    now = datetime.now(IST)
+    stocks = []
+    for sym, val in GLOBAL_STATE.get("adani_prices", {}).items():
+        if not isinstance(val, dict) or val.get("quote_source") != "yahoo_daily":
+            continue
+        price = val.get("price")
+        if not isinstance(price, Real) or isinstance(price, bool) or not math.isfinite(price) or price <= 0:
+            continue
+        observed = val.get("observed_on")
+        try:
+            day = datetime.strptime(observed, "%Y-%m-%d").date()
+            if day.isoformat() != observed or day > now.date():
+                continue
+        except (TypeError, ValueError):
+            continue
+        change = val.get("change")
+        change = change if isinstance(change, Real) and not isinstance(change, bool) and math.isfinite(change) else None
+        pct = val.get("pct")
+        pct = pct if isinstance(pct, Real) and not isinstance(pct, bool) and math.isfinite(pct) else None
+        stocks.append({
+            "symbol": sym, "price": price, "change": change, "pct_change": pct,
+            "direction": ("up" if change > 0 else "down" if change < 0 else "flat") if change is not None else None,
+            "source": "Yahoo Finance", "kind": "daily_bar", "observed_on": observed,
+        })
+    expected = expected_session(now)
+    return {
+        "stocks": stocks, "count": len(stocks), "timestamp": GLOBAL_STATE.get("last_sync"),
+        "expected_close_session": expected.isoformat() if expected else None,
+    }
+
+
 @app.get("/api/adani")
 async def api_adani():
-    adani = GLOBAL_STATE.get("adani_prices", {})
-    stocks = []
-    for sym, val in adani.items():
-        stocks.append({
-            "symbol": sym,
-            "price": val.get("price", 0.0),
-            "change": val.get("change", 0.0),
-            "pct_change": val.get("pct", 0.0),
-            "direction": "up" if val.get("is_up", True) else "down",
-            "danger_score": val.get("danger_score", 40),
-            "decision": val.get("decision", "HOLD"),
-            "causal_chain": val.get("causal_chain", "Stable")
-        })
-    return {"stocks": stocks, "count": len(stocks), "timestamp": GLOBAL_STATE.get("last_sync")}
+    return _adani_quote_rows()
 
 @app.get("/api/india-risk-score")
 async def api_irs():
@@ -1343,56 +1365,38 @@ async def api_research_phase10_audit(event_id: Optional[str] = None):
 
 
 
+_ANOMALY_UNAVAILABLE = {
+    "status": "UNAVAILABLE",
+    "reason": "The current anomaly engine uses seeded inputs and cannot establish measured observations.",
+}
+
+
 @app.get("/api/anomalies/scan")
 async def api_anomalies_scan():
-    """Returns generalized multi-asset statistical anomaly scan rankings with cluster links and alert density."""
-    market_data = {**GLOBAL_STATE.get("market", {}), "adani_prices": GLOBAL_STATE.get("adani_prices", {})}
-    results = anomaly_engine.scan_monitored_universe(market_data)
-    clusters = anomaly_engine.detect_anomaly_clusters(results)
-    diagnostics = anomaly_engine.get_alert_density_diagnostics(results)
-    return {
-        "anomalies": results,
-        "clusters": clusters,
-        "diagnostics": diagnostics,
-        "count": len(results),
-        "timestamp": datetime.now(IST).isoformat()
-    }
+    """Withhold the synthetic scan; an empty result does not establish normal markets."""
+    return {**_ANOMALY_UNAVAILABLE, "anomalies": [], "clusters": [], "count": 0, "diagnostics": None, "timestamp": None}
+
 
 @app.get("/api/anomalies/clusters")
 async def api_anomalies_clusters():
-    """Returns active macroeconomic anomaly clusters."""
-    market_data = {**GLOBAL_STATE.get("market", {}), "adani_prices": GLOBAL_STATE.get("adani_prices", {})}
-    results = anomaly_engine.scan_monitored_universe(market_data)
-    clusters = anomaly_engine.detect_anomaly_clusters(results)
-    return {"clusters": clusters, "count": len(clusters), "timestamp": datetime.now(IST).isoformat()}
+    return {**_ANOMALY_UNAVAILABLE, "clusters": [], "count": 0, "timestamp": None}
+
 
 @app.get("/api/anomalies/diagnostics")
 async def api_anomalies_diagnostics():
-    """Returns alert density and multiple testing diagnostics."""
-    market_data = {**GLOBAL_STATE.get("market", {}), "adani_prices": GLOBAL_STATE.get("adani_prices", {})}
-    results = anomaly_engine.scan_monitored_universe(market_data)
-    return anomaly_engine.get_alert_density_diagnostics(results)
+    return {**_ANOMALY_UNAVAILABLE, "assets_scanned": None, "anomalies_detected": None,
+            "base_rate_pct": None, "effective_alpha": None, "alert_density_status": "UNAVAILABLE"}
+
 
 @app.get("/api/anomalies/inspector/{symbol}")
 async def api_anomalies_inspector(symbol: str):
-    """Deep Trust / 'Why?' Inspector breakdown for an anomaly."""
-    sym = symbol.upper().replace(".NS", "")
-    market_data = GLOBAL_STATE.get("market", {})
-    return anomaly_engine.get_anomaly_inspector(sym, market_state=market_data)
+    return {**_ANOMALY_UNAVAILABLE, "symbol": symbol.upper().replace(".NS", "")}
+
 
 @app.get("/api/anomalies/asset/{symbol}")
 async def api_anomaly_asset(symbol: str):
-    """Detailed anomaly breakdown for a single symbol."""
-    sym = symbol.upper().replace(".NS", "")
-    adani_prices = GLOBAL_STATE.get("adani_prices", {})
-    price = 1000.0
-    pct = 0.0
-    if sym in adani_prices:
-        price = adani_prices[sym].get("price", price)
-        pct = adani_prices[sym].get("pct", pct)
-    mkt = GLOBAL_STATE.get("market", {})
-    nifty_ret = mkt.get("NIFTY", {}).get("pChange", 0.0) if isinstance(mkt.get("NIFTY"), dict) else 0.0
-    return anomaly_engine.evaluate_asset(sym, price=price, pct_change=pct, volume=1.5e7, market_return=nifty_ret)
+    return {**_ANOMALY_UNAVAILABLE, "symbol": symbol.upper().replace(".NS", "")}
+
 
 # ─────────────────────────────────────────────────────
 # PHASE 7 — MACRO SCENARIO & SHOCK PROPAGATION ENDPOINTS
@@ -2146,6 +2150,12 @@ async def api_baseline_symbol(symbol: str):
 # ── PHASE 5: CORPORATE FUNDAMENTALS & BALANCE-SHEET TRANSMISSION ────────────
 from src.fundamental_engine import fundamental_engine, CANONICAL_COMPANIES
 
+
+_FUNDAMENTAL_UNVERIFIED = {
+    "data_status": "ILLUSTRATIVE_UNVERIFIED",
+    "data_note": "The current fundamental baseline contains seeded estimates, not independently verified filings. Do not treat these as observations.",
+}
+
 @app.get("/api/fundamentals/companies")
 async def api_fundamentals_companies():
     """Returns canonical company universe with sectors, industries, and tracked factor exposures."""
@@ -2172,9 +2182,18 @@ async def api_fundamentals_snapshot(symbol: str, as_of: Optional[str] = None, pr
     """
     try:
         snap = fundamental_engine.get_company_snapshot(symbol.upper(), as_of_date=as_of, market_price=price)
-        # Convert dataclass to dict
+        # Seeded estimates must never appear as source-verified financial metrics.
         from dataclasses import asdict
-        return asdict(snap)
+        data = asdict(snap)
+        identity = {"symbol", "company_id", "name", "sector", "industry", "as_of_date", "is_financial"}
+        for key in data.keys() - identity:
+            data[key] = None
+        data.update(_FUNDAMENTAL_UNVERIFIED,
+                    quality_state="UNKNOWN", source_id="UNVERIFIED_SEEDED",
+                    exposures=[], transmission_edges=[],
+                    provenance={"methodology": "TTM_CONSOLIDATED_PIT_FILTERED",
+                                "status": "UNVERIFIED_SEEDED", "pit_cutoff": snap.as_of_date})
+        return data
     except ValueError as ve:
         return JSONResponse(status_code=404, content={"error": str(ve)})
     except Exception as e:
@@ -2186,10 +2205,11 @@ async def api_fundamentals_facts(symbol: str, as_of: Optional[str] = None, state
     """Returns point-in-time fundamental facts history for audit and verification."""
     facts = baseline_store.get_fundamental_facts_pit(symbol.upper(), as_of_date=as_of, statement_type=statement_type)
     return {
+        **_FUNDAMENTAL_UNVERIFIED,
         "symbol": symbol.upper(),
         "as_of_date": as_of or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "count": len(facts),
-        "facts": facts
+        "facts": [{**fact, "source_id": "UNVERIFIED_SEEDED", "data_status": "ILLUSTRATIVE_UNVERIFIED"} for fact in facts]
     }
 
 @app.get("/api/fundamentals/exposures/{symbol}")
@@ -2197,21 +2217,23 @@ async def api_fundamentals_exposures(symbol: str):
     """Returns disclosed commodity, FX, and interest rate exposures with evidence states."""
     exps = baseline_store.get_company_exposures(symbol.upper())
     return {
+        **_FUNDAMENTAL_UNVERIFIED,
         "symbol": symbol.upper(),
         "count": len(exps),
-        "exposures": exps
+        "exposures": [{**exp, "source_id": "UNVERIFIED_SEEDED", "source_note": "Unverified seed configuration", "data_status": "ILLUSTRATIVE_UNVERIFIED"} for exp in exps]
     }
 
 @app.get("/api/fundamentals/transmission/graph")
 async def api_fundamentals_transmission_graph(symbol: Optional[str] = None):
     """Returns structured shock -> channel -> fundamental variable -> equity response transmission graph."""
-    return transmission_engine.get_company_fundamental_transmission_graph(symbol=symbol)
+    return {**transmission_engine.get_company_fundamental_transmission_graph(symbol=symbol), **_FUNDAMENTAL_UNVERIFIED}
 
 @app.get("/api/fundamentals/transmission/{symbol}")
 async def api_fundamentals_transmission_symbol(symbol: str):
     """Returns company-specific transmission edges and sensitivity beta/correlations."""
     edges = baseline_store.get_company_transmission_edges(symbol.upper())
     return {
+        **_FUNDAMENTAL_UNVERIFIED,
         "symbol": symbol.upper(),
         "count": len(edges),
         "edges": edges
@@ -2621,21 +2643,9 @@ async def api_macro_indicators():
 
 @app.get("/api/adani/stocks")
 async def api_adani_stocks():
-    """Alias → returns Adani prices + model output in the shape the store expects."""
-    adani = GLOBAL_STATE.get("adani_prices", {})
-    result = []
-    for sym, data in adani.items():
-        result.append({
-            "symbol":      sym,
-            "price":       data.get("price", 0),
-            "change":      data.get("change", 0),
-            "pctChange":   data.get("pct", 0),
-            "direction":   "up" if data.get("is_up") else "down",
-            "dangerScore": data.get("danger_score", 50),
-            "decision":    data.get("decision", "HOLD"),
-            "causalChain": data.get("causal_chain", ""),
-        })
-    return {"stocks": result, "timestamp": GLOBAL_STATE.get("last_sync")}
+    """Compatibility alias for dated Adani provider bars."""
+    payload = _adani_quote_rows()
+    return {**payload, "stocks": [{**row, "pctChange": row["pct_change"]} for row in payload["stocks"]]}
 
 
 # ─────────────────────────────────────────────────────

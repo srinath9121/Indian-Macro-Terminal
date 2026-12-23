@@ -24,7 +24,7 @@ const SEVERITY_STYLES = {
 
 export default function InstitutionalTable({
   title = "Market Telemetry & Equities Matrix",
-  subtitle = "Live multi-asset benchmark constituents and statistical delivery activity",
+  subtitle = "Multi-asset observations",
   data = [],
   columns = [],
   defaultSortKey = "volumeZ",
@@ -148,10 +148,10 @@ export default function InstitutionalTable({
           </thead>
 
           <tbody className="divide-y divide-border-subtle">
+            {sortedData.length === 0 && <tr><td colSpan={columns.length + 1} className="py-3 px-3 text-text-muted">No measured observations available.</td></tr>}
             {sortedData.map((row) => {
               const isExpanded = expandedRowId === row.id;
               const sev = SEVERITY_STYLES[row.severity] || SEVERITY_STYLES.NORMAL;
-              const isPositive = Number(row.pctChange) >= 0;
 
               return (
                 <Fragment key={row.id}>
@@ -171,6 +171,9 @@ export default function InstitutionalTable({
 
                     {columns.map((col) => {
                       const val = row[col.key];
+                      if (col.type !== "ticker" && (val == null || (typeof val === "number" && !Number.isFinite(val)))) {
+                        return <td key={col.key} className="py-2.5 px-3 text-right text-text-muted">Unavailable</td>;
+                      }
 
                       // Special renderers based on column type
                       if (col.type === "ticker") {
@@ -252,7 +255,7 @@ export default function InstitutionalTable({
                       if (col.type === "source") {
                         return (
                           <td key={col.key} className="py-2.5 px-3 text-right text-text-muted font-mono text-[10px]">
-                            {row.source || "NSE:LIVE"}
+                            {val}
                           </td>
                         );
                       }
@@ -278,16 +281,16 @@ export default function InstitutionalTable({
                             <div className="flex justify-between mt-1 text-xs">
                               <span className="text-text-secondary">Delivery %</span>
                               <span className={`font-bold font-mono tabular-nums ${row.deliveryPct >= 50 ? "text-market-bullish" : "text-text-primary"}`}>
-                                {row.deliveryPct ? `${row.deliveryPct}%` : "38.4%"}
+                                {row.deliveryPct != null ? `${row.deliveryPct}%` : "Unavailable"}
                               </span>
                             </div>
                             <div className="flex justify-between mt-1 text-xs">
                               <span className="text-text-secondary">Traded Qty</span>
-                              <span className="text-text-primary font-mono tabular-nums">{row.tradedQty || "42.8 L"}</span>
+                              <span className="text-text-primary font-mono tabular-nums">{row.tradedQty ?? "Unavailable"}</span>
                             </div>
                             <div className="flex justify-between mt-1 text-xs">
                               <span className="text-text-secondary">Delivery Qty</span>
-                              <span className="text-text-primary font-mono tabular-nums">{row.deliveryQty || "16.4 L"}</span>
+                              <span className="text-text-primary font-mono tabular-nums">{row.deliveryQty ?? "Unavailable"}</span>
                             </div>
                           </div>
 
@@ -296,15 +299,15 @@ export default function InstitutionalTable({
                             <div className="text-text-muted text-[10px] uppercase font-mono font-bold">Execution & Spread</div>
                             <div className="flex justify-between mt-1 text-xs">
                               <span className="text-text-secondary">VWAP</span>
-                              <span className="font-semibold text-text-primary font-mono tabular-nums">₹{row.vwap || Number(row.price * 0.998).toFixed(2)}</span>
+                              <span className="font-semibold text-text-primary font-mono tabular-nums">{row.vwap != null ? `₹${row.vwap}` : "Unavailable"}</span>
                             </div>
                             <div className="flex justify-between mt-1 text-xs">
                               <span className="text-text-secondary">Day Range</span>
-                              <span className="text-text-primary font-mono tabular-nums text-[11px]">₹{row.high || Number(row.price * 1.01).toFixed(1)} - ₹{row.low || Number(row.price * 0.985).toFixed(1)}</span>
+                              <span className="text-text-primary font-mono tabular-nums text-[11px]">{row.high != null && row.low != null ? `₹${row.high} - ₹${row.low}` : "Unavailable"}</span>
                             </div>
                             <div className="flex justify-between mt-1 text-xs">
                               <span className="text-text-secondary">Spread</span>
-                              <span className="text-market-bullish font-mono">0.05 (Tight)</span>
+                              <span className="text-market-bullish font-mono">Unavailable</span>
                             </div>
                           </div>
 
@@ -313,16 +316,16 @@ export default function InstitutionalTable({
                             <div className="text-text-muted text-[10px] uppercase font-mono font-bold">Derivatives & OI</div>
                             <div className="flex justify-between mt-1 text-xs">
                               <span className="text-text-secondary">Total OI</span>
-                              <span className="font-bold text-text-primary font-mono tabular-nums">{row.totalOi || "84,200"}</span>
+                              <span className="font-bold text-text-primary font-mono tabular-nums">{row.totalOi ?? "Unavailable"}</span>
                             </div>
                             <div className="flex justify-between mt-1 text-xs">
                               <span className="text-text-secondary">PCR</span>
-                              <span className={`font-mono font-semibold ${row.pcr >= 1 ? "text-market-bullish" : "text-market-neutral"}`}>{row.pcr || "0.82"}</span>
+                              <span className={`font-mono font-semibold ${row.pcr >= 1 ? "text-market-bullish" : "text-market-neutral"}`}>{row.pcr ?? "Unavailable"}</span>
                             </div>
                             <div className="flex justify-between mt-1 text-xs">
                               <span className="text-text-secondary">Buildup</span>
-                              <span className={`font-semibold font-mono text-[10px] ${isPositive ? "text-market-bullish" : "text-market-bearish"}`}>
-                                {isPositive ? "LONG BUILD-UP" : "SHORT BUILD-UP"}
+                              <span className="font-semibold font-mono text-[10px] text-text-muted">
+                                Unavailable
                               </span>
                             </div>
                           </div>
@@ -333,19 +336,19 @@ export default function InstitutionalTable({
                             <div className="flex justify-between mt-1 text-xs">
                               <span className="text-text-secondary">P/E · P/B</span>
                               <span className="text-text-primary font-mono font-semibold tabular-nums">
-                                {row.fundamentals ? `${row.fundamentals.pe}x · ${row.fundamentals.pb}x` : "24.5x · 3.2x"}
+                                {row.fundamentals?.pe != null && row.fundamentals?.pb != null ? `${row.fundamentals.pe}x · ${row.fundamentals.pb}x` : "Unavailable"}
                               </span>
                             </div>
                             <div className="flex justify-between mt-1 text-xs">
                               <span className="text-text-secondary">Debt/Eq</span>
                               <span className="text-text-primary font-mono tabular-nums">
-                                {row.fundamentals?.debt_equity ?? "1.15x"}
+                                {row.fundamentals?.debt_equity ?? "Unavailable"}
                               </span>
                             </div>
                             <div className="flex justify-between mt-1 text-xs">
                               <span className="text-text-secondary">ROE · ROCE</span>
                               <span className="text-market-bullish font-mono">
-                                {row.fundamentals ? `${row.fundamentals.roe}%` : "16.8%"}
+                                {row.fundamentals?.roe != null ? `${row.fundamentals.roe}%` : "Unavailable"}
                               </span>
                             </div>
                           </div>
@@ -358,11 +361,11 @@ export default function InstitutionalTable({
                                 <span className="text-[10px] font-mono font-bold" style={{ color: sev.color }}>STATUS: {row.severity}</span>
                               </div>
                               <p className="text-text-secondary text-[11px] mt-1 leading-relaxed">
-                                {row.diagnostic || `Statistical volume expansion (+${row.volumeZ}σ) observed with cross-asset correlation divergence. Institutional block concentration measured at 18.2% of daily traded volume.`}
+                                {row.diagnostic || "No measured anomaly diagnostic available."}
                               </p>
                             </div>
                             <div className="flex justify-between items-center mt-2 pt-2 border-t border-border-subtle text-[10px] font-mono text-text-muted">
-                              <span>FEED: NSE_TICK · {row.timestamp || "15:29 IST"}</span>
+                              <span>Source: {row.source || "Unavailable"} · {row.timestamp || "Date unavailable"}</span>
                               <Link
                                 to={`/investigate?q=${encodeURIComponent(row.symbol || "")}`}
                                 onClick={(e) => e.stopPropagation()}
@@ -387,7 +390,7 @@ export default function InstitutionalTable({
       {/* ── TABLE FOOTER METRICS ── */}
       <div className="border-t border-border-subtle px-4 py-2 flex flex-wrap justify-between items-center font-mono text-[10px] text-text-muted bg-surface-inset">
         <span>Click any row to expand — VWAP · Delivery · OI details</span>
-        <span>Engine: Statistical Z-Score v2.4 · 5s Telemetry Stream</span>
+        <span>No live exchange feed implied</span>
       </div>
     </div>
   );
