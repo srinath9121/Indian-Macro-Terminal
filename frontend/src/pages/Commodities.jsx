@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import { CalendarDays } from "lucide-react";
 import Layout from "../components/layout/Layout";
 import Badge from "../components/ui/Badge";
 import { fetchApi } from "../services/api";
@@ -22,85 +23,133 @@ const mono = { fontFamily: "var(--mono)" };
 const muted = { ...mono, fontSize: 9, color: "var(--text-muted)" };
 const row = { display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 5 };
 const panel = { background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 };
+const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const EXPIRY_CALENDAR = "https://groww.in/commodities/calendar?instrument=OPTIONS&exchange=MCX";
 const MCX = "https://www.mcxindia.com/market-data/bhavcopy";
 const IBJA = "https://www.ibjarates.com/";
 const PPAC = "https://ppac.gov.in/prices/international-prices-of-crude-oil";
-const INDIAN_GROUPS = [
-  { label: "Gold and Silver", tone: "bullion", items: [
-    { id: "gold", name: "Gold", detail: "24K gold", unit: "per 10 grams", source: "IBJA", href: IBJA },
-    { id: "silver", name: "Silver", detail: "999 purity", unit: "per kilogram", source: "IBJA", href: IBJA },
-  ] },
-  { label: "Energy", tone: "energy", items: [
-    { id: "crude", name: "Crude oil", unit: "per barrel", source: "MCX", href: MCX },
-    { id: "basket", name: "Indian crude basket", unit: "per barrel", source: "PPAC", href: PPAC, currency: "USD" },
-    { id: "gas", name: "Natural gas", unit: "per MMBtu", source: "MCX", href: MCX },
-  ] },
-  { label: "Industrial metals", tone: "metals", items: [
-    { id: "copper", name: "Copper", unit: "per kilogram", source: "MCX", href: MCX },
-    { id: "aluminium", name: "Aluminium", unit: "per kilogram", source: "MCX", href: MCX },
-    { id: "zinc", name: "Zinc", unit: "per kilogram", source: "MCX", href: MCX },
-  ] },
+const INDIAN_COMMODITIES = [
+  { id: "crude", name: "Crude Oil", detail: "MCX futures", unit: "per barrel", source: "MCX", href: MCX },
+  { id: "gas", name: "Natural Gas", detail: "MCX futures", unit: "per MMBtu", source: "MCX", href: MCX },
+  { id: "gold", name: "Gold", detail: "24K gold", unit: "per 10 grams", source: "IBJA", href: IBJA },
+  { id: "silver", name: "Silver", detail: "999 purity", unit: "per kilogram", source: "IBJA", href: IBJA },
+  { id: "copper", name: "Copper", detail: "MCX futures", unit: "per kilogram", source: "MCX", href: MCX },
+  { id: "aluminium", name: "Aluminium", detail: "MCX futures", unit: "per kilogram", source: "MCX", href: MCX },
+  { id: "zinc", name: "Zinc", detail: "MCX futures", unit: "per kilogram", source: "MCX", href: MCX },
+  { id: "electricity", name: "Electricity", detail: "MCX futures", source: "MCX", href: "https://www.mcxindia.com/products/energy/electricity", contractOnly: true },
 ];
 
+function CommoditySymbol({ id }) {
+  // Small, original material illustrations. Decorative; each card has a text label.
+  const shapes = {
+    crude: <><ellipse cx="24" cy="13" rx="13" ry="6" fill="#54606a"/><path d="M11 13v25c0 8 26 8 26 0V13" fill="#343e47"/><path d="M11 21q13 8 26 0M11 32q13 8 26 0" fill="none" stroke="#74818b" strokeWidth="2.5"/><ellipse cx="24" cy="13" rx="13" ry="6" fill="#67747d"/><ellipse cx="24" cy="13" rx="9" ry="3" fill="#424f57"/></>,
+    gas: <><path d="M26 4c2 10 14 15 14 27a16 16 0 0 1-32 0c0-8 7-14 11-18 0 6 2 9 4 10 4-7 4-12 3-19Z" fill="#2783b8"/><path d="M25 24c1 6 9 9 9 15a10 10 0 0 1-18-5c1-4 5-7 9-10Z" fill="#9bdbf3"/></>,
+    gold: <><path d="m5 29 8-15h24l7 15-8 8H12Z" fill="#ba852b"/><path d="m5 29 8-15h24l7 15H5Z" fill="#f1c35c"/><path d="m12 37 4-8h20v8Z" fill="#c99436"/><path d="M14 17h20l4 9H10Z" fill="#ffdf8a"/></>,
+    silver: <><path d="m6 26 8-12h25l5 12-9 11H12Z" fill="#7f93a4"/><path d="m6 26 8-12h25l5 12Z" fill="#dce7ed"/><path d="m12 37 5-11h18v11Z" fill="#a6bac5"/><path d="M15 17h22l3 6H11Z" fill="#f4f7f8"/></>,
+    copper: <><circle cx="24" cy="24" r="18" fill="#985031"/><circle cx="24" cy="24" r="13" fill="none" stroke="#df9a66" strokeWidth="4"/><circle cx="24" cy="24" r="7" fill="none" stroke="#f2bc8a" strokeWidth="3"/><path d="M38 15c8 0 8-6 8-8" fill="none" stroke="#c77d4b" strokeWidth="3" strokeLinecap="round"/></>,
+    aluminium: <><path d="m7 13 25-6 10 8-25 7Z" fill="#e2e6e7"/><path d="M7 13v19l10 9V22Z" fill="#86969e"/><path d="m17 22 25-7v18l-25 8Z" fill="#b2c2c9"/><path d="m22 26 14-4" stroke="#e9f1f3" strokeWidth="2" strokeLinecap="round"/></>,
+    zinc: <><path d="M36 12 22 5 7 14v20l14 9 16-9 5-15Z" fill="#8195a8"/><path d="M22 5 36 12l6 7-15 8-20-13Z" fill="#c6d5e0"/><path d="M27 27 42 19l-5 15-16 9Z" fill="#556f86"/><path d="m10 18 17 9-6 16-14-9Z" fill="#a1b4c5"/></>,
+    electricity: <path d="M30 3 9 27h14L18 45 41 19H27Z" fill="#2587ca" stroke="#186ea6" strokeWidth="1.5" strokeLinejoin="round"/>,
+    basket: <><path d="M11 12v25c0 9 26 9 26 0V12" fill="#64717b"/><ellipse cx="24" cy="12" rx="13" ry="6" fill="#8fa0ad"/><path d="M11 22q13 7 26 0M11 33q13 7 26 0" fill="none" stroke="#bfccd4" strokeWidth="2"/></>,
+  };
+  return <svg className="commodity-material-symbol" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true" focusable="false">{shapes[id]}</svg>;
+}
+
 function IndianPrices() {
+  // Only the local Vite preview configuration supplies this research reference.
+  // Production builds never contain the private quote data.
+  const preview = import.meta.env.DEV && import.meta.env.VITE_PRIVATE_MCX_CLOSE
+    ? JSON.parse(import.meta.env.VITE_PRIVATE_MCX_CLOSE) : null;
   return (
     <section aria-labelledby="indian-prices-heading" className="commodity-india">
       <div className="commodity-india-notice">
         <h2 id="indian-prices-heading">Indian prices</h2>
-        <p>Open the original source for rates. This site does not republish Indian quotes.</p>
+        {preview ? <>
+          <p className="commodity-close-reference"><strong>Dated closing reference · Private preview</strong></p>
+          <p>Reported closing prices for the <strong>{preview.sessionLabel}</strong>, not tonight's live prices. Exact report publication time is unverified.</p>
+        </> : <p>Open the original source for rates. This site does not republish Indian quotes.</p>}
       </div>
-      {INDIAN_GROUPS.map(({ label, tone, items }) => (
-        <section key={tone} className={"commodity-group commodity-group--" + tone} aria-labelledby={"commodity-group-" + tone}>
-          <h3 id={"commodity-group-" + tone} className={tone === "bullion" ? "sr-only" : "commodity-group-band"}>{label}</h3>
-          <div className="commodity-group-grid">
-            {items.map(({ id, name, detail, unit, source, href, currency = "INR" }) => {
+      <div className="commodity-india-content">
+        <div className="commodity-india-main">
+          <div className="commodity-explore-grid">
+            {INDIAN_COMMODITIES.map(({ id, name, detail, unit, source, href, contractOnly }) => {
+              const close = preview?.quotes[id];
               return (
-                <article key={id} aria-label={name} className={"commodity-indian-card commodity-indian-card--" + id}>
-                  <header><h4>{name}</h4>{detail && <span>{detail}</span>}</header>
-                  <div className="commodity-indian-card-body">
-                    <p>{unit}{currency === "USD" && " · USD as published"}</p>
-                    <a href={href} target="_blank" rel="noopener noreferrer" aria-label={"Open " + source + " for " + name}>View {source} rate →</a>
-                  </div>
-                </article>
+              <article key={id} aria-label={name} className="commodity-explore-card">
+                <CommoditySymbol id={id} />
+                <h3>{name}</h3>
+                {close ? <>
+                  <div className="commodity-indian-price">{rupees.format(close.price)}</div>
+                  <div className="commodity-indian-change" style={{ color: movementColor(close.change) }}>{pct(close.change)}</div>
+                </> : <>
+                  <p>{detail}{unit && " · " + unit}</p>
+                  <a href={href} target="_blank" rel="noopener noreferrer" aria-label={"Open " + source + " for " + name}>
+                    {contractOnly ? "View MCX contract" : "View " + source + " rate"} <span aria-hidden="true">↗</span>
+                  </a>
+                </>}
+              </article>
               );
             })}
           </div>
-          {tone === "bullion" && <p className="commodity-india-note">IBJA rates exclude GST and making charges. MCX prices below are futures, not shop rates.</p>}
-        </section>
-      ))}
+          {preview && <details className="commodity-reference-details">
+            <summary>Sources &amp; contract details</summary>
+            <ul>{INDIAN_COMMODITIES.map(({ id, name }) => {
+              const close = preview.quotes[id];
+              if (!close) return null;
+              return <li key={id}><strong>{name}</strong> · {close.unit} · expiry <time dateTime={close.expiry}>{displayDate.format(new Date(close.expiry + "T00:00:00Z"))}</time> · <a href={close.href} target="_blank" rel="noopener noreferrer">{close.source}</a></li>;
+            })}</ul>
+          </details>}
+          <p className="commodity-india-note">{preview ? "Futures prices are not retail shop rates. Reported changes are relative to the preceding session; not an intraday feed." : "IBJA rates exclude GST and making charges. MCX references are futures, not shop rates."}</p>
+          <article aria-label="Indian crude basket" className="commodity-explore-basket">
+            <CommoditySymbol id="basket" />
+            <div><h3>Indian crude basket</h3><p>PPAC · per barrel · USD as published</p></div>
+            <a href={PPAC} target="_blank" rel="noopener noreferrer" aria-label="Open PPAC for Indian crude basket">View PPAC rate <span aria-hidden="true">↗</span></a>
+          </article>
+        </div>
+        <aside className="commodity-price-method" aria-labelledby="commodity-method-title">
+          <h3 id="commodity-method-title">How Indian prices will work</h3>
+          <p>For crude oil, we want a verified Indian futures price, daily change, contract expiry and source.</p>
+          <ol>
+            <li>Connect an authorised MCX data provider.</li>
+            <li>Validate price, contract and timestamp in Python.</li>
+            <li>Serve the validated quote through FastAPI.</li>
+            <li>Display it in the card.</li>
+          </ol>
+          <h4>Why crude oil matters to India</h4>
+          <p>Oil price changes can influence import costs, fuel prices, inflation and the rupee.</p>
+          <p className="commodity-method-status">{preview ? "Private reference only. The official Bhavcopy and public reuse rights remain unconfirmed. No automatic Indian price feed is connected." : "Indian prices are not connected yet. A permitted data feed is required; no estimated or copied prices are shown."}</p>
+        </aside>
+      </div>
     </section>
   );
 }
 
 function CommodityCard({ item, selected, loading, onSelect }) {
   const { quote } = item;
+  const symbol = ({ brent: "crude", wti: "crude", natgas: "gas" })[item.id] ?? item.id;
   return (
-    <article aria-label={item.name} style={{ ...panel, background: selected ? "var(--bg-panel-alt)" : "var(--bg-card)", borderColor: selected ? "var(--accent-teal)" : "var(--border-default)", padding: "10px 12px", display: "flex", flexDirection: "column", gap: 6 }}>
-      <div style={row}>
-        <button type="button" data-terminal-control="tab" className="tactile-press" aria-pressed={selected} onClick={onSelect} style={{ ...mono, fontWeight: 700 }}>
-          {item.name.toUpperCase()}
-        </button>
-        {quote && <Badge color={quote.stale || quote.delayed ? "amber" : "teal"}>{quote.stale ? "STALE" : quote.delayed ? "DELAYED" : "DAILY BAR"}</Badge>}
-      </div>
-      <div style={{ ...muted, color: "var(--accent-teal)", fontWeight: 600 }}>{item.benchmark}</div>
+    <article aria-label={item.name} className="commodity-explore-card commodity-global-card" data-selected={selected}>
+      <button type="button" className="commodity-global-select" aria-pressed={selected} onClick={onSelect}>
+        <CommoditySymbol id={symbol} />
+        <span>{item.name}</span>
+      </button>
+      <p>{item.benchmark}</p>
       {quote ? (
         <>
-          <div style={muted}>Rolling futures ({item.ticker})</div>
-          <div style={row}>
-            <div>
-              <strong style={{ ...mono, color: "var(--text-primary)", fontSize: 16 }}>{dollars.format(quote.price)}</strong>{" "}
-              <span style={muted}>{item.unit}</span>
-            </div>
-            {quote.change != null && <span style={{ ...muted, color: movementColor(quote.change) }}>{pct(quote.change)} USD vs prior bar</span>}
+          <div className="commodity-global-price">
+            <strong>{dollars.format(quote.price)}</strong>
+            <span>{item.unit}</span>
           </div>
-          <div style={{ ...row, ...muted, borderTop: "1px solid var(--border-default)", paddingTop: 4 }}>
-            <a href={quote.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-teal)" }}>Yahoo Finance</a>
-            <span>Session <time dateTime={quote.asOf}>{quote.asOf}</time></span>
+          {quote.change != null && <div className="commodity-global-change" style={{ color: movementColor(quote.change) }}>{pct(quote.change)} USD vs prior bar</div>}
+          <Badge color={quote.stale || quote.delayed ? "amber" : "teal"}>{quote.stale ? "STALE" : quote.delayed ? "DELAYED" : "DAILY BAR"}</Badge>
+          <div className="commodity-global-source">
+            <p>Rolling futures ({item.ticker})</p>
+            <p>Session <time dateTime={quote.asOf}>{quote.asOf}</time></p>
+            <a href={quote.sourceUrl} target="_blank" rel="noopener noreferrer">Yahoo Finance <span aria-hidden="true">↗</span></a>
           </div>
         </>
-      ) : <strong style={{ ...mono, color: "var(--text-muted)", fontSize: 13 }}>{loading ? "Loading quote…" : "Quote unavailable"}</strong>}
-      {item.reference && item.id !== "zinc" && !loading && <div style={muted}>{item.reference} not shown</div>}
-      <div style={{ fontSize: 9, color: "var(--text-secondary)", lineHeight: 1.4 }}>{item.note}</div>
+      ) : <strong className="commodity-global-missing">{loading ? "Loading quote." : "Quote unavailable"}</strong>}
+      {item.id === "zinc" && !quote && <p>Contract and unit not verified.</p>}
     </article>
   );
 }
@@ -173,6 +222,7 @@ export default function Commodities() {
         <div className="commodity-price-switch" role="group" aria-label="Commodity markets">
           <button type="button" data-terminal-control="tab" aria-pressed={view === "india"} onClick={() => setView("india")}>Indian prices</button>
           <button type="button" data-terminal-control="tab" aria-pressed={view === "global"} onClick={() => setView("global")}>Global benchmarks</button>
+          {view === "india" && <a className="commodity-calendar-link" href={EXPIRY_CALENDAR} target="_blank" rel="noopener noreferrer"><CalendarDays size={18} strokeWidth={1.7} aria-hidden="true" />Commodities expiry calendar <span aria-hidden="true">↗</span><span className="commodity-calendar-provider">Groww · MCX options</span></a>}
         </div>
 
         {view === "india" ? <IndianPrices /> : <>
@@ -225,24 +275,23 @@ export default function Commodities() {
         </div>
 
 
-        {/* COMMODITY CARDS GRID */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 290px), 1fr))", gap: 8 }}>
-          {filtered.map((item) => (
-            <CommodityCard key={item.id} item={item} selected={selectedCommodity.id === item.id}
-              loading={feed.state === "loading"} onSelect={() => setSelectedId(item.id)} />
-          ))}
-        </div>
+        <div className="commodity-india-content">
+          <div className="commodity-explore-grid" aria-label="Global commodity benchmarks">
+            {filtered.map((item) => (
+              <CommodityCard key={item.id} item={item} selected={selectedCommodity.id === item.id}
+                loading={feed.state === "loading"} onSelect={() => setSelectedId(item.id)} />
+            ))}
+          </div>
 
-        <div style={{ ...panel, borderLeft: "3px solid var(--accent-teal)", padding: "10px 14px" }}>
-          <div style={{ ...mono, fontSize: 11, fontWeight: 700, color: "var(--accent-teal)" }}>
-            Transmission channel · {selectedCommodity.name}
-          </div>
-          <p style={{ fontSize: 11, lineHeight: 1.4, color: "var(--text-secondary)", margin: "6px 0" }}>{selectedCommodity.note}</p>
-          <div style={{ ...row, ...muted }}>
-            <Link to="/transmission" style={{ color: "var(--accent-teal)" }}>View transmission chain →</Link>
-            <Link to={"/investigate?q=" + encodeURIComponent("How might " + selectedCommodity.name + " affect Indian economic sectors?")}
-              style={{ color: "var(--accent-amber)" }}>Open AI Investigator →</Link>
-          </div>
+          <aside className="commodity-price-method" aria-labelledby="commodity-transmission-title">
+            <h3 id="commodity-transmission-title">Transmission channel · {selectedCommodity.name}</h3>
+            <p>{selectedCommodity.note}</p>
+            {selectedCommodity.reference && selectedCommodity.id !== "zinc" && <p>{selectedCommodity.reference} not shown.</p>}
+            <div className="commodity-global-research-links">
+              <Link to="/transmission">View transmission chain ↗</Link>
+              <Link to={"/investigate?q=" + encodeURIComponent("How might " + selectedCommodity.name + " affect Indian economic sectors?")}>Open AI Investigator ↗</Link>
+            </div>
+          </aside>
         </div>
         <CrossCommoditySummary commodities={commodities} />
         <details style={{ ...panel, padding: "10px 14px" }}>
