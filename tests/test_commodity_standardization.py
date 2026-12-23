@@ -10,6 +10,8 @@ from src.commodity_engine import CommodityEngine, COMMODITY_METADATA, compute_in
 from src.contracts import PriceType, CommodityQuote, CommodityObservationRecord
 from src.server import app
 
+pytestmark = pytest.mark.usefixtures("historical_market_fixture")
+
 
 @pytest.fixture
 def comm_engine():

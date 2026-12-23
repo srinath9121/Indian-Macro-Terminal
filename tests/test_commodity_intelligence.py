@@ -37,6 +37,8 @@ from src.anomaly_engine import AnomalyEngine
 from src.transmission_engine import TransmissionEngine
 from src.server import app
 
+pytestmark = pytest.mark.usefixtures("historical_market_fixture")
+
 
 # ── 1. COMMODITY DATA CONTRACTS & PROVIDER UNITS ──────────────────────────────
 

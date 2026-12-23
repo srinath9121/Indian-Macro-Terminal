@@ -41,6 +41,8 @@ from src.baseline_store import baseline_store
 from src.reaction_engine import reaction_engine
 from src.transmission_engine import transmission_engine
 
+pytestmark = pytest.mark.usefixtures("historical_market_fixture")
+
 
 class TestTemporalSplitsAndLookAhead:
     """Tests 1 & 2: Chronological splits and look-ahead safeguards."""
