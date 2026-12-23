@@ -3,7 +3,6 @@ import { motion } from "framer-motion";
 import Layout from "../components/layout/Layout";
 import { Link } from "react-router-dom";
 import { fetchApi } from "../services/api";
-import TrustInspector from "../components/intel/TrustInspector";
 import { 
   Anchor, 
   Landmark, 
@@ -15,28 +14,7 @@ import {
   Search 
 } from "lucide-react";
 
-function getAdmiraltyDescription(adm) {
-  if (!adm || typeof adm !== "string") return "Unrated";
-  const sourceRel = {
-    A: "Completely Reliable",
-    B: "Usually Reliable",
-    C: "Fairly Reliable",
-    D: "Not Usually Reliable",
-    E: "Unreliable",
-    F: "Unjudged"
-  }[adm[0]] || "Standard";
-
-  const infoCred = {
-    "1": "Confirmed",
-    "2": "Probably True",
-    "3": "Possibly True",
-    "4": "Doubtful",
-    "5": "Improbable",
-    "6": "Cannot Judge"
-  }[adm[1]] || "Telemetry";
-
-  return `${sourceRel} · ${infoCred}`;
-}
+const formatMetric = (value, digits) => Number.isFinite(value) ? value.toFixed(digits) : "Unavailable";
 
 function getAdmiraltyColor(adm) {
   if (!adm) return "var(--text-muted)";
@@ -64,28 +42,20 @@ function getEvidenceCategoryIcon(cat) {
   }
 }
 
-const EVIDENCE_VAULT = [
-  { id: "EV-101", title: "AIS Chokepoint Telemetry · Strait of Hormuz", category: "MARITIME", adm: "A1", source: "Kpler / MarineTraffic Satellite Feed", date: "2026-10-05 21:40 UTC", verified: "VERIFIED", tone: "green", cases: "CASE-2026-0881", summary: "VLCC tanker transit speeds decreased by 4.2 knots in the eastbound shipping lane; 3 vessels turned back into Gulf of Oman." },
-  { id: "EV-102", title: "Singapore & Arab Gulf Crack Spread Settles -$1.80/bbl", category: "PRICING", adm: "A2", source: "S&P Global Platts Benchmark", date: "2026-10-05 20:15 UTC", verified: "VERIFIED", tone: "green", cases: "CASE-2026-0881", summary: "Complex refining margins dropped from $6.40/bbl to $4.60/bbl following sudden sweet crude escalation." },
-  { id: "EV-103", title: "NSE Clearing Corporation Bulk Deal Clearing Log", category: "EXCHANGE", adm: "A1", source: "National Stock Exchange of India", date: "2026-10-05 15:32 IST", verified: "VERIFIED", tone: "green", cases: "CASE-2026-0881, CASE-2026-0879", summary: "Three foreign institutional sub-accounts executed coordinated market orders across HDFCBANK and ICICIBANK totaling ₹1,840 Cr." },
-  { id: "EV-104", title: "RBI Weekly Statistical Supplement · FX Reserves & LAF", category: "REGULATORY", adm: "A1", source: "Reserve Bank of India (rbi.org.in)", date: "2026-10-04 17:00 IST", verified: "VERIFIED", tone: "green", cases: "CASE-2026-0880", summary: "Total foreign exchange reserves recorded at $674.2 Bn; net forward book shows $14.2 Bn outstanding dollar delivery commitment." },
-  { id: "EV-105", title: "Red Sea Bab-el-Mandeb Incident Telemetry Report", category: "GEOPOLITICAL", adm: "B2", source: "UK Maritime Trade Operations (UKMTO)", date: "2026-10-05 18:22 UTC", verified: "CORROBORATED", tone: "green", cases: "CASE-2026-0881", summary: "Commercial bulk carrier reported drone detonation 45 nautical miles south-west of Aden; no crew casualties." },
-  { id: "EV-106", title: "SEBI Form D Substantial Shareholding Notification", category: "REGULATORY", adm: "A1", source: "Securities and Exchange Board of India", date: "2026-10-03 18:45 IST", verified: "VERIFIED", tone: "green", cases: "CASE-2026-0879", summary: "Mauritius-based investment fund reduced pledge on 1.4% equity stake in flagship port infrastructure holding." },
-  { id: "EV-107", title: "Ministry of Petroleum Petroleum Planning & Analysis Cell (PPAC)", category: "GOVERNMENT", adm: "A2", source: "PPAC Monthly Report", date: "2026-10-01 12:00 IST", verified: "VERIFIED", tone: "green", cases: "CASE-2026-0881", summary: "India crude import basket average settled at $83.62/bbl for prior month with 87.4% import dependency." },
-];
-
 export default function Evidence() {
   const [activeTab, setActiveTab] = useState("rag"); // "rag" or "vault"
-  const [evidenceList, setEvidenceList] = useState(EVIDENCE_VAULT);
-  const [selectedEv, setSelectedEv] = useState(EVIDENCE_VAULT[0]);
+  const [evidenceList, setEvidenceList] = useState([]);
+  const [selectedEv, setSelectedEv] = useState(null);
+  const [vaultStatus, setVaultStatus] = useState("Loading source records...");
   const [searchTerm, setSearchTerm] = useState("");
-  const [inspectTargetId, setInspectTargetId] = useState(null);
+  const [retrieveStatus, setRetrieveStatus] = useState("");
+  const retrievalId = useRef(0);
 
   // Phase 12 RAG State
   const [ragQuery, setRagQuery] = useState("Why did BPCL margins weaken during the crude shock?");
   const [retrievalMode, setRetrievalMode] = useState("HYBRID");
   const [authorityFilter, setAuthorityFilter] = useState("ALL");
-  const [cutoffDate, setCutoffDate] = useState("2026-10-06T00:00:00");
+  const [cutoffDate, setCutoffDate] = useState("");
   const [topK, setTopK] = useState(5);
   const [isSearching, setIsSearching] = useState(false);
   const [ragResponse, setRagResponse] = useState(null);
@@ -94,31 +64,34 @@ export default function Evidence() {
   const ragProgressRef = useRef(null);
 
   useEffect(() => {
-    async function loadLiveEvidence() {
+    async function loadEvidence() {
       try {
         const res = await fetchApi("/evidence/all");
-        if (res?.evidence?.length > 0) {
-          const mapped = res.evidence.map((e) => ({
+        if (Array.isArray(res?.evidence)) {
+          const mapped = res.evidence.filter(e => typeof e?.id === "string" && typeof e.title === "string" && typeof e.source === "string").map((e) => ({
             id: e.id,
             title: e.title,
             category: e.category,
-            adm: e.admissibility || "A1",
+            adm: null,
             source: e.source,
             date: e.timestamp,
-            verified: e.verified ? "VERIFIED" : "UNCONFIRMED",
-            tone: e.verified ? "green" : "amber",
+            verified: "UNVERIFIED",
+            tone: "amber",
             cases: e.case_tags?.join(", ") || "GENERAL",
             summary: e.observation,
-            provenance_type: e.provenance_type || "OBSERVED"
+            provenance_type: "UNKNOWN"
           }));
           setEvidenceList(mapped);
-          setSelectedEv(mapped[0]);
+          setSelectedEv(mapped[0] || null);
+          setVaultStatus(mapped.length ? "" : "No source records returned.");
+        } else {
+          setVaultStatus("Source records unavailable.");
         }
       } catch (err) {
-        console.error("Evidence load error:", err);
+        setVaultStatus("Source records unavailable.");
       }
     }
-    loadLiveEvidence();
+    loadEvidence();
     loadDiagnostics();
   }, []);
 
@@ -135,6 +108,10 @@ export default function Evidence() {
     if (e) e.preventDefault();
     if (!ragQuery.trim()) return;
 
+    const id = ++retrievalId.current;
+    setRagResponse(null);
+    setSelectedChunk(null);
+    setRetrieveStatus("");
     setIsSearching(true);
     if (ragProgressRef.current?.reset) ragProgressRef.current.reset();
     if (ragProgressRef.current?.set) ragProgressRef.current.set(0.2);
@@ -153,18 +130,22 @@ export default function Evidence() {
         body: JSON.stringify(payload),
       });
 
-      setRagResponse(res);
-      if (ragProgressRef.current?.set) ragProgressRef.current.set(0.9);
-      if (res?.results?.length > 0) {
-        setSelectedChunk(res.results[0]);
-      } else {
-        setSelectedChunk(null);
+      if (id !== retrievalId.current) return;
+      if (!Array.isArray(res?.results)) {
+        setRetrieveStatus("Retrieval unavailable. Retry when the backend responds.");
+        return;
       }
+      const results = res.results.filter(r => typeof r?.citation_id === "string" && typeof r?.text === "string");
+      setRagResponse({ ...res, results });
+      setSelectedChunk(results[0] || null);
+      if (ragProgressRef.current?.set) ragProgressRef.current.set(0.9);
     } catch (err) {
-      console.error("Retrieval failed:", err);
+      if (id === retrievalId.current) setRetrieveStatus("Retrieval unavailable. Retry when the backend responds.");
     } finally {
-      if (ragProgressRef.current?.set) ragProgressRef.current.set(1);
-      setIsSearching(false);
+      if (id === retrievalId.current) {
+        if (ragProgressRef.current?.set) ragProgressRef.current.set(1);
+        setIsSearching(false);
+      }
     }
   }
 
@@ -192,7 +173,7 @@ export default function Evidence() {
               </span>
             </div>
             <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2, lineHeight: 1.4 }}>
-              Point-in-Time calibrated evidence engine with lexical (FTS5 BM25) and semantic (TF-IDF vector space) hybrid candidate ranking.
+              Search indexed historical references using FTS5 and TF-IDF. Bundled text and attributed sources are not independently verified publications or live data.
             </div>
           </div>
 
@@ -309,13 +290,13 @@ export default function Evidence() {
 
               <div>
                 <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginBottom: 2 }}>
-                  PIT CUTOFF (known_at &le;)
+                  PIT CUTOFF (optional, UTC if no zone)
                 </div>
                 <input data-terminal-field aria-label="Known-at cutoff"
                   type="text"
                   value={cutoffDate}
                   onChange={(e) => setCutoffDate(e.target.value)}
-                  placeholder="YYYY-MM-DDTHH:MM:SS"
+                  placeholder="Date or ISO timestamp"
                   style={{ width: 140 }}
                 />
               </div>
@@ -365,16 +346,16 @@ export default function Evidence() {
                 }}
               >
                 <div style={{ display: "flex", gap: 16 }}>
-                  <span><span style={{ color: "var(--text-muted)" }}>DOCS INDEXED:</span> <strong style={{ color: "var(--text-primary)" }}>{diagnostics.total_documents_indexed}</strong></span>
-                  <span><span style={{ color: "var(--text-muted)" }}>CHUNKS INDEXED:</span> <strong style={{ color: "var(--text-primary)" }}>{diagnostics.total_chunks_indexed}</strong></span>
-                  <span><span style={{ color: "var(--text-muted)" }}>FTS5 BM25:</span> <strong style={{ color: "var(--accent-green)" }}>ONLINE</strong></span>
-                  <span><span style={{ color: "var(--text-muted)" }}>TF-IDF VSM:</span> <strong style={{ color: "var(--accent-green)" }}>{diagnostics.semantic_index_status}</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>DOCS INDEXED:</span> <strong style={{ color: "var(--text-primary)" }}>{diagnostics.total_indexed_documents ?? "Unavailable"}</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>CHUNKS INDEXED:</span> <strong style={{ color: "var(--text-primary)" }}>{diagnostics.total_indexed_chunks ?? "Unavailable"}</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>FTS5 BM25:</span> <strong style={{ color: "var(--accent-green)" }}>{diagnostics.lexical_index_type || "Unavailable"}</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>TF-IDF VSM:</span> <strong style={{ color: "var(--accent-green)" }}>{diagnostics.semantic_index_type || "Unavailable"}</strong></span>
                 </div>
                 <div style={{ display: "flex", gap: 16 }}>
-                  <span><span style={{ color: "var(--text-muted)" }}>BENCHMARK RECALL@3:</span> <strong style={{ color: "var(--accent-teal)" }}>{((diagnostics?.evaluation_metrics?.recall_at_3 ?? 1.0) * 100).toFixed(0)}%</strong></span>
-                  <span><span style={{ color: "var(--text-muted)" }}>MRR:</span> <strong style={{ color: "var(--accent-teal)" }}>{(diagnostics?.evaluation_metrics?.mrr ?? diagnostics?.evaluation_metrics?.mean_reciprocal_rank_mrr ?? 0.967).toFixed(2)}</strong></span>
-                  <span><span style={{ color: "var(--text-muted)" }}>PIT VIOLATIONS:</span> <strong style={{ color: "var(--accent-green)" }}>{diagnostics?.evaluation_metrics?.temporal_violations ?? diagnostics?.evaluation_metrics?.point_in_time_violations ?? 0}</strong></span>
-                  <span><span style={{ color: "var(--text-muted)" }}>FAILURES:</span> <strong style={{ color: "var(--text-primary)" }}>{diagnostics?.evaluation_metrics?.total_failures ?? 0}</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>BENCHMARK RECALL@3:</span> <strong style={{ color: "var(--accent-teal)" }}>{Number.isFinite(diagnostics?.evaluation_metrics?.recall_at_3) ? ((diagnostics.evaluation_metrics.recall_at_3) * 100).toFixed(0) + "%" : "Unavailable"}</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>MRR:</span> <strong style={{ color: "var(--accent-teal)" }}>{formatMetric(diagnostics?.evaluation_metrics?.mrr ?? diagnostics?.evaluation_metrics?.mean_reciprocal_rank_mrr, 2)}</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>PIT VIOLATIONS:</span> <strong style={{ color: "var(--accent-green)" }}>{diagnostics?.evaluation_metrics?.temporal_violations ?? diagnostics?.evaluation_metrics?.point_in_time_violations ?? "Unavailable"}</strong></span>
+                  <span><span style={{ color: "var(--text-muted)" }}>FAILURES:</span> <strong style={{ color: "var(--text-primary)" }}>{diagnostics?.evaluation_metrics?.total_failures ?? "Unavailable"}</strong></span>
                 </div>
               </div>
             )}
@@ -387,7 +368,7 @@ export default function Evidence() {
                 <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span>Retrieved Evidence Chunks</span>
                   <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>
-                    {ragResponse?.results?.length || 0} MATCHES ({ragResponse?.retrieval_method || "READY"})
+                    {ragResponse ? ragResponse.results.length : "—"} MATCHES ({ragResponse?.ranking_method || (isSearching ? "SEARCHING" : "UNAVAILABLE")})
                   </span>
                 </div>
 
@@ -396,7 +377,7 @@ export default function Evidence() {
                     <thead>
                       <tr>
                         <th>Citation ID</th>
-                        <th>Authority</th>
+                        <th>Attributed authority</th>
                         <th>Document & Section</th>
                         <th>Date</th>
                         <th style={{ textAlign: "right" }}>Relevance Score</th>
@@ -436,7 +417,7 @@ export default function Evidence() {
                                 {c.document_date?.substring(0, 10)}
                               </td>
                               <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
-                                {(c.relevance_score ?? 0).toFixed(3)}
+                                {formatMetric(c.relevance_score, 3)}
                               </td>
                             </tr>
                           );
@@ -444,7 +425,7 @@ export default function Evidence() {
                       ) : (
                         <tr>
                           <td colSpan="5" style={{ padding: 24, textAlign: "center", color: "var(--text-muted)", fontFamily: "var(--mono)", fontSize: 10 }}>
-                            {isSearching ? "Executing lexical and semantic retrieval..." : "NO_RELEVANT_EVIDENCE FOUND FOR THIS QUERY / CUTOFF FILTER."}
+                            {isSearching ? "Executing lexical and semantic retrieval..." : retrieveStatus || "No indexed references match this query / cutoff."}
                           </td>
                         </tr>
                       )}
@@ -456,7 +437,7 @@ export default function Evidence() {
               {/* CHUNK PROVENANCE & CONTEXT DOSSIER (5 COLS) */}
               <div className="col-span-5 panel-card border-accent-teal" style={{ display: "flex", flexDirection: "column" }}>
                 <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span>Evidence Provenance & Verification</span>
+                  <span>Indexed Reference Details</span>
                   <span style={{ fontFamily: "var(--mono)", color: "var(--accent-teal)", fontWeight: 700 }}>
                     {selectedChunk?.citation_id || "NO SELECTION"}
                   </span>
@@ -465,30 +446,32 @@ export default function Evidence() {
                 {selectedChunk ? (
                   <div style={{ padding: "10px 12px", display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
                     <div>
-                      <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>TITLE & SOURCE</div>
+                      <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>TITLE & ATTRIBUTED SOURCE</div>
                       <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)", marginTop: 2 }}>
                         {selectedChunk.title || selectedChunk.document_title}
                       </div>
                       <div style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", marginTop: 2 }}>
-                        {selectedChunk.source_name} ({selectedChunk.source_id})
+                        {selectedChunk.source_name || "Source not recorded"}
+                        {typeof selectedChunk.source_reference === "string" && /^https?:\/\//i.test(selectedChunk.source_reference) &&
+                          <a href={selectedChunk.source_reference} target="_blank" rel="noreferrer"> · Unverified source reference</a>}
                       </div>
                     </div>
 
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, background: "var(--bg-inset)", padding: "6px 8px", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
                       <div>
-                        <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>AUTHORITY LEVEL: </span>
+                        <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>ATTRIBUTED AUTHORITY: </span>
                         <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: selectedChunk.authority_level === "PRIMARY" ? "var(--accent-green)" : "var(--accent-amber)" }}>
                           {selectedChunk.authority_level}
                         </span>
                       </div>
                       <div>
-                        <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>EVIDENCE STATE: </span>
+                        <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>VERIFICATION STATE: </span>
                         <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
-                          {selectedChunk.evidence_state}
+                          UNVERIFIED INDEXED REFERENCE
                         </span>
                       </div>
                       <div>
-                        <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>POINT-IN-TIME (KNOWN AT): </span>
+                        <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>RECORDED KNOWN-AT: </span>
                         <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>
                           {selectedChunk.known_at?.replace("T", " ")}
                         </span>
@@ -496,22 +479,22 @@ export default function Evidence() {
                       <div>
                         <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>RELEVANCE SCORE: </span>
                         <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
-                          {(selectedChunk.relevance_score ?? 0).toFixed(4)}
+                          {formatMetric(selectedChunk.relevance_score, 4)}
                         </span>
                       </div>
                     </div>
 
                     {/* SCORE BREAKDOWN */}
                     <div style={{ display: "flex", gap: 12, fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", background: "var(--bg-inset)", padding: "4px 8px", borderRadius: 2 }}>
-                      <span>Lexical Score: <strong style={{ color: "var(--text-secondary)" }}>{(selectedChunk.lexical_score ?? 0).toFixed(3)}</strong></span>
-                      <span>Semantic Score: <strong style={{ color: "var(--text-secondary)" }}>{(selectedChunk.semantic_score ?? 0).toFixed(3)}</strong></span>
+                      <span>Lexical Score: <strong style={{ color: "var(--text-secondary)" }}>{formatMetric(selectedChunk.lexical_score, 3)}</strong></span>
+                      <span>Semantic Score: <strong style={{ color: "var(--text-secondary)" }}>{formatMetric(selectedChunk.semantic_score, 3)}</strong></span>
                       <span>Chunk Pos: <strong style={{ color: "var(--text-secondary)" }}>#{selectedChunk.chunk_position}</strong></span>
                     </div>
 
                     {/* EXTRACTED TEXT EXCERPT */}
                     <div>
                       <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
-                        EXCERPT CONTENT ({selectedChunk.chunk_id})
+                        UNVERIFIED INDEXED EXCERPT ({selectedChunk.chunk_id})
                       </div>
                       <div
                         style={{
@@ -536,25 +519,19 @@ export default function Evidence() {
                     {/* CONTEXT BLOCK READY FOR PHASE 13 */}
                     <div style={{ marginTop: "auto" }}>
                       <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
-                        PHASE 13 REASONING CONTEXT PACKET · PHASE 14 AUDIT
+                        INDEXED REFERENCE (NOT VERIFIED)
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 2, gap: 6 }}>
                         <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "var(--bg-panel-alt)", border: "1px solid var(--accent-teal)", padding: "4px 8px", borderRadius: 2, flex: 1 }}>
-                          [{selectedChunk.citation_id}] {selectedChunk.source_name} · {selectedChunk.document_title} (Known: {selectedChunk.known_at?.substring(0, 10)})
+                          [{selectedChunk.citation_id}] {selectedChunk.source_name} · {selectedChunk.title || selectedChunk.document_title} (Known: {selectedChunk.known_at?.substring(0, 10)})
                         </div>
-                        <button data-terminal-control="secondary" type="button"
-                          id="btn-inspect-chunk-trust"
-                          onClick={() => setInspectTargetId(selectedChunk.citation_id || selectedChunk.evidence_id || selectedChunk.chunk_id)}
-                          style={{ whiteSpace: "nowrap" }}
-                        >
-                          View audit
-                        </button>
+
                       </div>
                     </div>
                   </div>
                 ) : (
                   <div style={{ padding: 24, textAlign: "center", color: "var(--text-muted)", fontFamily: "var(--mono)", fontSize: 10 }}>
-                    Select an evidence chunk to inspect provenance and verification trail
+                    Select an indexed reference to inspect its recorded attribution.
                   </div>
                 )}
               </div>
@@ -572,8 +549,8 @@ export default function Evidence() {
             {/* EVIDENCE TABLE (7 COLS) */}
             <div className="col-span-7" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
               <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span>Verified Evidence Items</span>
-                <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>{filtered.length} RECORDS</span>
+                <span>Bundled Source Records (Unverified)</span>
+                <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>{vaultStatus ? "—" : filtered.length} RECORDS</span>
               </div>
 
               <div style={{ overflowX: "auto" }}>
@@ -588,6 +565,7 @@ export default function Evidence() {
                     </tr>
                   </thead>
                   <tbody>
+                    {vaultStatus && <tr><td colSpan="5">{vaultStatus}</td></tr>}
                     {filtered.map((e) => {
                       const isSelected = selectedEv?.id === e.id;
                       return (
@@ -613,11 +591,11 @@ export default function Evidence() {
                           </td>
                           <td style={{ textAlign: "center", fontFamily: "var(--mono)", fontWeight: 700, color: getAdmiraltyColor(e.adm) }}>
                             <span style={{ border: `1px solid ${getAdmiraltyColor(e.adm)}`, padding: "1px 5px", borderRadius: 2 }}>
-                              {e.adm}
+                              {e.adm || "Unrated"}
                             </span>
                           </td>
                           <td style={{ textAlign: "right" }}>
-                            <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)" }}>
+                            <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-amber)" }}>
                               {e.verified}
                             </span>
                           </td>
@@ -632,7 +610,7 @@ export default function Evidence() {
             {/* EVIDENCE INSPECTOR TRAY (5 COLS) */}
             <div className="col-span-5 panel-card border-accent-teal" style={{ display: "flex", flexDirection: "column" }}>
               <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span>Evidence Detail Dossier</span>
+                <span>Bundled Record Details</span>
                 <span style={{ fontFamily: "var(--mono)", color: "var(--accent-teal)", fontWeight: 700 }}>
                   {selectedEv?.id}
                 </span>
@@ -641,7 +619,7 @@ export default function Evidence() {
               {selectedEv ? (
                 <div style={{ padding: "10px 12px", display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
                   <div>
-                    <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>TITLE & SOURCE</div>
+                    <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>TITLE & ATTRIBUTED SOURCE</div>
                     <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)", marginTop: 2 }}>
                       {selectedEv.title}
                     </div>
@@ -652,58 +630,34 @@ export default function Evidence() {
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, background: "var(--bg-inset)", padding: "6px 8px", border: "1px solid var(--border-subtle)", borderRadius: 2 }}>
                     <div>
-                      <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>ADMIRALTY RATING: </span>
+                      <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>VERIFICATION: </span>
                       <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", fontWeight: 700, color: getAdmiraltyColor(selectedEv.adm) }}>
-                        {selectedEv.adm} ({getAdmiraltyDescription(selectedEv.adm)})
+                        UNVERIFIED
                       </span>
                     </div>
                     <div>
-                      <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>INGESTION TIMESTAMP: </span>
+                      <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>RECORDED DATE: </span>
                       <span style={{ fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>{selectedEv.date}</span>
                     </div>
                   </div>
 
                   <div>
-                    <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>EVIDENCE FINDINGS SUMMARY</div>
+                    <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>UNVERIFIED STORED CLAIM</div>
                     <div style={{ fontSize: 10.5, color: "var(--text-secondary)", lineHeight: 1.45, background: "var(--bg-inset)", padding: "8px 10px", border: "1px solid var(--border-subtle)", borderRadius: 2, marginTop: 4 }}>
                       {selectedEv.summary}
                     </div>
                   </div>
 
                   <div>
-                    <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>LINKED INVESTIGATION CASES</div>
+                    <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>RECORDED CASE TAGS</div>
                     <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
                       {selectedEv.cases.split(", ").map((cId) => (
-                        <Link
-                          key={cId}
-                          to="/investigate"
-                          style={{
-                            background: "var(--bg-panel-alt)",
-                            border: "1px solid var(--accent-teal)",
-                            color: "var(--accent-teal)",
-                            padding: "3px 8px",
-                            borderRadius: 2,
-                            fontSize: 9.5,
-                            fontFamily: "var(--mono)",
-                            fontWeight: 700,
-                            textDecoration: "none",
-                          }}
-                        >
-                          {cId} →
-                        </Link>
+                        <span key={cId} style={{ color: "var(--text-muted)" }}>{cId}</span>
                       ))}
                     </div>
                   </div>
 
-                  <div style={{ marginTop: 8 }}>
-                    <button data-terminal-control="secondary" type="button"
-                      id="btn-inspect-vault-trust"
-                      onClick={() => setInspectTargetId(selectedEv.id)}
-                      style={{ width: "100%" }}
-                    >
-                      View source audit
-                    </button>
-                  </div>
+
                 </div>
               ) : (
                 <div style={{ padding: 20, textAlign: "center", color: "var(--text-muted)" }}>
@@ -717,12 +671,6 @@ export default function Evidence() {
 
       </div>
 
-      {/* Institutional Phase 14 Trust / Provenance Inspector Drawer */}
-      <TrustInspector
-        targetId={inspectTargetId}
-        onClose={() => setInspectTargetId(null)}
-        cutoff={cutoffDate}
-      />
     </Layout>
   );
 }

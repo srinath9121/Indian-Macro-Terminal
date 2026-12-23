@@ -30,6 +30,9 @@ export default function ScenarioDesk() {
 
   async function runSimulation(overrideParams = {}) {
     setLoading(true);
+    setScenarioResult(null);
+    setInspectorOpen(false);
+    setInspectorData(null);
     try {
       const payload = {
         shock_variable: overrideParams.shock_variable || shockVariable,
@@ -96,14 +99,16 @@ export default function ScenarioDesk() {
         <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
           <div>
             <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", letterSpacing: "0.08em" }}>
-              CURRENT OBSERVED STATE
+              SCENARIO BASELINE (NOT LIVE)
             </div>
             <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)" }}>
-              {scenarioResult?.shock?.baseline_value ?? "--"} {scenarioResult?.shock?.native_unit}
+              {scenarioResult?.shock?.baseline_value ?? "Unavailable"} {scenarioResult?.shock?.native_unit}
               <span style={{ fontSize: 9, color: "var(--text-muted)", fontWeight: 400, marginLeft: 6 }}>
-                [{scenarioResult?.shock?.baseline_source || "LIVE"}]
+                [{scenarioResult?.shock?.baseline_source || "UNAVAILABLE"}]
               </span>
             </div>
+            <div style={{ fontSize: 9, color: "var(--text-muted)" }}>Reference date: {scenarioResult?.shock?.baseline_timestamp || "Unavailable"}</div>
+            <div style={{ fontSize: 9, color: "var(--text-muted)" }}>Configured references are assumptions, not independently verified prices or dates.</div>
           </div>
 
           <div style={{ color: "var(--border-default)", fontSize: 18, fontWeight: 300 }}>➔</div>
@@ -113,9 +118,9 @@ export default function ScenarioDesk() {
               HYPOTHETICAL ANALYST SCENARIO
             </div>
             <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>
-              {scenarioResult?.shock?.shocked_value ?? "--"} {scenarioResult?.shock?.native_unit}
+              {scenarioResult?.shock?.shocked_value ?? "Unavailable"} {scenarioResult?.shock?.native_unit}
               <span style={{ fontSize: 10, fontFamily: "var(--mono)", fontWeight: 700, color: scenarioResult?.shock?.shock_direction === "UP" ? "var(--accent-red)" : "var(--accent-green)", marginLeft: 6 }}>
-                ({scenarioResult?.shock?.percentage_change > 0 ? "+" : ""}{scenarioResult?.shock?.percentage_change?.toFixed(1)}%)
+                {Number.isFinite(scenarioResult?.shock?.percentage_change) ? `(${scenarioResult.shock.percentage_change > 0 ? "+" : ""}${scenarioResult.shock.percentage_change.toFixed(1)}%)` : ""}
               </span>
             </div>
           </div>
@@ -312,8 +317,8 @@ export default function ScenarioDesk() {
       {activeSubTab === "sectors" && (
         <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
           <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span>Modelled Sector Return Impacts (Historical Beta Elasticity)</span>
-            <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>90% CONFIDENCE INTERVALS SHOWN</span>
+            <span>Modelled Sector Return Impacts (Configured Beta Assumptions)</span>
+            <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>ILLUSTRATIVE MODEL INTERVALS</span>
           </div>
           <div style={{ overflowX: "auto" }}>
             <table className="terminal-table">
@@ -324,7 +329,7 @@ export default function ScenarioDesk() {
                   <th style={{ textAlign: "right" }}>Beta (β)</th>
                   <th style={{ textAlign: "right" }}>Window (N)</th>
                   <th style={{ textAlign: "right" }}>Est Return Impact</th>
-                  <th style={{ textAlign: "right" }}>90% Conf Interval</th>
+                  <th style={{ textAlign: "right" }}>Model Interval</th>
                   <th style={{ textAlign: "center" }}>Uncertainty</th>
                   <th>Offsetting Factors</th>
                 </tr>
@@ -431,7 +436,7 @@ export default function ScenarioDesk() {
                           [ANOMALY] {c.anomaly_context.latest_severity}
                         </span>
                       ) : (
-                        <span style={{ color: "var(--text-muted)" }}>NORMAL</span>
+                        <span style={{ color: "var(--text-muted)" }}>UNAVAILABLE</span>
                       )}
                     </td>
                     <td style={{ textAlign: "center" }}>
@@ -498,10 +503,10 @@ export default function ScenarioDesk() {
                   </span>
                 </div>
                 <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-secondary)", marginBottom: 6 }}>
-                  ACTUAL HISTORICAL SHOCK: <strong style={{ color: "var(--text-primary)" }}>{ep.actual_shock_pct > 0 ? "+" : ""}{ep.actual_shock_pct}%</strong>
+                  BUNDLED SHOCK REFERENCE: <strong style={{ color: "var(--text-primary)" }}>{ep.actual_shock_pct > 0 ? "+" : ""}{ep.actual_shock_pct}%</strong>
                 </div>
                 <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)", marginBottom: 4 }}>
-                  ACTUAL SECTOR PERFORMANCE DURING EPISODE:
+                  BUNDLED SECTOR OUTCOMES (UNVERIFIED):
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
                   {Object.entries(ep.actual_sector_outcomes).map(([sName, sPerf]) => (

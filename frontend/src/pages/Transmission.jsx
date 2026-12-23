@@ -8,27 +8,27 @@ import MarketReactionDesk from "../components/intel/MarketReactionDesk";
 import { fetchApi } from "../services/api";
 
 const EXPOSURE_VULNERABILITY = [
-  { commodity: "Crude Oil (Brent / Urals)", importShare: "87.4%", annualBill: "$138.2 Bn", priceSpot: "$85.12/bbl", shockThreshold: ">$90/bbl", sensitivity: "+$10/bbl adds 45 bps to CPI & 0.4% to CAD", status: "HIGH VULNERABILITY", tone: "red", sectors: "OMCs, Aviation, Paints, Chemicals" },
-  { commodity: "Coking Coal (Aus / Russian)", importShare: "82.1%", annualBill: "$19.4 Bn", priceSpot: "$264/t", shockThreshold: ">$300/t", sensitivity: "+$50/t compresses domestic primary steel EBITDA margin by 180 bps", status: "ELEVATED", tone: "amber", sectors: "Primary Steel (TATASTEEL, JSWSTEEL)" },
-  { commodity: "Liquefied Natural Gas (LNG)", importShare: "48.2%", annualBill: "$14.8 Bn", priceSpot: "$13.40/MMBtu", shockThreshold: ">$16/MMBtu", sensitivity: "APM gas allocation deficit forces open market spot LNG blending at +60% tariff", status: "ELEVATED", tone: "amber", sectors: "City Gas Distribution (ATGL, IGL, MGL), Fertilizers" },
-  { commodity: "Edible Oils (Palm & Soy)", importShare: "58.0%", annualBill: "$16.2 Bn", priceSpot: "$980/t", shockThreshold: ">$1,100/t", sensitivity: "Direct food basket CPI transmission within 30-45 day lag", status: "MODERATE", tone: "green", sectors: "FMCG, Edible Oil Refiners (AWL, PATANJALI)" },
-  { commodity: "Active Pharma Ingredients (API)", importShare: "68.5%", annualBill: "$4.8 Bn", priceSpot: "Index 108.4", shockThreshold: ">120.0", sensitivity: "China port chokepoints impact generic formulation margins", status: "MODERATE", tone: "green", sectors: "Pharma Formulations (SUNPHARMA, DRREDDY)" },
-  { commodity: "Gold & Bullion", importShare: "92.0%", annualBill: "$45.6 Bn", priceSpot: "₹76,240/10g", shockThreshold: ">₹80,000/10g", sensitivity: "Sovereign trade deficit widening offset by customs duty revisions", status: "WATCH", tone: "amber", sectors: "Jewellery Retail (TITAN, KALYAN)" },
+  { commodity: "Crude Oil (Brent / Urals)", sensitivity: "Higher import costs may pressure margins and inflation.", sectors: "OMCs, Aviation, Paints, Chemicals" },
+  { commodity: "Coking Coal", sensitivity: "Higher input costs may compress steel margins.", sectors: "Primary Steel (TATASTEEL, JSWSTEEL)" },
+  { commodity: "Liquefied Natural Gas (LNG)", sensitivity: "Higher imported gas costs may affect fuel and fertilizer prices.", sectors: "City Gas Distribution, Fertilizers" },
+  { commodity: "Edible Oils (Palm & Soy)", sensitivity: "Import prices may contribute to food inflation.", sectors: "FMCG, Edible Oil Refiners" },
+  { commodity: "Active Pharma Ingredients (API)", sensitivity: "Supply disruption may pressure formulation margins.", sectors: "Pharma Formulations" },
+  { commodity: "Gold & Bullion", sensitivity: "Import cost changes may affect merchandise trade.", sectors: "Jewellery Retail" },
 ];
 
 const SECTOR_SENSITIVITY_MATRIX = [
-  { sector: "Oil Marketing (OMCs)", oilBeta: -0.84, fxBeta: -0.62, rateBeta: -0.15, netExposure: "CRITICAL NEGATIVE", diagnostic: "Retail price freeze leaves refining crack spread compression as direct earnings drag." },
-  { sector: "Aviation & Airlines", oilBeta: -0.78, fxBeta: -0.71, rateBeta: -0.42, netExposure: "HIGH NEGATIVE", diagnostic: "ATF constitutes 38-42% of total operational cost; USD dollar leases compound FX depreciation." },
-  { sector: "Paints & Adhesives", oilBeta: -0.65, fxBeta: -0.40, rateBeta: -0.20, netExposure: "HIGH NEGATIVE", diagnostic: "Monomer and solvent feedstock derived directly from crude distillation fractions." },
-  { sector: "Primary Metals & Steel", oilBeta: +0.22, fxBeta: +0.35, rateBeta: -0.55, netExposure: "MODERATE POSITIVE", diagnostic: "Export realization gains from weak INR partially offset imported coking coal costs." },
-  { sector: "IT Services", oilBeta: -0.05, fxBeta: +0.72, rateBeta: -0.48, netExposure: "NET BENEFICIARY", diagnostic: "100 bps USD/INR depreciation expands EBIT margin by 25-32 bps post-hedging." },
-  { sector: "Pharmaceuticals", oilBeta: -0.12, fxBeta: +0.55, rateBeta: -0.10, netExposure: "NET BENEFICIARY", diagnostic: "US generic sales realization expands in rupee terms; offsets imported API cost surges." },
+  { sector: "Oil Marketing (OMCs)", diagnostic: "Potential feedstock and marketing margin exposure." },
+  { sector: "Aviation & Airlines", diagnostic: "Potential fuel and foreign currency lease exposure." },
+  { sector: "Paints & Adhesives", diagnostic: "Potential crude-derived feedstock exposure." },
+  { sector: "Primary Metals & Steel", diagnostic: "Potential export revenue and imported coal exposure." },
+  { sector: "IT Services", diagnostic: "Potential foreign currency revenue exposure, subject to hedging." },
+  { sector: "Pharmaceuticals", diagnostic: "Potential export revenue and imported API exposure." },
 ];
 
 export default function Transmission() {
   const [activeTab, setActiveTab] = useState("india_desk");
-  const [liveReactions, setLiveReactions] = useState([]);
-  const [liveChains, setLiveChains] = useState(null);
+  const [reactionReports, setReactionReports] = useState(null);
+  const [riskAssessment, setRiskAssessment] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -38,8 +38,8 @@ export default function Transmission() {
           fetchApi("/reactions/live"),
           fetchApi("/transmission/live")
         ]);
-        if (reactionsData?.reports) setLiveReactions(reactionsData.reports);
-        if (chainsData) setLiveChains(chainsData);
+        if (Array.isArray(reactionsData?.reports)) setReactionReports(reactionsData.reports);
+        if (chainsData) setRiskAssessment(chainsData);
       } catch (err) {
         console.error("Transmission data fetch error:", err);
       } finally {
@@ -65,13 +65,14 @@ export default function Transmission() {
           </div>
 
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            {liveChains && (
-              <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: liveChains.status === "CRITICAL" ? "var(--accent-red)" : "var(--accent-amber)", background: "var(--bg-inset)", border: "1px solid var(--border-default)", padding: "3px 8px", borderRadius: 2 }}>
-                PROPAGATION RISK: {liveChains.overall_transmission_risk}/100 ({liveChains.status})
-              </span>
-            )}
-            <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-teal)", background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "3px 8px", borderRadius: 2, fontWeight: 700 }}>
-              NET ANNUAL BILL: $234 Bn
+            <span role="status" style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--accent-amber)", background: "var(--bg-inset)", border: "1px solid var(--border-default)", padding: "3px 8px", borderRadius: 2 }}>
+              {loading ? "ESTIMATED RISK: LOADING" :
+                riskAssessment?.assessment_type === "HEURISTIC" && Number.isFinite(riskAssessment.overall_transmission_risk)
+                  ? `ESTIMATED RISK: ${riskAssessment.overall_transmission_risk}/100 (${riskAssessment.coverage === "PARTIAL" ? "PARTIAL INPUTS; " : ""}${riskAssessment.status})`
+                  : "ESTIMATED RISK: UNAVAILABLE"}
+            </span>
+            <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", background: "var(--bg-inset)", border: "1px solid var(--border-subtle)", padding: "3px 8px", borderRadius: 2 }}>
+              NET ANNUAL BILL: UNAVAILABLE
             </span>
           </div>
         </div>
@@ -83,7 +84,7 @@ export default function Transmission() {
             { id: "scenario", label: "MACRO SCENARIO & SHOCK PROPAGATION DESK", code: "SCN-04", badge: "SIMULATOR" },
             { id: "graph", label: "TRANSMISSION DEPENDENCY GRAPH", code: "TRX-01" },
             { id: "exposure", label: "SOVEREIGN & SECTOR EXPOSURE MATRIX", code: "EXP-02" },
-            { id: "reactions", label: "EVENT → MARKET REACTION DIVERGENCE", code: "DIV-03", badge: liveReactions.length > 0 ? "LIVE" : null },
+            { id: "reactions", label: "EVENT → MARKET REACTION DIVERGENCE", code: "DIV-03", badge: reactionReports?.length > 0 ? "REPORTS" : null },
           ].map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -155,7 +156,7 @@ export default function Transmission() {
             <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
               <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span>India Commodity Import Vulnerability & Sovereign Shock Thresholds</span>
-                <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>6 PRIMARY VULNERABILITIES</span>
+                <span style={{ fontSize: 8.5, color: "var(--accent-teal)" }}>QUALITATIVE CHANNELS • NO DATED SOURCE</span>
               </div>
               <div style={{ overflowX: "auto" }}>
                 <table className="terminal-table">
@@ -175,15 +176,15 @@ export default function Transmission() {
                     {EXPOSURE_VULNERABILITY.map((c) => (
                       <tr key={c.commodity} className="tactile-row">
                         <td style={{ fontWeight: 600, color: "var(--text-primary)", fontFamily: "var(--sans)" }}>{c.commodity}</td>
-                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>{c.importShare}</td>
-                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>{c.annualBill}</td>
-                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>{c.priceSpot}</td>
-                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--accent-amber)" }}>{c.shockThreshold}</td>
+                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>Unavailable</td>
+                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>Unavailable</td>
+                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)" }}>Unavailable</td>
+                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--accent-amber)" }}>Unavailable</td>
                         <td style={{ fontSize: 10, color: "var(--text-muted)", maxWidth: 260, fontFamily: "var(--sans)", lineHeight: 1.4 }}>{c.sensitivity}</td>
                         <td style={{ fontSize: 9.5, color: "var(--text-secondary)", fontFamily: "var(--sans)" }}>{c.sectors}</td>
                         <td style={{ textAlign: "right" }}>
-                          <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: c.tone === "red" ? "var(--accent-red)" : c.tone === "amber" ? "var(--accent-amber)" : "var(--accent-green)" }}>
-                            {c.status}
+                          <span style={{ fontSize: 8.5, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-muted)" }}>
+                            Unavailable
                           </span>
                         </td>
                       </tr>
@@ -197,7 +198,7 @@ export default function Transmission() {
             <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 }}>
               <div className="panel-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span>NSE Sector Elasticity Matrix (Crude Oil, FX & Yield Covariance)</span>
-                <span style={{ fontSize: 8.5, color: "var(--text-muted)" }}>ESTIMATED 252-DAY OLS</span>
+                <span style={{ fontSize: 8.5, color: "var(--text-muted)" }}>BETA NOT VERIFIED</span>
               </div>
               <div style={{ overflowX: "auto" }}>
                 <table className="terminal-table">
@@ -215,17 +216,17 @@ export default function Transmission() {
                     {SECTOR_SENSITIVITY_MATRIX.map((s) => (
                       <tr key={s.sector} className="tactile-row">
                         <td style={{ fontWeight: 600, color: "var(--text-primary)", fontFamily: "var(--sans)" }}>{s.sector}</td>
-                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 600, color: s.oilBeta < 0 ? "var(--accent-red)" : "var(--accent-green)" }}>
-                          {s.oilBeta > 0 ? "+" : ""}{s.oilBeta.toFixed(2)}
+                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 600, color: "var(--text-muted)" }}>
+                          Unavailable
                         </td>
-                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 600, color: s.fxBeta < 0 ? "var(--accent-red)" : "var(--accent-green)" }}>
-                          {s.fxBeta > 0 ? "+" : ""}{s.fxBeta.toFixed(2)}
+                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 600, color: "var(--text-muted)" }}>
+                          Unavailable
                         </td>
-                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 600, color: s.rateBeta < 0 ? "var(--accent-red)" : "var(--accent-green)" }}>
-                          {s.rateBeta > 0 ? "+" : ""}{s.rateBeta.toFixed(2)}
+                        <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 600, color: "var(--text-muted)" }}>
+                          Unavailable
                         </td>
-                        <td style={{ fontFamily: "var(--mono)", fontSize: 9, fontWeight: 700, color: s.netExposure.includes("CRITICAL") || s.netExposure.includes("HIGH") ? "var(--accent-red)" : s.netExposure.includes("BENEFICIARY") ? "var(--accent-green)" : "var(--accent-amber)" }}>
-                          {s.netExposure}
+                        <td style={{ fontFamily: "var(--mono)", fontSize: 9, fontWeight: 700, color: "var(--text-muted)" }}>
+                          Not measured
                         </td>
                         <td style={{ fontSize: 10, color: "var(--text-muted)", fontFamily: "var(--sans)", lineHeight: 1.4 }}>{s.diagnostic}</td>
                       </tr>

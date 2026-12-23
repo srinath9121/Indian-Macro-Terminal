@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { fetchApi } from "../../services/api";
 
 const EVENT_PRESETS = [
@@ -28,64 +28,62 @@ export default function IndiaTransmissionDesk() {
   const [diagnostics, setDiagnostics] = useState(null);
   const [selectedShockVar, setSelectedShockVar] = useState("MACRO_USDINR");
   const [offsettingData, setOffsettingData] = useState(null);
+  const [offsettingLoading, setOffsettingLoading] = useState(true);
   const [loading, setLoading] = useState(false);
   const [selectedEdgeId, setSelectedEdgeId] = useState(null);
   const [inspectorData, setInspectorData] = useState(null);
   const [inspectorLoading, setInspectorLoading] = useState(false);
+  const inspectorRequest = useRef(0);
 
   useEffect(() => {
-    loadTransmissionData(selectedEventId);
-    loadLeadsAndDiagnostics();
+    let active = true;
+    setLoading(true);
+    setChainData(null);
+    setSelectedEdgeId(null);
+    setInspectorData(null);
+    setInspectorLoading(false);
+    inspectorRequest.current++;
+    fetchApi(`/transmission/chain/${selectedEventId}?max_depth=4`)
+      .then(res => { if (active) setChainData(res || null); })
+      .catch(() => { if (active) setChainData(null); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [selectedEventId]);
 
   useEffect(() => {
-    loadOffsettingChannels(selectedShockVar);
+    let active = true;
+    Promise.all([fetchApi("/transmission/leads"), fetchApi("/transmission/diagnostics")])
+      .then(([leadsRes, diagRes]) => {
+        if (!active) return;
+        setLeadsData(Array.isArray(leadsRes?.leads) ? leadsRes.leads : []);
+        setDiagnostics(diagRes || null);
+      }).catch(() => { if (active) { setLeadsData([]); setDiagnostics(null); } });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setOffsettingLoading(true);
+    setOffsettingData(null);
+    fetchApi(`/transmission/offsetting/${selectedShockVar}`)
+      .then(res => { if (active) setOffsettingData(res?.offsetting_channels?.[0] || null); })
+      .catch(() => { if (active) setOffsettingData(null); })
+      .finally(() => { if (active) setOffsettingLoading(false); });
+    return () => { active = false; };
   }, [selectedShockVar]);
 
-  async function loadTransmissionData(eventId) {
-    setLoading(true);
-    try {
-      const res = await fetchApi(`/transmission/chain/${eventId}?max_depth=4`);
-      if (res) setChainData(res);
-    } catch (err) {
-      console.error("Failed to load transmission chain:", err);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function loadLeadsAndDiagnostics() {
-    try {
-      const [leadsRes, diagRes] = await Promise.all([
-        fetchApi("/transmission/leads"),
-        fetchApi("/transmission/diagnostics")
-      ]);
-      if (leadsRes && leadsRes.leads) setLeadsData(leadsRes.leads);
-      if (diagRes) setDiagnostics(diagRes);
-    } catch (err) {
-      console.error("Failed to load leads/diagnostics:", err);
-    }
-  }
-
-  async function loadOffsettingChannels(shockVar) {
-    try {
-      const res = await fetchApi(`/transmission/offsetting/${shockVar}`);
-      if (res && res.offsetting_channels) setOffsettingData(res.offsetting_channels[0]);
-    } catch (err) {
-      console.error("Failed to load offsetting channels:", err);
-    }
-  }
-
   async function handleInspectEdge(edgeId) {
+    const request = ++inspectorRequest.current;
     setSelectedEdgeId(edgeId);
     setInspectorLoading(true);
+    setInspectorData(null);
     try {
       const res = await fetchApi(`/transmission/inspector/${edgeId}`);
-      if (res) setInspectorData(res);
+      if (request === inspectorRequest.current) setInspectorData(res || null);
     } catch (err) {
       console.error("Failed to inspect edge:", err);
     } finally {
-      setInspectorLoading(false);
+      if (request === inspectorRequest.current) setInspectorLoading(false);
     }
   }
 
@@ -143,6 +141,10 @@ export default function IndiaTransmissionDesk() {
             </div>
           )}
         </div>
+
+        <p role="status" style={{ fontSize: 10, color: "var(--text-muted)", margin: "6px 0 0" }}>
+          {loading ? "Loading model topology…" : !chainData ? "Transmission evidence unavailable." : "Bundled model topology; source names, coefficients and dated inputs are declared references, not independently verified observations."}
+        </p>
 
         {/* BROKEN CHAIN ALERT IF ACTIVE */}
         {chainData?.status === "BROKEN" && (
@@ -222,7 +224,7 @@ export default function IndiaTransmissionDesk() {
                   </div>
                 ) : (
                   (nodesByStage[col.key] || []).map((node) => {
-                    const evStyle = EVIDENCE_COLORS[node.evidence_state] || EVIDENCE_COLORS.OBSERVED;
+                    const evStyle = EVIDENCE_COLORS.NOT_MEASURED;
                     return (
                       <div
                         key={node.node_id}
@@ -242,11 +244,7 @@ export default function IndiaTransmissionDesk() {
                           }}>
                             {node.node_id.replace("EVT_", "").replace("RES_", "").replace("MACRO_", "").replace("EXP_", "").replace("SEC_", "")}
                           </span>
-                          {node.current_value !== null && node.current_value !== undefined && (
-                            <span style={{ fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--accent-teal)", fontWeight: 700 }}>
-                              {node.current_value} {node.unit?.includes("PCT") ? "%" : ""}
-                            </span>
-                          )}
+                          <span style={{ fontFamily: "var(--mono)", fontSize: 9, color: "var(--text-muted)" }}>Not verified</span>
                         </div>
 
                         <div style={{
@@ -261,6 +259,9 @@ export default function IndiaTransmissionDesk() {
                         }}>
                           {node.name}
                         </div>
+                        <div style={{ fontSize: 8, color: "var(--text-muted)", marginBottom: 4 }}>
+                          Declared source: {node.source || "Unavailable"} · Date: {node.timestamp || "Unavailable"}
+                        </div>
 
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                           <span style={{
@@ -273,7 +274,7 @@ export default function IndiaTransmissionDesk() {
                             border: `1px solid ${evStyle.border}`,
                             fontWeight: 700
                           }}>
-                            {node.evidence_state}
+                            Declared: {node.evidence_state || 'UNKNOWN'}
                           </span>
                           {node.exposure_level && node.exposure_level !== "UNKNOWN" && (
                             <span style={{ fontFamily: "var(--mono)", fontSize: 8, color: "var(--text-micro)" }}>
@@ -294,7 +295,7 @@ export default function IndiaTransmissionDesk() {
         {/* TRANSMISSION EDGES TABLE */}
         <div style={{ marginTop: 14 }}>
           <div style={{ fontFamily: "var(--mono)", fontSize: 10, fontWeight: 700, color: "var(--text-muted)", marginBottom: 6 }}>
-            TRAVERSED TRANSMISSION EDGES ({chainData?.edges?.length || 0})
+            TRAVERSED TRANSMISSION EDGES ({chainData ? (chainData.edges?.length ?? 'Unavailable') : 'Unavailable'})
           </div>
           <table className="terminal-table" style={{ width: "100%", fontSize: 10 }}>
             <thead>
@@ -311,7 +312,7 @@ export default function IndiaTransmissionDesk() {
             </thead>
             <tbody>
               {(chainData?.edges || []).map((edge) => {
-                const evStyle = EVIDENCE_COLORS[edge.evidence_state] || EVIDENCE_COLORS.HISTORICAL_STATISTICAL_EVIDENCE;
+                const evStyle = EVIDENCE_COLORS.NOT_MEASURED;
                 const isSelected = selectedEdgeId === edge.edge_id;
                 return (
                   <tr
@@ -345,7 +346,7 @@ export default function IndiaTransmissionDesk() {
                         border: `1px solid ${evStyle.border}`,
                         fontWeight: 700
                       }}>
-                        {edge.evidence_state}
+                        Declared: {edge.evidence_state || 'UNKNOWN'}
                       </span>
                     </td>
                     <td style={{ textAlign: "center" }}>
@@ -396,13 +397,13 @@ export default function IndiaTransmissionDesk() {
                 <div style={{ background: "var(--bg-inset)", padding: 6, border: "1px solid var(--border-subtle)" }}>
                   <div style={{ color: "var(--text-muted)", fontSize: 8.5, fontFamily: "var(--sans)" }}>COEFFICIENT / β</div>
                   <div style={{ color: "var(--text-primary)", fontSize: 12, fontWeight: 700, marginTop: 2 }}>
-                    {inspectorData.coefficient !== null ? inspectorData.coefficient.toFixed(2) : "UNMEASURED"}
+                    {Number.isFinite(inspectorData.coefficient) ? inspectorData.coefficient.toFixed(2) : "UNMEASURED"}
                   </div>
                   <div style={{ color: "var(--text-micro)", fontSize: 8 }}>{inspectorData.coefficient_type}</div>
                 </div>
 
                 <div style={{ background: "var(--bg-inset)", padding: 6, border: "1px solid var(--border-subtle)" }}>
-                  <div style={{ color: "var(--text-muted)", fontSize: 8.5, fontFamily: "var(--sans)" }}>95% CONFIDENCE INTERVAL</div>
+                  <div style={{ color: "var(--text-muted)", fontSize: 8.5, fontFamily: "var(--sans)" }}>ILLUSTRATIVE INTERVAL</div>
                   <div style={{ color: "var(--accent-teal)", fontSize: 11, fontWeight: 700, marginTop: 2 }}>
                     {inspectorData.confidence_interval
                       ? `[${inspectorData.confidence_interval.lower_95}, ${inspectorData.confidence_interval.upper_95}]`
@@ -428,9 +429,9 @@ export default function IndiaTransmissionDesk() {
               </div>
 
               <div>
-                <span style={{ color: "var(--text-muted)", fontSize: 8.5, fontFamily: "var(--sans)", fontWeight: 650 }}>PRIMARY EVIDENTIARY CITATION:</span>
+                <span style={{ color: "var(--text-muted)", fontSize: 8.5, fontFamily: "var(--sans)", fontWeight: 650 }}>DECLARED SOURCE (NOT VERIFIED):</span>
                 <div style={{ background: "var(--bg-inset)", padding: "5px 8px", color: "var(--accent-teal)", border: "1px solid var(--border-subtle)", marginTop: 2, fontFamily: "var(--sans)", fontSize: 10 }}>
-                  {inspectorData.source}
+                  {inspectorData.source || 'Unavailable'}
                 </div>
               </div>
 
@@ -445,7 +446,7 @@ export default function IndiaTransmissionDesk() {
             </div>
           ) : (
             <div style={{ padding: 24, textAlign: "center", color: "var(--text-muted)", fontFamily: "var(--sans)", fontSize: 10.5, lineHeight: 1.45 }}>
-              Click 'WHY?' on any transmission edge above to inspect its statistical sample size, regression window, statutory disclosures, and caveats.
+              {selectedEdgeId ? 'Edge references unavailable.' : "Click 'WHY?' on a transmission edge to inspect its declared inputs and caveats."}
             </div>
           )}
         </div>
@@ -523,7 +524,7 @@ export default function IndiaTransmissionDesk() {
             </div>
           ) : (
             <div style={{ padding: 20, textAlign: "center", color: "var(--text-muted)", fontFamily: "var(--sans)", fontSize: 10.5 }}>
-              Loading offsetting channels...
+              {offsettingLoading ? "Loading offsetting channels…" : "Offsetting channel evidence unavailable."}
             </div>
           )}
         </div>
@@ -550,10 +551,11 @@ export default function IndiaTransmissionDesk() {
             </span>
           </div>
           <span style={{ fontFamily: "var(--mono)", fontSize: 9, color: "var(--text-muted)" }}>
-            ANOMALY Z-SCORE + CORPORATE DISCLOSURE SYNTHESIS
+            MODEL RESEARCH LEADS • SOURCE VERIFICATION REQUIRED
           </span>
         </div>
 
+        {leadsData.length === 0 && <p style={{ fontSize: 10, color: "var(--text-muted)" }}>No research leads available to verify.</p>}
         <div className="transmission-leads-grid" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
           {leadsData.map((lead) => (
             <div

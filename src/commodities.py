@@ -5,7 +5,7 @@ GST is NOT in `inr_price` (IBJA/MCX-style benchmarks are ex-GST and GST is
 recoverable for businesses); it is exposed separately as `inr_price_incl_gst`.
 
 Rules:
-- No hardcoded FX. If USDINR can't be fetched/validated, nothing is emitted.
+- No hardcoded FX. If USDINR is unavailable, only the USD quote is emitted.
 - Duties live in a dated schedule; every entry carries `duty_verified`.
 - Every item carries `as_of`, `fx_used`, and `status` ("STALE" if old).
 """
@@ -140,26 +140,35 @@ def process_series(c: Commodity, close: pd.Series, fx_hist: pd.Series,
     is applied to the whole series so day-over-day change reflects price and
     FX only, not a policy step."""
     close = _by_day(close.dropna().astype(float))
+    close = close[(close > 0) & (close < float("inf")) & (close.index.date <= today)]
     if len(close) < 2:
-        raise ValueError("need >= 2 closes")
-    fx = fx_hist.reindex(close.index, method="ffill").bfill()   # FX on each bar's own date
+        raise ValueError("need >= 2 valid dated closes")
+    # Carry a prior FX observation forward only; never fill a past price with future FX.
+    fx_hist = _by_day(fx_hist.dropna().astype(float))
+    fx_hist = fx_hist[(fx_hist >= FX_BOUNDS[0]) & (fx_hist <= FX_BOUNDS[1])
+                      & (fx_hist.index.date <= today)]
+    fx = fx_hist.reindex(close.index, method="ffill") if len(fx_hist) else pd.Series(index=close.index, dtype=float)
     duty = duty_rate(c, today)
     landed = close * c.unit_factor * fx * (1 + duty)
-    curr, prev = float(landed.iloc[-1]), float(landed.iloc[-2])
     as_of = close.index[-1].date()
+    earlier_fx = fx_hist[fx_hist.index.date <= as_of]
+    fx_as_of = earlier_fx.index[-1].date() if len(earlier_fx) else None
+    current_fx = float(fx.iloc[-1]) if pd.notna(fx.iloc[-1]) and fx_as_of and (as_of - fx_as_of).days <= MAX_AGE_DAYS else None
+    curr = float(landed.iloc[-1]) if current_fx is not None else None
+    prev = float(landed.iloc[-2]) if current_fx is not None and pd.notna(landed.iloc[-2]) else None
     age = (today - as_of).days
     return {
         "id": c.id, "name": c.name, "category": c.category, "unit": c.unit,
-        "inr_price": round(curr, 2),
-        "inr_price_incl_gst": round(curr * (1 + c.gst), 2),
-        "inr_change": round(curr - prev, 2),
-        "pct_change": round((curr / prev - 1) * 100, 2),                     # INR landed (price + FX)
+        "inr_price": round(curr, 2) if curr is not None else None,
+        "inr_price_incl_gst": round(curr * (1 + c.gst), 2) if curr is not None else None,
+        "inr_change": round(curr - prev, 2) if curr is not None and prev is not None else None,
+        "pct_change": round((curr / prev - 1) * 100, 2) if curr is not None and prev else None,                     # INR landed (price + FX)
         "usd_pct_change": round((close.iloc[-1] / close.iloc[-2] - 1) * 100, 2),
-        "direction": "up" if curr >= prev else "down",
-        "sparkline": [round(float(v), 2) for v in landed.tail(7).values],
+        "direction": "up" if close.iloc[-1] >= close.iloc[-2] else "down",
+        "sparkline": [round(float(v), 2) if pd.notna(v) else None for v in landed.tail(7).values],
         "usd_price": round(float(close.iloc[-1]), 2),
-        "fx_used": round(float(fx.iloc[-1]), 4),
-        "fx_as_of": fx_hist.index[-1].date().isoformat(),
+        "fx_used": round(current_fx, 4) if current_fx is not None else None,
+        "fx_as_of": fx_as_of.isoformat() if current_fx is not None else None,
         "as_of": as_of.isoformat(),
         "duty_pct": round(duty * 100, 2),
         "gst_pct": round(c.gst * 100, 2),
@@ -167,7 +176,7 @@ def process_series(c: Commodity, close: pd.Series, fx_hist: pd.Series,
         "benchmark": c.benchmark,
         "duty_note": f"{duty * 100:g}% BCD+AIDC, ex-GST" + ("" if c.duty_verified else " (UNVERIFIED)"),
         "india_note": c.india_note,
-        "status": "STALE" if age > MAX_AGE_DAYS else "LIVE",
+        "status": "STALE" if age > MAX_AGE_DAYS else "PROVIDER_SNAPSHOT",
         "freshness": "DELAYED" if market_open else "EOD",
     }
 
@@ -178,8 +187,8 @@ def build_commodity_items(df, market_open: bool, today: date | None = None) -> l
     try:
         fx_hist = fetch_fx()
     except Exception as e:
-        log.error("Commodities skipped: %s", e)      # never fabricate an FX rate
-        return []
+        log.warning("FX unavailable; retaining USD-only commodity quotes: %s", e)
+        fx_hist = pd.Series(dtype=float)
     items = []
     for c in COMMODITIES:
         try:

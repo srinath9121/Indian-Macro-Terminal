@@ -29,6 +29,7 @@ import feedparser
 import threading
 from src.nse_fetcher import NSEMoversFetcher
 from scripts.run_ledger import expected_session
+from scripts.sector_review import CLOSED, CALENDAR_END
 from src.market_quotes import build_quote_view
 
 
@@ -115,6 +116,9 @@ GLOBAL_STATE = {
     "last_sync": None,
     "adani_prices": {},
     "minute_alerts": [],
+    "alert_scan_at": None,
+    "alert_scan_observed": 0,
+    "alert_scan_expected": 0,
 }
 ws_clients = set()
 
@@ -136,6 +140,10 @@ def market_status():
     today_str = now.strftime("%Y-%m-%d")
     if today_str in _NSE_HOLIDAYS:
         return {"status": f"HOLIDAY ({_NSE_HOLIDAYS[today_str]})", "is_open": False, "color": "grey", "next_event": "Next Trading Day 9:15 AM"}
+    if now.date() > CALENDAR_END:
+        return {"status": "SESSION UNVERIFIED", "is_open": False, "color": "grey", "next_event": None}
+    if now.date() in CLOSED:
+        return {"status": "HOLIDAY / SPECIAL SESSION UNVERIFIED", "is_open": False, "color": "grey", "next_event": None}
     m_open  = now.replace(hour=9,  minute=15, second=0, microsecond=0)
     m_close = now.replace(hour=15, minute=30, second=0, microsecond=0)
     if m_open <= now <= m_close:
@@ -263,7 +271,9 @@ async def unified_sync_service():
                                         "pChange": item.get("pChange"),
                                         "is_up": (item.get("change") or 0) >= 0,
                                         "freshness": "EOD_SNAPSHOT",
-                                        "timestamp": snap_data.get("timestamp")
+                                        "timestamp": snap_data.get("timestamp"),
+                                        "observed_on": item.get("session"),
+                                        "quote_source": "official_saved",
                                     }
                             logger.info("Hydrated market indices from static EOD snapshot")
                 except Exception as e_snap:
@@ -277,8 +287,6 @@ async def unified_sync_service():
             
             # Extract the validated FX rate to use for commodities
             fx = validation['fx_rate']
-            if "USD/INR" in m_res:
-                m_res["USD/INR"]["price"] = fx
 
             # We can store the data quality flag in the global state so the UI knows if data is STALE/LIVE
             pulse_extra = {'data_quality': validation['data_quality']}
@@ -288,7 +296,7 @@ async def unified_sync_service():
 
             # Pulse dashboard expects Gold/Silver/Copper entries
             for item in c_res:
-                if item["id"].upper() in ("GOLD", "SILVER", "COPPER"):
+                if item["id"].upper() in ("GOLD", "SILVER", "COPPER") and item.get("inr_change") is not None:
                     pulse_extra[item["id"].upper()] = {
                         "price":     item["inr_price"],
                         "change":    item["inr_change"],
@@ -300,14 +308,16 @@ async def unified_sync_service():
             # ── BRENT for Pulse (normalized to $/bbl for HomeEngine & macro) ──
             for item in c_res:
                 if item["id"] == "brent":
-                    usd_price = item.get("usd_price") or item["inr_price"]
-                    usd_pct = item.get("usd_pct_change", item["pct_change"])
-                    usd_change = round(usd_price * usd_pct / (100.0 + usd_pct), 2) if (100.0 + usd_pct) != 0 else 0.0
+                    usd_price = finite_provider_number(item.get("usd_price"))
+                    usd_pct = finite_provider_number(item.get("usd_pct_change"))
+                    if usd_price is None or usd_price <= 0:
+                        continue
+                    usd_change = round(usd_price * usd_pct / (100.0 + usd_pct), 2) if usd_pct is not None and usd_pct != -100 else None
                     m_res["BRENT"] = {
-                        "price":   usd_price,
-                        "change":  usd_change,
-                        "pChange": usd_pct,
-                        "is_up":   usd_pct >= 0,
+                        "price": usd_price, "change": usd_change, "pChange": usd_pct,
+                        "is_up": usd_pct >= 0 if usd_pct is not None else None,
+                        "quote_source": "yahoo_daily", "observed_on": item.get("as_of"),
+                        "freshness": item.get("freshness", "PROVIDER_SNAPSHOT"),
                     }
 
             # ── GEOPOLITICAL & MACRO CONTEXT (Pre-fetch for Model Engine) ──
@@ -344,22 +354,24 @@ async def unified_sync_service():
                 try:
                     if yf_sym not in df.columns.levels[0]: continue
                     
-                    # Run the full Model Pipeline (Blocks A, B, G)
-                    model_output = run_model_pipeline(sym, df[yf_sym], macro_ctx)
-                    set_cached(f'model_output_{sym}', model_output, ttl=3600)
-                    
                     close = df[yf_sym]["Close"].dropna()
-                    if len(close) < 2: continue
+                    if len(close) < 2:
+                        continue
                     curr, prev = float(close.iloc[-1]), float(close.iloc[-2])
+                    if not math.isfinite(curr) or not math.isfinite(prev) or min(curr, prev) <= 0:
+                        continue
                     adani_prices[sym] = {
-                        "price": round(curr, 2),
-                        "change": round(curr - prev, 2),
+                        "price": round(curr, 2), "change": round(curr - prev, 2),
                         "pct": round((curr - prev) / prev * 100, 2),
-                        "is_up": (curr - prev) >= 0,
-                        "danger_score": model_output['score'],
-                        "decision": model_output['decision'],
-                        "causal_chain": model_output['causal_chain']
+                        "is_up": curr >= prev, "quote_source": "yahoo_daily",
+                        "observed_on": close.index[-1].date().isoformat(),
                     }
+                    # Keep research model internals independent from published quotes.
+                    try:
+                        model_output = run_model_pipeline(sym, df[yf_sym], macro_ctx)
+                        set_cached(f'model_output_{sym}', model_output, ttl=3600)
+                    except Exception as exc:
+                        logger.warning(f"Research model failed for {sym}: {exc}")
                 except Exception as e: 
                     logger.warning(f"Model failed for {sym}: {e}")
                     continue
@@ -371,13 +383,20 @@ async def unified_sync_service():
             GLOBAL_STATE["last_sync"] = datetime.now(IST).isoformat()
             
             # ── GENERATE MINUTE ALERTS (Live Activity Log — Block B) ──
+            scan_at = datetime.now(IST).isoformat()
             new_alerts = []
+            scan_observed = 0
             for sym, data in adani_prices.items():
-                pct = data.get('pct', 0.0)
+                pct = data.get('pct')
+                if type(pct) not in (int, float) or not math.isfinite(pct) or not data.get("observed_on"):
+                    continue
+                scan_observed += 1
                 # Price volatility alert
                 if pct < -1.5:  # significant drop -> RISK
                     new_alerts.append({
                         "time": datetime.now(IST).strftime("%H:%M"),
+                        "generated_at": scan_at,
+                        "observed_on": data.get("observed_on"),
                         "stock": sym + ".NS",
                         "event": f"Crossed -1.5% alert threshold: Fell {pct:+.2f}%",
                         "severity": "HIGH" if pct < -3.0 else "MEDIUM"
@@ -385,22 +404,16 @@ async def unified_sync_service():
                 elif pct > 1.5:  # significant rise -> OPPORTUNITY
                     new_alerts.append({
                         "time": datetime.now(IST).strftime("%H:%M"),
+                        "generated_at": scan_at,
+                        "observed_on": data.get("observed_on"),
                         "stock": sym + ".NS",
-                        "event": f"Upward Opportunity: Surged {pct:+.2f}%",
-                        "severity": "OPPORTUNITY"
+                        "event": f"Daily price rose {pct:+.2f}%",
+                        "severity": "MEDIUM"
                     })
                 
-                # Model decision alert (Block B causal chain)
-                model = get_cached(f'model_output_{sym}')
-                if model and model.get('score', 0) > 35:
-                    decision = model.get('decision', 'HOLD')
-                    severity = "HIGH" if decision == "EXIT" else "MEDIUM"
-                    new_alerts.append({
-                        "time": datetime.now(IST).strftime("%H:%M"),
-                        "stock": sym + ".NS",
-                        "event": f"[{decision}] {model.get('causal_chain', 'Score elevated')}",
-                        "severity": severity
-                    })
+            GLOBAL_STATE["alert_scan_at"] = scan_at
+            GLOBAL_STATE["alert_scan_observed"] = scan_observed
+            GLOBAL_STATE["alert_scan_expected"] = len(ADANI_STOCKS)
 
             # Prepend and cap at 50
             if new_alerts:
@@ -764,6 +777,58 @@ async def api_commodity_detail(commodity_id: str):
         "analogues": [dataclasses.asdict(a) for a in analogues]
     }
 
+def finite_provider_number(value):
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+        return number if math.isfinite(number) else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def parse_flow_date(value):
+    if not isinstance(value, str):
+        return None
+    for fmt in ("%d-%b-%Y", "%d %b %Y", "%Y-%m-%d"):
+        try:
+            day = datetime.strptime(value, fmt).date()
+            if day <= datetime.now(IST).date():
+                return day.isoformat()
+        except ValueError:
+            continue
+    return None
+
+
+def parse_institutional_flows(records):
+    candidates = {"fii": {}, "dii": {}}
+    for item in records if isinstance(records, list) else []:
+        if not isinstance(item, dict):
+            continue
+        category = str(item.get("category", "")).upper()
+        key = "fii" if "FII" in category or "FPI" in category else "dii" if "DII" in category else None
+        day = parse_flow_date(item.get("date"))
+        net = finite_provider_number(item.get("netValue"))
+        if key is None or day is None or net is None:
+            continue
+        candidates[key][day] = {
+            "buy_value": finite_provider_number(item.get("buyValue")),
+            "sell_value": finite_provider_number(item.get("sellValue")),
+            "net_value": net, "date": day,
+            "trend": "inflow" if net > 0 else "outflow" if net < 0 else "neutral",
+            "streak_days": None, "provenance": "NSE Official Daily EOD",
+            "status": "observed",
+        }
+    unavailable = {"net_value": None, "buy_value": None, "sell_value": None,
+                   "date": None, "trend": "unavailable", "streak_days": None,
+                   "provenance": "UNAVAILABLE", "status": "unavailable"}
+    day = max((d for group in candidates.values() for d in group), default=None)
+    result = {k: group.get(day, dict(unavailable)) for k, group in candidates.items()}
+    result["unavailable"] = any(result[k]["net_value"] is None for k in candidates)
+    result["provenance"] = "NSE Official Daily EOD" if day else "UNAVAILABLE"
+    return result
+
+
 def get_live_fii_dii():
     """Fetch official EOD institutional activity from NSE."""
     cached = get_cached("nse_fii_dii_eod")
@@ -771,54 +836,16 @@ def get_live_fii_dii():
         return cached
     try:
         url = "https://www.nseindia.com/api/fiidiiTradeReact"
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-            "Accept": "*/*"
-        }
+        headers = {"User-Agent": "Mozilla/5.0", "Accept": "*/*"}
         resp = requests.get(url, headers=headers, timeout=5)
         if resp.status_code == 200:
-            records = resp.json()
-            fii_item, dii_item = {}, {}
-            for item in records:
-                cat = item.get("category", "")
-                if "FII" in cat or "FPI" in cat:
-                    net_val = float(item.get("netValue", 0))
-                    fii_item = {
-                        "buy_value": float(item.get("buyValue", 0)),
-                        "sell_value": float(item.get("sellValue", 0)),
-                        "net_value": net_val,
-                        "date": item.get("date", ""),
-                        "trend": "inflow" if net_val >= 0 else "outflow",
-                        "streak_days": 1,
-                        "provenance": "NSE Official Daily EOD"
-                    }
-                elif "DII" in cat:
-                    net_val = float(item.get("netValue", 0))
-                    dii_item = {
-                        "buy_value": float(item.get("buyValue", 0)),
-                        "sell_value": float(item.get("sellValue", 0)),
-                        "net_value": net_val,
-                        "date": item.get("date", ""),
-                        "trend": "inflow" if net_val >= 0 else "outflow",
-                        "streak_days": 1,
-                        "provenance": "NSE Official Daily EOD"
-                    }
-            res = {
-                "fii": fii_item,
-                "dii": dii_item,
-                "unavailable": False,
-                "provenance": "NSE Official Daily EOD"
-            }
-            set_cached("nse_fii_dii_eod", res, 1800)
-            return res
+            result = parse_institutional_flows(resp.json())
+            set_cached("nse_fii_dii_eod", result, 60 if result["unavailable"] else 1800)
+            return result
     except Exception as e:
         logger.warning(f"NSE FII/DII fetch error: {e}")
-    return {
-        "fii": {"net_value": None, "trend": "neutral", "streak_days": 0, "provenance": "UNAVAILABLE"},
-        "dii": {"net_value": None, "trend": "neutral", "streak_days": 0, "provenance": "UNAVAILABLE"},
-        "unavailable": True,
-        "provenance": "UNAVAILABLE"
-    }
+    return parse_institutional_flows([])
+
 
 @app.get("/api/market/indices")
 @app.get("/api/indices")
@@ -826,19 +853,12 @@ async def api_indices():
     results = []
     for k, v in GLOBAL_STATE["market"].items():
         if k in MARKET_TICKERS:
-            price = v.get("price", 0.0) if isinstance(v, dict) else 0.0
-            ch = v.get("change", 0.0) if isinstance(v, dict) else 0.0
-            pch = v.get("pChange", 0.0) if isinstance(v, dict) else 0.0
-            is_up = v.get("is_up", ch >= 0) if isinstance(v, dict) else True
-            results.append({
-                "symbol": k,
-                "name": k,
-                "price": price,
-                "value": price,
-                "change": ch,
-                "pChange": pch,
-                "is_up": is_up
-            })
+            row = dated_provider_quote(v)
+            if row["price"] is None:
+                continue
+            results.append({"symbol": k, "name": k, **row, "value": row["price"],
+                            "pChange": row["pct_change"],
+                            "is_up": row["direction"] == "up" if row["direction"] else None})
     return {"data": results}
 
 
@@ -859,6 +879,24 @@ def wire_values(value):
     return value
 
 
+def dated_provider_quote(row):
+    row = row if isinstance(row, dict) else {}
+    source = {"yahoo_daily": "Yahoo Finance", "nse_snapshot": "NSE",
+              "official_saved": "NSE official closing report"}.get(row.get("quote_source"))
+    price = finite_provider_number(row.get("price"))
+    observed_on = parse_flow_date(row.get("observed_on"))
+    if source is None or price is None or price <= 0:
+        return {"price": None, "change": None, "pct_change": None,
+                "direction": None, "source": None, "observed_on": None,
+                "freshness": "UNAVAILABLE"}
+    change = finite_provider_number(row.get("change"))
+    pct = finite_provider_number(row.get("pChange"))
+    return {"price": price, "change": change, "pct_change": pct,
+            "direction": None if change is None else "up" if change > 0 else "down" if change < 0 else "flat",
+            "source": source, "observed_on": observed_on,
+            "freshness": "EOD_SNAPSHOT" if row.get("quote_source") == "official_saved" else "PROVIDER_SNAPSHOT"}
+
+
 def market_payload(market):
     indices = {}
     for key, provider_key, symbol in (
@@ -866,13 +904,7 @@ def market_payload(market):
         ("bank_nifty", "BANKNIFTY", "BANKNIFTY"), ("vix", "INDIAVIX", "INDIAVIX"),
     ):
         row = market.get(provider_key) or {}
-        indices[key] = {
-            "symbol": symbol, "price": row.get("price"), "change": row.get("change"),
-            "pct_change": row.get("pChange"),
-            "direction": ("up" if row.get("is_up") else "down") if row else None,
-            "freshness": row.get("freshness", "PROVIDER_SNAPSHOT") if row else "UNAVAILABLE",
-            "observation_at": row.get("timestamp"),
-        }
+        indices[key] = {"symbol": symbol, **dated_provider_quote(row), "observation_at": None}
     nifty = indices["nifty"]
     return wire_values({
         **indices, "data_quality": nifty["freshness"], "timestamp": GLOBAL_STATE["last_sync"],
@@ -981,10 +1013,6 @@ async def api_page_health():
 async def api_macro():
     sig = GLOBAL_STATE.get("signals", {})
     m = GLOBAL_STATE.get("market", {})
-    irs_score = sig.get("irs", 52.0)
-    irs_zone = sig.get("zone", "MODERATE")
-    irs_mode = sig.get("mode", "NEUTRAL")
-    
     brent = m.get("BRENT", {})
     usd = m.get("USD/INR", {})
     eur = m.get("EUR/INR", {})
@@ -998,93 +1026,70 @@ async def api_macro():
         "food_inflation": {"label": "Food Inflation", "unit": "% YoY", **series.get("food", {})},
         "repo_rate": {"label": "Repo Rate", "unit": "%", **series.get("repo", {})},
         "liquidity": {"label": "System Liq.", "unit": "₹ Cr", "value": None, "status": "unavailable"},
-        "brent_crude": {
-            "price": brent.get("price"),
-            "change": brent.get("change", 0.0),
-            "pct_change": brent.get("pChange", 0.0),
-            "direction": "up" if brent.get("is_up", True) else "down",
-            "unit": "$/bbl"
-        },
-        "usd_inr": {
-            "price": usd.get("price"),
-            "change": usd.get("change", 0.0),
-            "pct_change": usd.get("pChange", 0.0),
-            "direction": "up" if usd.get("is_up", True) else "down",
-            "unit": "₹"
-        },
+        "brent_crude": {**dated_provider_quote(brent), "unit": "$/bbl"},
+        "usd_inr": {**dated_provider_quote(usd), "unit": "INR/USD"},
         "fx_crosses": {
             "USD/INR": usd,
             "EUR/INR": eur,
             "GBP/INR": gbp,
             "JPY/INR": jpy,
         },
-        "irs": {"score": irs_score, "zone": irs_zone, "mode": irs_mode},
-        "regime": sig.get("macro_regime", "NEUTRAL"),
+        "irs": {"score": None, "zone": "UNAVAILABLE", "mode": "UNAVAILABLE"},
+        "regime": "UNAVAILABLE",
         "data_quality": "REVIEWED_ARCHIVE" if series else "UNAVAILABLE",
         "timestamp": GLOBAL_STATE.get("last_sync")
     }
 
+def _adani_quote_rows():
+    """Dated Yahoo daily bars, never model recommendations or invented defaults."""
+    now = datetime.now(IST)
+    stocks = []
+    for sym, val in GLOBAL_STATE.get("adani_prices", {}).items():
+        if not isinstance(val, dict) or val.get("quote_source") != "yahoo_daily":
+            continue
+        price = val.get("price")
+        if not isinstance(price, Real) or isinstance(price, bool) or not math.isfinite(price) or price <= 0:
+            continue
+        observed = val.get("observed_on")
+        try:
+            day = datetime.strptime(observed, "%Y-%m-%d").date()
+            if day.isoformat() != observed or day > now.date():
+                continue
+        except (TypeError, ValueError):
+            continue
+        change = val.get("change")
+        change = change if isinstance(change, Real) and not isinstance(change, bool) and math.isfinite(change) else None
+        pct = val.get("pct")
+        pct = pct if isinstance(pct, Real) and not isinstance(pct, bool) and math.isfinite(pct) else None
+        stocks.append({
+            "symbol": sym, "price": price, "change": change, "pct_change": pct,
+            "direction": ("up" if change > 0 else "down" if change < 0 else "flat") if change is not None else None,
+            "source": "Yahoo Finance", "kind": "daily_bar", "observed_on": observed,
+        })
+    expected = expected_session(now)
+    return {
+        "stocks": stocks, "count": len(stocks), "timestamp": GLOBAL_STATE.get("last_sync"),
+        "expected_close_session": expected.isoformat() if expected else None,
+    }
+
+
 @app.get("/api/adani")
 async def api_adani():
-    adani = GLOBAL_STATE.get("adani_prices", {})
-    stocks = []
-    for sym, val in adani.items():
-        stocks.append({
-            "symbol": sym,
-            "price": val.get("price", 0.0),
-            "change": val.get("change", 0.0),
-            "pct_change": val.get("pct", 0.0),
-            "direction": "up" if val.get("is_up", True) else "down",
-            "danger_score": val.get("danger_score", 40),
-            "decision": val.get("decision", "HOLD"),
-            "causal_chain": val.get("causal_chain", "Stable")
-        })
-    return {"stocks": stocks, "count": len(stocks), "timestamp": GLOBAL_STATE.get("last_sync")}
+    return _adani_quote_rows()
 
 @app.get("/api/india-risk-score")
 async def api_irs():
-    cached = get_cached("irs_endpoint")
-    if cached: return cached
-    
-    sig = GLOBAL_STATE.get("signals", {})
-    factors = sig.get("irs_factors", {
-        "event_volume": 0, "avg_severity": 0, "market_stress": 0, "keyword_density": 0
-    })
-    
-    res = {
-        "irs":  sig.get("irs", 52.0),
-        "zone": sig.get("zone", "MODERATE"),
-        "mode": sig.get("mode", "NEUTRAL"),
-        "factors": factors,
-        "updated_at": GLOBAL_STATE.get("last_sync", datetime.now(IST).isoformat()),
-    }
-    set_cached("irs_endpoint", res, 600)
-    return res
+    return {"irs": None, "zone": "UNAVAILABLE", "mode": "UNAVAILABLE",
+            "factors": {}, "updated_at": None, "status": "UNAVAILABLE"}
+
 
 @app.get("/api/fuel-prices")
 @limiter.limit("30/minute")
 async def api_fuel_prices(request: Request):
-    """Phase 10: Fuel prices — hardcoded latest data (no reliable public API)."""
-    cached = get_cached("fuel_prices")
-    if cached: return cached
-    res = {
-        "prices": [
-            {"fuel": "Petrol", "city": "Delhi", "price": 94.72, "unit": "₹/L", "change": -0.10},
-            {"fuel": "Petrol", "city": "Mumbai", "price": 103.44, "unit": "₹/L", "change": -0.10},
-            {"fuel": "Diesel", "city": "Delhi", "price": 87.62, "unit": "₹/L", "change": -0.05},
-            {"fuel": "Diesel", "city": "Mumbai", "price": 89.97, "unit": "₹/L", "change": -0.05},
-            {"fuel": "CNG", "city": "Delhi", "price": 74.09, "unit": "₹/kg", "change": 0.0},
-            {"fuel": "LPG", "city": "India", "price": 803.0, "unit": "₹/14.2kg", "change": 0.0},
-        ],
-        "last_updated": datetime.now(IST).strftime("%Y-%m-%d"),
-        "note": "Prices are indicative. Updated periodically."
-    }
-    set_cached("fuel_prices", res, 86400)
-    return res
+    return {"prices": [], "last_updated": None, "status": "UNAVAILABLE",
+            "note": "No verified domestic fuel price feed is connected."}
 
-# ─────────────────────────────────────────────────────
-# INTELLIGENCE ARCHITECTURE ROUTES
-# ─────────────────────────────────────────────────────
+
 from src.transmission_engine import transmission_engine
 from src.reaction_engine import reaction_engine
 from src.research_engine import research_engine
@@ -1101,8 +1106,8 @@ async def api_transmission_chains():
 async def api_transmission_live():
     """Evaluates live market conditions against the transmission graph."""
     market_data = GLOBAL_STATE.get("market", {})
-    irs_score = GLOBAL_STATE.get("signals", {}).get("irs", 50.0)
-    return transmission_engine.evaluate_live_transmission(market_data, global_risk_score=irs_score)
+    # IRS includes unverified assumptions; do not treat it as measured risk.
+    return transmission_engine.evaluate_live_transmission(market_data, global_risk_score=None)
 
 
 # ── PHASE 9: CANONICAL INDIA TRANSMISSION ENGINE ENDPOINTS ───────────────────
@@ -1333,56 +1338,38 @@ async def api_research_phase10_audit(event_id: Optional[str] = None):
 
 
 
+_ANOMALY_UNAVAILABLE = {
+    "status": "UNAVAILABLE",
+    "reason": "The current anomaly engine uses seeded inputs and cannot establish measured observations.",
+}
+
+
 @app.get("/api/anomalies/scan")
 async def api_anomalies_scan():
-    """Returns generalized multi-asset statistical anomaly scan rankings with cluster links and alert density."""
-    market_data = {**GLOBAL_STATE.get("market", {}), "adani_prices": GLOBAL_STATE.get("adani_prices", {})}
-    results = anomaly_engine.scan_monitored_universe(market_data)
-    clusters = anomaly_engine.detect_anomaly_clusters(results)
-    diagnostics = anomaly_engine.get_alert_density_diagnostics(results)
-    return {
-        "anomalies": results,
-        "clusters": clusters,
-        "diagnostics": diagnostics,
-        "count": len(results),
-        "timestamp": datetime.now(IST).isoformat()
-    }
+    """Withhold the synthetic scan; an empty result does not establish normal markets."""
+    return {**_ANOMALY_UNAVAILABLE, "anomalies": [], "clusters": [], "count": 0, "diagnostics": None, "timestamp": None}
+
 
 @app.get("/api/anomalies/clusters")
 async def api_anomalies_clusters():
-    """Returns active macroeconomic anomaly clusters."""
-    market_data = {**GLOBAL_STATE.get("market", {}), "adani_prices": GLOBAL_STATE.get("adani_prices", {})}
-    results = anomaly_engine.scan_monitored_universe(market_data)
-    clusters = anomaly_engine.detect_anomaly_clusters(results)
-    return {"clusters": clusters, "count": len(clusters), "timestamp": datetime.now(IST).isoformat()}
+    return {**_ANOMALY_UNAVAILABLE, "clusters": [], "count": 0, "timestamp": None}
+
 
 @app.get("/api/anomalies/diagnostics")
 async def api_anomalies_diagnostics():
-    """Returns alert density and multiple testing diagnostics."""
-    market_data = {**GLOBAL_STATE.get("market", {}), "adani_prices": GLOBAL_STATE.get("adani_prices", {})}
-    results = anomaly_engine.scan_monitored_universe(market_data)
-    return anomaly_engine.get_alert_density_diagnostics(results)
+    return {**_ANOMALY_UNAVAILABLE, "assets_scanned": None, "anomalies_detected": None,
+            "base_rate_pct": None, "effective_alpha": None, "alert_density_status": "UNAVAILABLE"}
+
 
 @app.get("/api/anomalies/inspector/{symbol}")
 async def api_anomalies_inspector(symbol: str):
-    """Deep Trust / 'Why?' Inspector breakdown for an anomaly."""
-    sym = symbol.upper().replace(".NS", "")
-    market_data = GLOBAL_STATE.get("market", {})
-    return anomaly_engine.get_anomaly_inspector(sym, market_state=market_data)
+    return {**_ANOMALY_UNAVAILABLE, "symbol": symbol.upper().replace(".NS", "")}
+
 
 @app.get("/api/anomalies/asset/{symbol}")
 async def api_anomaly_asset(symbol: str):
-    """Detailed anomaly breakdown for a single symbol."""
-    sym = symbol.upper().replace(".NS", "")
-    adani_prices = GLOBAL_STATE.get("adani_prices", {})
-    price = 1000.0
-    pct = 0.0
-    if sym in adani_prices:
-        price = adani_prices[sym].get("price", price)
-        pct = adani_prices[sym].get("pct", pct)
-    mkt = GLOBAL_STATE.get("market", {})
-    nifty_ret = mkt.get("NIFTY", {}).get("pChange", 0.0) if isinstance(mkt.get("NIFTY"), dict) else 0.0
-    return anomaly_engine.evaluate_asset(sym, price=price, pct_change=pct, volume=1.5e7, market_return=nifty_ret)
+    return {**_ANOMALY_UNAVAILABLE, "symbol": symbol.upper().replace(".NS", "")}
+
 
 # ─────────────────────────────────────────────────────
 # PHASE 7 — MACRO SCENARIO & SHOCK PROPAGATION ENDPOINTS
@@ -1704,7 +1691,9 @@ async def api_evidence_retrieve(payload: Dict[str, Any]):
                 "semantic_score": r.semantic_score,
                 "authority_boost": r.authority_boost,
                 "component_scores": r.component_scores,
-                "provenance_chain": r.provenance_chain
+                "provenance_chain": r.provenance_chain,
+                "source_reference": getattr(evidence_retrieval_engine.documents.get(r.document_id), "url_or_reference", None),
+                "verification": "UNVERIFIED_INDEXED_REFERENCE"
             }
             for r in resp.results
         ]
@@ -1771,8 +1760,10 @@ from src.contracts import PITValidationState
 
 @app.get("/api/evidence/all")
 async def api_evidence_all():
-    """Returns all verified evidence records from Evidence Vault."""
-    evs = evidence_engine.get_all_evidence()
+    """Return bundled evidence records, not independently verified observations."""
+    evs = [{**e, "verified": False, "verification": "UNVERIFIED_BUNDLED",
+            "admissibility": None, "confidence": None, "provenance_type": "UNKNOWN"}
+           for e in evidence_engine.get_all_evidence()]
     return {"evidence": evs, "count": len(evs), "methodology_version": "14.0.0"}
 
 
@@ -2136,6 +2127,12 @@ async def api_baseline_symbol(symbol: str):
 # ── PHASE 5: CORPORATE FUNDAMENTALS & BALANCE-SHEET TRANSMISSION ────────────
 from src.fundamental_engine import fundamental_engine, CANONICAL_COMPANIES
 
+
+_FUNDAMENTAL_UNVERIFIED = {
+    "data_status": "ILLUSTRATIVE_UNVERIFIED",
+    "data_note": "The current fundamental baseline contains seeded estimates, not independently verified filings. Do not treat these as observations.",
+}
+
 @app.get("/api/fundamentals/companies")
 async def api_fundamentals_companies():
     """Returns canonical company universe with sectors, industries, and tracked factor exposures."""
@@ -2162,9 +2159,18 @@ async def api_fundamentals_snapshot(symbol: str, as_of: Optional[str] = None, pr
     """
     try:
         snap = fundamental_engine.get_company_snapshot(symbol.upper(), as_of_date=as_of, market_price=price)
-        # Convert dataclass to dict
+        # Seeded estimates must never appear as source-verified financial metrics.
         from dataclasses import asdict
-        return asdict(snap)
+        data = asdict(snap)
+        identity = {"symbol", "company_id", "name", "sector", "industry", "as_of_date", "is_financial"}
+        for key in data.keys() - identity:
+            data[key] = None
+        data.update(_FUNDAMENTAL_UNVERIFIED,
+                    quality_state="UNKNOWN", source_id="UNVERIFIED_SEEDED",
+                    exposures=[], transmission_edges=[],
+                    provenance={"methodology": "TTM_CONSOLIDATED_PIT_FILTERED",
+                                "status": "UNVERIFIED_SEEDED", "pit_cutoff": snap.as_of_date})
+        return data
     except ValueError as ve:
         return JSONResponse(status_code=404, content={"error": str(ve)})
     except Exception as e:
@@ -2176,10 +2182,11 @@ async def api_fundamentals_facts(symbol: str, as_of: Optional[str] = None, state
     """Returns point-in-time fundamental facts history for audit and verification."""
     facts = baseline_store.get_fundamental_facts_pit(symbol.upper(), as_of_date=as_of, statement_type=statement_type)
     return {
+        **_FUNDAMENTAL_UNVERIFIED,
         "symbol": symbol.upper(),
         "as_of_date": as_of or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "count": len(facts),
-        "facts": facts
+        "facts": [{**fact, "source_id": "UNVERIFIED_SEEDED", "data_status": "ILLUSTRATIVE_UNVERIFIED"} for fact in facts]
     }
 
 @app.get("/api/fundamentals/exposures/{symbol}")
@@ -2187,21 +2194,23 @@ async def api_fundamentals_exposures(symbol: str):
     """Returns disclosed commodity, FX, and interest rate exposures with evidence states."""
     exps = baseline_store.get_company_exposures(symbol.upper())
     return {
+        **_FUNDAMENTAL_UNVERIFIED,
         "symbol": symbol.upper(),
         "count": len(exps),
-        "exposures": exps
+        "exposures": [{**exp, "source_id": "UNVERIFIED_SEEDED", "source_note": "Unverified seed configuration", "data_status": "ILLUSTRATIVE_UNVERIFIED"} for exp in exps]
     }
 
 @app.get("/api/fundamentals/transmission/graph")
 async def api_fundamentals_transmission_graph(symbol: Optional[str] = None):
     """Returns structured shock -> channel -> fundamental variable -> equity response transmission graph."""
-    return transmission_engine.get_company_fundamental_transmission_graph(symbol=symbol)
+    return {**transmission_engine.get_company_fundamental_transmission_graph(symbol=symbol), **_FUNDAMENTAL_UNVERIFIED}
 
 @app.get("/api/fundamentals/transmission/{symbol}")
 async def api_fundamentals_transmission_symbol(symbol: str):
     """Returns company-specific transmission edges and sensitivity beta/correlations."""
     edges = baseline_store.get_company_transmission_edges(symbol.upper())
     return {
+        **_FUNDAMENTAL_UNVERIFIED,
         "symbol": symbol.upper(),
         "count": len(edges),
         "edges": edges
@@ -2480,112 +2489,74 @@ async def api_alerts():
             "description": a.get("event", ""),
             "priority": priority,
             "category": category,
-            "timestamp": GLOBAL_STATE["last_sync"],
+            "timestamp": a.get("generated_at"),
+            "observed_on": a.get("observed_on"),
         })
 
-    # Seed macro-level alerts if list is small or empty
-    irs = sig.get("irs", 50)
-    vix = mkt.get("INDIAVIX", {}).get("price", 0) if isinstance(mkt.get("INDIAVIX"), dict) else 0
+    # Additional threshold alerts from available model/provider snapshots
+    irs = sig.get("irs")
+    vix_row = mkt.get("INDIAVIX") or {}
+    vix = vix_row.get("price") if isinstance(vix_row, dict) else None
 
-    if irs > 60:
-        structured.insert(0, {
-            "id": "macro_irs",
-            "title": f"IRS ELEVATED — Score {irs}/100",
-            "description": f"India Risk Score crossed 60. Geopolitical tension index elevated. Monitor macro environment.",
-            "priority": "High" if irs > 75 else "Medium",
-            "category": "Macro",
-            "timestamp": GLOBAL_STATE["last_sync"],
-        })
-    if vix and vix > 18:
+    if type(vix) in (int, float) and math.isfinite(vix) and vix > 18:
         structured.insert(0, {
             "id": "market_vix",
             "title": f"INDIA VIX ELEVATED — {vix:.1f}",
-            "description": f"India VIX above 18 indicates elevated market uncertainty. Options premium rising.",
+            "description": f"The available India VIX observation is above 18; its source date may differ from the scan.",
             "priority": "High" if vix > 22 else "Medium",
             "category": "Market",
-            "timestamp": GLOBAL_STATE["last_sync"],
+            "timestamp": None,
+            "observed_on": vix_row.get("observed_on"),
         })
 
     high   = sum(1 for a in structured if a["priority"] == "High")
     medium = sum(1 for a in structured if a["priority"] == "Medium")
     low    = sum(1 for a in structured if a["priority"] == "Low")
 
+    scan_at = GLOBAL_STATE.get("alert_scan_at")
+    observed = GLOBAL_STATE.get("alert_scan_observed") or 0
+    expected = GLOBAL_STATE.get("alert_scan_expected") or 0
+    scan_status = ("unavailable" if not scan_at or not observed else
+                   "complete" if expected and observed >= expected else "partial")
     return {
+        "scan_status": scan_status,
+        "scan_at": scan_at,
+        "observed_stocks": observed,
+        "expected_stocks": expected,
         "alerts": structured[:50],
         "high_count":   high,
         "medium_count": medium,
         "low_count":    low,
         "total":        len(structured),
         "count":        len(structured[:50]),
-        "timestamp":    GLOBAL_STATE["last_sync"],
+        "timestamp":    GLOBAL_STATE.get("last_sync"),
     }
 
 @app.get("/api/fii-history")
 async def api_fii_dii():
     cached = get_cached("fii_dii")
-    if cached: return cached
-    loop = asyncio.get_event_loop()
-    try:
-        res = await loop.run_in_executor(None, _nse.fetch_fii_dii)
-        if res and 'fii' in res:
-            res.setdefault("provenance", {
-                "source": res.get("source", "NSE_FII_DII"),
-                "freshness": res.get("freshness", "LIVE"),
-            })
-            set_cached("fii_dii", res, 300)
-            return res
-    except Exception as e:
-        logger.warning(f"Real FII data fetch failed: {e}")
-        
-    # Fix C: Do NOT return fake random numbers. Show 'Data unavailable' so the
-    # frontend can display an honest message instead of misleading stale figures.
-    res = {
-        "fii": {"net": None, "net_label": "Data unavailable"},
-        "dii": {"net": None, "net_label": "Data unavailable"},
-        "month_to_date_fii_net": None,
-        "date": datetime.now(IST).strftime("%d %b %Y"),
-        "note": "NSE API blocked on this server. Static file downloads are not affected.",
-        "unavailable": True,
-        "provenance": {"source": "UNAVAILABLE", "freshness": "UNAVAILABLE"},
-    }
-    set_cached("fii_dii", res, 60)   # short TTL so it retries soon
-    return res
+    if cached:
+        return cached
+    flows = await asyncio.to_thread(get_live_fii_dii)
+    def as_legacy(row):
+        return {"net": row.get("net_value"), "buy": row.get("buy_value"), "sell": row.get("sell_value"),
+                "net_label": {"inflow": "NET BUYERS", "outflow": "NET SELLERS",
+                              "neutral": "UNCHANGED"}.get(row.get("trend"), "DATA UNAVAILABLE"),
+                "date": row.get("date")}
+    result = {k: as_legacy(flows[k]) for k in ("fii", "dii")}
+    result.update({"date": flows["fii"].get("date") or flows["dii"].get("date"),
+                   "month_to_date_fii_net": None, "unavailable": flows["unavailable"],
+                   "provenance": {"source": flows["provenance"],
+                                  "freshness": "UNAVAILABLE" if flows["unavailable"] else "EOD"}})
+    set_cached("fii_dii", result, 60 if flows["unavailable"] else 300)
+    return result
+
 
 @app.get("/api/fii-history-chart")
 async def api_fii_history_chart():
-    cached = get_cached("fii_history_chart")
-    if cached: return cached
-    
-    # Bug #4 fix: Use Nifty returns as FII flow proxy instead of random noise.
-    # FII flows correlate with Nifty direction — negative days = FII selling, positive = buying.
-    # Not perfect, but directionally correct and based on real market data.
-    loop = asyncio.get_event_loop()
-    def _fetch_proxy():
-        try:
-            nifty = yf.Ticker("^NSEI").history(period="2mo", interval="1d")
-            if nifty.empty or len(nifty) < 5:
-                return []
-            res = []
-            for i in range(1, len(nifty)):
-                row = nifty.iloc[i]
-                prev = nifty.iloc[i-1]
-                pct_change = (row['Close'] - prev['Close']) / prev['Close'] * 100
-                # Scale: 1% Nifty move ≈ ₹2000 Cr FII flow (rough proxy)
-                fii_proxy = round(pct_change * 2000, 2)
-                d = nifty.index[i]
-                res.append({
-                    "date": d.strftime("%d %b"),
-                    "fii_net": fii_proxy
-                })
-            return res[-22:]  # last ~22 trading days (1 month)
-        except Exception as e:
-            logger.warning(f"FII proxy chart failed: {e}")
-            return []
-    
-    res = await loop.run_in_executor(None, _fetch_proxy)
-    if res:
-        set_cached("fii_history_chart", res, 3600)
-    return res
+    # A stock-index return is not institutional cash flow.
+    return []
+
 
 @app.get("/api/sector-performance")
 async def api_sectors():
@@ -2615,6 +2586,11 @@ async def api_market_overview():
     """Alias → aggregates /api/indices + /api/fii-history into one call."""
     mkt = GLOBAL_STATE.get("market", {})
     fii_data = get_cached("fii_dii") or {}
+    def flow_view(key):
+        row = fii_data.get(key) or {}
+        net = finite_provider_number(row.get("net")) if row.get("date") else None
+        return {"netValue": net, "date": row.get("date") if net is not None else None,
+                "trend": "unavailable" if net is None else "inflow" if net > 0 else "outflow" if net < 0 else "neutral"}
     return wire_values({
         "nifty":     mkt.get("NIFTY"),
         "sensex":    mkt.get("SENSEX"),
@@ -2622,15 +2598,8 @@ async def api_market_overview():
         "vix":       mkt.get("INDIAVIX"),
         "usdInr":    mkt.get("USD/INR"),
         "brent":     mkt.get("BRENT"),
-        "fiiFlows": {
-            "netValue":  (fii_data.get("fii") or {}).get("net", 0),
-            "trend":     "outflow" if ((fii_data.get("fii") or {}).get("net", 0) or 0) < 0 else "inflow",
-        },
-        "diiFlows": {
-            "netValue": (fii_data.get("dii") or {}).get("net", 0),
-            "trend":    "outflow" if ((fii_data.get("dii") or {}).get("net", 0) or 0) < 0 else "inflow",
-        },
-        "dataQuality": mkt.get("data_quality", "LIVE"),
+        "fiiFlows": flow_view("fii"), "diiFlows": flow_view("dii"),
+        "dataQuality": mkt.get("data_quality", "UNAVAILABLE"),
         "timestamp": GLOBAL_STATE.get("last_sync"),
     })
 
@@ -2643,41 +2612,20 @@ async def api_macro_indicators():
     brent = mkt.get("BRENT") or {}
     usd   = mkt.get("USD/INR") or {}
     return {
-        "irs": {
-            "score": sig.get("irs", 52),
-            "zone":  sig.get("zone", "MODERATE"),
-            "mode":  sig.get("mode", "NEUTRAL"),
-        },
-        "regime":    sig.get("macro_regime", "NEUTRAL"),
-        "brentCrude": {
-            "price":     brent.get("price", 0),
-            "direction": "up" if brent.get("is_up") else "down",
-        },
-        "usdInr": {
-            "price":     usd.get("price", 83.5),
-            "direction": "up" if usd.get("is_up") else "down",
-        },
-        "dataQuality": mkt.get("data_quality", "LIVE"),
+        "irs": {"score": None, "zone": "UNAVAILABLE", "mode": "UNAVAILABLE"},
+        "regime": "UNAVAILABLE",
+        "brentCrude": dated_provider_quote(brent),
+        "usdInr": dated_provider_quote(usd),
+        "dataQuality": mkt.get("data_quality", "UNAVAILABLE"),
         "timestamp": GLOBAL_STATE.get("last_sync"),
     }
 
+
 @app.get("/api/adani/stocks")
 async def api_adani_stocks():
-    """Alias → returns Adani prices + model output in the shape the store expects."""
-    adani = GLOBAL_STATE.get("adani_prices", {})
-    result = []
-    for sym, data in adani.items():
-        result.append({
-            "symbol":      sym,
-            "price":       data.get("price", 0),
-            "change":      data.get("change", 0),
-            "pctChange":   data.get("pct", 0),
-            "direction":   "up" if data.get("is_up") else "down",
-            "dangerScore": data.get("danger_score", 50),
-            "decision":    data.get("decision", "HOLD"),
-            "causalChain": data.get("causal_chain", ""),
-        })
-    return {"stocks": result, "timestamp": GLOBAL_STATE.get("last_sync")}
+    """Compatibility alias for dated Adani provider bars."""
+    payload = _adani_quote_rows()
+    return {**payload, "stocks": [{**row, "pctChange": row["pct_change"]} for row in payload["stocks"]]}
 
 
 # ─────────────────────────────────────────────────────
@@ -2820,67 +2768,11 @@ async def api_options_chain(request: Request, symbol: str):
 
 # ── Layer 2: Macro Pressure (Phase 11 — existing) ──
 def compute_macro_pressure(symbol: str) -> dict:
-    """Reads existing cached terminal data — no new fetching."""
-    sig = GLOBAL_STATE.get("signals", {})
-    market = sig.get("MARKET", {})
-    score = 0
-    factors = {}
+    """No calibrated macro-pressure score is supported by the available inputs."""
+    return {"symbol": symbol, "macro_pressure_score": None, "signal": "UNAVAILABLE",
+            "factors": {}, "adani_specific_risk": symbol in ADANI_STOCKS,
+            "timestamp": None, "status": "UNAVAILABLE"}
 
-    # Brent pressure
-    brent = market.get("BRENT", {})
-    brent_pct = brent.get("pChange", 0)
-    if brent_pct > 3: score += 15
-    if brent_pct > 6: score += 10
-    factors['brent_pct'] = brent_pct
-
-    # VIX level
-    vix_data = market.get("INDIAVIX", {})
-    vix = vix_data.get("price", 15)
-    if vix > 20: score += 20
-    if vix > 25: score += 15
-    factors['vix'] = vix
-
-    # FII net selling
-    fii_cache = get_cached("fii_dii")
-    fii_net = 0
-    if fii_cache and 'fii' in fii_cache:
-        fii_net = fii_cache['fii'].get('net', 0)
-    if fii_net < -2000: score += 20
-    if fii_net < -4000: score += 15
-    factors['fii_net'] = fii_net
-
-    # FII derivatives short
-    fii_deriv = get_cached("macro_fii_deriv")
-    ls_ratio = 1.0
-    if fii_deriv:
-        ls_ratio = fii_deriv.get('long_short_ratio', 1.0)
-    if ls_ratio < 0.8: score += 15
-    factors['fii_deriv_ratio'] = ls_ratio
-
-    # IRS composite stress
-    irs_val = sig.get("irs", 50)
-    if irs_val > 65: score += 15
-    factors['irs'] = irs_val
-
-    # USDINR weakness (Adani has USD debt)
-    usdinr = market.get("USD/INR", {})
-    usdinr_pct = usdinr.get("pChange", 0)
-    if usdinr_pct > 0.5: score += 5
-    factors['usdinr_pct'] = usdinr_pct
-
-    # Stock-specific multipliers
-    if symbol in ('ADANIPOWER', 'ADANIGREEN'):
-        score = int(score * 1.2)
-    elif symbol in ('ADANIPORTS',):
-        score = int(score * 1.1)
-
-    score = min(100, score)
-    signal = 'CRITICAL' if score > 75 else 'HIGH' if score > 50 else 'MODERATE' if score > 25 else 'LOW'
-    return {
-        'symbol': symbol, 'macro_pressure_score': score, 'signal': signal,
-        'factors': factors, 'adani_specific_risk': symbol in ADANI_STOCKS,
-        'timestamp': datetime.now(IST).isoformat()
-    }
 
 @app.get("/warning/api/macro-pressure/{symbol}")
 @limiter.limit("30/minute")
@@ -2936,59 +2828,12 @@ async def api_warning_legal(request: Request, symbol: str):
 
 # ── Layer 4: Smart Money (Phase 7/10) ──
 def compute_smart_money(symbol: str) -> dict:
-    """Promoter pledge proxy + FII holding change estimation."""
-    score = 0
-    # Promoter pledge — hardcoded known values for Adani (quarterly data)
-    KNOWN_PLEDGES = {
-        'ADANIENT': 17.3, 'ADANIPORTS': 17.0, 'ADANIPOWER': 3.5,
-        'ADANIGREEN': 12.5, 'ADANIENSOL': 5.8, 'ATGL': 0.0,
-        'NDTV': 0.0, 'AMBUJACEM': 0.0, 'ACC': 0.0, 'ADANIWILM': 0.0,
-    }
-    # Quarterly pledge history for timeline visualization
-    PLEDGE_HISTORY = {
-        'ADANIENT':   [{'q': 'Q1 FY23', 'pct': 4.1}, {'q': 'Q2 FY23', 'pct': 4.5}, {'q': 'Q3 FY23', 'pct': 10.2}, {'q': 'Q4 FY23', 'pct': 13.8}, {'q': 'Q1 FY24', 'pct': 15.1}, {'q': 'Q2 FY24', 'pct': 16.0}, {'q': 'Q3 FY24', 'pct': 17.3}],
-        'ADANIPORTS': [{'q': 'Q1 FY23', 'pct': 7.2}, {'q': 'Q2 FY23', 'pct': 9.0}, {'q': 'Q3 FY23', 'pct': 12.5}, {'q': 'Q4 FY23', 'pct': 14.0}, {'q': 'Q1 FY24', 'pct': 15.5}, {'q': 'Q2 FY24', 'pct': 16.2}, {'q': 'Q3 FY24', 'pct': 17.0}],
-        'ADANIGREEN': [{'q': 'Q1 FY23', 'pct': 2.0}, {'q': 'Q2 FY23', 'pct': 4.5}, {'q': 'Q3 FY23', 'pct': 7.8}, {'q': 'Q4 FY23', 'pct': 9.2}, {'q': 'Q1 FY24', 'pct': 10.5}, {'q': 'Q2 FY24', 'pct': 11.8}, {'q': 'Q3 FY24', 'pct': 12.5}],
-    }
-    # FII holding timeline (simulated quarterly snapshots)
-    FII_HOLDING_HISTORY = {
-        'ADANIENT':   [{'q': 'Q1 FY23', 'pct': 19.8}, {'q': 'Q2 FY23', 'pct': 18.2}, {'q': 'Q3 FY23', 'pct': 14.1}, {'q': 'Q4 FY23', 'pct': 11.5}, {'q': 'Q1 FY24', 'pct': 10.8}, {'q': 'Q2 FY24', 'pct': 10.2}, {'q': 'Q3 FY24', 'pct': 9.6}],
-        'ADANIPORTS': [{'q': 'Q1 FY23', 'pct': 22.1}, {'q': 'Q2 FY23', 'pct': 20.5}, {'q': 'Q3 FY23', 'pct': 17.8}, {'q': 'Q4 FY23', 'pct': 15.3}, {'q': 'Q1 FY24', 'pct': 14.0}, {'q': 'Q2 FY24', 'pct': 13.1}, {'q': 'Q3 FY24', 'pct': 12.2}],
-        'ADANIGREEN': [{'q': 'Q1 FY23', 'pct': 16.5}, {'q': 'Q2 FY23', 'pct': 14.8}, {'q': 'Q3 FY23', 'pct': 11.2}, {'q': 'Q4 FY23', 'pct': 9.0}, {'q': 'Q1 FY24', 'pct': 8.2}, {'q': 'Q2 FY24', 'pct': 7.6}, {'q': 'Q3 FY24', 'pct': 7.0}],
-    }
+    """The previous holding series was simulated, not sourced filings."""
+    return {"symbol": symbol, "smart_money_score": None, "signal": "UNAVAILABLE",
+            "pledge_pct": None, "pledge_level": "UNAVAILABLE", "pledge_history": [],
+            "fii_net_flow": None, "fii_holding_pct": None, "fii_delta": None,
+            "fii_holding_history": [], "timestamp": None, "status": "UNAVAILABLE"}
 
-    pledge_pct = KNOWN_PLEDGES.get(symbol, 0)
-    if pledge_pct > 60: score += 40
-    elif pledge_pct > 40: score += 20
-    elif pledge_pct > 20: score += 10
-    pledge_level = 'CRITICAL' if pledge_pct > 60 else 'HIGH' if pledge_pct > 40 else 'MODERATE' if pledge_pct > 20 else 'LOW'
-
-    # FII holding delta proxy from market data
-    fii_cache = get_cached("fii_dii")
-    fii_net = 0
-    if fii_cache and 'fii' in fii_cache:
-        fii_net = fii_cache['fii'].get('net', 0)
-    if fii_net < -3000: score += 30
-    elif fii_net < -1500: score += 15
-
-    # Compute FII delta from history
-    fii_hist = FII_HOLDING_HISTORY.get(symbol, [])
-    fii_current = fii_hist[-1]['pct'] if fii_hist else 10.0
-    fii_prev = fii_hist[-2]['pct'] if len(fii_hist) >= 2 else fii_current
-    fii_delta = round(fii_current - fii_prev, 2)
-
-    score = min(100, score)
-    signal = 'CRITICAL' if score > 75 else 'HIGH' if score > 50 else 'MODERATE' if score > 25 else 'LOW'
-    return {
-        'symbol': symbol, 'smart_money_score': score, 'signal': signal,
-        'pledge_pct': pledge_pct, 'pledge_level': pledge_level,
-        'pledge_history': PLEDGE_HISTORY.get(symbol, []),
-        'fii_net_flow': fii_net,
-        'fii_holding_pct': fii_current,
-        'fii_delta': fii_delta,
-        'fii_holding_history': fii_hist,
-        'timestamp': datetime.now(IST).isoformat()
-    }
 
 @app.get("/warning/api/smart-money/{symbol}")
 @limiter.limit("30/minute")
@@ -3134,18 +2979,21 @@ async def api_hindenburg_backtest():
       1. Hindenburg Research report — Jan 24, 2023
       2. DoJ indictment — Nov 20, 2024
     
-    Reports signal_lead_days honestly. If system missed it, says so.
-    Also returns the full daily risk timeline for chart rendering.
+    Retrospective scenario using historical provider prices and fixed
+    macro/news/flow assumptions, not proof of predictive performance.
     """
-    cached = get_cached("full_history_backtest")
+    cached = get_cached("historical_assumption_backtest_v2")
     if cached: return cached
 
     loop = asyncio.get_event_loop()
     def _fetch():
         try:
-            # Fetch from 2022 for 52W high context
-            df = yf.Ticker("ADANIENT.NS").history(start="2022-01-01")
+            # Fetch from 2022 to supply earlier rolling context
+            from src.backtest_integrity import completed_history, session_return
+            df = completed_history(yf.Ticker("ADANIENT.NS").history(
+                start="2022-01-01", auto_adjust=False), datetime.now(IST).date())
             if df.empty: return {"data": [], "events": []}
+            if len(df) < 21: return {"data": [], "events": []}
 
             # ── Known crash events to validate against ──
             KNOWN_EVENTS = [
@@ -3162,8 +3010,11 @@ async def api_hindenburg_backtest():
             if len(df) - start_idx > 800: step = 2
 
             timeline = []
-            for i in range(start_idx, len(df), step):
-                window = df.iloc[max(0, i-20):i+1]  # 20d rolling window for context
+            indices = list(range(start_idx, len(df), step))
+            if indices[-1] != len(df) - 1:
+                indices.append(len(df) - 1)
+            for i in indices:
+                window = df.iloc[max(0, i-20):i+1]  # 20 preceding rows plus current
                 raw_date = df.index[i].strftime("%Y-%m-%d")
 
                 # Run the 5-layer model on historical window
@@ -3172,7 +3023,7 @@ async def api_hindenburg_backtest():
                     'usd_inr_5d_pct': 0, 'brent_pct': 0,
                     'fii_net_cr': 0, 'headlines': [],
                     'gdelt_tone_avg': 0, 'negative_ratio': 0.3,
-                    'keyword_density': 0, 'data_quality': 'LIVE'
+                    'keyword_density': 0, 'data_quality': 'HISTORICAL_ASSUMPTIONS'
                 }
                 from src.model_engine import run_model_pipeline
                 result = run_model_pipeline("ADANIENT", window, macro_ctx)
@@ -3191,8 +3042,13 @@ async def api_hindenburg_backtest():
             for event in KNOWN_EVENTS:
                 event_date = event["date"]
                 try:
-                    event_dt = df.index[df.index.get_indexer([event_date], method='nearest')[0]]
-                    event_i = df.index.get_loc(event_dt)
+                    matching = [i for i, d in enumerate(df.index) if d.strftime("%Y-%m-%d") == event_date]
+                    if not matching:
+                        event_results.append({"event": event["name"], "event_date": event_date,
+                                              "error": "No provider observation on this event date"})
+                        continue
+                    event_i = matching[0]
+                    event_dt = df.index[event_i]
 
                     # Find first signal day BEFORE event
                     reduce_signal_date = None
@@ -3206,7 +3062,7 @@ async def api_hindenburg_backtest():
                             'usd_inr_5d_pct': 0, 'brent_pct': 0,
                             'fii_net_cr': 0, 'headlines': [],
                             'gdelt_tone_avg': 0, 'negative_ratio': 0.3,
-                            'keyword_density': 0, 'data_quality': 'LIVE'
+                            'keyword_density': 0, 'data_quality': 'HISTORICAL_ASSUMPTIONS'
                         }
                         from src.model_engine import run_model_pipeline
                         r = run_model_pipeline("ADANIENT", window, macro_ctx)
@@ -3215,36 +3071,35 @@ async def api_hindenburg_backtest():
                         if exit_signal_date is None and r['score'] >= event["exit_threshold"]:
                             exit_signal_date = df.index[j].strftime("%Y-%m-%d")
 
-                    # Compute max drawdown 1d, 5d, 10d after event
-                    price_at_event = float(df.iloc[event_i]["Close"]) if event_i < len(df) else 0
-                    drawdowns = {}
+                    # Close-to-close returns, requiring each full observed horizon.
+                    price_at_event = float(df.iloc[event_i]["Close"])
+                    returns = {}
                     for days, label in [(1, "1d"), (5, "5d"), (10, "10d")]:
-                        future_i = min(event_i + days, len(df) - 1)
-                        future_price = float(df.iloc[future_i]["Close"])
-                        drawdowns[label] = round((future_price - price_at_event) / price_at_event * 100, 1)
+                        value = session_return(df["Close"], event_i, days)
+                        returns[label] = f"{value:+.1f}%" if value is not None else "Unavailable"
 
                     # Signal lead days
                     if reduce_signal_date:
                         from datetime import date
                         lead = (event_dt.date() - date.fromisoformat(reduce_signal_date)).days
-                        reduce_lead_msg = f"System fired REDUCE on {reduce_signal_date} — {lead} days before crash."
+                        reduce_lead_msg = f"Retrospective REDUCE threshold reached on {reduce_signal_date} — {lead} days before crash."
                     else:
-                        reduce_lead_msg = "System did NOT fire REDUCE before this event."
+                        reduce_lead_msg = "Replay did not reach the REDUCE threshold before this event."
 
                     if exit_signal_date:
                         lead_exit = (event_dt.date() - date.fromisoformat(exit_signal_date)).days
-                        exit_lead_msg = f"System fired EXIT on {exit_signal_date} — {lead_exit} days before crash."
+                        exit_lead_msg = f"Retrospective EXIT threshold reached on {exit_signal_date} — {lead_exit} days before crash."
                     else:
-                        exit_lead_msg = "System did NOT fire EXIT before this event."
+                        exit_lead_msg = "Replay did not reach the EXIT threshold before this event."
 
                     event_results.append({
                         "event": event["name"],
                         "event_date": event_date,
                         "reduce_signal": reduce_lead_msg,
                         "exit_signal": exit_lead_msg,
-                        "drawdown_1d": f"{drawdowns.get('1d', 0):+.1f}%",
-                        "drawdown_5d": f"{drawdowns.get('5d', 0):+.1f}%",
-                        "drawdown_10d": f"{drawdowns.get('10d', 0):+.1f}%",
+                        "drawdown_1d": returns["1d"],
+                        "drawdown_5d": returns["5d"],
+                        "drawdown_10d": returns["10d"],
                         "price_at_event": round(price_at_event, 2),
                     })
                 except Exception as ev_err:
@@ -3254,8 +3109,13 @@ async def api_hindenburg_backtest():
             return {
                 "data": timeline,
                 "events": event_results,
-                "title": "FORENSIC BACKTEST — ADANIENT.NS (2023-2026)",
-                "symbol": "ADANIENT.NS"
+                "title": "HISTORICAL SCENARIO REPLAY - ADANIENT.NS",
+                "symbol": "ADANIENT.NS",
+                "source": "Yahoo Finance daily Close and Volume (ADANIENT.NS, auto_adjust=False)",
+                "as_of": timeline[-1]["raw_date"],
+                "methodology": "Retrospective price/volume replay with fixed macro, news and flow assumptions; not a validated forecast.",
+                "sample_step": step,
+                "return_definition": "Close-to-close returns over observed provider sessions, not maximum drawdowns."
             }
         except Exception as e:
             logger.error(f"Backtest failed: {e}")
@@ -3263,7 +3123,7 @@ async def api_hindenburg_backtest():
 
     res = await loop.run_in_executor(None, _fetch)
     if res and res.get("data"):
-        set_cached("full_history_backtest", res, 3600)
+        set_cached("historical_assumption_backtest_v2", res, 3600)
     return res
 
 
@@ -3721,7 +3581,7 @@ async def compute_historical_features(request: Request):
 # ─────────────────────────────────────────────────────
 # PHASE 8: GLOBAL EVENT INTELLIGENCE API ENDPOINTS
 # ─────────────────────────────────────────────────────
-from src.event_engine import event_engine
+from src.event_engine import event_engine, event_report_snapshot, METHODOLOGY_VERSION as EVENT_METHODOLOGY_VERSION
 
 @app.get("/api/events")
 async def get_global_events(
@@ -3755,10 +3615,10 @@ async def get_global_events(
         )
 
     return {
-        "events": cached_events,
+        "events": [event_report_snapshot(event) for event in cached_events],
         "count": len(cached_events),
-        "methodology_version": "8.0.0",
-        "freshness": "LIVE" if any(e.get("freshness") == "LIVE" for e in cached_events) else "RECENT",
+        "methodology_version": EVENT_METHODOLOGY_VERSION,
+        "freshness": "CACHED" if cached_events else "UNAVAILABLE",
         "causal_disclaimer": "Observed market relationships represent temporal co-movement only; does not establish causal attribution.",
         "timestamp": datetime.now(timezone.utc).isoformat()
     }

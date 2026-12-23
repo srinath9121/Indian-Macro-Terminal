@@ -49,21 +49,18 @@ describe("Commodity benchmark clarity", () => {
     expect(screen.queryByText(/1,28,376.38/)).not.toBeInTheDocument();
   });
 
-  it("shows dated local samples with original currencies and rejects invalid values", () => {
+  it("never displays sample Indian prices even when the old preview variable is set", () => {
     vi.stubEnv("VITE_INDIAN_COMMODITY_SAMPLE", JSON.stringify({
       gold: { price: 120000, asOf: "2026-12-17", note: "IBJA evening rate" },
       basket: { price: 91, asOf: "2026-12-17", note: "PPAC import benchmark" },
       zinc: { price: 0, asOf: "2026-12-18" },
     }));
     renderPage();
-    expect(screen.getByText(/local preview/i)).toBeVisible();
-    const gold = within(screen.getByRole("article", { name: "Gold" }));
-    expect(gold.getByText("₹1,20,000")).toBeVisible();
-    expect(gold.getByText("17 Dec 2026")).toHaveAttribute("datetime", "2026-12-17");
-    const basket = within(screen.getByRole("article", { name: "Indian crude basket" }));
-    expect(basket.getByText("$91.00")).toBeVisible();
-    expect(basket.getByText(/USD as published/)).toBeVisible();
-    expect(within(screen.getByRole("article", { name: "Zinc" })).queryByText("₹0")).not.toBeInTheDocument();
+    expect(screen.queryByText(/local preview/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/does not republish Indian quotes/i)).toBeVisible();
+    expect(screen.queryByText(/1,20,000|17 Dec 2026|\$91\.00/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open IBJA for Gold" })).toBeVisible();
+    expect(within(screen.getByRole("article", { name: "Indian crude basket" })).getByText(/USD as published/)).toBeVisible();
   });
 
   it("still links Indian benchmarks when the quote feed fails", async () => {

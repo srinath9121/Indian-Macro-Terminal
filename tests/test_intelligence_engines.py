@@ -131,9 +131,10 @@ def test_investigator_engine():
     assert "contradictions" in brief
     assert "unknowns" in brief
     
-    # Evidence must contain formal citation IDs
-    assert len(brief["evidence"]) > 0
-    assert any(e["id"].startswith("EV-") for e in brief["evidence"])
+    # Public investigator abstains instead of reusing unrelated seed EV records.
+    assert brief["status"] == "INSUFFICIENT_EVIDENCE"
+    assert brief["risk"] is None and brief["confidence"] is None
+    assert all(e["id"].startswith("CIT-") and e["grade"] == "UNVERIFIED" for e in brief["evidence"])
 
 
 def test_fo_engine():

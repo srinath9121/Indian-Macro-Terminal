@@ -1,7 +1,7 @@
 import { useState } from "react";
 import useSavedDataset from "../hooks/useSavedDataset";
 import ResearchState from "../components/ui/ResearchState";
-import { latestSectorSession, points, readSectorRows, savedTimestamp, sessionDate, signed } from "../research/savedMarket.mjs";
+import { latestSectorSession, sectorIsStale, points, readSectorRows, savedTimestamp, sessionDate, signed } from "../research/savedMarket.mjs";
 import "./markets-desk.css";
 
 const TRACKED = {
@@ -59,8 +59,11 @@ function SectorLeadership({ observations }) {
   );
 }
 
+const readSectorHealth = payload => payload?.pages?.markets?.sectors ?? null;
+
 export default function SectorSessionOverview({ benchmarks = null }) {
   const { status, data, retry } = useSavedDataset("/data/sector-review.json", readSectorRows);
+  const sectorHealth = useSavedDataset("/api/health/pages", readSectorHealth).data;
   const [selectedSymbol, setSelectedSymbol] = useState("");
   const { rows, session } = latestSectorSession(data ?? []);
   const largest = rows.reduce((previous, row) => !previous || Math.abs(row.observed) > Math.abs(previous.observed) ? row : previous, null);
@@ -83,6 +86,7 @@ export default function SectorSessionOverview({ benchmarks = null }) {
         <h2 id="sector-heading">Sector returns</h2>
         {session && <span>Saved session · <time dateTime={session}>{sessionDate(session)}</time></span>}
       </div>
+      {sectorIsStale(sectorHealth, session) && <p className="research-source" role="status">Sector data for {sessionDate(sectorHealth.expected_on)} is not published yet. Showing the last saved session.</p>}
       {!selected ? <ResearchState status={status} dataset="sector closes" emptyMessage="No daily sector closes are saved yet." onRetry={retry} /> :
         <>
           <div className="sector-session-brief" aria-label="Sector session summary">

@@ -60,3 +60,18 @@ it("accepts only an exact dated official archive URL", () => {
   expect(readBenchmarks({ ...snapshot, source: source.replace("17122026", "15122026") })).toEqual([]);
   expect(readBenchmarks({ ...snapshot, source: source.replace("archives.nseindia.com", "example.com") })).toEqual([]);
 });
+
+it("shows a missing quote date rather than inventing today's timestamp", async () => {
+  setup({ closed: true });
+  const original = global.fetch;
+  vi.stubGlobal("fetch", vi.fn(async path => {
+    if (path === "/api/market/latest-quotes") return { ok: true, json: async () => ({
+      market_state: "closed", expected_close_session: "2026-12-17",
+      quotes: [{ symbol: "^NSEI", kind: "provider_snapshot", source: "NSE", price: 25659 }]
+    }) };
+    return original(path);
+  }));
+  render(<MemoryRouter><Markets /></MemoryRouter>);
+  const region = within(screen.getByRole("region", { name: "Latest available quotes" }));
+  expect(await region.findByText(/Quote date unavailable/)).toBeInTheDocument();
+});

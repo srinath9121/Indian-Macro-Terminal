@@ -523,10 +523,10 @@ class CommodityBasketRecord:
     basket_name: str
     category: str
     commodities: List[str]
-    average_1d_return: float
-    basket_volatility: float
+    average_1d_return: Optional[float]
+    basket_volatility: Optional[float]
     regime: str
-    dominant_driver: str
+    dominant_driver: Optional[str]
     timestamp: str
 
 

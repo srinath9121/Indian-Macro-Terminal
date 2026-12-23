@@ -19,6 +19,7 @@ Core Chain Structure:
 """
 
 import logging
+import math
 from datetime import datetime, timezone
 from typing import Dict, List, Any, Optional
 
@@ -1532,108 +1533,112 @@ class TransmissionEngine:
                 return c
         return None
 
-    def evaluate_live_transmission(self, market_state: Dict[str, Any], global_risk_score: float = 50.0) -> Dict[str, Any]:
-        """
-        Dynamically analyzes the active state across all transmission chains.
-        Calculates active activation score, bottleneck severity, and affected stocks.
-        """
-        brent_data = market_state.get("BRENT", {})
-        brent_price = brent_data.get("price", 80.0) if isinstance(brent_data, dict) else 80.0
-        brent_pct = brent_data.get("pChange", 0.0) if isinstance(brent_data, dict) else 0.0
+    def evaluate_live_transmission(self, market_state: Dict[str, Any], global_risk_score: Optional[float] = None) -> Dict[str, Any]:
+        """Score available inputs using configured thresholds, not a calibrated forecast."""
+        def finite(value):
+            return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
-        vix_data = market_state.get("INDIAVIX", {})
-        vix_price = vix_data.get("price", 14.5) if isinstance(vix_data, dict) else 14.5
+        def quote(symbol, field):
+            if market_state.get("data_quality") in ("BLOCKED", "STALE"):
+                return None
+            row = market_state.get(symbol)
+            if not isinstance(row, dict) or row.get("freshness") in ("STALE", "UNAVAILABLE", "ERROR"):
+                return None
+            value = row.get(field)
+            return value if finite(value) and (field != "price" or value > 0) else None
 
-        fx_data = market_state.get("USD/INR", {})
-        fx_pct = fx_data.get("pChange", 0.0) if isinstance(fx_data, dict) else 0.0
-        fx_price = fx_data.get("price", 83.5) if isinstance(fx_data, dict) else 83.5
+        inputs = {
+            "BRENT_PRICE": quote("BRENT", "price"),
+            "BRENT_CHANGE": quote("BRENT", "pChange"),
+            "VIX_PRICE": quote("INDIAVIX", "price"),
+            "FX_CHANGE": quote("USD/INR", "pChange"),
+            "FX_PRICE": quote("USD/INR", "price"),
+            "NATGAS_CHANGE": quote("NATGAS", "pChange"),
+            "RISK_MODEL_SCORE": global_risk_score if finite(global_risk_score) and 0 <= global_risk_score <= 100 else None,
+        }
+        # A positive trigger can be observed without pretending missing checks were negative.
+        rules = {
+            "chain_mideast_crude": [
+                (("BRENT_PRICE", "BRENT_CHANGE"), 40, lambda p, c: (p is not None and p > 82) or (c is not None and c > 2), "Brent price or daily change exceeded threshold"),
+                (("FX_CHANGE",), 15, lambda x: x is not None and x > 0.2, "USD/INR change exceeded threshold"),
+                (("RISK_MODEL_SCORE",), 15, lambda x: x is not None and x > 60, "Estimated risk score exceeded threshold"),
+            ],
+            "chain_red_sea_shipping": [
+                (("RISK_MODEL_SCORE",), 35, lambda x: x is not None and x > 65, "Estimated risk score exceeded threshold; not maritime telemetry"),
+                (("BRENT_CHANGE",), 25, lambda x: x is not None and x > 2.5, "Brent daily change exceeded fuel-cost threshold"),
+            ],
+            "chain_fed_dollar": [
+                (("VIX_PRICE",), 30, lambda x: x is not None and x > 17, "India VIX exceeded threshold"),
+                (("FX_PRICE",), 25, lambda x: x is not None and x > 83.6, "USD/INR exceeded configured threshold"),
+            ],
+            "chain_lng_gas_choke": [
+                (("NATGAS_CHANGE",), 45, lambda x: x is not None and x > 3, "Natural gas daily change exceeded threshold"),
+            ],
+        }
 
         active_chains = []
-        overall_transmission_risk = 0.0
         critical_sectors = []
         exposed_assets_summary = []
 
         for chain in self.chains:
-            activation_score = 30.0  # baseline monitoring
+            chain_rules = rules.get(chain["id"], [])
+            required = list(dict.fromkeys(key for keys, _, _, _ in chain_rules for key in keys))
+            missing = [key for key in required if inputs[key] is None]
+            available = [key for key in required if inputs[key] is not None]
+            # Do not emit a baseline score for a chain with no eligible market observation.
+            measured = any(key != "RISK_MODEL_SCORE" for key in available)
+            activation_score = 30.0 if measured else None
             triggers = []
+            if measured:
+                for keys, weight, predicate, label in chain_rules:
+                    if predicate(*(inputs[key] for key in keys)):
+                        activation_score += weight
+                        triggers.append(label)
+                activation_score = min(100.0, activation_score)
 
-            if chain["id"] == "chain_mideast_crude":
-                if brent_price > 82.0 or brent_pct > 2.0:
-                    activation_score += 40.0
-                    triggers.append(f"Brent Crude escalated to ${brent_price:.2f} ({brent_pct:+.2f}%)")
-                if fx_pct > 0.2:
-                    activation_score += 15.0
-                    triggers.append(f"USD/INR under pressure at ₹{fx_price:.2f}")
-                if global_risk_score > 60:
-                    activation_score += 15.0
-                    triggers.append(f"Geopolitical tension index elevated ({global_risk_score:.0f}/100)")
-
-            elif chain["id"] == "chain_red_sea_shipping":
-                if global_risk_score > 65:
-                    activation_score += 35.0
-                    triggers.append("Maritime chokepoint telemetry flagged active transit risk")
-                if brent_pct > 2.5:
-                    activation_score += 25.0
-                    triggers.append("Fuel surcharge multiplier activated")
-
-            elif chain["id"] == "chain_fed_dollar":
-                if vix_price > 17.0:
-                    activation_score += 30.0
-                    triggers.append(f"India VIX elevated at {vix_price:.1f}")
-                if fx_price > 83.6:
-                    activation_score += 25.0
-                    triggers.append("USD strength testing RBI historical intervention bands")
-
-            elif chain["id"] == "chain_lng_gas_choke":
-                ng_data = market_state.get("NATGAS", {})
-                ng_pct = ng_data.get("pChange", 0.0) if isinstance(ng_data, dict) else 0.0
-                if ng_pct > 3.0:
-                    activation_score += 45.0
-                    triggers.append(f"Natural gas spot prices surged {ng_pct:+.2f}%")
-
-            activation_score = min(100.0, max(10.0, activation_score))
-            status = "CRITICAL" if activation_score >= 75 else "ELEVATED" if activation_score >= 50 else "MODERATE" if activation_score >= 30 else "MONITORING"
-
+            status = "UNAVAILABLE" if activation_score is None else (
+                "CRITICAL" if activation_score >= 75 else "ELEVATED" if activation_score >= 50 else "MODERATE"
+            )
+            coverage = "UNAVAILABLE" if not measured else "PARTIAL" if missing else "AVAILABLE"
             evaluated_chain = {
-                "id": chain["id"],
-                "name": chain["name"],
-                "category": chain["category"],
-                "activation_score": round(activation_score, 1),
-                "status": status,
-                "triggers": triggers if triggers else ["Normal statistical baseline"],
-                "event": chain["event"],
-                "channels": chain["channels"],
+                "id": chain["id"], "name": chain["name"], "category": chain["category"],
+                "activation_score": activation_score, "status": status,
+                "coverage": coverage, "missing_inputs": missing,
+                "triggers": triggers,
+                "event": chain["event"], "channels": chain["channels"],
                 "india_exposure": chain["india_exposure"],
                 "sectors_count": len(chain["sectors"]),
-                "expected_reaction": chain["expected_reaction"]
+                "expected_reaction": chain["expected_reaction"],
             }
-
-            if activation_score >= 50:
+            if activation_score is not None and activation_score >= 50:
                 for sec in chain["sectors"]:
                     if sec["impact"].startswith("HIGH"):
                         critical_sectors.append(sec["sector"])
-                        for a in sec["assets"]:
+                        for asset in sec["assets"]:
                             exposed_assets_summary.append({
-                                "ticker": a["ticker"],
-                                "name": a["name"],
-                                "sector": sec["sector"],
-                                "sensitivity": a["sensitivity"],
-                                "chain": chain["name"],
-                                "status": status
+                                "ticker": asset["ticker"], "name": asset["name"],
+                                "sector": sec["sector"], "sensitivity": asset["sensitivity"],
+                                "chain": chain["name"], "status": status,
                             })
-
             active_chains.append(evaluated_chain)
-            overall_transmission_risk = max(overall_transmission_risk, activation_score)
 
+        scores = [c["activation_score"] for c in active_chains if c["activation_score"] is not None]
+        overall = max(scores) if scores else None
         return {
-            "overall_transmission_risk": round(overall_transmission_risk, 1),
-            "status": "CRITICAL" if overall_transmission_risk >= 75 else "ELEVATED" if overall_transmission_risk >= 50 else "MODERATE",
-            "active_chains_count": len([c for c in active_chains if c["activation_score"] >= 50]),
+            "overall_transmission_risk": overall,
+            "status": "UNAVAILABLE" if overall is None else (
+                "CRITICAL" if overall >= 75 else "ELEVATED" if overall >= 50 else "MODERATE"
+            ),
+            "assessment_type": "HEURISTIC",
+            "coverage": "UNAVAILABLE" if overall is None else "PARTIAL" if any(c["coverage"] != "AVAILABLE" for c in active_chains) else "AVAILABLE",
+            "missing_inputs": [key for key, value in inputs.items() if value is None],
+            "active_chains_count": sum(score >= 50 for score in scores),
             "total_chains": len(active_chains),
             "critical_sectors": list(dict.fromkeys(critical_sectors)),
             "exposed_assets": exposed_assets_summary[:10],
             "chains": active_chains,
-            "timestamp": datetime.now(timezone.utc).isoformat()
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp_meaning": "calculation_time_only",
         }
 
     # ── PHASE 2.1: HISTORICAL RELATIONSHIP INTELLIGENCE ───────────────────────

@@ -40,24 +40,22 @@ export default function MarketReactionDesk() {
     initDesk();
   }, []);
 
-  // Fetch reaction study when selectedEventId changes
+  // Clear prior observation when a different event is selected.
   useEffect(() => {
     if (!selectedEventId) return;
-    async function loadStudy() {
-      try {
-        setLoading(true);
-        const study = await fetchApi(`/reaction/events/${selectedEventId}`);
-        setStudyData(study);
-        if (study?.reactions?.length > 0) {
-          setInspectorRecord(study.reactions[0]);
-        }
-      } catch (err) {
-        console.error("Failed to load event reaction study:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadStudy();
+    let active = true;
+    setLoading(true);
+    setStudyData(null);
+    setInspectorRecord(null);
+    fetchApi(`/reaction/events/${selectedEventId}`)
+      .then(study => {
+        if (!active) return;
+        setStudyData(study || null);
+        setInspectorRecord(study?.reactions?.[0] || null);
+      })
+      .catch(() => { if (active) { setStudyData(null); setInspectorRecord(null); } })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [selectedEventId]);
 
   const filteredReactions = studyData?.reactions?.filter((r) => {
@@ -189,7 +187,7 @@ export default function MarketReactionDesk() {
 
             {/* Explanation Note */}
             <div style={{ fontSize: 9.5, color: "var(--text-secondary)", fontFamily: "var(--sans)" }}>
-              {timeAlign.explanation}
+              {timeAlign.explanation || (loading ? 'Loading event evidence…' : 'Dated event-study measurements unavailable.')}
             </div>
           </div>
 
@@ -222,7 +220,7 @@ export default function MarketReactionDesk() {
                       : "var(--accent-green)",
                 }}
               >
-                {studyData?.overall_abnormality || "NORMAL"}
+                {studyData?.overall_abnormality || "UNAVAILABLE"}
               </div>
               <div style={{ fontSize: 8.5, color: "var(--text-muted)", marginTop: 2 }}>
                 Measured against 60-day empirical sigma
@@ -269,10 +267,10 @@ export default function MarketReactionDesk() {
                   color: (studyData?.confounding_event_count || 0) > 0 ? "var(--accent-amber)" : "var(--accent-teal)",
                 }}
               >
-                {studyData?.confounding_event_count || 0} EVENTS IN ±24H
+                {Number.isFinite(studyData?.confounding_event_count) ? `${studyData.confounding_event_count} EVENTS IN ±24H` : "UNAVAILABLE"}
               </div>
               <div style={{ fontSize: 8.5, color: "var(--text-muted)", marginTop: 2 }}>
-                {(studyData?.confounding_event_count || 0) > 0 ? "Attribution cannot be isolated" : "No overlapping macro shocks"}
+                {!Number.isFinite(studyData?.confounding_event_count) ? "Overlap has not been measured" : studyData.confounding_event_count > 0 ? "Attribution cannot be isolated" : "No overlapping events reported"}
               </div>
             </div>
 
@@ -288,17 +286,17 @@ export default function MarketReactionDesk() {
                   fontWeight: 700,
                   marginTop: 2,
                   color:
-                    (studyData?.cross_market_context?.["NIFTY 50"]?.return_1d || 0) >= 0
+                    Number.isFinite(studyData?.cross_market_context?.["NIFTY 50"]?.return_1d) && studyData.cross_market_context["NIFTY 50"].return_1d >= 0
                       ? "var(--accent-green)"
                       : "var(--accent-red)",
                 }}
               >
-                {studyData?.cross_market_context?.["NIFTY 50"]?.return_1d !== undefined
+                {Number.isFinite(studyData?.cross_market_context?.["NIFTY 50"]?.return_1d)
                   ? `${studyData.cross_market_context["NIFTY 50"].return_1d > 0 ? "+" : ""}${studyData.cross_market_context["NIFTY 50"].return_1d.toFixed(2)}%`
                   : "N/A"}
               </div>
               <div style={{ fontSize: 8.5, color: "var(--text-muted)", marginTop: 2 }}>
-                Brent: {studyData?.cross_market_context?.["BRENT"]?.return_1d !== undefined ? `${studyData.cross_market_context["BRENT"].return_1d > 0 ? "+" : ""}${studyData.cross_market_context["BRENT"].return_1d.toFixed(2)}%` : "N/A"} · USD/INR: {studyData?.cross_market_context?.["USDINR"]?.return_1d !== undefined ? `${studyData.cross_market_context["USDINR"].return_1d > 0 ? "+" : ""}${studyData.cross_market_context["USDINR"].return_1d.toFixed(2)}%` : "N/A"}
+                Brent: {Number.isFinite(studyData?.cross_market_context?.["BRENT"]?.return_1d) ? `${studyData.cross_market_context["BRENT"].return_1d > 0 ? "+" : ""}${studyData.cross_market_context["BRENT"].return_1d.toFixed(2)}%` : "N/A"} · USD/INR: {Number.isFinite(studyData?.cross_market_context?.["USDINR"]?.return_1d) ? `${studyData.cross_market_context["USDINR"].return_1d > 0 ? "+" : ""}${studyData.cross_market_context["USDINR"].return_1d.toFixed(2)}%` : "N/A"}
               </div>
             </div>
           </div>
@@ -414,10 +412,10 @@ export default function MarketReactionDesk() {
                                 : "var(--accent-red)",
                           }}
                         >
-                          {rec.observed_return !== null ? `${rec.observed_return > 0 ? "+" : ""}${rec.observed_return.toFixed(2)}%` : "N/A"}
+                          {Number.isFinite(rec.observed_return) ? `${rec.observed_return > 0 ? "+" : ""}${rec.observed_return.toFixed(2)}%` : "N/A"}
                         </td>
                         <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
-                          {rec.expected_return !== null ? `${rec.expected_return > 0 ? "+" : ""}${rec.expected_return.toFixed(2)}%` : "N/A"}
+                          {Number.isFinite(rec.expected_return) ? `${rec.expected_return > 0 ? "+" : ""}${rec.expected_return.toFixed(2)}%` : "N/A"}
                         </td>
                         <td
                           style={{
@@ -432,7 +430,7 @@ export default function MarketReactionDesk() {
                                 : "var(--accent-red)",
                           }}
                         >
-                          {rec.abnormal_return !== null ? `${rec.abnormal_return > 0 ? "+" : ""}${rec.abnormal_return.toFixed(2)}%` : "N/A"}
+                          {Number.isFinite(rec.abnormal_return) ? `${rec.abnormal_return > 0 ? "+" : ""}${rec.abnormal_return.toFixed(2)}%` : "N/A"}
                         </td>
                         <td
                           style={{
@@ -440,17 +438,17 @@ export default function MarketReactionDesk() {
                             fontFamily: "var(--mono)",
                             fontWeight: 700,
                             color:
-                              rec.z_score === undefined
+                              !Number.isFinite(rec.z_score)
                                 ? "var(--text-muted)"
                                 : Math.abs(rec.z_score) >= 2.0
                                 ? "var(--accent-red)"
                                 : "var(--text-primary)",
                           }}
                         >
-                          {rec.z_score !== undefined ? `${rec.z_score > 0 ? "+" : ""}${rec.z_score.toFixed(1)}σ` : "—"}
+                          {Number.isFinite(rec.z_score) ? `${rec.z_score > 0 ? "+" : ""}${rec.z_score.toFixed(1)}σ` : "—"}
                         </td>
                         <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>
-                          {rec.percentile !== null && rec.percentile !== undefined ? `${rec.percentile.toFixed(0)}th` : "—"}
+                          {Number.isFinite(rec.percentile) ? `${rec.percentile.toFixed(0)}th` : "—"}
                         </td>
                         <td>
                           <span
@@ -552,7 +550,7 @@ export default function MarketReactionDesk() {
                 <div>
                   <div style={{ color: "var(--text-muted)", fontFamily: "var(--mono)" }}>3. Horizon Volatility & Z-Score</div>
                   <div style={{ color: "var(--text-primary)", fontFamily: "var(--mono)", marginTop: 2 }}>
-                    Horizon σ = <strong>{inspectorRecord.volatility_context ? inspectorRecord.volatility_context.toFixed(2) : "—"}%</strong> → Distance = <strong>{inspectorRecord.z_score !== undefined ? `${inspectorRecord.z_score}σ` : "—"}</strong>
+                    Horizon σ = <strong>{inspectorRecord.volatility_context ? inspectorRecord.volatility_context.toFixed(2) : "—"}%</strong> → Distance = <strong>{Number.isFinite(inspectorRecord.z_score) ? `${inspectorRecord.z_score}σ` : "—"}</strong>
                   </div>
                 </div>
 
@@ -612,14 +610,14 @@ export default function MarketReactionDesk() {
                         {fam.sample_status}
                       </span>
                     </td>
-                    <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: fam.mean_reaction_nifty_1d !== null ? (fam.mean_reaction_nifty_1d >= 0 ? "var(--accent-green)" : "var(--accent-red)") : "var(--text-muted)" }}>
-                      {fam.mean_reaction_nifty_1d !== null ? `${fam.mean_reaction_nifty_1d > 0 ? "+" : ""}${fam.mean_reaction_nifty_1d.toFixed(2)}%` : "—"}
+                    <td style={{ textAlign: "right", fontFamily: "var(--mono)", fontWeight: 700, color: Number.isFinite(fam.mean_reaction_nifty_1d) ? (fam.mean_reaction_nifty_1d >= 0 ? "var(--accent-green)" : "var(--accent-red)") : "var(--text-muted)" }}>
+                      {Number.isFinite(fam.mean_reaction_nifty_1d) ? `${fam.mean_reaction_nifty_1d > 0 ? "+" : ""}${fam.mean_reaction_nifty_1d.toFixed(2)}%` : "—"}
                     </td>
                     <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>
-                      {fam.median_reaction_nifty_1d !== null ? `${fam.median_reaction_nifty_1d > 0 ? "+" : ""}${fam.median_reaction_nifty_1d.toFixed(2)}%` : "—"}
+                      {Number.isFinite(fam.median_reaction_nifty_1d) ? `${fam.median_reaction_nifty_1d > 0 ? "+" : ""}${fam.median_reaction_nifty_1d.toFixed(2)}%` : "—"}
                     </td>
                     <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
-                      {fam.dispersion_sigma !== null ? `±${fam.dispersion_sigma.toFixed(2)}%` : "—"}
+                      {Number.isFinite(fam.dispersion_sigma) ? `±${fam.dispersion_sigma.toFixed(2)}%` : "—"}
                     </td>
                     <td style={{ textAlign: "right", fontFamily: "var(--mono)", color: "var(--text-secondary)" }}>
                       {fam.positive_frequency_pct !== null ? `${fam.positive_frequency_pct}% / ${fam.negative_frequency_pct}%` : "—"}

@@ -1,6 +1,6 @@
 import ResearchState from "./ui/ResearchState";
 import useSavedDataset from "../hooks/useSavedDataset";
-import { latestSectorSession, readSectorRows, savedTimestamp, sessionDate, signed } from "../research/savedMarket.mjs";
+import { latestSectorSession, sectorIsStale, readSectorRows, savedTimestamp, sessionDate, signed } from "../research/savedMarket.mjs";
 import { sectorFollowup } from "../research/sectorFollowup.mjs";
 
 const percentPoint = value => signed(value).replace("%", " pp");
@@ -12,8 +12,11 @@ function readResearchLedger(book) {
   };
 }
 
+const readSectorHealth = payload => payload?.pages?.home?.sectors ?? null;
+
 export default function SectorReview() {
   const { status, data, retry } = useSavedDataset("/data/sector-review.json", readResearchLedger);
+  const sectorHealth = useSavedDataset("/api/health/pages", readSectorHealth).data;
   const rows = data?.rows ?? [];
   const latest = latestSectorSession(rows);
   const ranked = latest.rows.sort((a,b) => Math.abs(b.residual) - Math.abs(a.residual));
@@ -35,6 +38,7 @@ export default function SectorReview() {
       <h2 id="sector-research-title">Which sectors moved unusually?</h2>
       {latest.session && <span>Close on <time dateTime={latest.session}>{sessionDate(latest.session)}</time></span>}
     </header>
+    {sectorIsStale(sectorHealth, latest.session) && <p className="research-source" role="status">Sector data for {sessionDate(sectorHealth.expected_on)} is not published yet. Showing the last saved session.</p>}
     <p className="sector-research-note">The gap is the sector's return minus the return estimated from its historical relationship with Nifty 50.</p>
     {ranked.length ? <>
       <ul className="sector-research-list">

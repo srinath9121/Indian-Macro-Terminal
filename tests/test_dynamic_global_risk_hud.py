@@ -59,9 +59,12 @@ def test_api_india_risk_score_schema(client):
     assert "zone" in data
     assert "mode" in data
     assert "factors" in data
-    assert 0 <= data["irs"] <= 100
-    assert data["zone"] in ["LOW RISK", "MODERATE", "ELEVATED", "EXTREME"]
-    assert data["mode"] in ["RISK ON", "NEUTRAL", "RISK OFF"]
+    # No measured, calibrated IRS source is wired. A plausible default is not evidence.
+    assert data["irs"] is None
+    assert data["zone"] == "UNAVAILABLE"
+    assert data["mode"] == "UNAVAILABLE"
+    assert data["status"] == "UNAVAILABLE"
+    assert data["updated_at"] is None
 
 
 def test_transmission_graph_corridor_connectivity(client):

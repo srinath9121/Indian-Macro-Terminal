@@ -36,6 +36,8 @@ from src.baseline_store import baseline_store
 from src.event_engine import event_engine
 from src.transmission_engine import transmission_engine
 
+pytestmark = pytest.mark.usefixtures("historical_market_fixture")
+
 
 class TestEventTimeAlignment:
     """Tests 1 & 2: Timezone, market state, and effective trading session alignment."""

@@ -37,7 +37,7 @@ export default function LatestQuotes({ benchmarks }) {
             && <span data-direction={Math.sign(row.pct_change)}>{signed(row.pct_change)}</span>}</dd>
           {!showClose && <dd className="research-source">
             {row.source} · {row.kind === "daily_bar" ? "Daily bar" : "Provider snapshot"}
-            {isSession(row.observed_on) && <> · <time dateTime={row.observed_on}>{sessionDate(row.observed_on)}</time></>}
+            {isSession(row.observed_on) ? <> · <time dateTime={row.observed_on}>{sessionDate(row.observed_on)}</time></> : <> · Quote date unavailable</>}
             {" · Quote time unavailable"}
           </dd>}
         </div>)}

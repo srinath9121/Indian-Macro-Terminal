@@ -366,30 +366,30 @@ class MacroScenarioEngine:
         # 1. Historical Average Method
         if method == BaselineMethod.HISTORICAL_AVERAGE:
             base_val = cfg["historical_avg_252"]
-            baseline_source = f"{cfg['source']}_252D_MA"
-            return base_val, native_unit, baseline_ts, baseline_source
+            baseline_source = "CONFIGURED_252D_MA_ASSUMPTION"
+            return base_val, native_unit, "", baseline_source
 
         # 2. Latest Observed Method
         # Try resolving from real active stores first
         try:
             if var_str in (MacroShockVariable.BRENT_CRUDE.value, "BRENT"):
                 obs = commodity_engine.get_latest_commodity_observation("BRENT")
-                if obs and obs.price_usd:
-                    return obs.price_usd, native_unit, obs.timestamp or baseline_ts, "COMMODITY_ENGINE_EOD"
+                if obs and obs.price_usd and obs.timestamp and (not target_date or obs.timestamp <= target_date):
+                    return obs.price_usd, native_unit, obs.timestamp, "COMMODITY_ENGINE_EOD"
             elif var_str in (MacroShockVariable.WTI_CRUDE.value, "WTI"):
                 obs = commodity_engine.get_latest_commodity_observation("WTI")
-                if obs and obs.price_usd:
-                    return obs.price_usd, native_unit, obs.timestamp or baseline_ts, "COMMODITY_ENGINE_EOD"
+                if obs and obs.price_usd and obs.timestamp and (not target_date or obs.timestamp <= target_date):
+                    return obs.price_usd, native_unit, obs.timestamp, "COMMODITY_ENGINE_EOD"
             elif var_str in (MacroShockVariable.USDINR.value, "USDINR"):
                 obs = commodity_engine.get_latest_commodity_observation("BRENT")
-                if obs and obs.inr_conversion and obs.inr_conversion.fx_rate_usd_inr:
-                    return obs.inr_conversion.fx_rate_usd_inr, native_unit, baseline_ts, "FX_CONVERSION_EOD"
+                if obs and obs.fx_rate and obs.fx_timestamp and (not target_date or obs.fx_timestamp <= target_date):
+                    return obs.fx_rate, native_unit, obs.fx_timestamp, "FX_CONVERSION_EOD"
         except Exception:
             pass
 
-        # Fallback to configured default verified baseline
+        # Fallback only to a clearly labeled configured scenario assumption
         base_val = cfg["default_baseline"]
-        return base_val, native_unit, baseline_ts, baseline_source
+        return base_val, native_unit, "", "CONFIGURED_BASELINE_ASSUMPTION"
 
     def normalize_shock(
         self,
