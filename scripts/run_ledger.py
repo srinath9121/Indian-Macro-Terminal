@@ -27,6 +27,44 @@ def parse_time(value):
     return parsed
 
 
+def validate_official_snapshot(snapshot):
+    """Validate the complete saved close, independently of today's freshness."""
+    payload = json.loads(snapshot.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+        raise ValueError("Snapshot needs a data array.")
+    names = {"^NSEI": "NIFTY 50", "^NSEBANK": "NIFTY BANK", "^INDIAVIX": "INDIA VIX"}
+    rows = payload["data"]
+    if len(rows) != len(names):
+        raise ValueError("Snapshot must contain exactly Nifty 50, Bank Nifty and India VIX.")
+    seen = set()
+    session = None
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("Invalid benchmark row.")
+        symbol = row.get("symbol")
+        if symbol not in names or symbol in seen or row.get("name") != names[symbol]:
+            raise ValueError("Unexpected, mislabeled or duplicate benchmark.")
+        seen.add(symbol)
+        observed = parse_date(row["session"])
+        if session is not None and observed != session:
+            raise ValueError("Benchmark session dates do not match.")
+        session = observed
+        for field in ("value", "change", "pChange"):
+            value = row.get(field)
+            if type(value) not in (int, float) or not math.isfinite(value):
+                raise ValueError(f"{symbol} {field} must be a finite number.")
+            if field == "value" and value <= 0:
+                raise ValueError(f"{symbol} close must be positive.")
+    expected_source = f"https://www.niftyindices.com/Daily_Snapshot/ind_close_all_{session:%d%m%Y}.csv"
+    if (payload.get("verification") != "official_close"
+            or payload.get("freshness") != "EOD_SNAPSHOT"
+            or payload.get("source") != expected_source):
+        raise ValueError("Snapshot must declare the dated official close source.")
+    parse_time(payload["timestamp"])
+    parse_time(payload["fetched_at"])
+    return session
+
+
 def expected_session(as_of):
     """Return the latest completed NSE session within verified calendar coverage."""
     local = as_of.astimezone(IST)
@@ -127,6 +165,8 @@ def publication_status(receipt, as_of, conclusion, run_id, run_attempt):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, default=SNAPSHOT)
+    parser.add_argument("--validate-structure", action="store_true",
+                        help="Validate all three official benchmarks without a freshness check.")
     parser.add_argument("--expected-session", type=parse_date,
                         help="Set an independently verified session for a manual replay.")
     parser.add_argument("--as-of", type=parse_time,
@@ -136,6 +176,14 @@ def main():
     parser.add_argument("--sync-run-id", help="GitHub run ID of the triggering market sync.")
     parser.add_argument("--sync-run-attempt", help="GitHub attempt of the triggering market sync.")
     args = parser.parse_args()
+    if args.validate_structure:
+        try:
+            session = validate_official_snapshot(args.snapshot)
+        except (OSError, UnicodeError, KeyError, TypeError, ValueError, OverflowError) as exc:
+            print(f"FAIL: invalid official snapshot: {exc}")
+            return 1
+        print(f"PASS: all three official benchmarks for {session} are structurally valid.")
+        return 0
     as_of = args.as_of or datetime.now(UTC)
     expected = args.expected_session or expected_session(as_of)
     receipt = audit(args.snapshot, expected, as_of)

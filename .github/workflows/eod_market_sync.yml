@@ -46,6 +46,9 @@ jobs:
           printf 'Trigger: %s; configured cron: %s\n' "$TRIGGER_EVENT" "${TRIGGER_CRON:-n/a}"
           python -m scripts.sync_eod_data --stage official
 
+      - name: Validate complete close before publication
+        run: python -m scripts.run_ledger --validate-structure
+
       - name: Publish official close to GitHub
         uses: stefanzweifel/git-auto-commit-action@v5
         with:

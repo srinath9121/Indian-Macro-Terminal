@@ -10,6 +10,7 @@ on:
       - 'tests/test_run_ledger.py'
       - 'scripts/sync_eod_data.py'
       - 'tests/test_eod_close_guard.py'
+      - 'frontend/public/data/indices.json'
   workflow_run:
     workflows: [EOD Market Data Sync]
     types: [completed]
@@ -42,6 +43,10 @@ jobs:
           python -m unittest discover -s tests -p test_run_ledger.py
           python -m unittest discover -s tests -p test_eod_close_guard.py
           python -m unittest discover -s tests -p test_close_schedule_watch.py
+      # A historical snapshot can be stale, but never structurally invalid.
+      - name: Validate complete close before merge
+        if: github.event_name == 'pull_request'
+        run: python -m scripts.run_ledger --validate-structure
       - name: Check Nifty 50 snapshot and write receipt
         shell: bash
         env:
