@@ -111,21 +111,20 @@ export default function Events() {
         {/* TOP STATUS BAR & DIAGNOSTICS */}
         <div className="terminal-toolbar">
           <div>
-            <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em" }}>
-              Feed diagnostics
+            <div style={{ fontSize: 15, fontFamily: "var(--sans)", fontWeight: 650, color: "var(--text-primary)" }}>
+              Event coverage
             </div>
-            <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2 }}>
-              Article-to-event deduplication · Multi-factor India relevance · Point-in-time provenance · Non-causal co-movement
+            <div style={{ fontSize: 13, color: "var(--text-secondary)", fontFamily: "var(--sans)", marginTop: 4 }}>
+              Saved reports and their potential relevance to India.
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
             {diagnostics && (
-              <div style={{ display: "flex", gap: 10, fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--text-secondary)" }}>
-                <span>EVENTS: <strong style={{ color: "var(--text-primary)" }}>{diagnostics.total_events}</strong></span>
-                <span>DUPES FILTERED: <strong style={{ color: "var(--accent-teal)" }}>{diagnostics.duplicate_articles_filtered}</strong></span>
-                <span>INDIA RELEVANT: <strong style={{ color: "var(--accent-amber)" }}>{diagnostics.india_relevant_count}</strong></span>
-                <span>INTENSITY: <strong style={{ color: diagnostics.intensity_status === "NORMAL" ? "var(--accent-green)" : "var(--accent-amber)" }}>{diagnostics.intensity_status}</strong></span>
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap", fontFamily: "var(--sans)", fontSize: 12, color: "var(--text-secondary)" }}>
+                <span>Stored events: <strong style={{ color: "var(--text-primary)" }}>{diagnostics.total_events ?? "Unavailable"}</strong></span>
+                <span>India relevant: <strong style={{ color: "var(--text-primary)" }}>{diagnostics.india_relevant_count ?? "Unavailable"}</strong></span>
+                <span>News intensity: <strong>Not measured</strong></span>
               </div>
             )}
             <button data-terminal-control="secondary" type="button"
@@ -143,16 +142,17 @@ export default function Events() {
             background: "var(--bg-inset)",
             border: "1px solid var(--border-subtle)",
             borderRadius: 2,
-            padding: "5px 10px",
-            fontSize: 9,
-            fontFamily: "var(--mono)",
+            padding: "10px 12px",
+            fontSize: 12,
+            fontFamily: "var(--sans)",
             color: "var(--accent-teal)",
             display: "flex",
-            justifyContent: "space-between"
+            justifyContent: "space-between",
+            flexWrap: "wrap", gap: 8
           }}
         >
           <span>
-            [METHODOLOGY NOTE]: Events do NOT claim to have caused market moves. All displayed market observations represent contemporaneous temporal co-movement only.
+            Events and market moves may occur together; this does not establish cause.
           </span>
           <span>Report date is not the event occurrence time.</span>
         </div>
@@ -174,7 +174,7 @@ export default function Events() {
           {/* CATEGORY BUTTONS WITH SLIDING PILL */}
           <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
             <span style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", marginRight: 4 }}>
-              TAXONOMY:
+              Category:
             </span>
             <div style={{ display: "flex", gap: 4, flexWrap: "wrap", position: "relative" }}>
               {EVENT_CATEGORIES.map((cat) => {

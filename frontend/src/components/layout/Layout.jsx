@@ -15,7 +15,7 @@ const DESK_HEADINGS = {
   "/adani-intel": ["Adani Intel", "Explore group exposures, ownership trends and regulatory events."],
   "/investigate": ["AI Investigator", "Trace a question through evidence, calculations and competing explanations."],
   "/evidence": ["Evidence Vault", "Search dated sources and inspect the evidence behind a result."],
-  "/alerts": ["Live Alerts", "Review available alerts and filter by priority or category."],
+  "/alerts": ["Alerts", "Review dated alert records and filter by priority or category."],
   "/risk-radar": ["Risk Radar", "Compare the inputs behind the composite market risk score."],
   "/backtest": ["Backtester", "Review historical results and replay market events."],
 };
@@ -51,7 +51,7 @@ const ROUTE_META = {
   },
   "/exposure": {
     title: "India Intelligence — Exposure Desk",
-    desc: "Point-in-time audited corporate fundamentals, commodity factor sensitivities, and sectoral exposures.",
+    desc: "Research company disclosures and source availability.",
   },
   "/geo-map": {
     title: "India Intelligence — Global Risk",
@@ -71,11 +71,11 @@ const ROUTE_META = {
   },
   "/evidence": {
     title: "India Intelligence — Evidence Vault",
-    desc: "Immutable intelligence evidence repository, citation lineages, and corporate disclosure filings.",
+    desc: "Search indexed references and inspect their verification status.",
   },
   "/alerts": {
-    title: "India Intelligence — Live Alerts",
-    desc: "Parametric rule engine and real-time surveillance threshold monitoring across Indian assets.",
+    title: "India Intelligence — Alerts",
+    desc: "Dated, potentially partial alert scans of Indian assets.",
   },
   "/backtest": {
     title: "India Intelligence — Backtester",
@@ -83,7 +83,7 @@ const ROUTE_META = {
   },
   "/risk-radar": {
     title: "India Intelligence — Risk Radar",
-    desc: "Multi-factor India Stress Index (IMSI) composite score and systemic vulnerability indicators.",
+    desc: "Compare indicative risk factors and dated observations; the overall score may be unavailable.",
   },
 };
 

@@ -48,9 +48,9 @@ it("shows only individually validated dated institutional flows", () => {
   expect(screen.queryByText("DII: 0 Cr")).not.toBeInTheDocument();
 });
 
-function mockEvents(events, { fail = false } = {}) {
+function mockEvents(events, { fail = false, diagnostics = null } = {}) {
   const fetcher = vi.fn(async (url) => {
-    const payload = url === "/api/events/clusters" ? { clusters: [] } : url === "/api/events/diagnostics" ? null : { events, freshness: "LIVE" };
+    const payload = url === "/api/events/clusters" ? { clusters: [] } : url === "/api/events/diagnostics" ? diagnostics : { events, freshness: "LIVE" };
     return { ok: !fail || url === "/api/events/clusters" || url === "/api/events/diagnostics", json: async () => payload };
   });
   vi.stubGlobal("fetch", fetcher);
@@ -76,4 +76,13 @@ it("distinguishes unavailable feed from an empty filtered list", async () => {
   view(<Events />);
   expect(await screen.findByText("Event feed unavailable.")).toBeInTheDocument();
   expect(screen.queryByText("No events match current filter.")).not.toBeInTheDocument();
+});
+
+
+it("does not turn zero stored reports into normal news intensity", async () => {
+  mockEvents([], { diagnostics: { total_events: 0, india_relevant_count: 0, intensity_status: "NORMAL" } });
+  view(<Events />);
+  expect(await screen.findByText("Not measured")).toBeInTheDocument();
+  expect(screen.queryByText("NORMAL")).not.toBeInTheDocument();
+  expect(await screen.findByText(/No reports returned; current coverage is unknown/)).toBeInTheDocument();
 });
