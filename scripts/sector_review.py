@@ -137,10 +137,24 @@ def update(book, prices, recorded_at):
     return book
 
 
+def missing_session_sectors(book, session):
+    recorded = {row["symbol"] for row in book["observations"] if row["session"] == session}
+    return [name for symbol, name in SECTORS.items() if symbol not in recorded]
+
+
 def main():
     import yfinance as yf
+    from scripts.run_ledger import expected_session
+
     now = datetime.now(timezone.utc)
     local = now.astimezone(ZoneInfo("Asia/Kolkata"))
+    target = expected_session(now)
+    if target is None:
+        raise ValueError("Sector review not published: outside verified exchange calendar")
+    if target == local.date() and local.hour < 16:
+        print(f"NOT_DUE: waiting until 16:00 IST for {target}")
+        return
+    expected = target.isoformat()
     frame = yf.download([BENCHMARK, *SECTORS], period="1y", interval="1d",
                         group_by="ticker", auto_adjust=False, progress=False, threads=False)
     prices = {}
@@ -151,10 +165,40 @@ def main():
                           if math.isfinite(v) and v > 0 and
                           (i.date() < local.date() or (i.date() == local.date() and local.hour >= 16))}
     book = json.loads(OUTPUT.read_text(encoding="utf-8"))
-    update(book, prices, now.isoformat())
+    latest = max(prices.get(BENCHMARK, {}), default=None)
+    missing = missing_session_sectors(book, expected)
+    if latest != expected:
+        if not missing and (latest is None or latest < expected):
+            print(f"ALREADY_RECORDED: {expected} ({len(SECTORS)} sectors); "
+                  f"latest provider session {latest or 'missing'}; no new publication")
+            return
+        raise ValueError(f"Sector review not published: expected {expected}; "
+                         f"latest provider session {latest or 'missing'}; "
+                         f"missing sector observations: {', '.join(missing) or 'none'}")
+    missing_closes = [name for symbol, name in SECTORS.items()
+                      if name in missing and expected not in prices.get(symbol, {})]
+    if missing_closes:
+        raise ValueError(f"Sector review not published: expected {expected}; "
+                         f"missing sector closes: {', '.join(missing_closes)}")
+    before = json.dumps(book, sort_keys=True, allow_nan=False)
+    try:
+        update(book, prices, now.isoformat())
+    except ValueError as exc:
+        missing = missing_session_sectors(book, expected)
+        raise ValueError(f"Sector review not published: expected {expected}; "
+                         f"missing aligned sector observations: {', '.join(missing) or 'none'}; {exc}") from exc
+    missing = missing_session_sectors(book, expected)
+    if missing:
+        raise ValueError(f"Sector review not published: expected {expected}; "
+                         f"missing aligned sector observations: {', '.join(missing)}")
+    if json.dumps(book, sort_keys=True, allow_nan=False) == before:
+        status = "ALREADY_RECORDED" if target == local.date() else "NO_NEW_SESSION"
+        print(f"{status}: {expected}; no new observations or outcomes")
+        return
     tmp = OUTPUT.with_suffix(".tmp")
     tmp.write_text(json.dumps(book, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     tmp.replace(OUTPUT)
+    print(f"RECORDED: {expected} ({len(SECTORS)} sectors); ready for publication")
 
 
 if __name__ == "__main__":
