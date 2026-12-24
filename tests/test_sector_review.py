@@ -1,7 +1,15 @@
 import copy
+import io
+import json
+import sys
+import tempfile
 import unittest
-from datetime import date, timedelta
+from contextlib import redirect_stdout
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
+from scripts import sector_review
 from scripts.sector_review import BENCHMARK, comparison_spread, freeze_comparison, maturity_session, reversal_amount, update
 
 
@@ -88,3 +96,122 @@ class SectorReviewTests(unittest.TestCase):
         rows[("A", day)]["outcome"] = {"session": "2026-12-10"}
         with self.assertRaisesRegex(ValueError, "wrong maturity"):
             audit_comparisons(book, rows, rows, pairs)
+
+    def prices_through(self, end):
+        days = []
+        day = date(2026, 9, 1)
+        while day <= date.fromisoformat(end):
+            if day.weekday() < 5:
+                days.append(day.isoformat())
+            day += timedelta(days=1)
+        return {symbol: {d: 100 + i * slope + (i % 3)
+                           for i, d in enumerate(days)}
+                  for symbol, slope in [(BENCHMARK, 0.5), *[(symbol, 0.3 + i * 0.1)
+                                           for i, symbol in enumerate(sector_review.SECTORS)]]}
+
+    def test_main_rejects_stale_provider_session_without_publication(self):
+        prices = self.prices_through("2026-12-21")
+        book = {"observations": []}
+        update(book, prices, "2026-12-21T14:45:00+00:00")
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "sector-review.json"
+            output.write_text(json.dumps(book, indent=2) + "\n", encoding="utf-8")
+            before = output.read_bytes()
+            with self.assertRaisesRegex(ValueError, "expected 2026-12-23; latest provider session 2026-12-21"):
+                self.run_main(output, prices, "2026-12-23T14:45:00+00:00")
+            self.assertEqual(output.read_bytes(), before)
+
+    def test_main_records_fresh_session_and_handles_retry(self):
+        prices = self.prices_through("2026-12-23")
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "sector-review.json"
+            output.write_text('{"observations": []}', encoding="utf-8")
+            self.assertIn("RECORDED: 2026-12-23", self.run_main(
+                output, prices, "2026-12-23T14:45:00+00:00"))
+            saved = output.read_bytes()
+            self.assertEqual(json.loads(saved)["observations"][0]["session"], "2026-12-23")
+            self.assertIn("ALREADY_RECORDED", self.run_main(
+                output, prices, "2026-12-23T15:00:00+00:00"))
+            self.assertIn("NO_NEW_SESSION", self.run_main(
+                output, prices, "2026-12-24T00:30:00+00:00"))
+            self.assertIn("ALREADY_RECORDED", self.run_main(
+                output, self.prices_through("2026-12-21"), "2026-12-23T15:00:00+00:00"))
+            self.assertEqual(output.read_bytes(), saved)
+
+    def test_main_holiday_targets_previous_session_and_waits_for_close(self):
+        prices = self.prices_through("2026-12-24")
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "sector-review.json"
+            output.write_text('{"observations": []}', encoding="utf-8")
+            self.assertIn("NOT_DUE", self.run_main(
+                output, prices, "2026-12-24T10:15:00+00:00"))
+            self.assertEqual(json.loads(output.read_bytes())["observations"], [])
+            self.assertIn("RECORDED: 2026-12-24", self.run_main(
+                output, prices, "2026-12-24T14:45:00+00:00"))
+            saved = output.read_bytes()
+            self.assertIn("NO_NEW_SESSION", self.run_main(
+                output, prices, "2026-12-25T14:45:00+00:00"))
+            self.assertEqual(output.read_bytes(), saved)
+
+    def test_main_rejects_missing_benchmark_and_uncovered_date(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "sector-review.json"
+            output.write_text('{"observations": []}', encoding="utf-8")
+            saved = output.read_bytes()
+            with self.assertRaisesRegex(ValueError, "latest provider session missing"):
+                self.run_main(output, {}, "2026-12-23T14:45:00+00:00")
+            with self.assertRaisesRegex(ValueError, "outside verified exchange calendar"):
+                self.run_main(output, {}, "2028-01-03T14:45:00+00:00")
+            self.assertEqual(output.read_bytes(), saved)
+
+    def test_main_rejects_missing_sector_close_or_history(self):
+        for missing_date in ("2026-12-23", "2026-12-22", "all_history"):
+            with self.subTest(missing_date=missing_date), tempfile.TemporaryDirectory() as folder:
+                prices = self.prices_through("2026-12-23")
+                if missing_date == "all_history":
+                    for symbol in sector_review.SECTORS:
+                        del prices[symbol]["2026-12-22"]
+                else:
+                    del prices["^CNXIT"][missing_date]
+                output = Path(folder) / "sector-review.json"
+                output.write_text('{"observations": []}', encoding="utf-8")
+                saved = output.read_bytes()
+                with self.assertRaisesRegex(ValueError, "missing.*IT"):
+                    self.run_main(output, prices, "2026-12-23T14:45:00+00:00")
+                self.assertEqual(output.read_bytes(), saved)
+
+    def test_main_rejects_partial_existing_session_when_provider_stale(self):
+        prices = self.prices_through("2026-12-23")
+        book = {"observations": []}
+        update(book, {BENCHMARK: prices[BENCHMARK], "^CNXIT": prices["^CNXIT"]},
+               "2026-12-23T14:45:00+00:00")
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "sector-review.json"
+            output.write_text(json.dumps(book), encoding="utf-8")
+            saved = output.read_bytes()
+            with self.assertRaisesRegex(ValueError, "missing.*Auto"):
+                self.run_main(output, self.prices_through("2026-12-21"), "2026-12-23T15:00:00+00:00")
+            self.assertEqual(output.read_bytes(), saved)
+            self.assertIn("RECORDED: 2026-12-23 (7 sectors)", self.run_main(
+                output, prices, "2026-12-23T15:00:00+00:00"))
+            rows = json.loads(output.read_bytes())["observations"]
+            self.assertEqual({row["symbol"] for row in rows}, set(sector_review.SECTORS))
+            self.assertEqual(len(rows), 7)
+
+    def run_main(self, output, prices, stamp):
+        class Series(dict):
+            def dropna(self):
+                return self
+
+        frame = {symbol: {"Close": Series({datetime.fromisoformat(d): v
+                                         for d, v in values.items()})}
+                 for symbol, values in prices.items()}
+        provider = SimpleNamespace(download=lambda *args, **kwargs: frame)
+        log = io.StringIO()
+        with patch.dict(sys.modules, {"yfinance": provider}), \
+                patch.object(sector_review, "OUTPUT", output), \
+                patch.object(sector_review, "datetime", wraps=datetime) as clock, \
+                redirect_stdout(log):
+            clock.now.return_value = datetime.fromisoformat(stamp)
+            sector_review.main()
+        return log.getvalue()
