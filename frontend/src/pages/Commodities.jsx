@@ -6,6 +6,7 @@ import Layout from "../components/layout/Layout";
 import Badge from "../components/ui/Badge";
 import { fetchApi } from "../services/api";
 import { commodityQuotes, comparableCommodityQuotes } from "../services/commodityQuotes";
+import CommodityExpiryCalendar from "./CommodityExpiryCalendar";
 import "./Commodities.css";
 
 const CATEGORIES = ["ALL", "ENERGY", "PRECIOUS", "BASE METALS"];
@@ -24,7 +25,6 @@ const muted = { ...mono, fontSize: 9, color: "var(--text-muted)" };
 const row = { display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 5 };
 const panel = { background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 };
 const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const EXPIRY_CALENDAR = "https://groww.in/commodities/calendar?instrument=OPTIONS&exchange=MCX";
 const MCX = "https://www.mcxindia.com/market-data/bhavcopy";
 const IBJA = "https://www.ibjarates.com/";
 const PPAC = "https://ppac.gov.in/prices/international-prices-of-crude-oil";
@@ -50,6 +50,7 @@ function CommoditySymbol({ id }) {
     aluminium: <><path d="m7 13 25-6 10 8-25 7Z" fill="#e2e6e7"/><path d="M7 13v19l10 9V22Z" fill="#86969e"/><path d="m17 22 25-7v18l-25 8Z" fill="#b2c2c9"/><path d="m22 26 14-4" stroke="#e9f1f3" strokeWidth="2" strokeLinecap="round"/></>,
     zinc: <><path d="M36 12 22 5 7 14v20l14 9 16-9 5-15Z" fill="#8195a8"/><path d="M22 5 36 12l6 7-15 8-20-13Z" fill="#c6d5e0"/><path d="M27 27 42 19l-5 15-16 9Z" fill="#556f86"/><path d="m10 18 17 9-6 16-14-9Z" fill="#a1b4c5"/></>,
     electricity: <path d="M30 3 9 27h14L18 45 41 19H27Z" fill="#2587ca" stroke="#186ea6" strokeWidth="1.5" strokeLinejoin="round"/>,
+    nickel: <><path d="m24 5 13 6 5 16-13 14-18-6-6-17Z" fill="#82918c"/><path d="m24 5-10 16-9-3Z" fill="#b9c7bf"/><path d="m24 5 13 6-9 17-14-7Z" fill="#d2d9d4"/><path d="m37 11 5 16-13 14-1-13Z" fill="#536760"/></>,
     basket: <><path d="M11 12v25c0 9 26 9 26 0V12" fill="#64717b"/><ellipse cx="24" cy="12" rx="13" ry="6" fill="#8fa0ad"/><path d="M11 22q13 7 26 0M11 33q13 7 26 0" fill="none" stroke="#bfccd4" strokeWidth="2"/></>,
   };
   return <svg className="commodity-material-symbol" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true" focusable="false">{shapes[id]}</svg>;
@@ -222,10 +223,10 @@ export default function Commodities() {
         <div className="commodity-price-switch" role="group" aria-label="Commodity markets">
           <button type="button" data-terminal-control="tab" aria-pressed={view === "india"} onClick={() => setView("india")}>Indian prices</button>
           <button type="button" data-terminal-control="tab" aria-pressed={view === "global"} onClick={() => setView("global")}>Global benchmarks</button>
-          {view === "india" && <a className="commodity-calendar-link" href={EXPIRY_CALENDAR} target="_blank" rel="noopener noreferrer"><CalendarDays size={18} strokeWidth={1.7} aria-hidden="true" />Commodities expiry calendar <span aria-hidden="true">↗</span><span className="commodity-calendar-provider">Groww · MCX options</span></a>}
+          {view !== "global" && <button type="button" className="commodity-calendar-link" aria-pressed={view === "calendar"} onClick={() => setView("calendar")}><CalendarDays size={18} strokeWidth={1.7} aria-hidden="true" />Commodities expiry calendar</button>}
         </div>
 
-        {view === "india" ? <IndianPrices /> : <>
+        {view === "calendar" ? <CommodityExpiryCalendar Symbol={CommoditySymbol} /> : view === "india" ? <IndianPrices /> : <>
 
 
         <div className="terminal-toolbar">
