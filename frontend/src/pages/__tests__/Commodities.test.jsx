@@ -72,7 +72,7 @@ describe("Commodity benchmark clarity", () => {
     expect(within(screen.getByRole("article", { name: "Indian crude basket" })).getByText(/USD as published/)).toBeVisible();
   });
 
-  it("keeps the external options calendar separate and preview metadata out of price cards", () => {
+  it("opens the internal calendar and keeps preview metadata out of price cards", () => {
     vi.stubEnv("VITE_PRIVATE_MCX_CLOSE", JSON.stringify({
       sessionLabel: "Test session (scheduled close: 11:55 PM IST)",
       quotes: { crude: { price: 50, change: -2, unit: "per barrel", expiry: "2026-12-31", source: "Test evidence", href: "https://example.com/" } },
@@ -84,7 +84,11 @@ describe("Commodity benchmark clarity", () => {
     expect(crude.queryByText(/per barrel|Expiry|Test evidence/)).not.toBeInTheDocument();
     expect(screen.getByText(/Test session/)).toBeVisible();
     expect(screen.getByText("Sources & contract details").closest("details")).not.toHaveAttribute("open");
-    expect(screen.getByRole("link", { name: /Commodities expiry calendar/ })).toHaveAttribute("href", "https://groww.in/commodities/calendar?instrument=OPTIONS&exchange=MCX");
+    fireEvent.click(screen.getByRole("button", { name: /Commodities expiry calendar/ }));
+    expect(screen.getByRole("heading", { name: "Commodities Expiry Calendar" })).toBeVisible();
+    expect(fetchApi).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Indian prices" }));
+    expect(screen.getByRole("heading", { name: "Indian prices" })).toBeVisible();
   });
 
   it("still links Indian benchmarks when the quote feed fails", async () => {
