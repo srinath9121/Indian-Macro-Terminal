@@ -1,178 +1,157 @@
 {
   "gainers": [
     {
-      "symbol": "TITAN",
-      "price": 4800.0,
-      "change": 58.0,
-      "pChange": 1.22,
-      "volume": 1099464
-    },
-    {
-      "symbol": "TCS",
-      "price": 2533.0,
-      "change": 19.3,
-      "pChange": 0.77,
-      "volume": 2380001
-    },
-    {
-      "symbol": "ITC",
-      "price": 301.9,
-      "change": 0.9,
-      "pChange": 0.3,
-      "volume": 11280322
+      "symbol": "ADANIENT",
+      "price": 2286.8,
+      "change": 26.8,
+      "pChange": 1.19,
+      "volume": 2808062
     },
     {
       "symbol": "SBIN",
-      "price": 1086.2,
-      "change": 3.2,
-      "pChange": 0.3,
-      "volume": 5214313
-    },
-    {
-      "symbol": "INFY",
-      "price": 1118.1,
-      "change": 3.1,
-      "pChange": 0.28,
-      "volume": 4987394
+      "price": 1092.0,
+      "change": 0.2,
+      "pChange": 0.02,
+      "volume": 6344698
     }
   ],
   "losers": [
     {
+      "symbol": "WIPRO",
+      "price": 182.13,
+      "change": -4.93,
+      "pChange": -2.64,
+      "volume": 5560816
+    },
+    {
       "symbol": "BHARTIARTL",
-      "price": 1990.0,
-      "change": -26.9,
-      "pChange": -1.33,
-      "volume": 5402516
+      "price": 1940.0,
+      "change": -50.0,
+      "pChange": -2.51,
+      "volume": 6686330
+    },
+    {
+      "symbol": "ITC",
+      "price": 296.5,
+      "change": -7.4,
+      "pChange": -2.44,
+      "volume": 13337358
+    },
+    {
+      "symbol": "INFY",
+      "price": 1083.5,
+      "change": -22.5,
+      "pChange": -2.03,
+      "volume": 6216949
     },
     {
       "symbol": "LT",
-      "price": 4259.0,
-      "change": -31.0,
-      "pChange": -0.72,
-      "volume": 1165677
-    },
-    {
-      "symbol": "SUNPHARMA",
-      "price": 2150.0,
-      "change": -10.0,
-      "pChange": -0.46,
-      "volume": 1775361
-    },
-    {
-      "symbol": "HDFCBANK",
-      "price": 864.7,
-      "change": -3.75,
-      "pChange": -0.43,
-      "volume": 20393963
-    },
-    {
-      "symbol": "ICICIBANK",
-      "price": 1620.0,
-      "change": -4.4,
-      "pChange": -0.27,
-      "volume": 8708437
+      "price": 4220.0,
+      "change": -65.4,
+      "pChange": -1.53,
+      "volume": 1031417
     }
   ],
   "universe": [
     {
-      "symbol": "TITAN",
-      "price": 4800.0,
-      "change": 58.0,
-      "pChange": 1.22,
-      "volume": 1099464
-    },
-    {
-      "symbol": "TCS",
-      "price": 2533.0,
-      "change": 19.3,
-      "pChange": 0.77,
-      "volume": 2380001
-    },
-    {
-      "symbol": "ITC",
-      "price": 301.9,
-      "change": 0.9,
-      "pChange": 0.3,
-      "volume": 11280322
+      "symbol": "ADANIENT",
+      "price": 2286.8,
+      "change": 26.8,
+      "pChange": 1.19,
+      "volume": 2808062
     },
     {
       "symbol": "SBIN",
-      "price": 1086.2,
-      "change": 3.2,
-      "pChange": 0.3,
-      "volume": 5214313
-    },
-    {
-      "symbol": "INFY",
-      "price": 1118.1,
-      "change": 3.1,
-      "pChange": 0.28,
-      "volume": 4987394
-    },
-    {
-      "symbol": "ADANIENT",
-      "price": 2268.3,
-      "change": 2.5,
-      "pChange": 0.11,
-      "volume": 1519076
-    },
-    {
-      "symbol": "ADANIPORTS",
-      "price": 1817.9,
-      "change": 1.7,
-      "pChange": 0.09,
-      "volume": 1103148
-    },
-    {
-      "symbol": "RELIANCE",
-      "price": 1235.0,
-      "change": -0.5,
-      "pChange": -0.04,
-      "volume": 7075131
-    },
-    {
-      "symbol": "WIPRO",
-      "price": 189.35,
-      "change": -0.25,
-      "pChange": -0.13,
-      "volume": 4450978
+      "price": 1092.0,
+      "change": 0.2,
+      "pChange": 0.02,
+      "volume": 6344698
     },
     {
       "symbol": "ICICIBANK",
-      "price": 1620.0,
-      "change": -4.4,
-      "pChange": -0.27,
-      "volume": 8708437
+      "price": 1630.0,
+      "change": -2.1,
+      "pChange": -0.13,
+      "volume": 8214119
+    },
+    {
+      "symbol": "RELIANCE",
+      "price": 1228.8,
+      "change": -6.2,
+      "pChange": -0.5,
+      "volume": 9095754
     },
     {
       "symbol": "HDFCBANK",
-      "price": 864.7,
-      "change": -3.75,
-      "pChange": -0.43,
-      "volume": 20393963
+      "price": 859.8,
+      "change": -5.2,
+      "pChange": -0.6,
+      "volume": 16027034
+    },
+    {
+      "symbol": "TCS",
+      "price": 2474.9,
+      "change": -25.1,
+      "pChange": -1.0,
+      "volume": 2066077
     },
     {
       "symbol": "SUNPHARMA",
-      "price": 2150.0,
-      "change": -10.0,
-      "pChange": -0.46,
-      "volume": 1775361
+      "price": 2130.5,
+      "change": -23.5,
+      "pChange": -1.09,
+      "volume": 1196415
+    },
+    {
+      "symbol": "TITAN",
+      "price": 4776.0,
+      "change": -69.0,
+      "pChange": -1.42,
+      "volume": 362271
+    },
+    {
+      "symbol": "ADANIPORTS",
+      "price": 1797.3,
+      "change": -26.6,
+      "pChange": -1.46,
+      "volume": 2317490
     },
     {
       "symbol": "LT",
-      "price": 4259.0,
-      "change": -31.0,
-      "pChange": -0.72,
-      "volume": 1165677
+      "price": 4220.0,
+      "change": -65.4,
+      "pChange": -1.53,
+      "volume": 1031417
+    },
+    {
+      "symbol": "INFY",
+      "price": 1083.5,
+      "change": -22.5,
+      "pChange": -2.03,
+      "volume": 6216949
+    },
+    {
+      "symbol": "ITC",
+      "price": 296.5,
+      "change": -7.4,
+      "pChange": -2.44,
+      "volume": 13337358
     },
     {
       "symbol": "BHARTIARTL",
-      "price": 1990.0,
-      "change": -26.9,
-      "pChange": -1.33,
-      "volume": 5402516
+      "price": 1940.0,
+      "change": -50.0,
+      "pChange": -2.51,
+      "volume": 6686330
+    },
+    {
+      "symbol": "WIPRO",
+      "price": 182.13,
+      "change": -4.93,
+      "pChange": -2.64,
+      "volume": 5560816
     }
   ],
   "freshness": "PROVIDER_SNAPSHOT",
-  "timestamp": "2026-12-23T19:56:16.193053+00:00"
+  "timestamp": "2026-12-24T17:28:25.920611+00:00"
 }
