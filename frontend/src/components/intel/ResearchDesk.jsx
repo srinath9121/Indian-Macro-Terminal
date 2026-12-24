@@ -1,6 +1,16 @@
 import React, { useState, useEffect } from "react";
 import { fetchApi } from "../../services/api";
 
+// Older stored snapshots must not turn missing samples into a positive result.
+function safeEvaluation(record) {
+  if (record.research_verdict === "INSUFFICIENT_DATA" || record.research_verdict === "NOT_MEASURED"
+    || record.sample_size_in_sample === 0 || record.sample_size_out_of_sample === 0) {
+    return { ...record, robustness_result: "INSUFFICIENT_DATA", factual_verification_status: "NOT_MEASURED",
+      factual_verification_details: {}, measured_empirical_finding: null, economic_significance_assessment: null };
+  }
+  return record;
+}
+
 const TARGET_TABS = ["ALL", "ANOMALY_INTELLIGENCE", "TRANSMISSION_RELATIONSHIP", "PHASE10_AUDIT"];
 
 export default function ResearchDesk() {
@@ -25,8 +35,9 @@ export default function ResearchDesk() {
 
         if (sumRes) setSummaryData(sumRes);
         if (evalRes?.evaluations) {
-          setEvaluations(evalRes.evaluations);
-          setSelectedEval(evalRes.evaluations[0]);
+          const safe = evalRes.evaluations.map(safeEvaluation);
+          setEvaluations(safe);
+          setSelectedEval(safe[0] ?? null);
         }
         if (auditRes) setAuditData(auditRes);
         if (diagRes) setDiagnostics(diagRes);
@@ -53,7 +64,7 @@ export default function ResearchDesk() {
           background: "var(--bg-card)",
           border: "1px solid var(--border-default)",
           borderRadius: 2,
-          padding: "8px 12px",
+          padding: "12px 14px",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
@@ -62,20 +73,20 @@ export default function ResearchDesk() {
         }}
       >
         <div>
-          <div style={{ fontSize: 13, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em" }}>
-            RESEARCH EVALUATION & RISK DESK (PHASE 11)
+          <div style={{ fontSize: 16, fontFamily: "var(--sans)", fontWeight: 650, color: "var(--text-primary)", letterSpacing: "0.04em" }}>
+            Research evaluation
           </div>
-          <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--sans)", marginTop: 2 }}>
-            Out-of-sample testing · Benjamini-Hochberg FDR control · Volatility regime robustness · Downside risk profiles
+          <div style={{ fontSize: 13, color: "var(--text-secondary)", fontFamily: "var(--sans)", marginTop: 2 }}>
+            Historical tests, statistical evidence and limitations.
           </div>
         </div>
 
         {diagnostics && (
-          <div style={{ display: "flex", gap: 10, fontFamily: "var(--mono)", fontSize: 9, color: "var(--text-secondary)" }}>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", fontFamily: "var(--sans)", fontSize: 12, color: "var(--text-secondary)" }}>
             <span>METHODOLOGY: <strong style={{ color: "var(--accent-teal)" }}>v{diagnostics.methodology_version}</strong></span>
             <span>CHRONO CUTOFF: <strong style={{ color: "var(--text-primary)" }}>{diagnostics.default_chronological_cutoff}</strong></span>
-            <span>LOOK-AHEAD: <strong style={{ color: "var(--accent-green)" }}>STRICT ISOLATION</strong></span>
-            <span>FDR CONTROL: <strong style={{ color: "var(--accent-amber)" }}>ACTIVE</strong></span>
+            <span>Split: chronological</span>
+            <span>Correction: FDR</span>
           </div>
         )}
       </div>
@@ -90,54 +101,54 @@ export default function ResearchDesk() {
           }}
         >
           {/* TOTAL HYPOTHESES */}
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
-            <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>
-              Tested Hypotheses
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "12px 14px" }}>
+            <div style={{ fontSize: 12, fontFamily: "var(--sans)", color: "var(--text-muted)", textTransform: "uppercase" }}>
+              Research targets
             </div>
-            <div style={{ fontSize: 16, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", marginTop: 2 }}>
+            <div style={{ fontSize: 18, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--text-primary)", marginTop: 2 }}>
               {summaryData.total_evaluations} TARGETS
             </div>
-            <div style={{ fontSize: 8.5, color: "var(--text-muted)", marginTop: 2 }}>
-              Strict chronological separation
+            <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>
+              {summaryData.hypotheses_tested_count ?? 0} statistically tested
             </div>
           </div>
 
           {/* VERDICT BREAKDOWN */}
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
-            <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "12px 14px" }}>
+            <div style={{ fontSize: 12, fontFamily: "var(--sans)", color: "var(--text-muted)", textTransform: "uppercase" }}>
               Supported vs Fragile
             </div>
-            <div style={{ fontSize: 16, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)", marginTop: 2 }}>
+            <div style={{ fontSize: 18, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)", marginTop: 2 }}>
               {summaryData.verdict_breakdown?.SUPPORTED || 0} SUPPORTED · {summaryData.verdict_breakdown?.FRAGILE || 0} FRAGILE
             </div>
-            <div style={{ fontSize: 8.5, color: "var(--text-muted)", marginTop: 2 }}>
+            <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>
               {summaryData.verdict_breakdown?.REGIME_DEPENDENT || 0} Regime-Dependent
             </div>
           </div>
 
           {/* STATISTICAL SIGNIFICANCE (NOMINAL VS FDR) */}
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
-            <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "12px 14px" }}>
+            <div style={{ fontSize: 12, fontFamily: "var(--sans)", color: "var(--text-muted)", textTransform: "uppercase" }}>
               Significance (Nominal / FDR)
             </div>
-            <div style={{ fontSize: 16, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-amber)", marginTop: 2 }}>
+            <div style={{ fontSize: 18, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-amber)", marginTop: 2 }}>
               {summaryData.nominally_significant_count} NOMINAL · {summaryData.fdr_adjusted_significant_count} FDR-ADJ
             </div>
-            <div style={{ fontSize: 8.5, color: "var(--text-muted)", marginTop: 2 }}>
+            <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>
               Benjamini-Hochberg FDR q=0.05
             </div>
           </div>
 
           {/* ROBUSTNESS SCORE */}
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "8px 12px" }}>
-            <div style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-muted)", textTransform: "uppercase" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2, padding: "12px 14px" }}>
+            <div style={{ fontSize: 12, fontFamily: "var(--sans)", color: "var(--text-muted)", textTransform: "uppercase" }}>
               Robustness Status
             </div>
-            <div style={{ fontSize: 16, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)", marginTop: 2 }}>
-              {summaryData.robust_count} ROBUST · {summaryData.regime_dependent_count} REGIME
+            <div style={{ fontSize: 18, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-green)", marginTop: 2 }}>
+              {evaluations.length ? evaluations.filter(e => e.robustness_result === "ROBUST").length : "—"} robust · {evaluations.length ? evaluations.filter(e => e.robustness_result === "INSUFFICIENT_DATA").length : "—"} insufficient
             </div>
-            <div style={{ fontSize: 8.5, color: "var(--text-muted)", marginTop: 2 }}>
-              Tested across low/high volatility
+            <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>
+              Only measured results count as robust
             </div>
           </div>
         </div>
@@ -376,10 +387,10 @@ export default function ResearchDesk() {
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 4 }}>
             <div style={{ background: "var(--bg-card)", border: "1px solid rgba(14, 165, 233, 0.3)", padding: "8px 10px", borderRadius: 2 }}>
               <div style={{ fontSize: 9, fontFamily: "var(--mono)", fontWeight: 700, color: "var(--accent-teal)", marginBottom: 3 }}>
-                [MEASURED] EMPIRICAL OBSERVATION:
+                Empirical observation
               </div>
               <div style={{ fontSize: 9, color: "var(--text-primary)", lineHeight: 1.4 }}>
-                {selectedEval.measured_empirical_finding || "Empirical co-movement measured over time series."}
+                {selectedEval.measured_empirical_finding || "No empirical finding measured."}
               </div>
             </div>
             <div style={{ background: "var(--bg-card)", border: "1px solid rgba(245, 158, 11, 0.3)", padding: "8px 10px", borderRadius: 2 }}>
@@ -387,7 +398,7 @@ export default function ResearchDesk() {
                 [HYPOTHESIZED] ECONOMIC MECHANISM:
               </div>
               <div style={{ fontSize: 9, color: "var(--text-secondary)", lineHeight: 1.4 }}>
-                {selectedEval.hypothesized_economic_mechanism || "Structural market mechanism posited to explain the empirical transmission."}
+                {selectedEval.hypothesized_economic_mechanism || "No mechanism assessed."}
               </div>
             </div>
           </div>
@@ -420,11 +431,11 @@ export default function ResearchDesk() {
                 color: selectedEval.factual_verification_status === "VERIFIED" ? "var(--accent-green)" : "var(--accent-amber)",
                 border: selectedEval.factual_verification_status === "VERIFIED" ? "1px solid var(--accent-green)" : "1px solid var(--accent-amber)"
               }}>
-                {selectedEval.factual_verification_status || "PARTIALLY_VERIFIED"}
+                {selectedEval.factual_verification_status || "NOT_MEASURED"}
               </span>
             </div>
             <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--text-muted)" }}>
-              {selectedEval.factual_verification_details?.verification_tier || "PRIMARY_EXCHANGE_DATA"}
+              {selectedEval.factual_verification_details?.verification_tier || "Not assessed"}
             </div>
           </div>
 

@@ -1361,10 +1361,10 @@ class EventDiagnostics:
     india_relevant_count: int = 0
     duplicate_articles_filtered: int = 0
     conflict_count: int = 0
-    intensity_z_score: float = 0.0
-    intensity_status: str = "NORMAL"
-    provider_status: str = "OPERATIONAL"
-    freshness_state: str = "RECENT"
+    intensity_z_score: Optional[float] = None
+    intensity_status: str = "NOT_MEASURED"
+    provider_status: str = "NOT_VERIFIED"
+    freshness_state: str = "UNAVAILABLE"
     timestamp: str = ""
 
 
@@ -1731,12 +1731,12 @@ class ResearchEvaluationRecord:
     p_value_adjusted: Optional[float] = None
     confidence_interval: Optional[Dict[str, float]] = None
     multiple_testing_correction: MultipleTestingCorrection = MultipleTestingCorrection.BENJAMINI_HOCHBERG
-    robustness_result: RobustnessState = RobustnessState.ROBUST
+    robustness_result: RobustnessState = RobustnessState.INSUFFICIENT_DATA
     regime_results: Dict[str, Any] = field(default_factory=dict)
     risk_results: Dict[str, Any] = field(default_factory=dict)
     phase10_methodology_review: Optional[Dict[str, Any]] = None
-    research_verdict: ResearchVerdict = ResearchVerdict.SUPPORTED
-    evidence_state: str = "HISTORICALLY_SUPPORTED"
+    research_verdict: ResearchVerdict = ResearchVerdict.NOT_MEASURED
+    evidence_state: str = "NOT_MEASURED"
     
     # Methodological Rigor & Separation Fields
     measured_empirical_finding: Optional[str] = None
@@ -1745,13 +1745,23 @@ class ResearchEvaluationRecord:
     economic_significance_assessment: Optional[str] = None
     
     # External Factual Verification Fields
-    factual_verification_status: FactualVerificationStatus = FactualVerificationStatus.PARTIALLY_VERIFIED
+    factual_verification_status: FactualVerificationStatus = FactualVerificationStatus.NOT_MEASURED
     factual_verification_details: Dict[str, Any] = field(default_factory=dict)
 
     limitations: List[str] = field(default_factory=list)
     methodology_version: str = "11.0.0"
     provenance: Dict[str, Any] = field(default_factory=dict)
     timestamp: str = ""
+
+    def __post_init__(self):
+        if self.research_verdict in (ResearchVerdict.INSUFFICIENT_DATA, ResearchVerdict.NOT_MEASURED):
+            self.robustness_result = RobustnessState.INSUFFICIENT_DATA
+            self.regime_results = {}
+            self.evidence_state = self.research_verdict.value
+            self.factual_verification_status = FactualVerificationStatus.NOT_MEASURED
+            self.factual_verification_details = {}
+            self.measured_empirical_finding = None
+            self.economic_significance_assessment = None
 
 
 @dataclass

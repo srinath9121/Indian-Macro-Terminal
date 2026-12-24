@@ -1,39 +1,21 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef } from "react";
 
-/**
- * TerminalBootScreen — The "ultimate" cold-start loader.
- *
- * Shows a full-viewport dark boot sequence with:
- *   - Monospaced telemetry log lines ticking in
- *   - <sakuga-progress> bar riding the sync progress
- *   - Stage labels: HANDSHAKE → TELEMETRY → INDICES → READY
- *
- * Once all initial API calls resolve (or timeout after 12s),
- * the screen fades out and unmounts via onReady().
- */
-
+/** Interface transition only. Feed status is reported by the live layout. */
 const BOOT_STAGES = [
-  { key: "handshake", label: "ESTABLISHING SECURE CHANNEL", weight: 0.10 },
-  { key: "telemetry", label: "SYNCING NSE TELEMETRY STREAM", weight: 0.30 },
-  { key: "indices",   label: "LOADING MARKET INDICES & VIX", weight: 0.25 },
-  { key: "macro",     label: "HYDRATING MACRO INDICATORS",   weight: 0.20 },
-  { key: "geo",       label: "MAPPING GEOPOLITICAL CORRIDORS", weight: 0.10 },
-  { key: "ready",     label: "TERMINAL ONLINE",              weight: 0.05 },
+  { key: "prepare", label: "Preparing interface", weight: 0.10 },
+  { key: "display", label: "Loading navigation", weight: 0.30 },
+  { key: "charts", label: "Preparing charts", weight: 0.25 },
+  { key: "research", label: "Opening research tools", weight: 0.20 },
+  { key: "render", label: "Displaying workspace", weight: 0.10 },
+  { key: "ready", label: "Interface ready", weight: 0.05 },
 ];
 
 const LOG_LINES = [
-  "[SYS] India Macro Intelligence Terminal v4.0.0",
-  "[SEC] TLS 1.3 handshake · HKDF-SHA384 · X25519",
-  "[NET] Upstream: Render · Region: ap-south-1",
-  "[API] Endpoint health: /api/v1/health → 200 OK",
-  "[WSS] WebSocket telemetry channel opening...",
-  "[MKT] NSE session: {status} · Last sync: {time}",
-  "[IDX] NIFTY 50 · SENSEX · BANK NIFTY · VIX",
-  "[MCR] RBI policy rate · CPI · IIP · PMI · FX reserves",
-  "[GEO] 12 trade corridors · 8 chokepoints mapped",
-  "[FII] Institutional flow feed connected",
-  "[ANM] Anomaly engine z-score threshold: σ ≥ 2.0",
-  "[RDY] All subsystems nominal. Terminal ready.",
+  "India Macro Terminal",
+  "Economic releases and market research",
+  "Dated sources and saved observations",
+  "Data availability is shown on each page",
+  "Opening your workspace",
 ];
 
 export default function TerminalBootScreen({ onReady }) {
@@ -45,7 +27,7 @@ export default function TerminalBootScreen({ onReady }) {
   const progressRef = useRef(null);
   const timerRef = useRef(null);
 
-  // Simulate staged progress with realistic timing
+  // Animate interface progress; no API status is inferred.
   useEffect(() => {
     let cumulative = 0;
     let stage = 0;
@@ -110,7 +92,7 @@ export default function TerminalBootScreen({ onReady }) {
 
   const now = new Date();
   const timeStr = now.toLocaleTimeString("en-IN", { hour12: false, timeZone: "Asia/Kolkata" });
-  const dateStr = now.toLocaleDateString("en-IN", { year: "numeric", month: "2-digit", day: "2-digit" });
+  const dateStr = now.toLocaleDateString("en-IN", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Kolkata" });
   const currentStage = BOOT_STAGES[stageIdx];
 
   return (
@@ -163,23 +145,20 @@ export default function TerminalBootScreen({ onReady }) {
         }}
       >
         {LOG_LINES.slice(0, logIdx).map((line, i) => {
-          const processed = line
-            .replace("{status}", "CLOSED")
-            .replace("{time}", timeStr);
           const isLatest = i === logIdx - 1;
           return (
             <div
               key={i}
               style={{
-                fontSize: 10,
-                lineHeight: "18px",
-                color: isLatest ? "#14b8a6" : "#2a3a4c",
+                fontSize: 12,
+                lineHeight: "21px",
+                color: isLatest ? "#62c9b6" : "#81919e",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
               }}
             >
-              {processed}
+              {line}
             </div>
           );
         })}
@@ -188,7 +167,7 @@ export default function TerminalBootScreen({ onReady }) {
       {/* Sakuga progress bar */}
       <sakuga-progress
         ref={progressRef}
-        label="Syncing NSE and macro telemetry"
+        label="Opening Indian Macro interface"
         style={{ "--sk-progress-width": "320px" }}
       />
 
@@ -217,7 +196,7 @@ export default function TerminalBootScreen({ onReady }) {
           textAlign: "center",
         }}
       >
-        v4.0.0 · ENGINE: STATISTICAL Z-SCORE v2.4 · TELEMETRY STREAM v3.1
+        India Macro · Interface startup
       </div>
     </div>
   );

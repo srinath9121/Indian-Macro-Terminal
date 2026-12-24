@@ -3683,9 +3683,11 @@ async def get_events_diagnostics():
     diag = baseline_store.get_event_diagnostics()
     # Add provider live status
     circuit_active = gdelt_fetcher._circuit_open_until > time.time()
-    diag["provider_status"] = "DEGRADED_CIRCUIT_OPEN" if circuit_active else "OPERATIONAL"
+    diag["provider_status"] = "DEGRADED_CIRCUIT_OPEN" if circuit_active else "CIRCUIT_CLOSED"
     diag["freshness_state"] = gdelt_fetcher._last_freshness
-    diag["intensity_status"] = "ELEVATED" if diag.get("total_events", 0) > 30 else "NORMAL"
+    # Stored lifetime record count is not a measured news-intensity score.
+    diag["intensity_status"] = "NOT_MEASURED"
+    diag["intensity_z_score"] = None
     return diag
 
 
