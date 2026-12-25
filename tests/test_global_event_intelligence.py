@@ -303,9 +303,9 @@ def test_market_context_non_causal(test_engine):
     ]
     evt = test_engine.build_structured_event("evt_003", citations)
     mkt = evt.market_context
-    assert mkt is not None
-    assert "does not establish causal attribution" in mkt.causal_disclaimer.lower()
-    assert "temporal co-movement" in mkt.temporal_co_movement_note.lower()
+    assert mkt is None
+    assert "not measured" in evt.why_breakdown["market_co_movement_note"].lower()
+    assert "causal proof" in evt.why_breakdown["uncertainty_and_limitations"][0].lower()
 
     # Verify no BUY/SELL recommendations anywhere in event
     dumped = json.dumps(evt.why_breakdown)
@@ -325,8 +325,7 @@ def test_cross_phase_integrations(test_engine):
     ]
     evt = test_engine.build_structured_event("evt_004", citations)
     # Check Phase 6 anomaly context
-    assert evt.anomaly_context is not None
-    assert "Phase 6" in evt.anomaly_context.get("note", "")
+    assert evt.anomaly_context is None
 
     # Check Phase 7 scenario context
     assert evt.scenario_relevance is not None
@@ -440,3 +439,39 @@ def test_event_diagnostics():
     assert "events_per_category" in diag
     assert "events_per_source_quality" in diag
     assert isinstance(diag["total_events"], int)
+
+
+@pytest.mark.parametrize("version", ["8.0.0", METHODOLOGY_VERSION])
+def test_cached_event_routes_strip_unverified_context_without_mutating_store(monkeypatch, version):
+    import asyncio
+    from src.server import get_global_events, get_event_inspector, get_event_by_id, get_india_relevant_events
+
+    source = {"published_at": "20240501T180000Z", "title": "Source report"}
+    event = {
+        "event_id": "legacy", "title": "Oil supply report", "methodology_version": version,
+        "sources": [source], "india_relevance": {"level": "HIGH"},
+        "market_context": {"vix_level": 14.8, "brent_return_1d": 1.85,
+                           "temporal_co_movement_note": "Observed Brent +1.85%"},
+        "anomaly_context": {"asset": "GENERAL", "composite_score": 1.25, "severity": "WATCH"},
+        "why_breakdown": {"market_co_movement_note": "Observed Brent +1.85%",
+                          "classification_basis": "Supply report"},
+        "scenario_relevance": {"applicable_scenario_variable": "BRENT_CRUDE"},
+    }
+    monkeypatch.setattr(baseline_store, "list_structured_events", lambda **_: [event])
+    monkeypatch.setattr(baseline_store, "get_structured_event", lambda _: event)
+    outputs = [
+        asyncio.run(get_global_events())["events"][0],
+        asyncio.run(get_india_relevant_events())["events"][0],
+        asyncio.run(get_event_inspector("legacy")),
+        asyncio.run(get_event_by_id("legacy")),
+    ]
+    for result in [event_report_snapshot(event), *outputs]:
+        assert result["market_context"] is None
+        assert result["anomaly_context"] is None
+        assert "not measured" in result["why_breakdown"]["market_co_movement_note"].lower()
+        assert result["why_breakdown"]["classification_basis"] == "Supply report"
+        assert result["sources"][0]["title"] == "Source report"
+        assert result["scenario_relevance"]["applicable_scenario_variable"] == "BRENT_CRUDE"
+    assert event["market_context"]["vix_level"] == 14.8
+    assert event["anomaly_context"]["composite_score"] == 1.25
+    assert event["why_breakdown"]["market_co_movement_note"] == "Observed Brent +1.85%"

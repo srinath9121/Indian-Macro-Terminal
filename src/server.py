@@ -3619,7 +3619,7 @@ async def get_global_events(
         "count": len(cached_events),
         "methodology_version": EVENT_METHODOLOGY_VERSION,
         "freshness": "CACHED" if cached_events else "UNAVAILABLE",
-        "causal_disclaimer": "Observed market relationships represent temporal co-movement only; does not establish causal attribution.",
+        "causal_disclaimer": "Dated market context is not measured. Temporal co-movement alone does not establish causal attribution.",
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
 
@@ -3668,7 +3668,7 @@ async def get_india_relevant_events(limit: int = 25):
     all_events = baseline_store.list_structured_events(limit=100)
     relevant = [e for e in all_events if e.get("india_relevance", {}).get("level") in ["HIGH", "MEDIUM"]]
     return {
-        "events": relevant[:limit],
+        "events": [event_report_snapshot(event) for event in relevant[:limit]],
         "count": len(relevant[:limit]),
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
@@ -3699,6 +3699,8 @@ async def get_event_inspector(event_id: str):
     if not event:
         return JSONResponse(status_code=404, content={"error": f"Event {event_id} not found."})
 
+    event = event_report_snapshot(event)
+
     return {
         "event_id": event_id,
         "title": event.get("title"),
@@ -3728,7 +3730,7 @@ async def get_event_by_id(event_id: str):
     event = baseline_store.get_structured_event(event_id)
     if not event:
         return JSONResponse(status_code=404, content={"error": f"Event {event_id} not found."})
-    return event
+    return event_report_snapshot(event)
 
 
 

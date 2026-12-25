@@ -302,11 +302,6 @@ export default function Events() {
                             <div style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: 10.5, lineHeight: 1.3 }}>
                               {e.title}
                             </div>
-                            {e.market_context?.temporal_co_movement_note && (
-                              <div style={{ fontSize: 8.5, fontFamily: "var(--mono)", color: "var(--accent-teal)", marginTop: 2 }}>
-                                {e.market_context.temporal_co_movement_note}
-                              </div>
-                            )}
                           </td>
 
                           <td>
@@ -471,14 +466,10 @@ export default function Events() {
 
                 {/* CROSS-PHASE INTEGRATION LINKS */}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, fontSize: 8.5, fontFamily: "var(--mono)", marginBottom: 8 }}>
-                  {selectedEvent.anomaly_context && (
-                    <div style={{ border: "1px solid var(--border-default)", padding: 4, borderRadius: 2 }}>
-                      <div style={{ color: "var(--accent-teal)", fontWeight: 700 }}>PHASE 6 ANOMALY</div>
-                      <div style={{ color: "var(--text-secondary)", marginTop: 2 }}>
-                        {selectedEvent.anomaly_context.asset}: Composite {selectedEvent.anomaly_context.composite_score} ({selectedEvent.anomaly_context.severity})
-                      </div>
-                    </div>
-                  )}
+                  <div style={{ border: "1px solid var(--border-default)", padding: 4, borderRadius: 2, color: "var(--text-muted)" }}>
+                    <div>Market context: Not measured</div>
+                    <div>Anomaly context: Not measured</div>
+                  </div>
 
                   {selectedEvent.scenario_relevance && (
                     <div style={{ border: "1px solid var(--border-default)", padding: 4, borderRadius: 2 }}>

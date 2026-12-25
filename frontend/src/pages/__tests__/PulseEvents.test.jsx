@@ -86,3 +86,17 @@ it("does not turn zero stored reports into normal news intensity", async () => {
   expect(screen.queryByText("NORMAL")).not.toBeInTheDocument();
   expect(await screen.findByText(/No reports returned; current coverage is unknown/)).toBeInTheDocument();
 });
+
+
+it("withholds proxy market context and seeded anomaly scores from old event responses", async () => {
+  mockEvents([{
+    event_id: "seeded", title: "Seeded report", sources: [],
+    market_context: { temporal_co_movement_note: "Observed Brent +1.85%" },
+    anomaly_context: { asset: "GENERAL", composite_score: 1.25, severity: "WATCH" }
+  }]);
+  view(<Events />);
+  fireEvent.click(await screen.findByRole("button", { name: "Why it matters" }));
+  expect(screen.getByText("Anomaly context: Not measured")).toBeInTheDocument();
+  expect(screen.getByText("Market context: Not measured")).toBeInTheDocument();
+  expect(screen.queryByText(/Composite 1\.25|Observed Brent/)).not.toBeInTheDocument();
+});
