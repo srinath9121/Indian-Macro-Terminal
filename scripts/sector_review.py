@@ -1,10 +1,12 @@
 """Freeze one market-model observation per sector/session and score subsequent returns."""
+import csv
 import json
 import math
 import random
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from statistics import mean, stdev
+from urllib.request import urlopen
 from zoneinfo import ZoneInfo
 
 BENCHMARK = "^NSEI"
@@ -85,7 +87,7 @@ def comparison_spread(comparison, observations):
     return reversal_amount(leader) - reversal_amount(baseline)
 
 
-def update(book, prices, recorded_at):
+def update(book, prices, recorded_at, close_source=None):
     market = prices[BENCHMARK]
     dates = sorted(market)
     if len(dates) < WINDOW + 2:
@@ -110,6 +112,8 @@ def update(book, prices, recorded_at):
                                - pct(market[maturity], row["market_close"]), 3),
                 "recorded_at": recorded_at,
             }
+            if close_source and maturity == day:
+                row["outcome"]["close_source"] = close_source
         if any(r["symbol"] == symbol and r["session"] == day for r in book["observations"]):
             continue
         sample = dates[-(WINDOW + 2):]
@@ -130,6 +134,9 @@ def update(book, prices, recorded_at):
             observed=round(y[-1], 3), expected=round(expected, 3),
             residual=round(residual, 3), beta=round(beta, 4),
             standardized=round(residual / scale, 2) if scale > 1e-8 else None))
+        if close_source:
+            book["observations"][-1]["close_source"] = close_source
+            book["observations"][-1]["history_source"] = "Yahoo Finance"
     if not any(r["session"] == day for r in book["observations"]):
         raise ValueError("No sectors have aligned closes for latest benchmark session")
     if not already_recorded:
@@ -140,6 +147,60 @@ def update(book, prices, recorded_at):
 def missing_session_sectors(book, session):
     recorded = {row["symbol"] for row in book["observations"] if row["session"] == session}
     return [name for symbol, name in SECTORS.items() if symbol not in recorded]
+
+
+def official_sector_closes(report, target):
+    """Require every index from a single dated NSE closing report."""
+    names = {"NIFTY 50": BENCHMARK, **{f"NIFTY {name.upper()}": symbol
+                                        for symbol, name in SECTORS.items()}}
+    closes = {}
+    for raw in csv.DictReader(report.lstrip("\ufeff").splitlines()):
+        row = {k.strip(): v for k, v in raw.items() if k is not None}
+        name = row.get("Index Name", "").strip().upper()
+        if name not in names:
+            continue
+        symbol = names[name]
+        day = datetime.strptime(row["Index Date"].strip(), "%d-%m-%Y").date()
+        close, change = (float(row[field]) for field in ("Closing Index Value", "Points Change"))
+        previous = close - change
+        if (day != target or symbol in closes or not all(math.isfinite(v) for v in (close, change, previous))
+                or close <= 0 or previous <= 0):
+            raise ValueError(f"Invalid NSE closing row: {name}")
+        closes[symbol] = (close, previous)
+    if closes.keys() != set(names.values()):
+        raise ValueError("NSE report does not contain all eight research indices")
+    return closes
+
+
+def fetch_official_sector_closes(target):
+    from scripts.run_ledger import official_close_sources
+
+    # The archive is the same official feed used by the benchmark close job.
+    source = official_close_sources(target)[1]
+    with urlopen(source, timeout=20) as response:
+        report = response.read().decode("utf-8-sig")
+    return official_sector_closes(report, target), source
+
+
+def bridge_official_session(prices, target):
+    """Append today's official closes only when provider history joins cleanly."""
+    from scripts.run_ledger import IST, expected_session
+
+    previous_day = expected_session(datetime.combine(target, datetime.min.time(), tzinfo=IST))
+    if previous_day is None:
+        raise ValueError("No verified preceding exchange session")
+    previous = previous_day.isoformat()
+    closes, source = fetch_official_sector_closes(target)
+    # Check the previous close stated by the official report against Yahoo's
+    # unadjusted close. Allow only small rounding differences, never a missing day.
+    for symbol, (_, reference) in closes.items():
+        old = prices.get(symbol, {}).get(previous)
+        if old is None or not math.isclose(old, reference, rel_tol=0, abs_tol=0.05):
+            raise ValueError(f"Provider history does not match NSE previous close for {symbol} on {previous}")
+    updated = {symbol: dict(values) for symbol, values in prices.items()}
+    for symbol, (close, _) in closes.items():
+        updated[symbol][target.isoformat()] = close
+    return updated, source
 
 
 def main():
@@ -167,22 +228,28 @@ def main():
     book = json.loads(OUTPUT.read_text(encoding="utf-8"))
     latest = max(prices.get(BENCHMARK, {}), default=None)
     missing = missing_session_sectors(book, expected)
-    if latest != expected:
+    close_source = None
+    missing_closes = [name for symbol, name in SECTORS.items()
+                      if name in missing and expected not in prices.get(symbol, {})]
+    if latest != expected or missing_closes:
         if not missing and (latest is None or latest < expected):
             print(f"ALREADY_RECORDED: {expected} ({len(SECTORS)} sectors); "
                   f"latest provider session {latest or 'missing'}; no new publication")
             return
-        raise ValueError(f"Sector review not published: expected {expected}; "
-                         f"latest provider session {latest or 'missing'}; "
-                         f"missing sector observations: {', '.join(missing) or 'none'}")
-    missing_closes = [name for symbol, name in SECTORS.items()
-                      if name in missing and expected not in prices.get(symbol, {})]
-    if missing_closes:
-        raise ValueError(f"Sector review not published: expected {expected}; "
-                         f"missing sector closes: {', '.join(missing_closes)}")
+        detail = (f"latest provider session {latest or 'missing'}; "
+                  f"missing sector observations: {', '.join(missing) or 'none'}; "
+                  f"missing sector closes: {', '.join(missing_closes) or 'none'}")
+        if latest is not None and latest > expected:
+            raise ValueError(f"Sector review not published: expected {expected}; {detail}")
+        try:
+            prices, close_source = bridge_official_session(prices, target)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise ValueError(f"Sector review not published: expected {expected}; {detail}; "
+                             f"NSE fallback unavailable: {exc}") from exc
+        print(f"OFFICIAL_CLOSE_FALLBACK: {expected}; {close_source}")
     before = json.dumps(book, sort_keys=True, allow_nan=False)
     try:
-        update(book, prices, now.isoformat())
+        update(book, prices, now.isoformat(), close_source=close_source)
     except ValueError as exc:
         missing = missing_session_sectors(book, expected)
         raise ValueError(f"Sector review not published: expected {expected}; "
