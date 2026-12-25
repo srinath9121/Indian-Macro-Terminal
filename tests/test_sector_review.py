@@ -198,7 +198,54 @@ class SectorReviewTests(unittest.TestCase):
             self.assertEqual({row["symbol"] for row in rows}, set(sector_review.SECTORS))
             self.assertEqual(len(rows), 7)
 
-    def run_main(self, output, prices, stamp):
+    def test_official_fallback_recovers_all_sectors_with_source(self):
+        target = date(2026, 12, 24)
+        prices = self.prices_through("2026-12-23")
+        closes = {symbol: (values["2026-12-23"] + 1, values["2026-12-23"])
+                  for symbol, values in prices.items()}
+        source = "https://archives.nseindia.com/content/indices/ind_close_all_24122026.csv"
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "sector-review.json"
+            output.write_text('{"observations": []}', encoding="utf-8")
+            self.assertIn("OFFICIAL_CLOSE_FALLBACK", self.run_main(
+                output, prices, "2026-12-24T20:15:00+00:00", (closes, source)))
+            book = json.loads(output.read_text())
+            self.assertEqual(len(book["observations"]), 7)
+            self.assertEqual({r["session"] for r in book["observations"]}, {target.isoformat()})
+            self.assertEqual({r["close_source"] for r in book["observations"]}, {source})
+            self.assertEqual({r["history_source"] for r in book["observations"]}, {"Yahoo Finance"})
+            self.assertEqual(book.get("comparisons", []), [])  # no retrospective pair
+            self.assertEqual({r["market_close"] for r in book["observations"]}, {closes[BENCHMARK][0]})
+            self.assertNotIn(target.isoformat(), prices[BENCHMARK])
+            for row in book["observations"]:
+                self.assertEqual(row["close"], closes[row["symbol"]][0])
+
+    def test_official_fallback_rejects_mismatched_history(self):
+        prices = self.prices_through("2026-12-23")
+        closes = {symbol: (values["2026-12-23"] + 1, values["2026-12-23"])
+                  for symbol, values in prices.items()}
+        closes["^CNXIT"] = (500, 499)
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "sector-review.json"
+            output.write_text('{"observations": []}', encoding="utf-8")
+            before = output.read_bytes()
+            with self.assertRaisesRegex(ValueError, "Provider history does not match NSE previous close"):
+                self.run_main(output, prices, "2026-12-24T20:15:00+00:00", (closes, "test-source"))
+            self.assertEqual(output.read_bytes(), before)
+
+    def test_official_report_rejects_incomplete_mixed_date_or_invalid_rows(self):
+        target = date(2026, 12, 24)
+        header = "Index Name,Index Date,Closing Index Value,Points Change\n"
+        rows = [f"{name},24-12-2026,101,1" for name in
+                ["Nifty 50", *[f"Nifty {name}" for name in sector_review.SECTORS.values()]]]
+        self.assertEqual(len(sector_review.official_sector_closes(header + "\n".join(rows), target)), 8)
+        bad_reports = [rows[:-1], rows + [rows[0]], [rows[0].replace("24-12-2026", "23-12-2026"), *rows[1:]],
+                       [rows[0].replace(",101,1", ",NaN,1"), *rows[1:]]]
+        for bad in bad_reports:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                sector_review.official_sector_closes(header + "\n".join(bad), target)
+
+    def run_main(self, output, prices, stamp, official=None):
         class Series(dict):
             def dropna(self):
                 return self
@@ -210,6 +257,8 @@ class SectorReviewTests(unittest.TestCase):
         log = io.StringIO()
         with patch.dict(sys.modules, {"yfinance": provider}), \
                 patch.object(sector_review, "OUTPUT", output), \
+                patch.object(sector_review, "fetch_official_sector_closes", \
+                             return_value=official, side_effect=None if official else OSError("test: unavailable")), \
                 patch.object(sector_review, "datetime", wraps=datetime) as clock, \
                 redirect_stdout(log):
             clock.now.return_value = datetime.fromisoformat(stamp)
