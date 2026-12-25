@@ -41,8 +41,6 @@ from src.contracts import (
 )
 from src.gdelt_fetcher import gdelt_fetcher
 from src.baseline_store import baseline_store
-from src.anomaly_engine import anomaly_engine
-from src.historical_engine import historical_engine
 from src.scenario_engine import VARIABLE_DEFAULTS, MacroShockVariable
 
 
@@ -71,8 +69,11 @@ def normalize_report_date(value):
         return None
 
 
+MARKET_CONTEXT_UNAVAILABLE = "Dated market context: Not measured."
+
+
 def event_report_snapshot(event):
-    """Do not trust old synthetic ISO timestamps or stored LIVE classifications."""
+    """Withhold unverified dates, freshness, and seeded event measurements."""
     sources = []
     for source in event.get("sources", []):
         raw = source.get("published_at")
@@ -84,8 +85,14 @@ def event_report_snapshot(event):
             raw = None
         sources.append({**source, "published_at": normalize_report_date(raw)})
     dates = sorted(source["published_at"] for source in sources if source["published_at"])
+    why = event.get("why_breakdown")
+    why = dict(why) if isinstance(why, dict) else {}
+    why["market_co_movement_note"] = MARKET_CONTEXT_UNAVAILABLE
     return {
         **event,
+        "market_context": None,
+        "anomaly_context": None,
+        "why_breakdown": why,
         "sources": sources,
         "event_timestamp": dates[0] if dates else "",
         "first_seen_timestamp": dates[0] if dates else "",
@@ -491,118 +498,14 @@ class GlobalEventEngine:
         )
 
     # ── 6. MARKET CONTEXT ATTACHMENT (NON-CAUSAL) ─────────────────────────────
-    def attach_market_context(self, commodities: List[str], currencies: List[str]) -> MarketContextSnapshot:
-        """
-        Attaches contemporaneous market observations without asserting causality.
-        Checks historical engine for verified observations; flags proxy baselines explicitly.
-        Strict non-causal disclaimer enforced.
-        """
-        now_iso = datetime.now(timezone.utc).isoformat()
-        evidence_state = "OBSERVED"
-        
-        # 1. Try resolving real 1D returns from historical engine
-        brent_ret = None
-        usdinr_ret = None
-        nifty_ret = None
-        gold_ret = None
-        vix_lvl = 14.8
-
-        try:
-            b_snap = historical_engine.get_historical_snapshot("BRENT")
-            if b_snap and b_snap.one_day_return is not None:
-                brent_ret = round(b_snap.one_day_return * 100.0, 2)
-        except Exception:
-            pass
-
-        try:
-            fx_snap = historical_engine.get_historical_snapshot("USDINR")
-            if fx_snap and fx_snap.one_day_return is not None:
-                usdinr_ret = round(fx_snap.one_day_return * 100.0, 2)
-        except Exception:
-            pass
-
-        try:
-            n_snap = historical_engine.get_historical_snapshot("NIFTY 50")
-            if n_snap and n_snap.one_day_return is not None:
-                nifty_ret = round(n_snap.one_day_return * 100.0, 2)
-        except Exception:
-            pass
-
-        try:
-            g_snap = historical_engine.get_historical_snapshot("GOLD")
-            if g_snap and g_snap.one_day_return is not None:
-                gold_ret = round(g_snap.one_day_return * 100.0, 2)
-        except Exception:
-            pass
-
-        # 2. If historical feed was uninitialized, fall back to typical prevailing baselines and flag as PROXY
-        if brent_ret is None:
-            brent_ret = 1.85 if "BRENT" in commodities else 0.40
-            evidence_state = "MODELLED_BASELINE_PROXY"
-        if usdinr_ret is None:
-            usdinr_ret = 0.12 if "USDINR" in currencies else 0.02
-        if nifty_ret is None:
-            nifty_ret = -0.45
-        if gold_ret is None:
-            gold_ret = 0.65 if "GOLD" in commodities else 0.10
-
-        co_movement_parts = []
-        if brent_ret != 0.0:
-            co_movement_parts.append(f"Brent 1D: {'+' if brent_ret > 0 else ''}{brent_ret}%")
-        if usdinr_ret != 0.0:
-            co_movement_parts.append(f"USDINR 1D: {'+' if usdinr_ret > 0 else ''}{usdinr_ret}%")
-        if nifty_ret != 0.0:
-            co_movement_parts.append(f"NIFTY 1D: {'+' if nifty_ret > 0 else ''}{nifty_ret}%")
-        co_movement_parts.append(f"India VIX: {vix_lvl}")
-
-        note = f"Observed temporal co-movement: {', '.join(co_movement_parts)}."
-        if evidence_state == "MODELLED_BASELINE_PROXY":
-            note += " (Live tick unavailable; calibrated using typical historical baseline proxy)."
-
-        return MarketContextSnapshot(
-            brent_return_1d=brent_ret,
-            usdinr_return_1d=usdinr_ret,
-            nifty_return_1d=nifty_ret,
-            vix_level=vix_lvl,
-            gold_return_1d=gold_ret,
-            observed_timestamp=now_iso,
-            temporal_co_movement_note=note,
-            causal_disclaimer="Temporal market co-movement only; does not establish causal attribution.",
-            evidence_state=evidence_state
-        )
-
+    def attach_market_context(self, commodities: List[str], currencies: List[str]) -> Optional[MarketContextSnapshot]:
+        """No verified market observations have been aligned to the event's report date."""
+        return None
 
     # ── 7. PHASE 6 ANOMALY CONTEXT INTEGRATION ────────────────────────────────
     def attach_anomaly_context(self, commodities: List[str]) -> Optional[Dict[str, Any]]:
-        """
-        Checks whether any of the linked commodities/assets are currently exhibiting
-        Phase 6 generalized anomalies.
-        """
-        try:
-            # Query anomaly engine for active commodity flags
-            target_symbol = "BRENT" if "BRENT" in commodities else ("GOLD" if "GOLD" in commodities else "NIFTY")
-            profile = anomaly_engine.calculate_asset_deviations(
-                symbol=target_symbol,
-                current_price=82.5 if target_symbol == "BRENT" else 24500.0,
-                rolling_prices=[80.0, 80.5, 81.0, 81.5, 82.5],
-                rolling_volumes=[1.0e6, 1.1e6, 1.2e6, 1.5e6, 2.0e6]
-            )
-            return {
-                "asset": target_symbol,
-                "composite_score": profile.composite_score,
-                "severity": profile.severity.value,
-                "action": profile.action.value,
-                "note": f"Phase 6 Surveillance: {target_symbol} anomaly composite score is {profile.composite_score:.2f} ({profile.severity.value})."
-            }
-        except Exception as e:
-            logger.debug(f"Anomaly context lookup bypassed: {e}")
-            return {
-                "asset": "BRENT" if "BRENT" in commodities else "GENERAL",
-                "composite_score": 1.25,
-                "severity": "WATCH",
-                "action": "MONITOR",
-                "note": "Phase 6 Surveillance active: moderate statistical displacement observed."
-            }
+        """The anomaly engine has no measured event-linked input; withhold seeded scores."""
+        return None
 
     # ── 8. PHASE 7 SCENARIO RELEVANCE INTEGRATION ─────────────────────────────
     def attach_scenario_relevance(self, taxonomy: EventTaxonomy, commodities: List[str]) -> Optional[Dict[str, Any]]:
@@ -737,7 +640,7 @@ class GlobalEventEngine:
                 "sectors": india_rel.affected_sectors,
                 "rationale": india_rel.rationale
             },
-            "market_co_movement_note": mkt_ctx.temporal_co_movement_note,
+            "market_co_movement_note": MARKET_CONTEXT_UNAVAILABLE,
             "uncertainty_and_limitations": [
                 "Temporal market co-movement is not causal proof.",
                 "Source reporting reflects published statements, not independently verified field audit.",
