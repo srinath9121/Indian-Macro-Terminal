@@ -16,6 +16,8 @@ SECTORS = {"^CNXIT": "IT", "^CNXAUTO": "Auto", "^CNXFMCG": "FMCG",
 OUTPUT = Path(__file__).resolve().parents[1] / "frontend/public/data/sector-review.json"
 WINDOW = 60
 HORIZON = 5
+# Enable only after written permission for public distribution is verified.
+ALLOW_NSE_ARCHIVE_FALLBACK = False
 
 
 # NSE Capital Market circulars: CMTR/71775 (2026), CMTR/78111 (2027).
@@ -241,6 +243,9 @@ def main():
                   f"missing sector closes: {', '.join(missing_closes) or 'none'}")
         if latest is not None and latest > expected:
             raise ValueError(f"Sector review not published: expected {expected}; {detail}")
+        if not ALLOW_NSE_ARCHIVE_FALLBACK:
+            raise ValueError(f"Sector review not published: expected {expected}; {detail}; "
+                             "NSE archive fallback disabled pending redistribution permission")
         try:
             prices, close_source = bridge_official_session(prices, target)
         except (OSError, ValueError, KeyError, TypeError) as exc:
