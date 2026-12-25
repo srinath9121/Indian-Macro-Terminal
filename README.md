@@ -223,6 +223,14 @@ Provider availability, update frequency, and coverage vary by dataset. A live AP
 
 Many outputs are screening measures, historical associations, or heuristic summaries. They should not be read as proof of causality or as investment instructions. The repository's [`FINAL_RESEARCH_DEBT_REGISTER.md`](FINAL_RESEARCH_DEBT_REGISTER.md) documents known analytical limitations, and [`NEXT_WORK_DISCOVERY_SYSTEM.md`](NEXT_WORK_DISCOVERY_SYSTEM.md) describes the evidence required before changing those methods.
 
+### V1 data-source and storage limits
+
+- **Markets:** NSE benchmark snapshots contain the reported closing session, not a live trading quote. Yahoo Finance daily bars can lag. Sector Review requires the expected trading session and all seven sectors; a missing or mismatched close must leave the previous journal intact, not masquerade as a fresh result. The NSE archive fallback for sector observations is disabled pending verified redistribution permission.
+- **Commodities:** Global futures are context, not Indian exchange prices. Domestic MCX and IBJA cards are reference links unless a verified, permitted Indian quote is available; the expiry calendar describes contracts, not forecast prices.
+- **Economic and research evidence:** RBI/MoSPI releases change on their own publication schedules, not daily. GDELT discovers articles; discovery is not corroboration. Historical replays, seeded records and model-derived signals are dated research evidence, not real-time observations or predictions.
+- **Data reuse:** Free download or API access does not establish permission for public redistribution. See the [NSE Indices disclaimer](https://www.niftyindices.com/disclaimer) and [MCX data policy](https://www.mcxindia.com/technology/datafeed). Written redistribution authorization for the new sector archive fallback and domestic MCX prices has not been verified; existing third-party feeds also require a reuse-rights review.
+- **Persistence:** Git-tracked snapshots remain available from the deployed revision. The [Render free service](https://render.com/docs/free) has an ephemeral filesystem, so runtime SQLite records and disk caches are not guaranteed to survive a restart or redeploy; in-memory caches rebuild. The separate GitHub Actions page-health history records five page groups, not all sixteen, with a rolling 30-day window; it is not proof of durable application storage.
+
 ## Research and model changes
 
 Before changing research or model behavior, follow the evaluation process in [`NEXT_WORK_DISCOVERY_SYSTEM.md`](NEXT_WORK_DISCOVERY_SYSTEM.md).
