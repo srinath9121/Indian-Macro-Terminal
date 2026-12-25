@@ -198,6 +198,22 @@ class SectorReviewTests(unittest.TestCase):
             self.assertEqual({row["symbol"] for row in rows}, set(sector_review.SECTORS))
             self.assertEqual(len(rows), 7)
 
+    def test_archive_fallback_is_disabled_by_default(self):
+        prices = self.prices_through("2026-12-23")
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "sector-review.json"
+            output.write_text('{"observations": []}', encoding="utf-8")
+            before = output.read_bytes()
+            closes = {symbol: (values["2026-12-23"] + 1, values["2026-12-23"])
+                      for symbol, values in prices.items()}
+            with patch.object(sector_review, "bridge_official_session",
+                              wraps=sector_review.bridge_official_session) as bridge:
+                with self.assertRaisesRegex(ValueError, "archive fallback disabled pending redistribution permission"):
+                    self.run_main(output, prices, "2026-12-25T14:45:00+00:00", (closes, "test-source"))
+                bridge.assert_not_called()
+            self.assertEqual(output.read_bytes(), before)
+
+    @patch.object(sector_review, "ALLOW_NSE_ARCHIVE_FALLBACK", True)
     def test_official_fallback_recovers_all_sectors_with_source(self):
         target = date(2026, 12, 24)
         prices = self.prices_through("2026-12-23")
@@ -220,6 +236,7 @@ class SectorReviewTests(unittest.TestCase):
             for row in book["observations"]:
                 self.assertEqual(row["close"], closes[row["symbol"]][0])
 
+    @patch.object(sector_review, "ALLOW_NSE_ARCHIVE_FALLBACK", True)
     def test_official_fallback_rejects_mismatched_history(self):
         prices = self.prices_through("2026-12-23")
         closes = {symbol: (values["2026-12-23"] + 1, values["2026-12-23"])
