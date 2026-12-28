@@ -3,35 +3,35 @@
     {
       "name": "NIFTY 50",
       "symbol": "^NSEI",
-      "session": "2026-12-24",
-      "value": 25280.4,
-      "change": -245.6,
-      "pChange": -0.96
+      "session": "2026-12-28",
+      "value": 25390.65,
+      "change": 110.25,
+      "pChange": 0.44
     },
     {
       "name": "NIFTY BANK",
       "symbol": "^NSEBANK",
-      "session": "2026-12-24",
-      "value": 62977.1,
-      "change": -13.4,
-      "pChange": -0.02
+      "session": "2026-12-28",
+      "value": 63391.75,
+      "change": 414.65,
+      "pChange": 0.66
     },
     {
       "name": "INDIA VIX",
       "symbol": "^INDIAVIX",
-      "session": "2026-12-24",
-      "value": 12.66,
-      "change": -0.42,
-      "pChange": -3.19
+      "session": "2026-12-28",
+      "value": 12.95,
+      "change": 0.29,
+      "pChange": 2.29
     }
   ],
   "freshness": "EOD_SNAPSHOT",
   "verification": "official_close",
-  "source": "https://archives.nseindia.com/content/indices/ind_close_all_24122026.csv",
-  "fetched_at": "2026-12-24T19:57:44.052614+00:00",
-  "timestamp": "2026-12-24T19:57:44.052614+00:00",
+  "source": "https://archives.nseindia.com/content/indices/ind_close_all_28122026.csv",
+  "fetched_at": "2026-12-28T21:12:14.303950+00:00",
+  "timestamp": "2026-12-28T21:12:14.303950+00:00",
   "publication": {
-    "run_id": "51657065838",
+    "run_id": "52386493941",
     "run_attempt": "1"
   }
 }
