@@ -36,6 +36,13 @@ Home preserves a dated replay of the **7 February 2025 RBI decision**. The brief
 
 ### Architecture
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="architecture-dark.svg">
+  <img src="architecture-light.svg" alt="Architecture of the Indian Macro Terminal: NSE and Yahoo market pipelines, economy releases, saved JSON snapshots, Python FastAPI and React research pages, and historical replay.">
+</picture>
+
+[Editable diagram source](architecture.json) · Rendered with [Archify](https://github.com/tt-a1i/archify).
+
 The terminal has two data paths: published files for dated closes and economic releases, and Python APIs for provider snapshots and analysis. The frontend does not treat the two as interchangeable.
 
 ```mermaid
@@ -78,6 +85,12 @@ The economy archive's verification rules and known gaps are documented in [Flags
 - **Macro and transmission** — macro indicators, RBI-related views, exposure analysis, commodities, and transmission paths.
 - **Risk and events** — geopolitical events, anomalies, alerts, and the risk radar.
 - **Research** — evidence, investigation, backtesting, and Adani intelligence views.
+
+| Route group | Pages |
+| --- | --- |
+| Overview | Home, Markets, Events, Market Pulse |
+| Macro and risk | Transmission, Exposure, Commodities, Economy, Global Risk, Anomalies, Adani Intel |
+| Research | AI Investigator, Evidence, Alerts, Risk Radar, Backtest |
 
 The browser routes are declared in [`frontend/src/App.jsx`](frontend/src/App.jsx). The API routes are declared in [`src/server.py`](src/server.py).
 

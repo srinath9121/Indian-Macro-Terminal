@@ -1,0 +1,300 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Indian Macro Terminal | data and research architecture",
+    "locale": "en",
+    "output": "architecture.html",
+    "quality_profile": "standard"
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "components": [
+    {
+      "id": "nse",
+      "type": "external",
+      "icon": "globe",
+      "label": "NSE closing reports",
+      "sublabel": "Official session CSV",
+      "row": 0,
+      "col": 0,
+      "detail": "scripts/sync_eod_data.py; archive fallback disabled by default pending permission."
+    },
+    {
+      "id": "sync",
+      "type": "backend",
+      "icon": "sync",
+      "label": "EOD Market Sync",
+      "sublabel": "Date and close validation",
+      "row": 0,
+      "col": 1,
+      "detail": ".github/workflows/eod_market_sync.yml; scripts/sync_eod_data.py"
+    },
+    {
+      "id": "close",
+      "type": "database",
+      "icon": "doc",
+      "label": "Saved benchmark closes",
+      "sublabel": "indices.json",
+      "row": 0,
+      "col": 2,
+      "detail": "frontend/public/data/indices.json; Run Ledger checks saved publication, not official price retrieval."
+    },
+    {
+      "id": "market",
+      "type": "frontend",
+      "icon": "chart",
+      "label": "Home + Markets",
+      "sublabel": "Dated closes / sector research",
+      "row": 0,
+      "col": 3,
+      "detail": "frontend/src/pages/Home.jsx and Markets.jsx"
+    },
+    {
+      "id": "yahoo",
+      "type": "external",
+      "icon": "globe",
+      "label": "Yahoo Finance",
+      "sublabel": "Daily sector bars",
+      "row": 1,
+      "col": 0,
+      "detail": "scripts/sector_review.py"
+    },
+    {
+      "id": "sector",
+      "type": "backend",
+      "icon": "filter",
+      "label": "Sector Review",
+      "sublabel": "All seven sectors required",
+      "row": 1,
+      "col": 1,
+      "detail": ".github/workflows/sector-review.yml; scripts/sector_review.py"
+    },
+    {
+      "id": "sectorfile",
+      "type": "database",
+      "icon": "doc",
+      "label": "Sector ledger",
+      "sublabel": "sector-review.json",
+      "row": 1,
+      "col": 2,
+      "detail": "frontend/public/data/sector-review.json; stale/incomplete runs do not publish."
+    },
+    {
+      "id": "releases",
+      "type": "external",
+      "icon": "globe",
+      "label": "RBI / MoSPI / PIB",
+      "sublabel": "Official economic releases",
+      "row": 2,
+      "col": 0,
+      "detail": "scripts/macro_refresh.py and cpi_refresh.py"
+    },
+    {
+      "id": "macro",
+      "type": "backend",
+      "icon": "filter",
+      "label": "Release intake / review",
+      "sublabel": "Dated source evidence",
+      "row": 2,
+      "col": 1,
+      "detail": ".github/workflows/cpi-refresh.yml; policy-growth-refresh.yml; scripts/macro_refresh.py"
+    },
+    {
+      "id": "archive",
+      "type": "database",
+      "icon": "doc",
+      "label": "Economy archive",
+      "sublabel": "economy-releases.json",
+      "row": 2,
+      "col": 2,
+      "detail": "frontend/public/data/economy-releases.json"
+    },
+    {
+      "id": "economy",
+      "type": "frontend",
+      "icon": "chart",
+      "label": "Economy + Home",
+      "sublabel": "Release vintages",
+      "row": 2,
+      "col": 3,
+      "detail": "frontend/src/pages/Macro.jsx; Home.jsx"
+    },
+    {
+      "id": "providers",
+      "type": "external",
+      "icon": "globe",
+      "label": "Runtime providers",
+      "sublabel": "Yahoo / NSE / GDELT",
+      "row": 3,
+      "col": 0,
+      "detail": "src/provider_adapters.py; market_quotes.py; gdelt_fetcher.py"
+    },
+    {
+      "id": "engine",
+      "type": "backend",
+      "icon": "server",
+      "label": "Python analysis engines",
+      "sublabel": "Validation / provenance",
+      "row": 3,
+      "col": 1,
+      "detail": "src/server.py, src/page_health.py, src/anomaly_engine.py, src/investigator_engine.py"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "icon": "server",
+      "label": "FastAPI on Render",
+      "sublabel": "HTTP / WebSocket",
+      "row": 3,
+      "col": 2,
+      "detail": "render.yaml; src/server.py; frontend Vite build served with FastAPI."
+    },
+    {
+      "id": "desks",
+      "type": "frontend",
+      "icon": "frontend",
+      "label": "React research desks",
+      "sublabel": "Quotes / risk / evidence",
+      "row": 3,
+      "col": 3,
+      "detail": "frontend/src/App.jsx: 16 named routes including historical and saved-file views."
+    },
+    {
+      "id": "baselines",
+      "type": "database",
+      "icon": "database",
+      "label": "Runtime SQLite / cache",
+      "sublabel": "Ephemeral on Render free",
+      "row": 4,
+      "col": 1,
+      "detail": "src/baseline_store.py; runtime cache in server.py. Free plan has no persistent disk."
+    },
+    {
+      "id": "history",
+      "type": "external",
+      "icon": "doc",
+      "label": "Bundled historical study",
+      "sublabel": "Source-linked replay",
+      "row": 4,
+      "col": 2,
+      "detail": "frontend/src/pages/GeoMap.jsx; dated Global Risk replay."
+    },
+    {
+      "id": "risk",
+      "type": "frontend",
+      "icon": "chart",
+      "label": "Global Risk replay",
+      "sublabel": "Historical, not live",
+      "row": 4,
+      "col": 3,
+      "detail": "Historical source evidence and period, not current quote feed."
+    }
+  ],
+  "connections": [
+    {
+      "id": "get",
+      "from": "nse",
+      "to": "sync",
+      "label": "Official close"
+    },
+    {
+      "id": "pub",
+      "from": "sync",
+      "to": "close",
+      "label": "Verified save"
+    },
+    {
+      "id": "market",
+      "from": "close",
+      "to": "market",
+      "label": "Saved JSON"
+    },
+    {
+      "id": "bars",
+      "from": "yahoo",
+      "to": "sector",
+      "label": "Daily bars"
+    },
+    {
+      "id": "pair",
+      "from": "sector",
+      "to": "sectorfile",
+      "label": "Frozen pairs"
+    },
+    {
+      "id": "view",
+      "from": "sectorfile",
+      "to": "market",
+      "label": "Sector ledger"
+    },
+    {
+      "id": "intake",
+      "from": "releases",
+      "to": "macro",
+      "label": "Review releases"
+    },
+    {
+      "id": "archive",
+      "from": "macro",
+      "to": "archive",
+      "label": "Publish vintage"
+    },
+    {
+      "id": "macroview",
+      "from": "archive",
+      "to": "economy",
+      "label": "Saved JSON"
+    },
+    {
+      "id": "fetch",
+      "from": "providers",
+      "to": "engine",
+      "label": "Provider data"
+    },
+    {
+      "id": "serve",
+      "from": "engine",
+      "to": "api",
+      "label": "Guarded results"
+    },
+    {
+      "id": "render",
+      "from": "api",
+      "to": "desks",
+      "label": "API responses"
+    },
+    {
+      "id": "store",
+      "from": "engine",
+      "to": "baselines",
+      "label": "Local state"
+    },
+    {
+      "id": "historical",
+      "from": "history",
+      "to": "risk",
+      "label": "Dated evidence"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Publication and freshness",
+      "items": [
+        "Run Ledger checks saved sessions; it does not fetch or publish.",
+        "Page health compares expected versus observed trading dates."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Data boundaries",
+      "items": [
+        "Saved releases and runtime APIs can have different dates.",
+        "Domestic MCX / IBJA / PPAC are references, not connected feeds.",
+        "Render free runtime storage is ephemeral."
+      ]
+    }
+  ]
+}
