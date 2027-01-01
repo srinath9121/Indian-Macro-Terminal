@@ -125,6 +125,12 @@ export default function Events() {
                 <span>Stored events: <strong style={{ color: "var(--text-primary)" }}>{diagnostics.total_events ?? "Unavailable"}</strong></span>
                 <span>India relevant: <strong style={{ color: "var(--text-primary)" }}>{diagnostics.india_relevant_count ?? "Unavailable"}</strong></span>
                 <span>News intensity: <strong>Not measured</strong></span>
+                {(diagnostics.freshness_state === "ERROR" || diagnostics.provider_status === "DEGRADED_CIRCUIT_OPEN") && (
+                  <span role="status" style={{ color: "var(--accent-amber)" }}>
+                    <strong>News source temporarily unavailable; coverage is unknown.</strong>
+                    {diagnostics.provider_message && <span> {diagnostics.provider_message}</span>}
+                  </span>
+                )}
               </div>
             )}
             <button data-terminal-control="secondary" type="button"

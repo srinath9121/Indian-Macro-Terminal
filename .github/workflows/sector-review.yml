@@ -53,6 +53,7 @@ jobs:
           tests/test_page_health.py
           tests/test_run_ledger.py
           tests/test_eod_close_guard.py
+          tests/test_gdelt_fetcher.py
   record:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: verify
