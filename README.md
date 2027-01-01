@@ -1,123 +1,110 @@
-# India Macro Terminal
+# Indian Macro Terminal
 
-An India-focused market research terminal for checking what moved, how it compared with the broader market, and which sources support the answer. Start with a dated RBI decision, then explore sector moves, commodities, and possible transmission paths.
+**Monitor India's economy today. Preserve what was known at the time.**
 
-**[Open the terminal](https://india-macro-terminal.onrender.com/)** · **[Run it locally](#run-locally)**
+An India-focused economic intelligence and market research terminal. It brings official economic releases, dated market closes, sector analysis and source-linked historical research into one interface. The economic archive retains original releases alongside revisions so that later information does not overwrite earlier evidence.
 
-[![Indian Macro Terminal home with India Pulse, sourced economic releases and dated benchmark closes](docs/home-dashboard.jpg)](https://india-macro-terminal.onrender.com/)
+[Open the terminal](https://india-macro-terminal.onrender.com/) · [Page data health](https://india-macro-terminal.onrender.com/api/health/pages) · [Run locally](#run-locally)
 
-*Home view, captured from the deployed terminal on 22 December 2026. Release and benchmark dates remain visible; displayed values are a snapshot.*
+**Release status:** v1 release candidate; final production certification is pending. This is a research application, not a live trading feed or investment advisory service.
 
-## Where to start
+[![Macro Lab with official inflation readings, Time Machine cutoff and export controls](docs/macro-lab-2027-01-01.jpg)](https://india-macro-terminal.onrender.com/macro)
 
-| Start here | What you can explore |
+*Macro Lab, captured from production on 1 January 2027. Observation and release dates remain visible.*
+
+## Start here
+
+| Desk | What you can do |
 | --- | --- |
-| [Home](https://india-macro-terminal.onrender.com/) | Start with India Pulse: sourced inflation, growth and RBI rates, with a short brief and the next release. The RBI replay and dated market snapshots are below it. |
-| [Economy](https://india-macro-terminal.onrender.com/macro) | Compare official series, see earlier release vintages, and download the series data or chart. |
-| [Markets](https://india-macro-terminal.onrender.com/markets) | Explore benchmarks and market tables. Check each table’s data label before interpreting it. |
-| [Transmission](https://india-macro-terminal.onrender.com/transmission) | Follow a possible path from an economic event to market exposure. Use the audit trail to see what supports it. |
+| [Home](https://india-macro-terminal.onrender.com/) | See the latest saved national economic releases, their dates, recent changes, compact trends, benchmark closes and unusual sector moves. |
+| [Markets](https://india-macro-terminal.onrender.com/markets) | Compare all seven tracked sectors with the same-session Nifty 50 close and inspect dated observations. |
+| [Economy / Macro Lab](https://india-macro-terminal.onrender.com/macro) | Explore inflation, food inflation, GDP and RBI policy; choose a historical cutoff, compare revisions and export the series. |
+| [Commodities](https://india-macro-terminal.onrender.com/commodities) | Separate global benchmarks from domestic reference sources and review the MCX expiry calendar. |
+| [Evidence](https://india-macro-terminal.onrender.com/evidence) | Search indexed research references and inspect their source provenance and limitations. |
 
-The terminal is a dated research tool, not an exchange live feed. Pages that require an unconnected corporate filing, verified anomaly, or historical data source report unavailable instead of filling gaps with samples. The terminal does not place trades. A displayed value may be delayed or come from a saved snapshot. Check the source and timestamp before using it; a suggested transmission path is not evidence of causation.
+The journal distinguishes what was published, when it was collected, and what was available at a selected historical date. For example, August 2026 retail inflation was first reported as **4.82%** on [14 September](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2310058&lang=1&reg=48) and revised to **4.83%** on [12 October](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2322244&lang=1&reg=3). Both editions are retained.
 
-## Verify a market move
-
-Home preserves a dated replay of the **7 February 2025 RBI decision**. The brief links the official RBI statement and the NSE closing files for Bank Nifty and Nifty 50. It compares returns on the decision day and over the following five trading sessions. Open **View prices and calculation** to reproduce the figures. The brief is historical, and differences in closing returns cannot isolate the effect of the decision.
-
-**Sector Research** asks a separate question: does the sector with the largest gap from its modelled return reverse more over five sessions than a randomly selected eligible sector from the same day? Each pair is recorded in advance. A pending pair contributes no result, and older observations without a frozen comparator are excluded from the paired score. The gap is a model residual, not proof of mispricing.
-
-- [RBI brief component](frontend/src/components/RbiDayBrief.jsx) and [public sector ledger](frontend/public/data/sector-review.json)
-- [Sector recorder](scripts/sector_review.py) and [ledger audit](scripts/audit_sector_history.py)
-
-## How the system works
-
-- **Saved releases and closes.** Home and Economy read the [reviewed economy archive](frontend/public/data/economy-releases.json). Home and Markets read the [saved benchmark closes](frontend/public/data/indices.json) and the [sector ledger](frontend/public/data/sector-review.json). These views use the saved files directly, not just when a live API fails.
-- **Server data.** FastAPI in [`src/server.py`](src/server.py) serves HTTP endpoints and a WebSocket. Some screens use those feeds instead of the saved files. A current server quote does not prove that the saved close on Home or Markets has been updated.
-- **Historical research.** The RBI decision and global risk replays are dated examples. Use their original sources and periods when comparing results.
-
-### Architecture
+## Architecture
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="architecture-dark.svg">
-  <img src="architecture-light.svg" alt="Architecture of the Indian Macro Terminal: NSE and Yahoo market pipelines, economy releases, saved JSON snapshots, Python FastAPI and React research pages, and historical replay.">
+  <img src="architecture-light.svg" alt="Indian Macro Terminal architecture: source pipelines, Git-backed release archives and market snapshots, FastAPI, SQLite, and React research pages.">
 </picture>
 
-[Editable diagram source](architecture.json) · Rendered with [Archify](https://github.com/tt-a1i/archify).
+[Editable architecture source](architecture.json) · Rendered with [Archify](https://github.com/tt-a1i/archify).
 
-The terminal has two data paths: published files for dated closes and economic releases, and Python APIs for provider snapshots and analysis. The frontend does not treat the two as interchangeable.
-
-```mermaid
-flowchart LR
-    NSE["NSE Indices / NSE archive: official closing CSV"] --> Sync["Python Market Sync / GitHub Actions"]
-    Sync --> Guard["Validate all three closes"] --> Close["Saved indices.json"]
-    Sync -.-> Ledger["Run Ledger: checks publication"]
-    Close -.-> Ledger
-    Close --> MarketPages["React: Home and Markets"]
-
-    Yahoo["Yahoo Finance: daily sector bars"] --> Sector["Python Sector Review / GitHub Actions"]
-    Sector --> SectorFile["Saved sector-review.json"] --> MarketPages
-
-    Releases["RBI decisions and MoSPI / PIB releases"] --> Review["Intake and review"]
-    Review --> Archive["Saved economy-releases.json"] --> MacroPages["React: Home and Economy"]
-
-    Providers["Yahoo Finance, NSE snapshots, GDELT"] --> Python["Python fetchers and analysis"]
-    Evidence["Stored baselines and bundled evidence"] --> Python
-    Python --> API["FastAPI: HTTP and WebSocket"]
-    API --> Desks["React: quotes, commodities and research desks"]
-
-    History["Bundled historical study with source links"] --> Replay["React: Global Risk replay"]
-```
-
-GitHub holds the published JSON files; Render serves the React build and FastAPI from the same deployment. Runtime provider results and saved files can have different dates. The [page health endpoint](https://india-macro-terminal.onrender.com/api/health/pages) reports the observed and expected market sessions separately. **Run Ledger checks what was saved; it does not fetch the NSE report or publish to the site.**
-
-On Commodities, **IBJA, MCX and PPAC are reference links**, not connected domestic price feeds. The Global Risk replay is a sourced historical example, not a live feed.
-
-### Trace a Nifty 50 close
-
-1. Open the [saved benchmark file](frontend/public/data/indices.json) and find the `^NSEI` row. `session` is the trading date, `value` is the index close, and `source` links to the report used.
-2. Check whether the [end-of-day workflow](.github/workflows/eod_market_sync.yml) actually wrote a new snapshot. [Run Ledger](docs/run-ledger.md) checks the saved Nifty row against the expected session. The sync accepts only the same dated official report from NSE Indices or the official NSE archive; if neither can supply valid data, it keeps the last verified close. The ledger does not independently fetch the official price.
-3. Check the [published page health](https://india-macro-terminal.onrender.com/api/health/pages). If the observed session is earlier than the expected session, the site is still serving the last saved close. An HTTP 200 or a green job alone is not proof that today's data reached Home.
-
-The economy archive's verification rules and known gaps are documented in [Flagship foundation](docs/flagship-foundation.md).
-
-## What is in the application
-
-- **Overview and markets** — market overview, indices, movers, and market pulse.
-- **Macro and transmission** — macro indicators, RBI-related views, exposure analysis, commodities, and transmission paths.
-- **Risk and events** — geopolitical events, anomalies, alerts, and the risk radar.
-- **Research** — evidence, investigation, backtesting, and Adani intelligence views.
-
-| Route group | Pages |
+| Layer | Implementation |
 | --- | --- |
-| Overview | Home, Markets, Events, Market Pulse |
-| Macro and risk | Transmission, Exposure, Commodities, Economy, Global Risk, Anomalies, Adani Intel |
-| Research | AI Investigator, Evidence, Alerts, Risk Radar, Backtest |
+| Frontend | React, Vite, Zustand, Recharts |
+| API | Python, FastAPI, HTTP and WebSocket |
+| Durable published data | Reviewed JSON files in Git: economic releases, benchmark closes and sector research |
+| Runtime storage | SQLite, FTS5 and in-memory caches on Render |
+| Research methods | Deterministic checks, residuals, historical replay and lexical/TF-IDF retrieval |
+| Automation | GitHub Actions, release intake, sector review, market publication, health and ledger checks |
 
-The browser routes are declared in [`frontend/src/App.jsx`](frontend/src/App.jsx). The API routes are declared in [`src/server.py`](src/server.py).
+There are two distinct data paths:
+
+1. **Published research data:** official reports or provider observations → acquisition and validation → dated JSON → reviewed Git history → Render build → Home and Markets / Economy. New CPI, GDP and RBI releases are staged as candidates for review, not automatically approved.
+2. **Runtime analysis:** provider adapters → Python transforms and SQLite indexes → FastAPI HTTP/WebSocket → research desks. Runtime observations may have different dates from the published datasets. Missing inputs must remain unavailable.
+
+## Reliability and reproducibility
+
+The production contract is **a successful job is not a successful data update**. Each source has its own freshness and completeness rules.
+
+| Workflow | What it verifies |
+| --- | --- |
+| [EOD Market Data Sync](.github/workflows/eod_market_sync.yml) | Validate the dated official NSE closing report and all three benchmark rows before publishing. |
+| [Run Ledger](.github/workflows/run-ledger.yml) | Check publication metadata and expected session; it does not fetch the exchange report independently. |
+| [Sector Review](.github/workflows/sector-review.yml) | Require the expected trading session and seven distinct tracked sector symbols. Preserve the prior ledger if inputs are incomplete. |
+| [Sector History Audit](.github/workflows/sector-history-audit.yml) | Independently inspect the saved history, latest expected session and completeness. |
+| [CPI Intake](.github/workflows/cpi-refresh.yml) · [RBI/GDP Intake](.github/workflows/policy-growth-refresh.yml) | Check the publisher, period, values and next release date; retain append-only revision candidates for review. |
+| [Page Data Health](.github/workflows/page-data-health.yml) | Inspect the published data contract and record failures, including stale snapshots. Covers five page groups, not all 16 routes. |
+
+### Dated verification checkpoint — 1 January 2027
+
+- [Market Sync #48](https://github.com/srinath9121/Indian-Macro-Terminal/actions/runs/53173274842), [Sector Review #69](https://github.com/srinath9121/Indian-Macro-Terminal/actions/runs/53173318267) and [Run Ledger #40](https://github.com/srinath9121/Indian-Macro-Terminal/actions/runs/53173380881) passed. The first two runs were manually triggered.
+- The deployed Home and Markets pages showed the 1 January trading session for all three benchmarks and seven unique sectors. A successful publication is not independent certification of exchange figures or redistribution rights.
+- All 16 route shells rendered. The production economic archive retained nine releases and 21 observations after redeployment.
+- [PR #64](https://github.com/srinath9121/Indian-Macro-Terminal/pull/64) improved official-release intake and the national overview. [PR #65](https://github.com/srinath9121/Indian-Macro-Terminal/pull/65) hardened GDELT cooldowns, error reporting and local snapshot replacement. Its CI passed, along with 105 local frontend tests and the production build.
+
+Autonomous scheduled publication after these changes, the next new official release, current news coverage, runtime persistence and source reuse permissions are still release gates.
+
+### Research examples
+
+- **RBI policy replay:** The 7 February 2025 rate decision is a historical case study linking the policy statement and NSE closing reports. Decision-day and five-session returns are descriptive, not causal estimates.
+- **Sector research:** Compare a frozen largest-residual sector selection with a randomly selected eligible same-session sector. Pending outcomes and historic observations without a frozen comparator are excluded. Missing sessions are not filled retrospectively.
+- **Evidence retrieval:** SQLite FTS5 and TF-IDF help find relevant indexed references. A search match is not independently verified evidence, and unmeasured outcomes are not predictions.
+
+## All 16 pages
+
+| Core | Analysis | Intelligence and research |
+| --- | --- | --- |
+| Home | Transmission | AI Investigator |
+| Markets | Exposure | Evidence |
+| Events | Commodities | Alerts |
+| Market Pulse | Economy | Risk Radar |
+| | Global Risk | Backtest |
+| | Anomalies | |
+| | Adani Intel | |
+
+Some desks are incomplete or historical-only. They remain accessible with the available evidence clearly labelled; the presence of a page does not prove live data coverage.
 
 ## Repository map
 
 | Path | Purpose |
 | --- | --- |
-| `src/` | FastAPI application and backend engines |
-| `frontend/` | React application, Vite configuration, and static assets |
-| `frontend/public/data/` | Saved releases, benchmark closes, and sector observations |
-| `data/` | Backend data files |
-| `tests/` | Python backend tests |
-| [`scripts/sync_eod_data.py`](scripts/sync_eod_data.py) | End-of-day dataset synchronization script |
-| [`.github/workflows/eod_market_sync.yml`](.github/workflows/eod_market_sync.yml) | Scheduled EOD synchronization workflow |
-| [Run Ledger](docs/run-ledger.md) | Read-only check of the Nifty 50 snapshot session |
-| [`Dockerfile`](Dockerfile), [`render.yaml`](render.yaml) | Container and Render deployment configuration |
+| [`frontend/src/App.jsx`](frontend/src/App.jsx) | 16 browser routes |
+| [`src/server.py`](src/server.py) | FastAPI and runtime provider integrations |
+| [`frontend/public/data/`](frontend/public/data/) | Versioned economy archive, market and sector snapshots |
+| [`scripts/`](scripts/) | Data ingestion, validation and audits |
+| [`tests/`](tests/) | Python regression and data-integrity tests |
+| [`frontend/src/`](frontend/src/) | React pages, UI components, state and tests |
+| [`.github/workflows/`](.github/workflows/) | Automated jobs and CI |
+| [`render.yaml`](render.yaml) · [`Dockerfile`](Dockerfile) | Deployment |
 
 ## Run locally
 
-### Requirements
-
-- Python 3.11
-- Node.js 20 and npm
-
-### Start the API
-
-Clone the repo, then run the API commands from its root:
+Requires Python 3.11 and Node.js 22 with npm.
 
 ```bash
 git clone https://github.com/srinath9121/Indian-Macro-Terminal.git
@@ -125,23 +112,14 @@ cd Indian-Macro-Terminal
 python -m venv .venv
 ```
 
-Activate the environment for your operating system:
-
-- **Windows PowerShell:** `.\.venv\Scripts\Activate.ps1`
-- **macOS or Linux:** `source .venv/bin/activate`
-
-Then install the dependencies and start the API:
+Activate `.\.venv\Scripts\Activate.ps1` in Windows PowerShell or `source .venv/bin/activate` on macOS/Linux.
 
 ```bash
 python -m pip install -r requirements.txt
 python -m uvicorn src.server:app --host 127.0.0.1 --port 8001
 ```
 
-The API health endpoint is [http://127.0.0.1:8001/health](http://127.0.0.1:8001/health). FastAPI's interactive API documentation is at [http://127.0.0.1:8001/docs](http://127.0.0.1:8001/docs).
-
-### Start the frontend
-
-In a second terminal, from the repository root:
+In a second terminal:
 
 ```bash
 cd frontend
@@ -149,101 +127,43 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite, usually [http://localhost:5173](http://localhost:5173). The Vite development server proxies `/api` and `/ws` requests to the API on port 8001.
+Open the Vite URL (usually http://localhost:5173). The development server proxies `/api` and `/ws` to port 8001. API docs: http://127.0.0.1:8001/docs.
 
-## Configuration
+For a separately hosted frontend, set `VITE_API_BASE_URL` and, if needed, `VITE_WS_BASE_URL` at build time. Configure the API origin allowlist through `ALLOWED_ORIGINS`. A `VITE_` variable is included in the public browser bundle; never put a private credential there.
 
-For local development, no frontend URL variables are needed: the frontend uses its own origin, and Vite proxies requests to the API.
+### Tests and build
 
-For a separately hosted frontend and API, set these variables when building the frontend:
-
-| Variable | Purpose |
-| --- | --- |
-| `VITE_API_BASE_URL` | Base URL for HTTP API requests. Leave empty to use the current origin. |
-| `VITE_WS_BASE_URL` | Optional WebSocket base URL. If omitted, the app derives it from `VITE_API_BASE_URL` or the current origin. |
-| `VITE_TERMINAL_API_KEY` | Optional key sent by the frontend when the backend requires API authentication. |
-
-The backend reads `TERMINAL_API_KEY` and `ALLOWED_ORIGINS`; `ALLOW_ALL_ORIGINS` can disable the origin allowlist. Values prefixed with `VITE_` are included in the browser build and are visible to users. Do not put a private credential in a `VITE_` variable. If a protected API needs a secret, keep it behind a server-side proxy or another server-side authentication layer.
-
-## Build and checks
-
-Build the frontend:
-
-```bash
-cd frontend
-npm ci
-npm run build
-```
-
-Run the frontend tests:
-
-```bash
-cd frontend
-npm test
-```
-
-Run the Python tests from the repository root. Install `pytest` in the active environment if it is not already available:
+From the repository root:
 
 ```bash
 python -m pip install pytest
 python -m pytest
-```
-
-### Reproducibility limits
-
-Historical calculation tests use explicitly synthetic fixtures in isolated temporary SQLite databases. They verify the calculations and API contracts, not actual market observations. The populated production database is not included in a fresh clone; missing historical data is reported as unavailable, never replaced by invented prices or returns.
-
-For the dated market-close publication checks, no external price request or populated database is required:
-
-```bash
-python -m unittest discover -s tests -p test_eod_close_guard.py
-python -m unittest discover -s tests -p test_run_ledger.py
 python -m scripts.run_ledger --validate-structure
-```
-
-Run the sector checks from the repository root:
-
-```bash
-node frontend/checks/sector-followup.mjs
-python -m unittest discover -s tests -p test_sector_review.py
 python -m scripts.audit_sector_history
+node frontend/checks/economy-releases.mjs
 ```
 
-The audit reads the ledger’s Git history. Use a full clone to verify earlier revisions.
-
-## Deployment
-
-### Render
-
-The [`render.yaml`](render.yaml) Blueprint builds the frontend and installs the Python dependencies in one service. It starts the FastAPI application with Uvicorn and checks `/health`.
-
-### Docker / Hugging Face Spaces
-
-The root [`Dockerfile`](Dockerfile) builds the frontend, copies its output into the backend image, and starts the combined application on port 7860. For Hugging Face Spaces, use the Docker SDK.
+Use a full Git clone for historical ledger audits. Tests with synthetic inputs verify behavior, not actual market prices or predictive performance.
 
 ```bash
-docker build -t india-macro-terminal .
-docker run --rm -p 7860:7860 india-macro-terminal
+cd frontend
+npm ci
+npm test
+npm run build
 ```
 
-### Vercel frontend
+### Deployment
 
-The [`frontend/vercel.json`](frontend/vercel.json) file provides SPA route rewrites for a frontend-only Vercel deployment. When using this option, deploy the API separately, set the frontend API/WebSocket URLs at build time, and configure the backend's allowed origins for the deployed frontend.
+[Render](render.yaml) serves the React build and FastAPI application together. The root [Dockerfile](Dockerfile) exposes the combined service on port 7860; a frontend-only [Vercel configuration](frontend/vercel.json) requires a separately hosted API.
 
-## Data and interpretation
+## Data and interpretation limits
 
-Provider availability, update frequency, and coverage vary by dataset. A live API response, a periodically refreshed value, and a static snapshot are different kinds of evidence. The interface and backend include freshness, source, and methodology metadata where available; use those details to understand what a metric can and cannot support.
+- **Market data:** Closing snapshots are not live exchange quotes. Free research access does not establish public redistribution permission. See the [NSE data-sharing policy](https://nsearchives.nseindia.com/web/sites/default/files/inline-files/Data%20list%20under%20NSE%20Data%20Sharing%20Policy%20for%20Research%20and%20Analysis_20250728.pdf) and [yfinance's data-use notice](https://ranaroussi.github.io/yfinance/index.html).
+- **Commodities:** MCX, IBJA and PPAC remain domestic reference links where no permitted feed is confirmed. Global futures are not Indian contract prices.
+- **News and analysis:** GDELT discovery is not corroboration. Respect provider rate limits; report missing/partial evidence. Heuristic scores and historical associations are not validated predictions.
+- **Persistence:** The approved Git archive is durable across deploys. [Render Free](https://render.com/docs/free) does not preserve runtime SQLite or cache files across restarts. The separate health-history artifacts are expiring operational records, not a durable application database.
+- **Economic releases:** New figures follow official publication calendars. The archive preserves provisional and later final figures separately. A failed intake cannot advance the published archive.
 
-Many outputs are screening measures, historical associations, or heuristic summaries. They should not be read as proof of causality or as investment instructions. The repository's [`FINAL_RESEARCH_DEBT_REGISTER.md`](FINAL_RESEARCH_DEBT_REGISTER.md) documents known analytical limitations, and [`NEXT_WORK_DISCOVERY_SYSTEM.md`](NEXT_WORK_DISCOVERY_SYSTEM.md) describes the evidence required before changing those methods.
+See [data contracts and pilot checks](docs/data-contracts.md), [release intake](docs/cpi-refresh.md), [Run Ledger methodology](docs/run-ledger.md), [research limitations](FINAL_RESEARCH_DEBT_REGISTER.md), and [research change criteria](NEXT_WORK_DISCOVERY_SYSTEM.md).
 
-### V1 data-source and storage limits
-
-- **Markets:** NSE benchmark snapshots contain the reported closing session, not a live trading quote. Yahoo Finance daily bars can lag. Sector Review requires the expected trading session and all seven sectors; a missing or mismatched close must leave the previous journal intact, not masquerade as a fresh result. The NSE archive fallback for sector observations is disabled pending verified redistribution permission.
-- **Commodities:** Global futures are context, not Indian exchange prices. Domestic MCX and IBJA cards are reference links unless a verified, permitted Indian quote is available; the expiry calendar describes contracts, not forecast prices.
-- **Economic and research evidence:** RBI/MoSPI releases change on their own publication schedules, not daily. GDELT discovers articles; discovery is not corroboration. Historical replays, seeded records and model-derived signals are dated research evidence, not real-time observations or predictions.
-- **Data reuse:** Free download or API access does not establish permission for public redistribution. See the [NSE Indices disclaimer](https://www.niftyindices.com/disclaimer) and [MCX data policy](https://www.mcxindia.com/technology/datafeed). Written redistribution authorization for the new sector archive fallback and domestic MCX prices has not been verified; existing third-party feeds also require a reuse-rights review.
-- **Persistence:** Git-tracked snapshots remain available from the deployed revision. The [Render free service](https://render.com/docs/free) has an ephemeral filesystem, so runtime SQLite records and disk caches are not guaranteed to survive a restart or redeploy; in-memory caches rebuild. The separate GitHub Actions page-health history records five page groups, not all sixteen, with a rolling 30-day window; it is not proof of durable application storage.
-
-## Research and model changes
-
-Before changing research or model behavior, follow the evaluation process in [`NEXT_WORK_DISCOVERY_SYSTEM.md`](NEXT_WORK_DISCOVERY_SYSTEM.md).
+Research use only. No trading execution or personalized investment advice.
