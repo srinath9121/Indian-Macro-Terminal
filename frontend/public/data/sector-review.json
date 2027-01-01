@@ -1128,7 +1128,12 @@
       "expected": 0.277,
       "residual": 1.069,
       "beta": 0.7378,
-      "standardized": 0.67
+      "standardized": 0.67,
+      "outcome": {
+        "session": "2026-12-28",
+        "excess": -1.198,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXAUTO",
@@ -1141,7 +1146,12 @@
       "expected": 0.197,
       "residual": -0.337,
       "beta": 1.05,
-      "standardized": -0.35
+      "standardized": -0.35,
+      "outcome": {
+        "session": "2026-12-28",
+        "excess": -0.143,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXFMCG",
@@ -1154,7 +1164,12 @@
       "expected": 0.216,
       "residual": 0.236,
       "beta": 0.8397,
-      "standardized": 0.25
+      "standardized": 0.25,
+      "outcome": {
+        "session": "2026-12-28",
+        "excess": -1.517,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXMETAL",
@@ -1167,7 +1182,12 @@
       "expected": -0.102,
       "residual": 0.511,
       "beta": 0.8274,
-      "standardized": 0.44
+      "standardized": 0.44,
+      "outcome": {
+        "session": "2026-12-28",
+        "excess": -0.859,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXPHARMA",
@@ -1180,7 +1200,12 @@
       "expected": 0.321,
       "residual": 1.16,
       "beta": 0.5224,
-      "standardized": 1.25
+      "standardized": 1.25,
+      "outcome": {
+        "session": "2026-12-28",
+        "excess": 0.798,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXREALTY",
@@ -1193,7 +1218,12 @@
       "expected": 0.301,
       "residual": -2.133,
       "beta": 0.9258,
-      "standardized": -1.58
+      "standardized": -1.58,
+      "outcome": {
+        "session": "2026-12-28",
+        "excess": 0.706,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXENERGY",
@@ -1206,7 +1236,12 @@
       "expected": 0.003,
       "residual": 0.312,
       "beta": 0.5503,
-      "standardized": 0.35
+      "standardized": 0.35,
+      "outcome": {
+        "session": "2026-12-28",
+        "excess": 0.34,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXIT",
@@ -1219,7 +1254,12 @@
       "expected": -0.373,
       "residual": 0.523,
       "beta": 0.7405,
-      "standardized": 0.33
+      "standardized": 0.33,
+      "outcome": {
+        "session": "2026-12-29",
+        "excess": -1.897,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXAUTO",
@@ -1232,7 +1272,12 @@
       "expected": -0.763,
       "residual": 0.22,
       "beta": 1.0497,
-      "standardized": 0.23
+      "standardized": 0.23,
+      "outcome": {
+        "session": "2026-12-29",
+        "excess": 0.112,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXFMCG",
@@ -1245,7 +1290,12 @@
       "expected": -0.557,
       "residual": -0.558,
       "beta": 0.8385,
-      "standardized": -0.6
+      "standardized": -0.6,
+      "outcome": {
+        "session": "2026-12-29",
+        "excess": -0.958,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXMETAL",
@@ -1258,7 +1308,12 @@
       "expected": -0.84,
       "residual": -0.774,
       "beta": 0.8295,
-      "standardized": -0.67
+      "standardized": -0.67,
+      "outcome": {
+        "session": "2026-12-29",
+        "excess": -0.068,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXPHARMA",
@@ -1271,7 +1326,12 @@
       "expected": -0.15,
       "residual": -1.321,
       "beta": 0.5226,
-      "standardized": -1.42
+      "standardized": -1.42,
+      "outcome": {
+        "session": "2026-12-29",
+        "excess": 2.64,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXREALTY",
@@ -1284,7 +1344,12 @@
       "expected": -0.588,
       "residual": 0.518,
       "beta": 0.9202,
-      "standardized": 0.38
+      "standardized": 0.38,
+      "outcome": {
+        "session": "2026-12-29",
+        "excess": -0.268,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXENERGY",
@@ -1297,7 +1362,12 @@
       "expected": -0.495,
       "residual": -0.208,
       "beta": 0.5507,
-      "standardized": -0.24
+      "standardized": -0.24,
+      "outcome": {
+        "session": "2026-12-29",
+        "excess": 0.444,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXIT",
@@ -1310,7 +1380,12 @@
       "expected": 0.328,
       "residual": -1.607,
       "beta": 0.7334,
-      "standardized": -1.02
+      "standardized": -1.02,
+      "outcome": {
+        "session": "2026-12-31",
+        "excess": 0.055,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXAUTO",
@@ -1323,7 +1398,12 @@
       "expected": 0.168,
       "residual": 0.798,
       "beta": 1.0497,
-      "standardized": 0.82
+      "standardized": 0.82,
+      "outcome": {
+        "session": "2026-12-31",
+        "excess": -0.046,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXFMCG",
@@ -1336,7 +1416,12 @@
       "expected": 0.16,
       "residual": 0.459,
       "beta": 0.8404,
-      "standardized": 0.49
+      "standardized": 0.49,
+      "outcome": {
+        "session": "2026-12-31",
+        "excess": -2.0,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXMETAL",
@@ -1349,7 +1434,12 @@
       "expected": -0.165,
       "residual": 0.299,
       "beta": 0.8292,
-      "standardized": 0.27
+      "standardized": 0.27,
+      "outcome": {
+        "session": "2026-12-31",
+        "excess": -0.335,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXPHARMA",
@@ -1362,7 +1452,12 @@
       "expected": 0.302,
       "residual": 0.3,
       "beta": 0.5272,
-      "standardized": 0.32
+      "standardized": 0.32,
+      "outcome": {
+        "session": "2026-12-31",
+        "excess": -0.291,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXREALTY",
@@ -1375,7 +1470,12 @@
       "expected": 0.201,
       "residual": 0.821,
       "beta": 0.9213,
-      "standardized": 0.6
+      "standardized": 0.6,
+      "outcome": {
+        "session": "2026-12-31",
+        "excess": 0.916,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXENERGY",
@@ -1388,7 +1488,12 @@
       "expected": -0.015,
       "residual": 0.227,
       "beta": 0.5558,
-      "standardized": 0.26
+      "standardized": 0.26,
+      "outcome": {
+        "session": "2026-12-31",
+        "excess": 0.451,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXIT",
@@ -1401,7 +1506,12 @@
       "expected": -0.61,
       "residual": -1.772,
       "beta": 0.7512,
-      "standardized": -1.11
+      "standardized": -1.11,
+      "outcome": {
+        "session": "2027-01-01",
+        "excess": 0.987,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXAUTO",
@@ -1414,7 +1524,12 @@
       "expected": -1.092,
       "residual": -0.535,
       "beta": 1.0579,
-      "standardized": -0.55
+      "standardized": -0.55,
+      "outcome": {
+        "session": "2027-01-01",
+        "excess": 1.28,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXFMCG",
@@ -1427,7 +1542,12 @@
       "expected": -0.86,
       "residual": -1.229,
       "beta": 0.8518,
-      "standardized": -1.32
+      "standardized": -1.32,
+      "outcome": {
+        "session": "2027-01-01",
+        "excess": -0.354,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXMETAL",
@@ -1440,7 +1560,12 @@
       "expected": -1.144,
       "residual": 0.948,
       "beta": 0.8218,
-      "standardized": 0.85
+      "standardized": 0.85,
+      "outcome": {
+        "session": "2027-01-01",
+        "excess": -1.761,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXPHARMA",
@@ -1453,7 +1578,12 @@
       "expected": -0.339,
       "residual": -0.21,
       "beta": 0.5351,
-      "standardized": -0.22
+      "standardized": -0.22,
+      "outcome": {
+        "session": "2027-01-01",
+        "excess": -0.819,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXREALTY",
@@ -1466,7 +1596,12 @@
       "expected": -0.915,
       "residual": -1.028,
       "beta": 0.936,
-      "standardized": -0.75
+      "standardized": -0.75,
+      "outcome": {
+        "session": "2027-01-01",
+        "excess": 1.084,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
     },
     {
       "symbol": "^CNXENERGY",
@@ -1479,7 +1614,103 @@
       "expected": -0.679,
       "residual": 0.26,
       "beta": 0.5561,
-      "standardized": 0.29
+      "standardized": 0.29,
+      "outcome": {
+        "session": "2027-01-01",
+        "excess": -0.472,
+        "recorded_at": "2027-01-01T17:29:06.336034+00:00"
+      }
+    },
+    {
+      "symbol": "^CNXIT",
+      "name": "IT",
+      "session": "2027-01-01",
+      "recorded_at": "2027-01-01T17:29:06.336034+00:00",
+      "close": 31888.05078125,
+      "market_close": 25275.5,
+      "observed": -0.651,
+      "expected": -0.07,
+      "residual": -0.581,
+      "beta": 0.8609,
+      "standardized": -0.37
+    },
+    {
+      "symbol": "^CNXAUTO",
+      "name": "Auto",
+      "session": "2027-01-01",
+      "recorded_at": "2027-01-01T17:29:06.336034+00:00",
+      "close": 28273.25,
+      "market_close": 25275.5,
+      "observed": 0.51,
+      "expected": -0.171,
+      "residual": 0.681,
+      "beta": 1.0241,
+      "standardized": 0.75
+    },
+    {
+      "symbol": "^CNXFMCG",
+      "name": "FMCG",
+      "session": "2027-01-01",
+      "recorded_at": "2027-01-01T17:29:06.336034+00:00",
+      "close": 47397.25,
+      "market_close": 25275.5,
+      "observed": 0.403,
+      "expected": -0.166,
+      "residual": 0.569,
+      "beta": 0.8724,
+      "standardized": 0.6
+    },
+    {
+      "symbol": "^CNXMETAL",
+      "name": "Metal",
+      "session": "2027-01-01",
+      "recorded_at": "2027-01-01T17:29:06.336034+00:00",
+      "close": 11207.75,
+      "market_close": 25275.5,
+      "observed": -0.801,
+      "expected": -0.434,
+      "residual": -0.367,
+      "beta": 0.8167,
+      "standardized": -0.33
+    },
+    {
+      "symbol": "^CNXPHARMA",
+      "name": "Pharma",
+      "session": "2027-01-01",
+      "recorded_at": "2027-01-01T17:29:06.336034+00:00",
+      "close": 31212.900390625,
+      "market_close": 25275.5,
+      "observed": -0.248,
+      "expected": 0.129,
+      "residual": -0.377,
+      "beta": 0.4833,
+      "standardized": -0.4
+    },
+    {
+      "symbol": "^CNXREALTY",
+      "name": "Realty",
+      "session": "2027-01-01",
+      "recorded_at": "2027-01-01T17:29:06.336034+00:00",
+      "close": 925.5,
+      "market_close": 25275.5,
+      "observed": -0.968,
+      "expected": -0.121,
+      "residual": -0.847,
+      "beta": 0.939,
+      "standardized": -0.63
+    },
+    {
+      "symbol": "^CNXENERGY",
+      "name": "Energy",
+      "session": "2027-01-01",
+      "recorded_at": "2027-01-01T17:29:06.336034+00:00",
+      "close": 35879.94921875,
+      "market_close": 25275.5,
+      "observed": -0.515,
+      "expected": -0.197,
+      "residual": -0.318,
+      "beta": 0.5463,
+      "standardized": -0.36
     }
   ],
   "comparisons": [
@@ -1488,6 +1719,12 @@
       "recorded_at": "2026-12-15T11:41:37.888057+00:00",
       "leader": "^CNXPHARMA",
       "baseline": "^CNXFMCG"
+    },
+    {
+      "session": "2027-01-01",
+      "recorded_at": "2027-01-01T17:29:06.336034+00:00",
+      "leader": "^CNXREALTY",
+      "baseline": "^CNXENERGY"
     }
   ]
 }
