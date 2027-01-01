@@ -3,7 +3,7 @@ GDELT 2.0 Data Pipeline — Geopolitical Tension Index for India
 Hardened with Phase 1 resilience:
   - 429/5xx/timeout detection with Retry-After honoring
   - Circuit-breaker backoff to prevent hammering upstream
-  - Persistent restart-safe JSON snapshot storage (data/gdelt_snapshot.json)
+  - Atomic local JSON snapshot storage (disposable on ephemeral hosts)
   - Explicit freshness labeling (LIVE / RECENT / STALE / ERROR)
   - Preservation of original event timestamps (never represents stale as live)
 """
@@ -13,6 +13,8 @@ import asyncio
 import os
 import json
 import time
+import tempfile
+from time import monotonic
 from datetime import datetime, timezone
 import pytz
 import httpx
@@ -66,14 +68,42 @@ class GDELTFetcher:
         self.snapshot_path = snapshot_path
         self._circuit_open_until = 0
         self._consecutive_failures = 0
-        self._last_freshness = "RECENT"
-        self._last_status_message = "Operational"
+        self._last_freshness = "UNAVAILABLE"
+        self._last_status_message = "No successful fetch or saved snapshot."
+        self._request_lock = asyncio.Lock()
+        self._next_request_at = 0.0
         self._load_snapshot_metadata()
 
     def _get_client(self):
         if self._client is None or self._client.is_closed:
             self._client = httpx.AsyncClient(timeout=10.0)
         return self._client
+
+    async def _request(self, url, params):
+        # DOC and GEO share one provider quota. Serialize concurrent callers and
+        # space request starts by at least the provider's stated five seconds.
+        async with self._request_lock:
+            if time.time() < self._circuit_open_until:
+                return None
+            wait = self._next_request_at - monotonic()
+            if wait > 0:
+                await asyncio.sleep(wait)
+            if time.time() < self._circuit_open_until:
+                return None
+            self._next_request_at = monotonic() + 5.0
+            response = await self._get_client().get(url, params=params)
+            if response.status_code == 429:
+                retry_after = response.headers.get("Retry-After", "")
+                cooloff = max(60, int(retry_after)) if retry_after.isdigit() else 60
+                self._open_circuit(cooloff, f"Rate limited (HTTP 429). Circuit open for {cooloff}s.")
+                self._consecutive_failures += 1
+            return response
+
+    def _open_circuit(self, seconds, message):
+        self._circuit_open_until = max(self._circuit_open_until, time.time() + seconds)
+        self._last_freshness = "ERROR"
+        self._last_status_message = message
+        logger.warning("GDELT: %s", message)
 
     def _load_snapshot_metadata(self):
         if not os.path.exists(self.snapshot_path):
@@ -89,9 +119,11 @@ class GDELTFetcher:
             logger.warning(f"Failed to read GDELT snapshot metadata: {e}")
 
     def save_snapshot(self, events: list, geo_scores: dict):
-        """Persists the last successful GDELT response to disk."""
+        """Atomically replaces the last successful response on the local disk."""
+        temp_path = None
         try:
-            os.makedirs(os.path.dirname(self.snapshot_path), exist_ok=True)
+            directory = os.path.dirname(os.path.abspath(self.snapshot_path))
+            os.makedirs(directory, exist_ok=True)
             payload = {
                 "snapshot_timestamp": datetime.now(timezone.utc).isoformat(),
                 "epoch": time.time(),
@@ -99,11 +131,22 @@ class GDELTFetcher:
                 "events": events,
                 "geo_scores": geo_scores
             }
-            with open(self.snapshot_path, "w", encoding="utf-8") as f:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory, delete=False) as f:
+                temp_path = f.name
                 json.dump(payload, f, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(temp_path, self.snapshot_path)
+            temp_path = None
             logger.info(f"GDELT: Saved {len(events)} events to snapshot at {self.snapshot_path}")
         except Exception as e:
             logger.error(f"Failed to save GDELT snapshot: {e}")
+        finally:
+            if temp_path is not None:
+                try:
+                    os.unlink(temp_path)
+                except OSError:
+                    logger.warning("Failed to remove incomplete GDELT snapshot.")
 
     def load_snapshot(self) -> dict:
         """Loads persistent snapshot if available."""
@@ -134,7 +177,7 @@ class GDELTFetcher:
             logger.info(f"GDELT: Circuit breaker active ({wait_rem}s remaining). Using snapshot cache.")
             return []
 
-        url = "http://api.gdeltproject.org/api/v2/doc/doc"
+        url = "https://api.gdeltproject.org/api/v2/doc/doc"
         params = {
             'query': 'India',
             'mode': 'artlist',
@@ -144,28 +187,19 @@ class GDELTFetcher:
 
         for attempt in range(3):
             try:
-                client = self._get_client()
-                resp = await client.get(url, params=params)
-
-                # Explicit Rate-Limit Detection (429)
-                if resp.status_code == 429:
-                    retry_after = resp.headers.get("Retry-After")
-                    cooloff = int(retry_after) if (retry_after and retry_after.isdigit()) else 60
-                    self._circuit_open_until = time.time() + cooloff
-                    self._consecutive_failures += 1
-                    self._last_freshness = "ERROR"
-                    self._last_status_message = f"Rate limited (HTTP 429). Circuit open for {cooloff}s."
-                    logger.warning(f"GDELT 429 hit. Pausing requests for {cooloff}s.")
+                resp = await self._request(url, params)
+                if resp is None or resp.status_code == 429:
                     return []
 
                 # Server errors (5xx)
                 if 500 <= resp.status_code < 600:
                     self._consecutive_failures += 1
-                    logger.warning(f"GDELT server error HTTP {resp.status_code}")
+                    self._last_status_message = f"Upstream server error HTTP {resp.status_code}."
+                    logger.warning("GDELT: %s", self._last_status_message)
                     if attempt < 2:
                         await asyncio.sleep(2 * (attempt + 1))
                         continue
-                    return []
+                    break
 
                 resp.raise_for_status()
                 data = resp.json()
@@ -197,17 +231,18 @@ class GDELTFetcher:
 
             except (httpx.TimeoutException, httpx.ConnectError) as e:
                 logger.warning(f"GDELT connection/timeout attempt {attempt+1}: {e}")
+                self._last_status_message = "Upstream connection or timeout error."
                 self._consecutive_failures += 1
                 if attempt < 2:
                     await asyncio.sleep(2 * (attempt + 1))
             except Exception as e:
                 logger.warning(f"GDELT fetch_events unexpected error: {e}")
+                self._last_status_message = f"Upstream response error ({type(e).__name__})."
                 self._consecutive_failures += 1
                 break
 
         # If all retries failed, trigger short cooldown
-        self._circuit_open_until = time.time() + 30
-        self._last_freshness = "ERROR"
+        self._open_circuit(30, self._last_status_message)
         return []
 
     async def fetch_geo_scores(self):
@@ -215,7 +250,7 @@ class GDELTFetcher:
         if time.time() < self._circuit_open_until:
             return {}
 
-        url = "http://api.gdeltproject.org/api/v2/geo/geo"
+        url = "https://api.gdeltproject.org/api/v2/geo/geo"
         params = {
             'query': 'conflict OR tension OR military OR sanctions',
             'format': 'geojson',
@@ -223,10 +258,8 @@ class GDELTFetcher:
         }
 
         try:
-            client = self._get_client()
-            resp = await client.get(url, params=params)
-            if resp.status_code == 429:
-                self._circuit_open_until = time.time() + 60
+            resp = await self._request(url, params)
+            if resp is None or resp.status_code == 429:
                 return {}
             resp.raise_for_status()
             data = resp.json()
@@ -259,6 +292,7 @@ class GDELTFetcher:
 
         except Exception as e:
             logger.warning(f"GDELT fetch_geo_scores failed: {e}")
+            self._open_circuit(30, f"GEO response error ({type(e).__name__}).")
             return {}
 
     def compute_india_gti(self, events, geo_scores):

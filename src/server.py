@@ -321,8 +321,7 @@ async def unified_sync_service():
                     }
 
             # ── GEOPOLITICAL & MACRO CONTEXT (Pre-fetch for Model Engine) ──
-            from src.gdelt_fetcher import GDELTFetcher
-            fetcher = GDELTFetcher()
+            from src.gdelt_fetcher import gdelt_fetcher as fetcher
             events = await fetcher.fetch_events_with_fallback()
             headlines = [e.get('title', '') for e in events]
             gdelt_tone = sum(e.get('goldstein', 0) for e in events) / max(len(events), 1)
@@ -422,8 +421,7 @@ async def unified_sync_service():
             # ── Signals / IRS (Phase 3) ──
             # 1. GDELT Data
             import random
-            from src.gdelt_fetcher import GDELTFetcher
-            fetcher = GDELTFetcher()
+            from src.gdelt_fetcher import gdelt_fetcher as fetcher
             events = await fetcher.fetch_events_with_fallback()
             geo = await fetcher.fetch_geo_scores()
             gti = fetcher.compute_india_gti(events, geo)
@@ -2394,8 +2392,7 @@ async def api_geopol_news(country: str = None):
 # ─────────────────────────────────────────────────────
 # GTI / GDELT ENDPOINTS (Phase 4)
 # ─────────────────────────────────────────────────────
-from src.gdelt_fetcher import GDELTFetcher
-gdelt_fetcher = GDELTFetcher()
+from src.gdelt_fetcher import gdelt_fetcher
 
 @app.get("/api/gdelt/india-events")
 async def api_gdelt_events():
@@ -3685,6 +3682,7 @@ async def get_events_diagnostics():
     circuit_active = gdelt_fetcher._circuit_open_until > time.time()
     diag["provider_status"] = "DEGRADED_CIRCUIT_OPEN" if circuit_active else "CIRCUIT_CLOSED"
     diag["freshness_state"] = gdelt_fetcher._last_freshness
+    diag["provider_message"] = gdelt_fetcher._last_status_message
     # Stored lifetime record count is not a measured news-intensity score.
     diag["intensity_status"] = "NOT_MEASURED"
     diag["intensity_z_score"] = None

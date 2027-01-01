@@ -100,3 +100,21 @@ it("withholds proxy market context and seeded anomaly scores from old event resp
   expect(screen.getByText("Market context: Not measured")).toBeInTheDocument();
   expect(screen.queryByText(/Composite 1\.25|Observed Brent/)).not.toBeInTheDocument();
 });
+
+it("shows a provider cooldown even when an event request is waiting", async () => {
+  vi.stubGlobal("fetch", vi.fn((url) => {
+    if (url === "/api/events/diagnostics") {
+      return Promise.resolve({ ok: true, json: async () => ({
+        provider_status: "DEGRADED_CIRCUIT_OPEN", freshness_state: "ERROR",
+        provider_message: "Rate limited (HTTP 429). Circuit open for 60s.",
+      }) });
+    }
+    if (url === "/api/events/clusters") {
+      return Promise.resolve({ ok: true, json: async () => ({ clusters: [] }) });
+    }
+    return new Promise(() => {});
+  }));
+  view(<Events />);
+  expect(await screen.findByText("News source temporarily unavailable; coverage is unknown.")).toBeInTheDocument();
+  expect(screen.getByText(/Rate limited \(HTTP 429\)/)).toBeInTheDocument();
+});
