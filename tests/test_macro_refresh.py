@@ -62,6 +62,9 @@ class MacroRefreshTests(unittest.TestCase):
                 receipt, proposed = review(before, kind, NOW, loader=loader)
                 self.assertEqual(receipt["status"], "candidate_for_review", receipt)
                 self.assertEqual(proposed["releases"][:-1], copied["releases"])
+                self.assertEqual(proposed["releases"][-1]["provenance"], {
+                    "checkedAt": receipt["checkedAt"], "documentSha256": receipt["documentSha256"], "mode": "official"})
+                self.assertNotIn("provenance", copied["releases"][-1])
                 self.assertEqual(before, copied)
                 self.assertEqual([call.args[0] for call in loader.call_args_list], [index, url])
 
@@ -119,6 +122,21 @@ class MacroRefreshTests(unittest.TestCase):
         self.assertEqual(receipt["status"], "not_due")
         self.assertIsNone(proposal)
         loader.assert_not_called()
+
+    def test_rbi_rejection_is_not_a_normal_no_update_or_parser_change(self):
+        denied = b"<html><title>Request Rejected</title><body>The requested URL was rejected.</body></html>"
+        for url in (None, RBI):
+            loader = Mock(return_value=denied)
+            receipt, proposal = review(self.archive, "rbi", NOW, url=url, loader=loader)
+            self.assertEqual(receipt["status"], "review_required")
+            self.assertIn("access rejected", receipt["reason"])
+            self.assertEqual(loader.call_count, 1)
+            self.assertIsNone(proposal)
+
+    def test_reviewer_gets_matched_words_without_republishing_documents(self):
+        receipt, proposal = review(self.baseline("repo-2026-12-04"), "rbi", NOW, url=RBI, cached=RBI_PAYLOAD)
+        self.assertIn("50 bps to 6.00", receipt["passages"][0])
+        self.assertNotIn("passages", proposal["releases"][-1])
 
     def test_failure_receipts_are_not_candidate_archives(self):
         receipt, proposal = review(self.archive, "rbi", NOW, loader=Mock(side_effect=TimeoutError("RBI timed out")))

@@ -5,6 +5,8 @@ on:
     paths:
       - 'scripts/cpi_refresh.py'
       - 'tests/test_cpi_refresh.py'
+      - 'frontend/checks/economy-releases.mjs'
+      - 'frontend/src/research/economyReleases.mjs'
       - 'tests/fixtures/cpi/**'
       - '.github/workflows/cpi-refresh.yml'
       - 'frontend/public/data/economy-releases.json'
@@ -42,6 +44,9 @@ jobs:
           python-version: '3.11'
       - name: Install the HTML parser
         run: python -m pip install beautifulsoup4==4.14.3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Test CPI extraction and retention of original releases
         run: python -m unittest discover -s tests -p test_cpi_refresh.py
       - name: Check official CPI and stage any new release
@@ -55,10 +60,6 @@ jobs:
           if [[ -n "$RELEASE_URL" ]]; then args+=(--release-url "$RELEASE_URL"); fi
           if [[ "$SCAN_NOW" == "true" ]]; then args+=(--scan-now); fi
           python -m scripts.cpi_refresh "${args[@]}"
-      - uses: actions/setup-node@v4
-        if: github.event_name != 'pull_request'
-        with:
-          node-version: '22'
       - name: Verify a candidate with the same rules as Home
         if: github.event_name != 'pull_request'
         shell: bash

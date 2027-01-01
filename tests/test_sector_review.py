@@ -109,6 +109,31 @@ class SectorReviewTests(unittest.TestCase):
                   for symbol, slope in [(BENCHMARK, 0.5), *[(symbol, 0.3 + i * 0.1)
                                            for i, symbol in enumerate(sector_review.SECTORS)]]}
 
+    def test_history_audit_fails_when_last_session_is_stale_or_partial(self):
+        from scripts import audit_sector_history
+
+        def audit(session, as_of, missing=None):
+            prices = self.prices_through(session)
+            if missing:
+                prices.pop(missing)
+            book = {"version": 1, "observations": []}
+            update(book, prices, session + "T14:30:00+00:00")
+            with patch.object(audit_sector_history, "git",
+                              side_effect=["test-revision", json.dumps(book)]), \
+                    patch.object(audit_sector_history, "datetime", wraps=datetime) as clock, \
+                    redirect_stdout(io.StringIO()):
+                clock.now.return_value = datetime.fromisoformat(as_of)
+                audit_sector_history.main()
+
+        with self.assertRaisesRegex(SystemExit, "expected 2026-12-23"):
+            audit("2026-12-22", "2026-12-23T21:00:00+05:30")
+        with self.assertRaisesRegex(SystemExit, "6/7"):
+            audit("2026-12-23", "2026-12-23T21:00:00+05:30", missing="^CNXIT")
+        audit("2026-12-23", "2026-12-23T21:00:00+05:30")
+        audit("2026-12-23", "2026-12-24T07:47:00+05:30")
+        with self.assertRaisesRegex(SystemExit, "calendar"):
+            audit("2026-12-23", "2028-01-03T21:00:00+05:30")
+
     def test_main_rejects_stale_provider_session_without_publication(self):
         prices = self.prices_through("2026-12-21")
         book = {"observations": []}
@@ -120,6 +145,21 @@ class SectorReviewTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "expected 2026-12-23; latest provider session 2026-12-21"):
                 self.run_main(output, prices, "2026-12-23T14:45:00+00:00")
             self.assertEqual(output.read_bytes(), before)
+
+    def test_delayed_provider_recovers_before_next_open_without_retroactive_comparison(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "sector-review.json"
+            output.write_text('{"observations": []}', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "expected 2026-12-31; latest provider session 2026-12-30"):
+                self.run_main(output, self.prices_through("2026-12-30"), "2026-12-31T21:03:00+00:00")
+            self.assertEqual(json.loads(output.read_text())["observations"], [])
+            prices = self.prices_through("2026-12-31")
+            self.assertIn("RECORDED", self.run_main(output, prices, "2027-01-01T02:17:00+00:00"))
+            saved = output.read_bytes()
+            self.assertEqual(len(json.loads(saved)["observations"]), 7)
+            self.assertFalse(json.loads(saved).get("comparisons"))
+            self.assertIn("NO_NEW_SESSION", self.run_main(output, prices, "2027-01-01T03:17:00+00:00"))
+            self.assertEqual(output.read_bytes(), saved)
 
     def test_main_records_fresh_session_and_handles_retry(self):
         prices = self.prices_through("2026-12-23")

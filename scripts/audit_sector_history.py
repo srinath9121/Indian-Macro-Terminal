@@ -6,7 +6,8 @@ import subprocess
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from scripts.sector_review import maturity_session
+from scripts.sector_review import SECTORS, maturity_session
+from scripts.run_ledger import expected_session
 
 LEDGER = "frontend/public/data/sector-review.json"
 INDIA = ZoneInfo("Asia/Kolkata")
@@ -113,14 +114,22 @@ def main():
     if not previous:
         raise SystemExit("No published observations. Inspect the Sector research review recorder.")
     latest = max(day for _, day in previous)
-    coverage = sum(day == latest for _, day in previous)
+    symbols = {symbol for symbol, day in previous if day == latest}
+    coverage = len(symbols & SECTORS.keys())
     matured = sum("outcome" in row for row in previous.values())
-    today = datetime.now(INDIA).date()
-    recent = sum(recorded(row["recorded_at"]).date() == today for row in previous.values())
-    print(f"Latest session: {latest} ({coverage}/7 sectors). New observations recorded today: {recent}.")
+    now = datetime.now(INDIA)
+    target = expected_session(now)
+    recent = sum(recorded(row["recorded_at"]).date() == now.date() for row in previous.values())
+    print(f"Latest session: {latest} ({coverage}/{len(SECTORS)} sectors). New observations recorded today: {recent}.")
     print(f"Checked {len(previous)} observations and {matured} follow-ups across {len(revisions)} revisions.")
-    if (today - date.fromisoformat(latest)).days > 7:
-        raise SystemExit("Latest session is over seven calendar days old. Check feed continuity.")
+    if target is None:
+        raise SystemExit("Cannot establish freshness outside the verified exchange calendar.")
+    if latest != target.isoformat():
+        raise SystemExit(f"Sector ledger stale or unexpected: expected {target}, observed {latest}. Check feed continuity.")
+    if symbols != SECTORS.keys():
+        missing = ", ".join(sorted(SECTORS.keys() - symbols)) or "none"
+        unknown = ", ".join(sorted(symbols - SECTORS.keys())) or "none"
+        raise SystemExit(f"Incomplete latest sector batch: {coverage}/{len(SECTORS)} sectors; missing {missing}; unexpected {unknown}.")
 
 
 if __name__ == "__main__":

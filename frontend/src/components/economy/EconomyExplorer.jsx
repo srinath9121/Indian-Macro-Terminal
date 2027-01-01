@@ -4,7 +4,7 @@ import { Download } from "lucide-react";
 import useSavedDataset from "../../hooks/useSavedDataset";
 import ResearchState from "../ui/ResearchState";
 import EconomyPlot from "./EconomyPlot";
-import { ECONOMY_PATH, PANELS, SERIES, STATUS, formatDay, formatValue, isDay, readEconomyReleases, releaseHistory, seriesAt, toCsv, todayInIndia } from "../../research/economyReleases.mjs";
+import { ECONOMY_PATH, PANELS, SERIES, STATUS, revisionDelta, changeText, formatDay, formatValue, isDay, readEconomyReleases, releaseHistory, seriesAt, toCsv, todayInIndia } from "../../research/economyReleases.mjs";
 import "./economy.css";
 
 const COLOURS = ["#225d50", "#775382"];
@@ -31,10 +31,43 @@ function DataTable({ rows }) {
   </div>;
 }
 
-function Comparison({ history, panel, asOf }) {
+function RevisionNote({ current, earlier }) {
+  const delta = revisionDelta(current, earlier);
+  if (delta === null) return null;
+  const finalized = current.status === "final" && earlier.status !== "final";
+  return <dd className="econ-revision">
+    <strong>{delta === 0 ? (finalized ? "Finalized without a change" : "No change in value")
+      : changeText(current.series, delta) + " revision"}</strong>
+    {delta === 0 ? " · " : " from "}<a href={earlier.release.url}>{formatValue(earlier.series, earlier.value)} on {formatDay(earlier.release.publishedOn)}</a>
+  </dd>;
+}
+
+function LaterEditions({ selected, latest }) {
+  const [open, setOpen] = useState(false);
+  return <div className="econ-later">
+    <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+      {open ? "Hide later releases" : "Compare with latest archive"}
+    </button>
+    {open && <>
+      <p>After the cutoff · excluded from chart and exports</p>
+      <dl>{selected.map(earlier => {
+        const current = latest.findLast(r => r.series === earlier.series && r.period === earlier.period);
+        return <div key={earlier.series}>
+          <dt>{SERIES[earlier.series].label}</dt>
+          {!current || current.release.id === earlier.release.id ? <dd>No later edition in this archive.</dd> : <>
+            <dd><a href={current.release.url}>{formatDay(current.release.publishedOn)} · {STATUS[current.status]} · {formatValue(current.series, current.value)}</a></dd>
+            <RevisionNote current={current} earlier={earlier} />
+          </>}
+        </div>;
+      })}</dl>
+    </>}
+  </div>;
+}
+
+function Comparison({ history, panel, asOf, latest, initialPeriod }) {
   const chartRef = useRef(null);
   const [showFood, setShowFood] = useState(true);
-  const [chosenPeriod, setChosenPeriod] = useState("");
+  const [chosenPeriod, setChosenPeriod] = useState(initialPeriod);
   const activeIds = PANELS[panel].series.filter(id => id !== "food" || showFood);
   const sets = activeIds.map((id, i) => ({ id, rows: seriesAt(history, id), colour: COLOURS[i], alt: i > 0 }));
   const visibleSets = sets.map(group => ({ ...group, rows: group.rows.slice(-maxPoints) }));
@@ -96,8 +129,16 @@ function Comparison({ history, panel, asOf }) {
           {selected.map(row => <div key={row.series}>
             <dt>{SERIES[row.series].label}</dt><dd>{formatValue(row.series, row.value)}</dd>
             <dd className="research-citation"><a href={row.release.url}>{row.release.publisher} · {formatDay(row.release.publishedOn)}</a> · {STATUS[row.status]}</dd>
+            {row.release.provenance && <dd className="research-citation">
+              <details><summary>Source check</summary>
+                <p>{row.release.provenance.mode === "official" ? "Official page checked" : "Offline copy checked"} {formatDay(row.release.provenance.checkedAt.slice(0, 10))} IST</p>
+                <code style={{ overflowWrap: "anywhere" }}>SHA-256 {row.release.provenance.documentSha256}</code>
+              </details>
+            </dd>}
+            <RevisionNote current={row} earlier={vintages.findLast(r => r.series === row.series)} />
           </div>)}
         </dl>
+        {latest && <LaterEditions key={asOf + activePeriod} selected={selected} latest={latest} />}
         <p>{SERIES[activeIds[0]].note}</p>
         <details className="econ-vintages">
           <summary>Release history for this period</summary>
@@ -136,7 +177,7 @@ export default function EconomyExplorer() {
     <section className="research-section econ-explorer" id="economy-data" aria-labelledby="econ-lab-title">
       <header className="research-section-heading">
         <h2 id="econ-lab-title">Macro Lab</h2>
-        <span>Official national releases · limited archive</span>
+        <span>Limited release history</span>
       </header>
       <div className="econ-explorer-top">
         <div className="econ-tabs" role="group" aria-label="Indicator category">
@@ -148,10 +189,11 @@ export default function EconomyExplorer() {
           {requestedDate && asOf !== today && <button type="button" onClick={() => update("asof", "")}>Latest releases</button>}
         </div>
       </div>
-      <p className="econ-cutoff">{asOf === today ? "Latest verified releases in this archive." : <>As known by the end of <time dateTime={asOf}>{formatDay(asOf)}</time> IST. Later releases and revisions are hidden.</>}
-        {data && <> Source check: <time dateTime={data.checkedOn}>{formatDay(data.checkedOn)}</time>.</>}
+      <p className="econ-cutoff">{asOf === today ? "Latest verified releases in this archive." : <>As known by the end of <time dateTime={asOf}>{formatDay(asOf)}</time> IST. Chart and exports exclude later releases.</>}
+        {data && <> Archive checked <time dateTime={data.checkedOn}>{formatDay(data.checkedOn)}</time>.</>}
       </p>
-      {data ? <Comparison key={panel} history={history} panel={panel} asOf={asOf} /> :
+      {data ? <Comparison key={panel} history={history} panel={panel} asOf={asOf}
+        initialPeriod={params.get("period") || ""} latest={asOf < today ? releaseHistory(data, today) : null} /> :
         <ResearchState status={status} dataset="official economic releases" emptyMessage="No verified releases are saved yet." onRetry={retry} />}
     </section>
   );

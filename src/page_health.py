@@ -1,10 +1,11 @@
 """Read-only health of the datasets behind the five priority pages."""
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from math import isfinite
 from pathlib import Path
 
-from scripts.run_ledger import IST, MARKET_CLOSE, audit, expected_session, parse_time
+from scripts.run_ledger import IST, MARKET_CLOSE, audit, expected_session, parse_time, validate_official_snapshot
+from scripts.sector_review import SECTORS
 
 FUTURES = {
     "brent": "BZ=F", "wti": "CL=F", "natgas": "NG=F", "gold": "GC=F",
@@ -27,8 +28,39 @@ def _load(path):
         return {}
 
 
+def _finite(value):
+    return type(value) in (int, float) and isfinite(value)
+
+
 def _positive(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value) and value > 0
+    return _finite(value) and value > 0
+
+
+def _sector_health(book, expected):
+    rows = book.get("observations")
+    if not isinstance(rows, list) or book.get("version") != 1:
+        rows = []
+    latest = max((day for row in rows if isinstance(row, dict)
+                  and (day := _date(row.get("session")))), default=None)
+    observed = latest.isoformat() if latest else None
+    batch = [r for r in rows if isinstance(r, dict) and observed and r.get("session") == observed]
+    symbols = {r["symbol"] for r in batch if isinstance(r.get("symbol"), str)
+               and r["symbol"] in SECTORS and r.get("name") == SECTORS[r["symbol"]]
+               and _positive(r.get("close")) and _positive(r.get("market_close"))
+               and all(_finite(r.get(key)) for key in ("observed", "expected", "beta", "residual"))}
+    if not latest:
+        status = "unavailable"
+    elif len(batch) != len(SECTORS) or symbols != SECTORS.keys():
+        status = "incomplete"
+    elif not expected:
+        status = "calendar_unknown"
+    elif latest != expected:
+        status = "stale" if latest < expected else "unexpected_session"
+    else:
+        status = "saved_research"
+    return _section(status, "Sector research ledger", observed=observed,
+                    expected=expected.isoformat() if expected else None,
+                    valid_sectors=len(symbols), required=len(SECTORS))
 
 
 def _section(status, source, *, observed=None, expected=None, source_checked=None,
@@ -41,7 +73,8 @@ def _section(status, source, *, observed=None, expected=None, source_checked=Non
     }
 
 
-def _economy(data, today):
+def _economy(data, local):
+    today = local.date()
     releases = data.get("releases")
     releases = releases if isinstance(releases, list) else []
     archive_check = _date(data.get("checkedOn"))
@@ -67,8 +100,21 @@ def _economy(data, today):
         period, published, release, reading = max(candidates, key=lambda x: x[:2])
         schedule = release.get("next")
         due = _date(schedule.get("date")) if isinstance(schedule, dict) else None
+        if (not _finite(reading.get("value")) or period > published or not archive_check
+                or not published <= archive_check <= today or (due and due <= published)):
+            status = "invalid"
+        elif not due:
+            status = "schedule_unknown"
+        elif due <= today:
+            # These times describe intake windows. RBI supplies a meeting start date.
+            intake = time(18, 55) if series == "gdp" else time(18, 45)
+            status = "scheduled_today" if due == today and local.time() < intake else "release_due"
+            if series == "repo":
+                status = "review_overdue" if today >= due + timedelta(days=5) else "meeting_due"
+        else:
+            status = "saved_release"
         result[series] = _section(
-            "release_due" if due and due <= today else "saved_release",
+            status,
             provider, observed=period.isoformat(), expected=due.isoformat() if due else None,
             source_checked=archive_check.isoformat() if archive_check and archive_check <= today else None,
             published_on=published.isoformat(), source_url=release.get("url"), release_status=reading.get("status"),
@@ -129,20 +175,20 @@ def build_page_health(data_dir: Path, commodities, *, checked_at: datetime | Non
         saved_at=saved, fetched_at=fetched_at, access="saved_snapshot",
         declared_verification=snapshot.get("verification"), verified_exchange_close=False,
     )
-    sector_rows = _load(data_dir / "sector-review.json").get("observations")
-    days = [_date(row.get("session")) for row in sector_rows if isinstance(row, dict)] if isinstance(sector_rows, list) else []
-    latest = max((day for day in days if day and day <= today), default=None)
-    sector = _section("unavailable" if latest is None else
-                      "stale" if expected and latest < expected else
-                      "unexpected_session" if expected and latest > expected else "saved_research",
-                      "Sector research ledger", observed=latest.isoformat() if latest else None,
-                      expected=expected.isoformat() if expected else None)
-    archive = _economy(_load(data_dir / "economy-releases.json"), today)
+    try:
+        session = validate_official_snapshot(snapshot_path)
+        valid = (fetched_at and parse_time(fetched_at) >= datetime.combine(session, MARKET_CLOSE, IST)
+                 and session == observed)
+        benchmarks = {**market, "status": market["status"] if valid else "invalid"}
+    except (OSError, TypeError, ValueError, KeyError):
+        benchmarks = {**market, "status": "missing" if not snapshot_path.exists() else "invalid"}
+    sector = _sector_health(_load(data_dir / "sector-review.json"), expected)
+    archive = _economy(_load(data_dir / "economy-releases.json"), now.astimezone(IST))
     return {
         "schema_version": 1, "checked_at": now.isoformat(),
         "pages": {
             "home": {"economy": archive, "nifty_close": market, "sectors": sector},
-            "markets": {"nifty_close": market, "sectors": sector},
+            "markets": {"nifty_close": market, "benchmarks": benchmarks, "sectors": sector},
             "economy": archive,
             "global_risk": {"oil_replay": _section("historical", "EIA, Federal Reserve and RBI",
                             observed="2022-02-25", access="bundled_replay", first_observed_on="2022-02-23")},

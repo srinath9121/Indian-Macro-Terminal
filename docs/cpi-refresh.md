@@ -8,6 +8,14 @@ The workflow is prepared to check at 18:45 IST once it is on GitHub's default br
 
 The parser matches the reported month, base year and posted timestamp, then reads the **Combined** columns for both headline CPI and food inflation. It checks the current readings against the release text, preserves the previous month’s final values, and accepts matching copies of a table only when they agree. Incomplete, contradictory, future-dated, or unexpectedly formatted releases are blocked. The existing archive is not edited by the job.
 
+## Evidence and revisions
+
+CPI and RBI receipts include matching passages from normalized source text. CPI receipts also compare final figures with the previous bulletin's provisional readings for the same period. Each comparison requires a distinct publication and a single matching earlier reading. Macro Lab compares editions separately from changes between periods. Its cutoff includes the full selected IST date. The later comparison is opt-in and is excluded from that date's chart and exports.
+
+CPI, RBI and GDP candidates append a provenance record to the new release only. It contains the SHA-256 of the retrieved document, the check start time in IST and the mode. The check time is separate from the publisher's date or timestamp. Offline replays are labelled and fail the promotion check. Existing releases keep their original fields. Verify the document, date, series, base and values manually before approval. A hash alone cannot authenticate a source or restore a lost document.
+
+The reviewed archive and its evidence metadata become durable when committed. The separate workflow receipts and passages expire after 14 days. A timeout or selected transient server error gets one retry. A denial, conflicting edition or invalid response requires review. Same-period GDP changes remain blocked at intake pending independent verification of the source and version.
+
 ## Run and verify locally
 
 From the repository root:

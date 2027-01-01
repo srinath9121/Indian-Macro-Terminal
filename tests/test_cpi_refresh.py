@@ -72,6 +72,51 @@ class CpiRefreshTests(unittest.TestCase):
         self.assertEqual(receipt["status"], "candidate_for_review")
         self.assertEqual([call.args[0] for call in loader.call_args_list], [INDEX, OCT_URL])
         self.assertEqual(proposal["releases"][:-1], before["releases"])
+        evidence = proposal["releases"][-1]["provenance"]
+        self.assertEqual(evidence, {"documentSha256": hashlib.sha256(OCT).hexdigest(),
+                                    "checkedAt": NOW.isoformat(), "mode": "official"})
+        self.assertEqual(receipt["revisions"][0]["deltaPP"], "0.00")
+
+    def test_cpi_retry_recovers_and_records_delta_without_altering_old_history(self):
+        before = self.earlier("2026-10-12")
+        loader = Mock(side_effect=[TimeoutError("temporary"), SEP])
+        receipt, proposal = review(before, NOW, url=SEP_URL, loader=loader)
+        self.assertEqual(receipt["status"], "candidate_for_review")
+        self.assertEqual(loader.call_count, 2)
+        self.assertEqual(receipt["revisions"][0]["deltaPP"], "0.01")
+        self.assertEqual(len(receipt["passages"]), 2)
+        self.assertIn("5.54%", receipt["passages"][0])
+        self.assertIn("7.74%", receipt["passages"][1])
+        self.assertEqual(proposal["releases"][:-1], before["releases"])
+        _, replay = review(before, NOW, url=SEP_URL, cached=SEP)
+        self.assertEqual(replay["releases"][-1]["provenance"]["mode"], "offline_replay")
+        self.assertNotIn("retrievedAt", replay["releases"][-1]["provenance"])
+
+
+    def test_archive_check_protects_provenance_and_rejects_replay_promotion(self):
+        import subprocess
+        base = self.earlier("2026-10-12")
+        _, draft = review(base, NOW, url=SEP_URL, loader=lambda _: SEP)
+        with TemporaryDirectory() as tmp:
+            previous = Path(tmp) / "previous.json"
+            candidate = Path(tmp) / "candidate.json"
+
+            def check(old, new):
+                previous.write_text(json.dumps(old))
+                candidate.write_text(json.dumps(new))
+                return subprocess.run(["node", "frontend/checks/economy-releases.mjs",
+                                       "--input", str(candidate), "--previous", str(previous)],
+                                      capture_output=True, text=True)
+
+            self.assertEqual(check(base, draft).returncode, 0)
+            edited = deepcopy(draft)
+            edited["releases"][-1].pop("provenance", None)
+            self.assertNotEqual(check(base, edited).returncode, 0)
+            edited = deepcopy(draft)
+            edited["releases"][-1]["provenance"]["documentSha256"] = "f" * 64
+            self.assertIn("edited or removed", check(draft, edited).stderr)
+            _, offline = review(base, NOW, url=SEP_URL, cached=SEP)
+            self.assertNotEqual(check(base, offline).returncode, 0)
 
     def test_exact_replay_is_idempotent_and_conflict_is_reported(self):
         c = parse_release(OCT, OCT_URL, NOW)

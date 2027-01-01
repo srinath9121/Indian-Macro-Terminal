@@ -46,17 +46,59 @@ function officialUrl(raw, publisher) {
   }
 }
 
+// Schema v1 fixes a single method per series. Explicitly different bases need their own series.
+function sameDefinition(row, definition) {
+  return (row.basis === undefined || row.basis === definition.basis)
+    && (row.unit === undefined || row.unit === definition.unit);
+}
+
+function validCheck(release, checkedOn) {
+  const proof = release.provenance;
+  if (proof === undefined) return true; // Reviewed legacy editions have no retrieval receipt.
+  const stamp = proof?.checkedAt;
+  return typeof stamp === "string" && /^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?\+05:30$/.test(stamp)
+    && isDay(stamp.slice(0, 10)) && stamp.slice(0, 10) <= checkedOn && stamp.slice(0, 10) >= release.publishedOn
+    && (!release.publishedAt || Date.parse(stamp) >= Date.parse(release.publishedAt))
+    && ["official", "offline_replay"].includes(proof.mode)
+    && typeof proof.documentSha256 === "string" && /^[a-f0-9]{64}$/.test(proof.documentSha256);
+}
+
+// Regional and language links for the same PIB release share one PRID.
+function bulletinId(url) {
+  const ids = [...new URL(url).searchParams].filter(([k]) => k.toLowerCase() === "prid");
+  return ids.length === 1 && /^[0-9]{6,10}$/.test(ids[0][1]) ? ids[0][1] : null;
+}
+
+// Compare two different publications of one observation. A zero delta is meaningful.
+export function revisionDelta(current, previous) {
+  const definition = SERIES[current?.series];
+  if (!definition || current.series === "repo" || current.series !== previous?.series
+      || current.period !== previous.period || !isDay(current.period)) return null;
+  for (const row of [current, previous]) {
+    const r = row.release;
+    if (!Number.isFinite(row.value) || !sameDefinition(row, definition)
+        || !r?.id || !isDay(r.publishedOn) || r.publishedOn < row.period
+        || r.publisher !== definition.publisher || !officialUrl(r.url, r.publisher)) return null;
+  }
+  const a = previous.release, b = current.release;
+  const firstId = bulletinId(a.url), nextId = bulletinId(b.url);
+  if (a.publishedOn >= b.publishedOn || a.id === b.id || !firstId || !nextId || firstId === nextId) return null;
+  const scale = 10 ** definition.precision;
+  return (Math.round(current.value * scale) - Math.round(previous.value * scale)) / scale;
+}
+
 export function readEconomyReleases(input) {
   if (input?.schemaVersion !== 1 || !isDay(input.checkedOn) || !Array.isArray(input.releases)) {
     throw new Error("Invalid economy release archive");
   }
   const releases = new Set();
+  const bulletins = new Set();
   const keys = new Set();
   for (const release of input.releases) {
     if (!release || typeof release.id !== "string" || !/^[a-z0-9-]+$/.test(release.id) || releases.has(release.id)
       || !isDay(release.publishedOn) || release.publishedOn > input.checkedOn
       || typeof release.title !== "string" || !release.title.trim()
-      || !officialUrl(release.url, release.publisher)
+      || !officialUrl(release.url, release.publisher) || !validCheck(release, input.checkedOn)
       || !Array.isArray(release.observations) || !release.observations.length
       || (release.next && (!isDay(release.next.date) || release.next.date <= release.publishedOn
         || typeof release.next.label !== "string" || !release.next.label.trim()))
@@ -64,11 +106,16 @@ export function readEconomyReleases(input) {
         || !Number.isFinite(Date.parse(release.publishedAt)) || release.publishedAt.slice(0, 10) !== release.publishedOn))) {
       throw new Error("Invalid or duplicate release: " + release?.id);
     }
+    if (release.publisher === "MoSPI") {
+      const id = bulletinId(release.url);
+      if (!id || bulletins.has(id)) throw new Error("Missing or duplicate PIB publication ID");
+      bulletins.add(id);
+    }
     releases.add(release.id);
     for (const row of release.observations) {
       const definition = row && Object.hasOwn(SERIES, row.series) ? SERIES[row.series] : null;
       const statuses = row?.series === "repo" ? ["decision"] : row?.series === "gdp" ? ["estimate", "provisional", "final"] : ["provisional", "final"];
-      if (!definition || release.publisher !== definition.publisher || !isDay(row.period) || row.period > release.publishedOn
+      if (!definition || !sameDefinition(row, definition) || release.publisher !== definition.publisher || !isDay(row.period) || row.period > release.publishedOn
         || typeof row.label !== "string" || !row.label.trim() || !Number.isFinite(row.value) || !statuses.includes(row.status)) {
         throw new Error("Invalid observation in release: " + release.id);
       }

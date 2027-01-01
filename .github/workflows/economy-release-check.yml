@@ -39,7 +39,8 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if [[ -n "$BASE_SHA" ]] && git show "$BASE_SHA:frontend/public/data/economy-releases.json" > "$RUNNER_TEMP/economy-base.json" 2>/dev/null; then
+          if [[ -n "$BASE_SHA" ]]; then
+            git show "$BASE_SHA:frontend/public/data/economy-releases.json" > "$RUNNER_TEMP/economy-base.json"
             node checks/economy-releases.mjs --previous "$RUNNER_TEMP/economy-base.json"
           else
             node checks/economy-releases.mjs

@@ -16,7 +16,7 @@ from bs4 import BeautifulSoup
 from .cpi_refresh import (
     ARCHIVE, INDEX as GDP_INDEX, IST, MAX_BYTES, MONTHS, MONTH_NAMES,
     RELEASE_PATHS, Unverified, adjacent_month, canonical as pib_url, clean,
-    fetch as pib_fetch, is_official as pib_page, month_end, when_posted,
+    fetch as pib_fetch, is_official as pib_page, load_official, month_end, preserve_evidence, when_posted,
 )
 
 RBI_INDEX = "https://www.rbi.org.in/scripts/Annualpolicy.aspx"
@@ -95,9 +95,16 @@ def only(items, reason):
     return distinct.pop()
 
 
-def repo_decision(data: bytes, url: str, today: date) -> tuple[dict, dict]:
-    url = rbi_url(url)
+def rbi_document(data):
     doc = BeautifulSoup(data, "html.parser")
+    if doc.title and clean(doc.title.get_text()).casefold() == "request rejected":
+        raise Unverified("RBI access rejected. Retain the approved release and review access.")
+    return doc
+
+
+def repo_decision(data: bytes, url: str, today: date, *, passages=None) -> tuple[dict, dict]:
+    url = rbi_url(url)
+    doc = rbi_document(data)
     # The policy resolution's official table header is distinct from links, minutes and transcripts.
     headers = [clean(t.get_text(" ", strip=True)) for t in doc.select("td.tableheader")]
     meeting = only((span(m.groups()) for h in headers for m in MPC_TITLE.finditer(h)),
@@ -122,6 +129,9 @@ def repo_decision(data: bytes, url: str, today: date) -> tuple[dict, dict]:
     change, value = only(moves, "Missing or conflicting RBI policy repo rate decisions.")
     if abs(change) > 500 or not 0 < value <= 30:
         raise Unverified("Unusually large policy rate or move; review before publishing.")
+    if passages is not None:
+        match = RATE_MOVE.search(body) or RATE_HOLD.search(body)
+        passages.append(match[0])
     day = meeting[1].isoformat()
     release = {"id": f"repo-{day}", "publishedOn": day, "publisher": "RBI", "url": url,
                "title": f"{meeting[1]:%B %Y} MPC decision", "observations": [
@@ -206,7 +216,7 @@ def quarterly_gdp(data: bytes, url: str, now: datetime) -> tuple[dict, dict]:
 
 
 def find_rbi(data: bytes, after: date, today: date):
-    doc = BeautifulSoup(data, "html.parser")
+    doc = rbi_document(data)
     documents = set()
     for node in doc.find_all(string=MPC_TITLE):
         meeting = span(MPC_TITLE.search(clean(str(node))).groups())
@@ -302,7 +312,7 @@ def review(archive, kind, now, *, url=None, cached=None, scan_now=False, loader=
                 return {**receipt, "status": "not_due"}, None
             index = RBI_INDEX if is_rbi_kind else GDP_INDEX
             receipt["listing"] = index
-            page = loader(index)
+            page = load_official(loader, index)
             url = find_rbi(page, latest, today) if is_rbi_kind else find_gdp(page, expected)
             if not url:
                 if due and today >= due + timedelta(days=5):
@@ -311,13 +321,16 @@ def review(archive, kind, now, *, url=None, cached=None, scan_now=False, loader=
                     status = "awaiting_release" if not due or today >= due else "not_due"
                 return {**receipt, "status": status, "reason": "No new matching release in the official index."}, None
         receipt["source"] = rbi_url(url) if is_rbi_kind else pib_url(url)
-        payload = cached if cached is not None else loader(receipt["source"])
+        payload = cached if cached is not None else load_official(loader, receipt["source"])
         if is_rbi_kind:
-            draft, evidence = repo_decision(payload, url, today)
+            passages = []
+            draft, evidence = repo_decision(payload, url, today, passages=passages)
+            receipt["passages"] = passages
         else:
             draft, evidence = quarterly_gdp(payload, url, now)
         receipt.update(release=draft, evidence=evidence, documentSha256=hashlib.sha256(payload).hexdigest())
         proposed = propose(archive, draft, evidence, today)
+        preserve_evidence(proposed, receipt, cached is not None)
         return {**receipt, "status": "candidate_for_review" if proposed is not None else "already_verified"}, proposed
     except (ValueError, OSError, KeyError, TypeError) as exc:
         return {**receipt, "status": "review_required", "reason": str(exc)}, None

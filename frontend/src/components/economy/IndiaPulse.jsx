@@ -2,7 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import useSavedDataset from "../../hooks/useSavedDataset";
 import ResearchState from "../ui/ResearchState";
-import { ECONOMY_PATH, SERIES, STATUS, changeText, formatDay, formatValue, movement, readEconomyReleases, releaseHistory, seriesAt, todayInIndia } from "../../research/economyReleases.mjs";
+import { ECONOMY_PATH, SERIES, STATUS, revisionDelta, changeText, formatDay, formatValue, movement, readEconomyReleases, releaseHistory, seriesAt, todayInIndia } from "../../research/economyReleases.mjs";
 import "./economy.css";
 
 const highlights = [["cpi", "prices"], ["gdp", "growth"], ["repo", "rates"]];
@@ -22,6 +22,8 @@ export default function IndiaPulse() {
   const price = prices.at(-1);
   const prior = prices.at(-2);
   const delta = movement(price, prior);
+  const firstPrior = history.find(r => r.series === "cpi" && r.period === prior?.period);
+  const revision = prior?.release.id === price?.release.id ? revisionDelta(prior, firstPrior) : null;
   const food = seriesAt(history, "food").at(-1);
   const watch = highlights.flatMap(([id]) => {
     const release = seriesAt(history, id).at(-1)?.release;
@@ -61,6 +63,9 @@ export default function IndiaPulse() {
               {prior && <> In {prior.label}, the annual rate was {formatValue("cpi", prior.value)}.</>}
               {food?.period === price.period && <> Food prices were {formatValue("food", Math.abs(food.value))} {food.value < 0 ? "lower" : "higher"} than a year earlier.</>}
             </p>}
+            {revision !== null && <Link className="research-citation" to={"/macro?period=" + prior.period + "#economy-data"}>
+              {prior.label} · {revision === 0 ? "Finalized without a change" : changeText("cpi", revision) + " revision"} · See both releases
+            </Link>}
             <Link className="econ-cta" to="/macro#economy-data">Explore the Economy <ArrowUpRight size={15} aria-hidden="true" /></Link>
           </article>
           <aside className="econ-evidence" aria-label="Sources and next release">

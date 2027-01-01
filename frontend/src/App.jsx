@@ -56,6 +56,7 @@ function PageLoader() {
 
 export default function App() {
   const [booted, setBooted] = useState(() => {
+    if (window.location.pathname === "/macro" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return true;
     try { return sessionStorage.getItem("imt_booted") === "1"; } catch { return false; }
   });
 

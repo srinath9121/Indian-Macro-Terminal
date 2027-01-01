@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '45 14 * * 1-5'
+    # Tue–Sat 07:47 IST. Retry the last completed session after provider lag.
+    - cron: '17 2 * * 2-6'
 permissions:
   contents: read
 concurrency:
@@ -20,6 +22,7 @@ jobs:
         with:
           node-version: 22
       - run: python -m unittest discover -s tests -p test_sector_review.py
+      - run: python -m unittest discover -s tests -p 'test_page_health*.py'
       - run: node frontend/checks/sector-followup.mjs
       - run: node frontend/checks/rbi-day-brief.mjs
       - run: npm ci && npm run build
