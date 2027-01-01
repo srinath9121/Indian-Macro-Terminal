@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 from time import sleep
@@ -106,6 +107,40 @@ def load_official(loader, url):
         pass
     sleep(1)
     return loader(url)
+
+
+def run_context(now, cron):
+    """Report the last eligible workflow slot, never an invented queue or publication time."""
+    if not cron:
+        return {}
+    slots = {"15 13 * * *": (13, 15), "25 13 * * 1-5": (13, 25)}
+    if cron not in slots:
+        return {"cronUTC": cron}
+    hour, minute = slots[cron]
+    utc = now.astimezone(timezone.utc)
+    slot = utc.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    while slot > utc or (cron.endswith("1-5") and slot.weekday() >= 5):
+        slot -= timedelta(days=1)
+    return {"cronUTC": cron, "latestSlotIST": slot.astimezone(IST).isoformat(),
+            "minutesSinceSlot": (utc - slot) // timedelta(minutes=1)}
+
+
+def write_receipt(path, receipt, now, kind):
+    context = run_context(now, os.getenv("IMT_SCHEDULE"))
+    receipt.update(context)
+    encoded = json.dumps(receipt, ensure_ascii=True, indent=2)
+    path.write_text(encoded + "\n", encoding="utf-8")
+    print(encoded)
+    if "IMT_SCHEDULE" in os.environ and (summary := os.getenv("GITHUB_STEP_SUMMARY")):
+        with open(summary, "a", encoding="utf-8") as out:
+            out.write(f"### {kind.upper()} · {receipt['status']}\n\nCheck started {receipt['checkedAt']}. ")
+            if "latestSlotIST" in context:
+                out.write(f"Latest scheduled slot {context['latestSlotIST']} "
+                          f"({context['minutesSinceSlot']} min before check). ")
+            out.write("Public archive unchanged. See the receipt for source details.\n\n")
+    if receipt["status"] == "awaiting_release":
+        print("::warning::No matching release yet. The last verified edition is still in use.")
+    return 0 if receipt["status"] in {"not_due", "awaiting_release", "already_verified", "candidate_for_review"} else 1
 
 
 def preserve_evidence(proposal, receipt, offline):
@@ -329,6 +364,7 @@ def stage(archive: dict, candidate: Candidate, checked_on: date):
             release_id(previous["url"]) != release_id(r["url"])
             or previous.get("publishedAt") != r["publishedAt"]
             or previous["observations"] != r["observations"]
+            or previous.get("next", {}).get("date") != r.get("next", {}).get("date")
         ):
             raise Unverified("A saved release now conflicts with its official source. Review before changing history.")
         return None
@@ -355,7 +391,9 @@ def review(archive: dict, now: datetime, *, url=None, cached=None, scan_now=Fals
         scheduled_raw = saved.get("next", {}).get("date")
         scheduled = date.fromisoformat(scheduled_raw) if scheduled_raw else None
         receipt.update(lastVerifiedRelease=saved["publishedOn"], expectedPeriod=expected.isoformat(), scheduledOn=scheduled_raw)
-        if not url and not scan_now and scheduled and today < scheduled:
+        if not url and not scheduled:
+            raise Unverified("No verified next CPI date. Review the release calendar.")
+        if not url and not scan_now and today < scheduled:
             return {**receipt, "status": "not_due"}, None
         if not url:
             receipt["listing"] = INDEX
@@ -369,7 +407,11 @@ def review(archive: dict, now: datetime, *, url=None, cached=None, scan_now=Fals
         candidate = parse_release(cached if cached is not None else load_official(loader, receipt["source"]), url, now)
         receipt.update(release=candidate.release, documentSha256=candidate.document_sha256,
                        passages=candidate.passages, evidence="PIB national table and bulletin text agree")
+        if not candidate.release.get("next"):
+            raise Unverified("No next CPI date found in the bulletin.")
         proposal = stage(archive, candidate, today)
+        if "listing" in receipt and proposal is None:
+            raise Unverified("The expected CPI listing returned an earlier bulletin.")
         if proposal:
             receipt["revisions"] = cpi_revisions(archive, candidate.release)
             preserve_evidence(proposal, receipt, cached is not None)
@@ -408,9 +450,7 @@ def main(argv=None) -> int:
             parser.error("The candidate must be separate from the public archive")
         target.write_text(json.dumps(proposal, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         receipt["candidate"] = name
-    receipt_path.write_text(json.dumps(receipt, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(receipt, ensure_ascii=True, indent=2))
-    return 1 if receipt["status"] in {"review_required", "overdue"} else 0
+    return write_receipt(receipt_path, receipt, now, "cpi")
 
 
 if __name__ == "__main__":

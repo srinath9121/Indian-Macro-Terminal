@@ -414,7 +414,7 @@ export default function TopNav() {
                       layoutId="activeSubTab"
                       transition={{ type: "spring", damping: 30, stiffness: 400 }}
                       className="absolute bottom-0 left-1 right-1 h-[2px] rounded-full"
-                      style={{ background: "var(--accent-teal)" }}
+                      style={{ background: "var(--accent-primary)" }}
                     />
                   )}
                 </NavLink>

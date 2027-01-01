@@ -16,7 +16,7 @@ from bs4 import BeautifulSoup
 from .cpi_refresh import (
     ARCHIVE, INDEX as GDP_INDEX, IST, MAX_BYTES, MONTHS, MONTH_NAMES,
     RELEASE_PATHS, Unverified, adjacent_month, canonical as pib_url, clean,
-    fetch as pib_fetch, is_official as pib_page, load_official, month_end, preserve_evidence, when_posted,
+    fetch as pib_fetch, is_official as pib_page, load_official, month_end, preserve_evidence, when_posted, write_receipt,
 )
 
 RBI_INDEX = "https://www.rbi.org.in/scripts/Annualpolicy.aspx"
@@ -264,6 +264,13 @@ def propose(archive, release, evidence, today):
     series = current["series"]
     when = date.fromisoformat(current["period"])
     history = ledger_rows(archive, series)
+    if series == "repo":
+        for _, saved, _ in history:
+            # Older releases may cite a liquidity notification without a resolution ID.
+            if urlsplit(saved["url"]).path.lower() in RBI_PATHS:
+                same_source = rbi_url(saved["url"]) == release["url"]
+                if same_source != (saved["id"] == release["id"]):
+                    raise Unverified("RBI resolution ID conflicts with the saved decision date.")
     same = [r for _, r, _ in history if r["id"] == release["id"]]
     if same:
         old = same[0]
@@ -271,6 +278,7 @@ def propose(archive, release, evidence, today):
         saved_actuals = [tuple(row[k] for k in fields) for row in old["observations"]]
         found_actuals = [tuple(row[k] for k in fields) for row in release["observations"]]
         same_number = (len(same) == 1 and saved_actuals == found_actuals and old["publisher"] == release["publisher"]
+                       and old.get("next", {}).get("date") == release.get("next", {}).get("date")
                        and old["publishedOn"] == release["publishedOn"] and old.get("publishedAt") == release.get("publishedAt"))
         # Older saved repo rows may cite the official liquidity notification;
         # the MPC resolution independently corroborates the same reading.
@@ -308,7 +316,9 @@ def review(archive, kind, now, *, url=None, cached=None, scan_now=False, loader=
         if not loader:
             loader = rbi_fetch if is_rbi_kind else pib_fetch
         if not url:
-            if not scan_now and not is_rbi_kind and due and today < due:
+            if not due:
+                raise Unverified("No verified next date. Review the official release calendar.")
+            if not scan_now and not is_rbi_kind and today < due:
                 return {**receipt, "status": "not_due"}, None
             index = RBI_INDEX if is_rbi_kind else GDP_INDEX
             receipt["listing"] = index
@@ -329,7 +339,11 @@ def review(archive, kind, now, *, url=None, cached=None, scan_now=False, loader=
         else:
             draft, evidence = quarterly_gdp(payload, url, now)
         receipt.update(release=draft, evidence=evidence, documentSha256=hashlib.sha256(payload).hexdigest())
+        if not draft.get("next"):
+            raise Unverified("The publication has no verified next date.")
         proposed = propose(archive, draft, evidence, today)
+        if "listing" in receipt and proposed is None:
+            raise Unverified("The expected listing returned a previously saved edition.")
         preserve_evidence(proposed, receipt, cached is not None)
         return {**receipt, "status": "candidate_for_review" if proposed is not None else "already_verified"}, proposed
     except (ValueError, OSError, KeyError, TypeError) as exc:
@@ -369,9 +383,7 @@ def main(argv=None):
             parser.error("The candidate must be separate from the public archive.")
         path.write_text(json.dumps(candidate, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         receipt["candidate"] = name
-    receipt_path.write_text(json.dumps(receipt, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(receipt, ensure_ascii=True, indent=2))
-    return 1 if receipt["status"] in {"review_required", "overdue"} else 0
+    return write_receipt(receipt_path, receipt, now, args.kind)
 
 
 if __name__ == "__main__":

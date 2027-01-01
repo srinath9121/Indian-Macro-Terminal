@@ -16,6 +16,12 @@ CPI, RBI and GDP candidates append a provenance record to the new release only. 
 
 The reviewed archive and its evidence metadata become durable when committed. The separate workflow receipts and passages expire after 14 days. A timeout or selected transient server error gets one retry. A denial, conflicting edition or invalid response requires review. Same-period GDP changes remain blocked at intake pending independent verification of the source and version.
 
+## Reading a hosted check
+
+The CPI and policy/growth workflows run independently of a desktop. Both produce review files with a separate artifact for each attempt. Their summaries distinguish the intake result from publication. A successful job can mean no release was due, no matching release yet within the existing grace period, a verified replay or a staged candidate. An overdue release, a missing calendar, changed identity or unresolved source failure needs review and a failed job. The previous public snapshot remains available throughout.
+
+For scheduled runs, compare checkedAt with latestSlotIST and minutesSinceSlot in the receipt. This measures time since the most recent eligible cron slot. It can understate delay across multiple missed slots and includes runner setup. Check the Actions schedule history for skipped runs. Manual runs have no inferred slot. The next date in a bulletin is distinct from both timestamps.
+
 ## Run and verify locally
 
 From the repository root:

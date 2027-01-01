@@ -20,7 +20,7 @@ export default function Home() {
 
   return (
     <ResearchPage title="Indian Macro Terminal"
-      description="Understand India. In Depth."
+      description="Official releases, policy decisions and market closes"
       shortcuts={shortcuts} className="home-page">
       <IndiaPulse />
       <MarketBenchmarks />

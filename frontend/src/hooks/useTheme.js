@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 export const THEMES = [
   { id: "midnight", label: "Midnight", description: "Deep slate for evening research", isDark: true },
-  { id: "daylight", label: "Daylight", description: "White with a restrained green accent", isDark: false },
+  { id: "daylight", label: "Daylight", description: "Cool grey with a restrained blue accent", isDark: false },
   { id: "paper", label: "Paper", description: "Warm off-white for long reads", isDark: false },
 ];
 

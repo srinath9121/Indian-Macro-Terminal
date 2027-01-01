@@ -5,7 +5,8 @@
   --terminal-control-height: 34px;
   --terminal-control-radius: 6px;
   --terminal-panel-radius: 6px;
-  --terminal-control-tint: color-mix(in srgb, var(--accent-teal) 9%, var(--bg-card));
+  --terminal-control-accent: var(--research-ink);
+  --terminal-control-tint: color-mix(in srgb, var(--terminal-control-accent) 9%, var(--bg-card));
 }
 
 .terminal-shell {
@@ -151,9 +152,9 @@ button[data-terminal-control="primary"] {
 }
 .terminal-shell [data-terminal-control="primary"],
 button[data-terminal-control="primary"] {
-  color: var(--bg-base);
-  background: var(--accent-teal);
-  border-color: var(--accent-teal);
+  color: var(--bg-card);
+  background: var(--terminal-control-accent);
+  border-color: var(--terminal-control-accent);
 }
 .terminal-shell [data-terminal-control="quiet"],
 .terminal-shell [data-terminal-control="icon"] {
@@ -180,18 +181,18 @@ button[data-terminal-control="primary"] {
   border-color: var(--border-default);
 }
 .terminal-shell [data-terminal-control="primary"]:not(:disabled):hover {
-  background: color-mix(in srgb, var(--accent-teal) 87%, var(--bg-base));
+  background: color-mix(in srgb, var(--terminal-control-accent) 87%, var(--bg-base));
 }
 .terminal-shell [data-terminal-control="tab"][aria-pressed="true"],
 .terminal-shell [data-terminal-control="tab"][aria-pressed="true"]:hover {
-  color: var(--bg-base);
-  background: var(--accent-teal);
-  border-color: var(--accent-teal);
+  color: var(--bg-card);
+  background: var(--terminal-control-accent);
+  border-color: var(--terminal-control-accent);
 }
 .terminal-shell [data-terminal-control="quiet"][aria-pressed="true"],
 .terminal-shell [data-terminal-control="quiet"][aria-pressed="true"]:hover {
-  border-color: var(--accent-teal);
-  color: var(--accent-teal);
+  border-color: var(--terminal-control-accent);
+  color: var(--terminal-control-accent);
 }
 .terminal-shell [data-terminal-control]:disabled {
   color: var(--text-muted);

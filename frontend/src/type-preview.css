@@ -1,16 +1,13 @@
-@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap');
-
-/* Draft: public Kite demo typography, Groww stock-page information rhythm.
-   Keep the Terminal palette, charts, values, source labels and interaction. */
+/* Shared Economic Data Square–inspired typography and rhythm across the terminal. */
 :root {
-  --sans: 'Open Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --terminal-code: 'JetBrains Mono', 'Departure Mono', ui-monospace, monospace;
   --terminal-page-width: 1264px;
-  --terminal-title-size: clamp(22px, 2vw, 28px);
+  --terminal-title-size: clamp(22px, 2vw, 26px);
   --terminal-control-height: 40px;
   --terminal-control-radius: 6px;
   --terminal-panel-radius: 8px;
-  --type-body: 14px;
+  --type-body: 14.4px;
   --type-meta: 12px;
   --type-label: 13px;
   --type-heading: 18px;
@@ -35,8 +32,9 @@
   padding-block: 24px 32px;
 }
 .terminal-shell .terminal-main:has(> .research-page) { padding-block-start: 8px; }
-.terminal-shell .research-page { gap: 32px; max-width: 1216px; min-width: 0; }
+.terminal-shell .research-page { gap: var(--space-6); max-width: 1216px; min-width: 0; }
 .terminal-shell :is(.terminal-page-heading, .research-page-heading) h1 {
+  color: var(--text-primary);
   font-family: var(--sans);
   font-size: var(--terminal-title-size);
   font-weight: 600;
@@ -137,16 +135,6 @@
   .terminal-shell .terminal-main[data-terminal-route="/anomalies"] sakuga-tabs::part(tabs) {
     min-width: 0;
   }
-  .terminal-shell .econ-kpi dd { font-size: 12px; }
-}
-@media (max-width: 480px) {
-  .terminal-shell .econ-kpis { grid-template-columns: minmax(0, 1fr); }
-  .terminal-shell .econ-kpi { grid-template-columns: minmax(0, 1fr) auto; padding: 12px; gap: 4px 12px; }
-  .terminal-shell .econ-kpi + .econ-kpi { border-inline-start: 0; border-top: 1px solid var(--research-line-color); }
-  .terminal-shell .econ-kpi dt a { min-height: 28px; }
-  .terminal-shell .econ-kpi dd.econ-kpi-value { justify-content: flex-end; align-self: center; font-size: 24px; }
-  .terminal-shell .econ-kpi-value small { flex-basis: auto; }
-  .terminal-shell .econ-kpi dd:not(.econ-kpi-value) { grid-column: 1 / -1; }
 }
 
 @media (max-width: 1100px) {
