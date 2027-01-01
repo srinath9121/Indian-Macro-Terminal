@@ -25,6 +25,12 @@
       "value": 36065.6
     },
     {
+      "sector": "FMCG",
+      "name": "NIFTY FMCG",
+      "pChange": 1.12,
+      "value": 47206.85
+    },
+    {
       "sector": "IT",
       "name": "NIFTY IT",
       "pChange": 1.09,
@@ -38,5 +44,5 @@
     }
   ],
   "freshness": "PROVIDER_SNAPSHOT",
-  "timestamp": "2027-01-01T18:35:42.486191+00:00"
+  "timestamp": "2027-01-01T21:19:15.417166+00:00"
 }
