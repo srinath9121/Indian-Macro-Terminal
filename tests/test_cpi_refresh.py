@@ -146,6 +146,52 @@ class CpiRefreshTests(unittest.TestCase):
         with self.assertRaisesRegex(Unverified, "already public"):
             parse_release(OCT, OCT_URL, datetime(2026, 11, 12, 15, tzinfo=IST))
 
+    def test_missing_or_changed_schedule_requires_review(self):
+        broken = deepcopy(self.archive)
+        old = next(r for r in broken["releases"] if r["id"] == "cpi-2026-11-12")
+        del old["next"]
+        receipt, candidate = review(broken, NOW, loader=Mock(return_value=INDEX_OCT))
+        self.assertEqual(receipt["status"], "review_required")
+        self.assertIsNone(candidate)
+        changed = OCT.replace(b"14 th December", b"15 th December")
+        self.assertNotEqual(changed, OCT)
+        self.assertEqual(review(self.archive, NOW, url=OCT_URL, cached=changed)[0]["status"], "review_required")
+
+    def test_scheduled_check_discloses_delay_separately_from_publication(self):
+        from scripts.cpi_refresh import run_context
+        now = datetime(2027, 1, 2, 1, 15, tzinfo=IST)
+        run = run_context(now, "15 13 * * *")
+        self.assertEqual(run["latestSlotIST"], "2027-01-01T18:45:00+05:30")
+        self.assertEqual(run["minutesSinceSlot"], 390)
+        self.assertEqual(run_context(now, "25 13 * * 1-5")["minutesSinceSlot"], 380)
+        monday = datetime(2027, 1, 4, 10, 0, tzinfo=IST)
+        self.assertEqual(run_context(monday, "25 13 * * 1-5")["latestSlotIST"], "2027-01-01T18:55:00+05:30")
+        self.assertNotIn("latestSlotIST", run_context(now, ""))
+
+    def test_failed_receipt_preserves_the_snapshot_and_reports_timing(self):
+        import os
+        from unittest.mock import patch
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from scripts.cpi_refresh import main
+
+        with TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
+            root = Path(tmp)
+            archive = root / "verified.json"
+            archive.write_bytes(ARCHIVE.read_bytes())
+            summary = root / "summary.md"
+            with patch.dict(os.environ, IMT_SCHEDULE="15 13 * * *", GITHUB_STEP_SUMMARY=str(summary)):
+                code = main(["--archive", str(archive), "--output", str(root), "--release-url", OCT_URL,
+                             "--html", str(FIXTURES / "september-2026.html")])
+            receipt = json.loads((root / "cpi-refresh-receipt.json").read_text())
+            self.assertEqual(code, 1)
+            self.assertEqual(receipt["status"], "review_required")
+            self.assertEqual(receipt["mode"], "offline_replay")
+            self.assertIn(receipt["latestSlotIST"], summary.read_text())
+            self.assertIn("review_required", summary.read_text())
+            self.assertFalse(list(root.glob("*-candidate-*.json")))
+            self.assertEqual(archive.read_bytes(), ARCHIVE.read_bytes())
+
     def test_schedule_pending_overdue_and_unreachable_have_distinct_receipts(self):
         loader = Mock(return_value=INDEX_OCT)
         receipt, proposal = review(self.archive, NOW, loader=loader)

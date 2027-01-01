@@ -44,6 +44,7 @@ jobs:
         if: github.event_name != 'pull_request'
         shell: bash
         env:
+          IMT_SCHEDULE: ${{ github.event.schedule }}
           SOURCE: ${{ inputs.source }}
           RELEASE_URL: ${{ inputs.release_url }}
         run: |
@@ -68,6 +69,7 @@ jobs:
         if: "!cancelled() && github.event_name != 'pull_request'"
         shell: bash
         run: |
+          node frontend/checks/economy-releases.mjs
           shopt -s nullglob
           mkdir -p outputs/validated
           for file in outputs/rbi-candidate-*.json outputs/gdp-candidate-*.json; do
@@ -78,10 +80,10 @@ jobs:
         if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: policy-growth-review-${{ github.run_id }}
+          name: policy-growth-review-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             outputs/rbi-refresh-receipt.json
             outputs/gdp-refresh-receipt.json
             outputs/validated/*.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14

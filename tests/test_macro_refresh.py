@@ -138,6 +138,27 @@ class MacroRefreshTests(unittest.TestCase):
         self.assertIn("50 bps to 6.00", receipt["passages"][0])
         self.assertNotIn("passages", proposal["releases"][-1])
 
+    def test_source_identity_and_units_fail_closed(self):
+        for url, payload in [(RBI.replace("64116", "64117"), RBI_PAYLOAD),
+                             (RBI, RBI_PAYLOAD.replace(b"50 bps", b"50 percent")),
+                             (RBI, RBI_PAYLOAD.replace(b"February 3", b"February 4"))]:
+            receipt, proposal = review(self.archive, "rbi", NOW, url=url, cached=payload)
+            self.assertEqual(receipt["status"], "review_required")
+            self.assertIsNone(proposal)
+        before = self.baseline("repo-2026-12-04")
+        receipt, proposal = review(before, "rbi", NOW, url=RBI.replace("64116", "63287"), cached=RBI_PAYLOAD)
+        self.assertEqual(receipt["status"], "review_required")
+        self.assertIsNone(proposal)
+
+    def test_missing_schedule_cannot_wait_forever(self):
+        for kind, key, page in [("rbi", "repo-2026-12-04", RBI_INDEX_FIXTURE),
+                                ("gdp", "gdp-2026-11-30", GDP_INDEX_FIXTURE)]:
+            archive = deepcopy(self.archive)
+            del next(r for r in archive["releases"] if r["id"] == key)["next"]
+            receipt, proposal = review(archive, kind, NOW, loader=Mock(return_value=page))
+            self.assertEqual(receipt["status"], "review_required")
+            self.assertIsNone(proposal)
+
     def test_failure_receipts_are_not_candidate_archives(self):
         receipt, proposal = review(self.archive, "rbi", NOW, loader=Mock(side_effect=TimeoutError("RBI timed out")))
         self.assertEqual(receipt["status"], "review_required")

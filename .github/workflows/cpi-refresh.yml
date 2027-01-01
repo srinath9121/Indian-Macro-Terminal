@@ -53,6 +53,7 @@ jobs:
         if: github.event_name != 'pull_request'
         shell: bash
         env:
+          IMT_SCHEDULE: ${{ github.event.schedule }}
           RELEASE_URL: ${{ inputs.release_url }}
           SCAN_NOW: ${{ inputs.scan_now }}
         run: |
@@ -64,6 +65,7 @@ jobs:
         if: github.event_name != 'pull_request'
         shell: bash
         run: |
+          node frontend/checks/economy-releases.mjs
           shopt -s nullglob
           for candidate in outputs/cpi-candidate-*.json; do
             node frontend/checks/economy-releases.mjs --input "$candidate" --previous frontend/public/data/economy-releases.json
@@ -72,15 +74,15 @@ jobs:
         if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: cpi-receipt-${{ github.run_id }}
+          name: cpi-receipt-${{ github.run_id }}-${{ github.run_attempt }}
           path: outputs/cpi-refresh-receipt.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
       - name: Save the locally validated candidate for review
         if: success() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: cpi-candidate-${{ github.run_id }}
+          name: cpi-candidate-${{ github.run_id }}-${{ github.run_attempt }}
           path: outputs/cpi-candidate-*.json
           if-no-files-found: ignore
           retention-days: 14

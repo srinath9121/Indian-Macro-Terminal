@@ -35,34 +35,34 @@
 [data-theme="daylight"] {
   color-scheme: light;
   --bg-card: #FFFFFF;
-  --bg-card-hover: #F3F7F5;
-  --bg-panel-alt: #F2F5F4;
-  --bg-inset: #EFF4F2;
+  --bg-card-hover: #F4F6FA;
+  --bg-panel-alt: #F1F3F7;
+  --bg-inset: #EEF1F6;
   --nav: #FFFFFF;
-  --border-default: #D4DDD8;
-  --border-subtle: #E0E8E3;
-  --text-primary: #1A2521;
-  --text-secondary: #40524A;
-  --text-muted: #53675E;
-  --text-micro: #596B63;
-  --accent-primary: #006D59;
+  --border-default: #D6DAE1;
+  --border-subtle: #E1E5EB;
+  --text-primary: #1A1D24;
+  --text-secondary: #4A566B;
+  --text-muted: #596477;
+  --text-micro: #647185;
+  --accent-primary: #2F6FED;
   --accent-teal: #006D59;
-  --accent-blue: #22587A;
+  --accent-blue: #2F6FED;
   --accent-green: #176642;
   --accent-red: #A13831;
   --accent-amber: #7B530C;
   --accent-purple: #5E4A81;
-  --bg-base: #FFFFFF;
-  --bg-darker: #EFF4F2;
+  --bg-base: #F7F8FA;
+  --bg-darker: #EEF1F6;
   --border-accent: var(--accent-primary);
   --border-focus: var(--accent-primary);
   --evidence-ink: #783B52;
   --evidence-line: #D9B6C2;
   --evidence-tint: #FAEDF1;
-  --research-ink: #234F70;
-  --research-line-color: #B0CBDC;
-  --research-selected: #E2EFF6;
-  --research-tint: #EEF5F9;
+  --research-ink: #1B54C8;
+  --research-line-color: #CDD7E7;
+  --research-selected: #E3EAF9;
+  --research-tint: #EEF3FB;
 }
 
 [data-theme="paper"] {
