@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import Home from "../Home";
+import App from "../../App";
 import Macro from "../Macro";
 import fixture from "../../../public/data/economy-releases.json";
-import { movement, readEconomyReleases, releaseHistory, seriesAt, STATUS, toCsv } from "../../research/economyReleases.mjs";
+import { revisionDelta, movement, readEconomyReleases, releaseHistory, seriesAt, STATUS, toCsv } from "../../research/economyReleases.mjs";
 
 vi.mock("../../components/layout/Layout", () => ({ default: ({ children }) => <main>{children}</main> }));
 function view(Component, url = "/") {
@@ -17,6 +18,72 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Verified economy releases", () => {
+  it("compares releases of one period without leaking later data into the cutoff", () => {
+    const earlier = releaseHistory(fixture, "2026-09-30").filter(r => r.series === "cpi" && r.period === "2026-08-31");
+    expect(earlier.map(r => r.value)).toEqual([4.82]);
+    const [first, final] = releaseHistory(fixture, "2026-10-12").filter(r => r.series === "cpi" && r.period === "2026-08-31");
+    expect(revisionDelta(final, first)).toBe(0.01);
+    expect(movement(final, first)).toBeNull();
+    expect(revisionDelta(first, final)).toBeNull();
+    expect(revisionDelta(final, undefined)).toBeNull();
+    const [sep, settled] = releaseHistory(fixture, "2026-11-12").filter(r => r.series === "cpi" && r.period === "2026-09-30");
+    expect(revisionDelta(settled, sep)).toBe(0);
+    for (const bad of [{ series: "food" }, { period: "2026-09-30" }, { basis: "2012 = 100" },
+      { release: { ...final.release, url: first.release.url + "&copy=1" } },
+      { value: NaN }, { release: {} }, { release: { ...final.release, publishedOn: first.release.publishedOn } },
+      { release: { ...final.release, url: first.release.url } }, { release: { ...final.release, id: first.release.id } }]) {
+      expect(revisionDelta({ ...final, ...bad }, first)).toBeNull();
+    }
+  });
+
+  it("handles a downward GDP revision from a distinct edition without changing the archive", () => {
+    const original = seriesAt(releaseHistory(fixture, "2026-09-30"), "gdp")[0];
+    const revised = { ...original, status: "final", value: 7.6, release: {
+      ...original.release, id: "synthetic-edition", publishedOn: "2026-11-30", publishedAt: "2026-11-30T16:00:00+05:30",
+      url: "https://www.pib.gov.in/PressReleasePage.aspx?PRID=9999999" } };
+    expect(revisionDelta(revised, original)).toBe(-0.2);
+    expect(original.value).toBe(7.8);
+    expect(revisionDelta({ ...revised, basis: "2011–12" }, original)).toBeNull();
+  });
+
+  it("makes hindsight opt-in, with a separate citation and clean cutoff when the date changes", async () => {
+    view(Macro, "/macro?asof=2026-09-30");
+    const panel = await screen.findByRole("complementary", { name: "Selected period and source" });
+    expect(panel).not.toHaveTextContent("4.83%");
+    fireEvent.click(within(panel).getByRole("button", { name: "Compare with latest archive" }));
+    expect(panel).toHaveTextContent("4.83%");
+    expect(panel).toHaveTextContent("+0.01 pp");
+    expect(within(panel).getByRole("link", { name: /12 Oct 2026.*Final.*4.83%/ })).toHaveAttribute("href", expect.stringContaining("2322244"));
+    expect(screen.getByRole("img", { name: /Retail inflation and Food/ })).not.toHaveTextContent("4.83%");
+    fireEvent.change(screen.getByLabelText("As known on (IST date)"), {target: {value: "2026-10-01"}});
+    expect(screen.getByRole("complementary", { name: "Selected period and source" })).not.toHaveTextContent("4.83%");
+  });
+
+  it("distinguishes status-only finalization and a numerical revision", async () => {
+    view(Macro);
+    const period = await screen.findByLabelText("Read a period");
+    fireEvent.change(period, { target: { value: "2026-08-31" } });
+    const panel = screen.getByRole("complementary", { name: "Selected period and source" });
+    expect(panel).toHaveTextContent("+0.01 pp");
+    fireEvent.change(period, { target: { value: "2026-09-30" } });
+    expect(panel).toHaveTextContent(/Finalized without a change/);
+    expect(panel).not.toHaveTextContent("0.00 pp");
+  });
+
+  it("rejects inconsistent method, unit, date and receipt metadata", () => {
+    for (const mutate of [
+      r => { r.observations[0].basis = "2012"; },
+      r => { r.observations[0].unit = "% MoM"; },
+      r => { r.provenance = { checkedAt: "2026-11-12", documentSha256: "test" }; },
+      r => { r.provenance = { checkedAt: "2026-10-12T12:00:00+05:30", documentSha256: "a".repeat(64) }; },
+      r => { r.provenance = { checkedAt: "2026-12-18T12:00:00+05:30", documentSha256: "a".repeat(64) }; },
+    ]) {
+      const bad = structuredClone(fixture);
+      mutate(bad.releases.find(r => r.id === "cpi-2026-10-12"));
+      expect(() => readEconomyReleases(bad)).toThrow();
+    }
+  });
+
   it("renders source archive values in all three charts and keeps the correct scale", async () => {
     view(Macro);
     const prices = await screen.findByRole("img", { name: /Retail inflation and Food inflation/ });
@@ -72,6 +139,23 @@ describe("Verified economy releases", () => {
     expect(csv).not.toContain('"4.83"');
     expect(csv).not.toContain('"6.09"');
     expect(movement(...seriesAt(releaseHistory(fixture, "2026-12-13"), "cpi").slice(-2).reverse())).toBe(0.55);
+  });
+
+  it("opens a direct Macro Lab link without a timed overlay", async () => {
+    window.history.replaceState({}, "", "/macro");
+    try {
+      render(<App />);
+      expect(screen.queryByText("India Macro · Interface startup")).not.toBeInTheDocument();
+      expect(await screen.findByRole("heading", {name: "Macro Lab"})).toBeInTheDocument();
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  });
+
+  it("links the latest CPI finalization to its own period on Home", async () => {
+    view(Home);
+    expect(await screen.findByRole("link", { name: /Oct 2026 · Finalized without a change/ }))
+      .toHaveAttribute("href", "/macro?period=2026-10-31#economy-data");
   });
 
   it("shows a sourced Home brief with a compact link to the replay", async () => {

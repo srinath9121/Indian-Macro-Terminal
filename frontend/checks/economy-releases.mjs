@@ -15,6 +15,12 @@ if (!archive.releases.length) throw new Error("Archive has no official releases.
 if (base !== -1) {
   if (!args[base + 1]) throw new Error("--previous expects the earlier JSON archive");
   const previous = readEconomyReleases(JSON.parse(readFileSync(args[base + 1], "utf8")));
+  const existing = new Set(previous.releases.map(row => row.id));
+  for (const row of archive.releases) {
+    if (!existing.has(row.id) && row.provenance?.mode !== "official") {
+      throw new Error("New release " + row.id + " needs an official source check before promotion.");
+    }
+  }
   const current = new Map(archive.releases.map(release => [release.id, release]));
   const sortKeys = (_, value) => value && typeof value === "object" && !Array.isArray(value)
     ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value;

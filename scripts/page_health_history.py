@@ -7,6 +7,8 @@ from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from scripts.run_ledger import expected_session
+
 PAGES = {"home", "markets", "economy", "global_risk", "commodities"}
 RETENTION = timedelta(days=30)
 FIELDS = ("status", "expected_on", "observed_on", "last_successful_fetch_at",
@@ -74,15 +76,35 @@ def _inspect(payload, http_status, curl_exit):
     if not isinstance(pages, dict) or set(pages) != PAGES or not all(isinstance(v, dict) for v in pages.values()):
         return "invalid_response", "The response does not contain five page records.", checked_at, {}
     inventory = {page: dict(_datasets(readings)) for page, readings in pages.items()}
-    if not all(inventory.values()) or "nifty_close" not in inventory["markets"] or "cpi" not in inventory["economy"]:
-        return "invalid_response", "Expected dataset health records are missing.", checked_at, {}
-    nifty = inventory["markets"]["nifty_close"]["status"]
-    cpi = inventory["economy"]["cpi"]["status"]
-    if nifty != "session_matches":
-        return "market_check_failed", f"Nifty: {nifty}; CPI: {cpi}.", checked_at, inventory
-    if cpi in {"unavailable", "release_due"}:
-        return "cpi_needs_review", f"Nifty: {nifty}; CPI: {cpi}.", checked_at, inventory
-    return "recorded", f"Nifty: {nifty}; CPI: {cpi}.", checked_at, inventory
+    markets = inventory["markets"]
+    economy = inventory["economy"]
+    if (not all(inventory.values()) or not {"nifty_close", "benchmarks", "sectors"} <= markets.keys()
+            or not {"cpi", "food", "gdp", "repo"} <= economy.keys()):
+        return "invalid_response", "Expected dataset health records are missing.", checked_at, inventory
+    nifty = markets["nifty_close"]["status"]
+    sector = markets["sectors"]
+    cpi = economy["cpi"]["status"]
+    benchmarks = markets["benchmarks"]["status"]
+    detail = (f"Nifty: {nifty}; benchmarks: {benchmarks}; sectors: {sector['status']} "
+              f"({sector.get('observed_on')} vs {sector.get('expected_on')}); CPI: {cpi}.")
+    # Older deployments do not attest to completeness. Wait for a matching receipt.
+    if (nifty != "session_matches" or benchmarks != "session_matches"
+            or sector["status"] != "saved_research"
+            or sector.get("valid_sectors") != 7 or sector.get("required") != 7
+            or not sector.get("expected_on")
+            or any(markets[name].get(field) != sector["expected_on"]
+                   for name in ("sectors", "benchmarks", "nifty_close")
+                   for field in ("observed_on", "expected_on"))):
+        return "market_check_failed", detail, checked_at, inventory
+    current = {"saved_release", "scheduled_today"}
+    if cpi not in current:
+        return "cpi_needs_review", detail, checked_at, inventory
+    other = {name: economy[name]["status"] for name in ("food", "gdp", "repo")}
+    detail += " " + ", ".join(f"{name}: {value}" for name, value in other.items())
+    if (other["food"] not in current or other["gdp"] not in current
+            or other["repo"] not in {"saved_release", "meeting_due"}):
+        return "macro_needs_review", detail, checked_at, inventory
+    return "recorded", detail, checked_at, inventory
 
 
 def record_check(db_path, *, run_id, captured_at, http_status, curl_exit=0, payload=None):
@@ -90,6 +112,13 @@ def record_check(db_path, *, run_id, captured_at, http_status, curl_exit=0, payl
     captured = _utc(captured_at)
     cutoff = _utc(captured_at - RETENTION)
     result, detail, server_at, inventory = _inspect(payload, http_status, curl_exit)
+    if result == "recorded":
+        # A cached response can be internally consistent across an exchange close.
+        target = expected_session(captured_at)
+        reported = inventory["markets"]["sectors"]["expected_on"]
+        if target is None or reported != target.isoformat():
+            result = "market_check_failed"
+            detail += f" Receipt session {reported}, expected at capture {target or 'unknown'}."
     db_path = Path(db_path)
     db_path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(db_path)) as db, db:
@@ -135,9 +164,7 @@ def main():
             summary.write("## Rolling 30-day health history\n\n")
             summary.write(f"Latest check: **{receipt['result']}**. {receipt['detail']}\n\n")
             summary.write(f"Stored audit attempts: **{receipt['retained_checks']}**.\n")
-    if receipt["result"] == "cpi_needs_review":
-        print("::warning::CPI archive needs review.")
-    return 0 if receipt["result"] in {"recorded", "cpi_needs_review"} else 3
+    return 0 if receipt["result"] == "recorded" else 3
 
 
 if __name__ == "__main__":

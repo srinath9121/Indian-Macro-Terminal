@@ -102,6 +102,16 @@ describe("Research screens", () => {
     expect(screen.queryByRole("heading", { name: "Benchmark closes" })).not.toBeInTheDocument();
   });
 
+  it("warns when the latest sector file fails its completeness check", async () => {
+    const sectors = { status: "incomplete", observed_on: "2026-12-10", expected_on: "2026-12-10" };
+    vi.stubGlobal("fetch", vi.fn(async path => ({
+      ok: true, json: async () => path.includes("health") ? {pages: {markets: {sectors}}} :
+        path.includes("indices") ? {data: []} : ledger,
+    })));
+    view(<Markets />);
+    expect(await screen.findByText(/Incomplete sector data for 10 Dec 2026/)).toBeInTheDocument();
+  });
+
   it("explains when the sector ledger exists but has no observations", async () => {
     vi.stubGlobal("fetch", vi.fn(async path => ({
       ok: true, json: async () => path.includes("indices") ? { data: [] } : { version: 1, observations: [] },

@@ -75,7 +75,7 @@ class PageHealthTests(unittest.TestCase):
     def test_due_release_and_archive_check_are_distinct(self):
         self.put("economy-releases.json", {"checkedOn": "2026-12-13", "releases": [
             {"publishedOn": "2026-11-12", "next": {"date": "2026-12-14"},
-             "observations": [{"series": "cpi", "period": "2026-10-31", "status": "provisional"}]},
+             "observations": [{"series": "cpi", "period": "2026-10-31", "status": "provisional", "value": 6.09}]},
             {"publishedOn": "2026-12-16",
              "observations": [{"series": "cpi", "period": "2026-11-30", "status": "provisional"}]},
         ]})

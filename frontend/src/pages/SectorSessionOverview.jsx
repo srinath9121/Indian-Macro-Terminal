@@ -1,7 +1,7 @@
 import { useState } from "react";
 import useSavedDataset from "../hooks/useSavedDataset";
 import ResearchState from "../components/ui/ResearchState";
-import { latestSectorSession, sectorIsStale, points, readSectorRows, savedTimestamp, sessionDate, signed } from "../research/savedMarket.mjs";
+import { latestSectorSession, sectorWarning, points, readSectorRows, savedTimestamp, sessionDate, signed } from "../research/savedMarket.mjs";
 import "./markets-desk.css";
 
 const TRACKED = {
@@ -76,6 +76,7 @@ export default function SectorSessionOverview({ benchmarks = null }) {
   const laggard = rows.at(-1);
   const seen = new Set(rows.map(row => row.symbol));
   const missing = Object.entries(TRACKED).filter(([symbol]) => !seen.has(symbol)).map(([, name]) => name);
+  const warning = sectorWarning(sectorHealth, session);
   const benchmark = niftyForSession(benchmarks, session);
   const saved = savedTimestamp(selected?.recorded_at);
 
@@ -86,7 +87,7 @@ export default function SectorSessionOverview({ benchmarks = null }) {
         <h2 id="sector-heading">Sector returns</h2>
         {session && <span>Saved session · <time dateTime={session}>{sessionDate(session)}</time></span>}
       </div>
-      {sectorIsStale(sectorHealth, session) && <p className="research-source" role="status">Sector data for {sessionDate(sectorHealth.expected_on)} is not published yet. Showing the last saved session.</p>}
+      {warning && <p className="research-source" role="status">{warning}</p>}
       {!selected ? <ResearchState status={status} dataset="sector closes" emptyMessage="No daily sector closes are saved yet." onRetry={retry} /> :
         <>
           <div className="sector-session-brief" aria-label="Sector session summary">

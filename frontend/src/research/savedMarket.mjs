@@ -62,3 +62,13 @@ export function sectorIsStale(health, session) {
   return health?.status === "stale" && health.observed_on === session
     && isSession(session) && isSession(health.expected_on) && session < health.expected_on;
 }
+
+export function sectorWarning(health, session) {
+  if (sectorIsStale(health, session)) {
+    return `Sector data for ${sessionDate(health.expected_on)} is not published yet. Showing the last saved session.`;
+  }
+  if (health?.status === "incomplete" && isSession(session) && health.observed_on === session) {
+    return `Incomplete sector data for ${sessionDate(session)}. The seven-sector check failed. Treat rankings as partial.`;
+  }
+  return null;
+}

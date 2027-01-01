@@ -10,6 +10,8 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from time import sleep
+from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -47,6 +49,7 @@ class Unverified(ValueError):
 class Candidate:
     release: dict
     document_sha256: str
+    passages: tuple[str, ...] = ()
 
     @property
     def current_period(self) -> str:
@@ -87,6 +90,50 @@ class OfficialRedirect(HTTPRedirectHandler):
         if not is_official(newurl):
             raise Unverified("PIB redirected outside the allowed official pages.")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def load_official(loader, url):
+    """Retry one transient request. Never retry a rejected document or access denial."""
+    try:
+        return loader(url)
+    except HTTPError as error:
+        if error.code not in {408, 502, 503, 504}:
+            raise
+    except URLError as error:
+        if not isinstance(error.reason, (TimeoutError, ConnectionError)):
+            raise
+    except (TimeoutError, ConnectionError):
+        pass
+    sleep(1)
+    return loader(url)
+
+
+def preserve_evidence(proposal, receipt, offline):
+    """Bind the source check to just the new edition, including during review."""
+    if proposal is None:
+        return
+    proof = {"mode": "offline_replay" if offline else "official",
+             "documentSha256": receipt["documentSha256"], "checkedAt": receipt["checkedAt"]}
+    proposal["releases"][-1] = {**proposal["releases"][-1], "provenance": proof}
+
+
+def cpi_revisions(archive, release):
+    """Compare this bulletin's final values with the preceding provisional edition."""
+    revisions = []
+    for row in release["observations"]:
+        if row["status"] != "final":
+            continue
+        previous = [(old, saved) for old in archive["releases"] for saved in old["observations"]
+                    if saved["period"] == row["period"] and saved["series"] == row["series"]]
+        if len(previous) != 1 or previous[0][1]["status"] != "provisional":
+            raise Unverified("An unambiguous earlier provisional reading is required.")
+        old, saved = previous[0]
+        if old["publisher"] != "MoSPI" or release_id(old["url"]) == release_id(release["url"]):
+            raise Unverified("The previous reading needs a distinct official bulletin.")
+        change = Decimal(str(row["value"])) - Decimal(str(saved["value"]))
+        revisions.append({"series": row["series"], "period": row["period"], "previousId": old["id"],
+                          "previous": saved["value"], "current": row["value"], "deltaPP": f"{change:.2f}"})
+    return revisions
 
 
 def fetch(url: str) -> bytes:
@@ -164,6 +211,7 @@ def national_table(doc, latest: date):
 def headline_check(text: str, period: date, cpi: Decimal, food: Decimal):
     name = calendar.month_name[period.month]
     month = rf"{name}\s*,?\s*{period.year}\s+over\s+{name}\s*,?\s*{period.year - 1}"
+    passages = []
     for measure, code, expected in [
         ("Consumer Price Index", "CPI", cpi),
         ("Consumer Food Price Index", "CFPI", food),
@@ -172,9 +220,12 @@ def headline_check(text: str, period: date, cpi: Decimal, food: Decimal):
             rf"All India {measure}\s*\({code}\)\s*(?:with base year 2024\s*)?"
             rf"for the month of\s+{month}\s+is\s+({NUM})\s*%\s*\(Provisional\)"
         )
-        matches = {amount(m) for m in re.findall(pattern, text, re.I)}
-        if matches != {expected}:
+        matches = list(re.finditer(pattern, text, re.I))
+        if {amount(m[1]) for m in matches} != {expected}:
             raise Unverified(f"The national {code} narrative does not independently match the Combined table.")
+        # Literal context from the normalized publication, only for the reviewer.
+        passages.append(" ".join(matches[0][0].split()[-10:]))
+    return tuple(passages)
 
 
 def when_posted(text: str) -> datetime:
@@ -204,7 +255,7 @@ def parse_release(payload: bytes, url: str, now: datetime) -> Candidate:
     if posted > now.astimezone(IST) or not latest < posted.date() <= latest + timedelta(days=75):
         raise Unverified("Publication must be after the observation period and already public.")
     periods, statuses, cpi, food = national_table(doc, latest)
-    headline_check(text, latest, cpi[5], food[5])
+    passages = headline_check(text, latest, cpi[5], food[5])
     release = {
         "id": f"cpi-{posted.date().isoformat()}",
         "publishedOn": posted.date().isoformat(),
@@ -229,7 +280,7 @@ def parse_release(payload: bytes, url: str, now: datetime) -> Candidate:
         if expected != adjacent_month(latest, 1) or not expected < scheduled <= expected + timedelta(days=75):
             raise Unverified("The next-release date does not match the next observation month.")
         release["next"] = {"date": scheduled.isoformat(), "label": f"{expected:%B} CPI release"}
-    return Candidate(release, hashlib.sha256(payload).hexdigest())
+    return Candidate(release, hashlib.sha256(payload).hexdigest(), passages)
 
 
 def latest_verified(archive: dict):
@@ -308,16 +359,20 @@ def review(archive: dict, now: datetime, *, url=None, cached=None, scan_now=Fals
             return {**receipt, "status": "not_due"}, None
         if not url:
             receipt["listing"] = INDEX
-            url = discover(loader(INDEX), expected)
+            url = discover(load_official(loader, INDEX), expected)
             if not url:
                 late = bool(scheduled and today >= scheduled + timedelta(days=3))
                 return {**receipt, "status": "overdue" if late else "awaiting_release",
                         "reason": "The expected bulletin is not on the official listing."}, None
 
         receipt["source"] = canonical(url)
-        candidate = parse_release(cached if cached is not None else loader(receipt["source"]), url, now)
-        receipt.update(release=candidate.release, documentSha256=candidate.document_sha256, evidence="PIB national table and bulletin text agree")
+        candidate = parse_release(cached if cached is not None else load_official(loader, receipt["source"]), url, now)
+        receipt.update(release=candidate.release, documentSha256=candidate.document_sha256,
+                       passages=candidate.passages, evidence="PIB national table and bulletin text agree")
         proposal = stage(archive, candidate, today)
+        if proposal:
+            receipt["revisions"] = cpi_revisions(archive, candidate.release)
+            preserve_evidence(proposal, receipt, cached is not None)
         return {**receipt, "status": "candidate_for_review" if proposal else "already_verified"}, proposal
     except (ValueError, OSError, KeyError, TypeError) as exc:
         return {**receipt, "status": "review_required", "reason": str(exc)}, None
