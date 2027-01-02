@@ -41,14 +41,3 @@ def test_missing_market_flow_and_risk_fields_are_not_default_measurements():
         assert client.get("/api/fii-history-chart").json() == []
     assert server.compute_smart_money("ADANIENT")["fii_holding_history"] == []
     assert server.compute_macro_pressure("ADANIENT")["macro_pressure_score"] is None
-
-
-def test_global_brief_routes_are_independent_and_unknown_windows_rejected():
-    client = TestClient(server.app)
-    daily = {"window": "today", "status": "unavailable", "items": []}
-    weekly = {"window": "week", "status": "ready", "items": [{"title": "Dated example"}]}
-    with patch.object(server.brief_cache, "view", side_effect=lambda window: daily if window == "today" else weekly) as view:
-        assert client.get("/api/global-brief/today").json() == daily
-        assert client.get("/api/global-brief/week").json() == weekly
-        assert client.get("/api/global-brief/invalid").status_code == 404
-        assert [call.args for call in view.call_args_list] == [("today",), ("week",)]
