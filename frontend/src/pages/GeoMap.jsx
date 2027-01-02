@@ -3,12 +3,31 @@ import { Link } from "react-router-dom";
 import ResearchPage from "../components/layout/ResearchPage";
 import ErrorBoundary from "../components/ErrorBoundary";
 import OilShockReplay from "../components/OilShockReplay";
-import { mapConnection, riskChannels } from "../research/riskChannels";
+import { INDIA_MARKER_COLOR, SELECTED_LINK_COLOR, mapConnection, riskChannels } from "../research/riskChannels";
 import "./global-risk.css";
 
 const MainGlobe = lazy(() => import("../components/MainGlobe"));
 const connections = riskChannels.map(mapConnection);
 const indiaView = { lat: 22, lng: 78, altitude: 2.1 };
+const legendGroups = new Map();
+for (const { color, name } of riskChannels) {
+  legendGroups.set(color, [...(legendGroups.get(color) || []), name]);
+}
+
+function MapLegend() {
+  return <div className="risk-map-legend" role="group" aria-label="Map colour legend">
+    <h4>Map key</h4>
+    <ul>
+      {[...legendGroups].map(([color, names]) => <li key={color}>
+        <span aria-hidden="true" className="risk-key-line" style={{ backgroundColor: color }} />
+        <span>{names.join(" / ")}</span>
+      </li>)}
+      <li><span aria-hidden="true" className="risk-key-dot" style={{ backgroundColor: INDIA_MARKER_COLOR }} /><span>India</span></li>
+      <li><span aria-hidden="true" className="risk-key-line" style={{ backgroundColor: SELECTED_LINK_COLOR }} /><span>Selected link</span></li>
+    </ul>
+    <p>Link types, not risk levels.</p>
+  </div>;
+}
 
 export default function GeoMap() {
   const [panel, setPanel] = useState("replay");
@@ -109,6 +128,7 @@ export default function GeoMap() {
               </ErrorBoundary> : <p className="risk-map-message">The map is optional. You can read the replay and scenarios without opening it.</p>}
             </div>
             {mapVisible && focusedCountry && <p className="risk-country-focus" role="status">Selected country: <strong>{focusedCountry}</strong></p>}
+            {mapVisible && <MapLegend />}
             <figcaption>Lines show illustrative research connections. They do not show actual routes, incidents, or risk levels.</figcaption>
           </figure>
         </div>

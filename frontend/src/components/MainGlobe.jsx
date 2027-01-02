@@ -1,5 +1,6 @@
 import Globe from "react-globe.gl";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { INDIA_MARKER_COLOR, SELECTED_LINK_COLOR } from "../research/riskChannels";
 
 const initialView = { lat: 22, lng: 78, altitude: 2.1 };
 const idleRotationSpeed = 0.65;
@@ -10,7 +11,7 @@ function markerPoints(connections) {
   if (!connections.length) return [];
   const [india] = connections;
   return [
-    { lat: india.endLat, lng: india.endLng, color: "rgba(65,190,160,.85)" },
+    { lat: india.endLat, lng: india.endLng, color: INDIA_MARKER_COLOR },
     ...connections.map(connection => ({
       lat: connection.startLat, lng: connection.startLng, color: connection.color,
     })),
@@ -133,7 +134,7 @@ export default function MainGlobe({ connections, selectedId, focus, rotationPaus
         if (name) onCountrySelect?.(name);
       }}
       arcsData={connections}
-      arcColor={link => link.id === selectedId ? "rgba(255,255,255,.95)" : link.color}
+      arcColor={link => link.id === selectedId ? SELECTED_LINK_COLOR : link.color}
       arcDashLength={reducedMotion ? 1 : .4}
       arcDashGap={reducedMotion ? 0 : .2}
       arcDashAnimateTime={reducedMotion ? 0 : 1600}

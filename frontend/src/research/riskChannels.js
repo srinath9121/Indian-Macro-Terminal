@@ -1,5 +1,7 @@
 // Approximate regional anchors for research scenarios, not tracked routes or incidents.
 const india = { lat: 22, lng: 78 };
+export const INDIA_MARKER_COLOR = "rgba(65,190,160,.85)";
+export const SELECTED_LINK_COLOR = "rgba(255,255,255,.95)";
 
 export const riskChannels = [
   {

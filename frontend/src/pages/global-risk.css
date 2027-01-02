@@ -169,3 +169,18 @@
 @media (max-width: 360px) {
   .risk-replay-value small { display: block; margin-inline-start: 0; }
 }
+
+/* Compact legend only; globe size, rotation and replay composition stay unchanged. */
+.risk-map-legend { width: fit-content; max-width: 100%; padding: 8px 10px; border: 1px solid var(--research-line); background: var(--bg-base); color: var(--text-primary); font-size: 11px; line-height: 1.5; }
+.risk-map-legend h4 { font-size: 12px; font-weight: 650; margin: 0 0 5px; }
+.risk-map-legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.risk-map-legend li { display: flex; align-items: center; gap: 8px; }
+.risk-map-legend p { color: var(--text-secondary); margin-top: 5px; }
+.risk-key-line, .risk-key-dot { flex: none; border: 1px solid rgba(100,110,120,.65); }
+.risk-key-line { width: 18px; height: 5px; border-radius: 2px; }
+.risk-key-dot { width: 9px; height: 9px; margin-inline: 4px 5px; border-radius: 50%; }
+@media (min-width: 1180px) {
+  .risk-room:has(.risk-map-stage:not(.is-collapsed)) .risk-map-legend {
+    position: absolute; z-index: 2; inset-inline-end: 0; inset-block-end: 46px;
+  }
+}
