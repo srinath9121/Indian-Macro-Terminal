@@ -33,3 +33,17 @@ Proposed staged rollout:
 4. Prove this end to end on a non-production candidate, including stale, no-change, rejected, and transient-error cases. Only then remove direct-main writing. Keep an explicit recovery path and do not require a human to approve ordinary validated market data every day.
 
 The official publication, GitHub run, and deployment are three distinct events.
+
+### Phase 1: shadow validation
+
+The read-only `scripts/publication_candidate.py` accepts a proposed file and an existing base snapshot. It returns a JSON receipt to stdout with SHA-256 digests, expected/observed session, coverage, caller-supplied run identity and status: `validated_candidate`, `no_change`, or `rejected`. Benchmark candidates use the existing official-close validator and reject same-session revisions; sector candidates reuse the journal audit and protect frozen history.
+
+Example (replace paths and identities with the actual candidate and base):
+
+```powershell
+python -m scripts.publication_candidate --kind benchmarks --base .\base.json --candidate .\candidate.json --as-of 2027-01-02T03:00:00+00:00 --base-commit "<full-git-sha>" --run-id "<run-id>" --run-attempt "<attempt>" --git-repo .
+```
+
+The optional `--git-repo` verifies the base file bytes against the supplied commit. Without it, the receipt explicitly marks base commit verification false. This is not independent authentication of the provider or GitHub run. The future publication gate must re-check against the current target revision, candidate bytes and verified source permissions, so concurrent updates cannot be overwritten. A receipt is content-addressed evidence, not an authorization token.
+
+The new **Publication candidate shadow checks** workflow runs on relevant PRs or manual dispatch; it uses synthetic candidates only, has read-only permissions, performs no network data acquisition, and verifies the published data files did not change. No existing writer, cron, or live data is touched.
