@@ -100,3 +100,20 @@ describe("Global Risk historical replay", () => {
     expect(screen.getByRole("heading", { name: /global metal prices/ })).toBeInTheDocument();
   });
 });
+
+describe("Map colour legend", () => {
+  it("explains the existing links without treating colour as warning severity", async () => {
+    openRisk(true);
+    await screen.findByTestId("map-canvas");
+    const legend = screen.getByRole("group", { name: "Map colour legend" });
+    expect(within(legend).getByText("Oil supply / Industrial inputs")).toBeVisible();
+    expect(within(legend).getByText("Shipping costs")).toBeVisible();
+    expect(within(legend).getByText("US interest rates")).toBeVisible();
+    expect(within(legend).getByText("Energy trade")).toBeVisible();
+    expect(within(legend).getByText("India")).toBeVisible();
+    expect(within(legend).getByText("Selected link")).toBeVisible();
+    expect(within(legend).getByText("Link types, not risk levels.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Hide globe" }));
+    expect(screen.queryByRole("group", { name: "Map colour legend" })).not.toBeInTheDocument();
+  });
+});
