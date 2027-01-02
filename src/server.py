@@ -970,7 +970,7 @@ async def api_page_health():
                                  source=cpi.get("source_url"))
     economy["archive_checked_on"] = archive.get("checkedOn")
     economy["publication_at"] = cpi.get("published_at")
-    replay = observation_health(None, "2022-02-25", source="https://www.eia.gov/dnav/pet/hist/rbrted.htm",
+    replay = observation_health(None, "2026-12-10", source="https://www.eia.gov/dnav/pet/hist/rbrted.htm",
                                 status="historical_replay")
     commodities = await api_commodities()
     dates = [value[:10] for row in commodities["commodities"]
