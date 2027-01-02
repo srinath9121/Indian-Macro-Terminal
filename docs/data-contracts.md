@@ -12,7 +12,7 @@ Baseline reviewed against f2a2be5 on 1 January 2027. The table follows the real 
 | /exposure | Embedded company list and disclosure criteria | Unconnected filing data stays pending until a dated filing and units can be verified. |
 | /commodities | commodities, commodities/digital-metals, provider caches | OroPocket digital gold/silver buy/sell in INR per gram; provider timestamp retained. MCX and IBJA numeric rates remain reference links. Yahoo futures retain their own dates, units and provider labels; global conversions cannot substitute for Indian quotes. |
 | /macro | economy-releases.json, bundled RBI examples | End of IST day filter by publication. Keep the old CPI base separate. No interpolation. Retry the approved file after an error. Subsequent revisions belong outside historical exports. |
-| /geo-map | Bundled oil replay and riskChannels | Fixed February 2022 example and conceptual connections. Keep available offline. No current alert inference. |
+| /geo-map | Bundled oil replay and riskChannels | Fixed December 2026 oil-outlook example and conceptual connections. Keep available offline. No current alert inference. |
 | /anomalies | No verified scan attached | Seeded inputs are ineligible. Remain unavailable until measured scan coverage is evidenced. |
 | /adani-intel | adani via shared store | Dated provider daily bars only. Unconnected ownership and regulatory history stay unavailable. |
 | /investigate | investigator/query | Indexed, unverified excerpts only. Abstain on missing sources or unsupported response. A search match cannot verify a claim. |

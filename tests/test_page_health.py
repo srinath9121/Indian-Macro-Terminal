@@ -92,6 +92,8 @@ class PageHealthTests(unittest.TestCase):
             {"id": "zinc", "benchmark": "Unverified proxy", "usd_price": 25, "as_of": "2026-12-15"},
         ])
         self.assertEqual(pages["global_risk"]["oil_replay"]["status"], "historical")
+        self.assertEqual(pages["global_risk"]["oil_replay"]["observed_on"], "2026-12-10")
+        self.assertEqual(pages["global_risk"]["oil_replay"]["first_observed_on"], "2026-12-07")
         self.assertEqual(pages["commodities"]["futures"]["gold"]["status"], "stale")
         self.assertEqual(pages["commodities"]["futures"]["zinc"]["status"], "unavailable")
         self.assertEqual(pages["commodities"]["domestic_quotes"]["status"], "unavailable")

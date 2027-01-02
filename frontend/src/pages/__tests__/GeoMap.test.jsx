@@ -26,22 +26,22 @@ function openRisk(wide = false) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Global Risk historical replay", () => {
-  it("starts with verified shock-day readings and recalculates against the same baseline", () => {
+  it("starts with verified release-day readings and recalculates against the same baseline", () => {
     openRisk();
-    const replay = screen.getByRole("article", { name: "February 2022 oil shock" });
-    expect(within(replay).getByText(/101\.29/)).toBeInTheDocument();
-    expect(within(replay).getByText(/75\.61/)).toBeInTheDocument();
-    expect(within(replay).getByText("+2.01%")).toBeInTheDocument();
-    expect(within(replay).getByText("+1.35%")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /25 Feb/ }));
-    expect(screen.getByRole("button", { name: /25 Feb/ })).toHaveAttribute("aria-pressed", "true");
-    expect(within(replay).getByText(/98\.56/)).toBeInTheDocument();
-    expect(within(replay).getByText("-0.74%")).toBeInTheDocument();
-    expect(within(replay).getByText("+0.66%")).toBeInTheDocument();
-    expect(within(replay).getByText(/rupee was still weaker/)).toBeInTheDocument();
+    const replay = screen.getByRole("article", { name: "December 2026 oil outlook" });
+    expect(within(replay).getByText(/101\.36/)).toBeInTheDocument();
+    expect(within(replay).getByText(/92\.54/)).toBeInTheDocument();
+    expect(within(replay).getByText("+6.48%")).toBeInTheDocument();
+    expect(within(replay).getByText("-0.20%")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /10 Dec/ }));
+    expect(screen.getByRole("button", { name: /10 Dec/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(replay).getByText(/90\.83/)).toBeInTheDocument();
+    expect(within(replay).getByText("-4.58%")).toBeInTheDocument();
+    expect(within(replay).getByText("-0.06%")).toBeInTheDocument();
+    expect(within(replay).getByText(/rupee strengthened/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Show globe" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /23 Feb/ }));
-    expect(within(replay).getByText(/99\.29/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /7 Dec/ }));
+    expect(within(replay).getByText(/95\.19/)).toBeInTheDocument();
     expect(within(replay).queryByText("+0.00%")).not.toBeInTheDocument();
   });
 
@@ -49,8 +49,8 @@ describe("Global Risk historical replay", () => {
     openRisk();
     fireEvent.click(screen.getByText("Sources & limits"));
     expect(screen.getByRole("link", { name: /daily Brent spot/ })).toHaveAttribute("href", "https://www.eia.gov/dnav/pet/hist/rbrted.htm");
-    expect(screen.getByRole("link", { name: /Federal Reserve/ })).toHaveAttribute("href", "https://www.federalreserve.gov/releases/h10/20220228/");
-    expect(screen.getByRole("link", { name: /Monetary Policy Report/ })).toHaveAttribute("href", expect.stringContaining("rbi.org.in"));
+    expect(screen.getByRole("link", { name: /Federal Reserve · H\.10/ })).toHaveAttribute("href", "https://www.federalreserve.gov/releases/h10/20261214/");
+    expect(screen.getByRole("link", { name: /December oil outlook/ })).toHaveAttribute("href", "https://www.eia.gov/pressroom/releases/press595.php");
     expect(screen.getByText(/quotes are not synchronized/)).toBeVisible();
   });
 
@@ -82,7 +82,7 @@ describe("Global Risk historical replay", () => {
     expect(screen.getByRole("heading", { name: /rupee move after a US policy/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Macro & RBI" })).toHaveAttribute("href", "/macro");
     fireEvent.click(screen.getByRole("button", { name: "Back to replay" }));
-    expect(screen.getByRole("heading", { name: "February 2022 oil shock" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "December 2026 oil outlook" })).toBeInTheDocument();
   });
 
   it("keeps a selected scenario readable after the globe is hidden", async () => {
