@@ -1,0 +1,66 @@
+name: Global brief checks
+
+on:
+  pull_request:
+    paths:
+      - 'src/global_brief.py'
+      - 'tests/test_global_brief.py'
+      - '.github/workflows/global-brief-check.yml'
+  schedule:
+    - cron: '50 2 * * *' # Daily brief 08:20 IST
+    - cron: '5 3 * * 1'  # Weekly brief Monday 08:35 IST
+  workflow_dispatch:
+    inputs:
+      window:
+        description: Brief to check
+        type: choice
+        options: [today, week]
+        default: today
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_global_brief.py
+  check:
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the selected brief
+        env:
+          WINDOW: ${{ github.event_name == 'workflow_dispatch' && inputs.window || (github.event.schedule == '5 3 * * 1' && 'week' || 'today') }}
+        run: |
+          case "$WINDOW" in today|week) ;; *) exit 1;; esac
+          curl --fail --silent --show-error --retry 2 --retry-delay 3 --connect-timeout 15 --max-time 90 \
+            "https://india-macro-terminal.onrender.com/api/global-brief/$WINDOW" -o brief.json
+          python - <<'PY'
+          import json, os
+          from datetime import datetime, timedelta
+          from zoneinfo import ZoneInfo
+          data = json.load(open("brief.json"))
+          today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+          window = os.environ["WINDOW"]
+          start = today if window == "today" else today - timedelta(days=7)
+          end = today if window == "today" else today - timedelta(days=1)
+          assert data["window"] == window
+          assert data["start_on"] == start.isoformat() and data["end_on"] == end.isoformat()
+          assert all(data["start_on"] <= row["published_on"] <= data["end_on"] for row in data["items"])
+          assert {source["id"] for source in data["sources"]} == {"fed", "eia"}
+          print(f"{window}: {data['status']}, {len(data['items'])} dated releases")
+          for source in data["sources"]:
+              print(source["id"], source["status"], source["checked_at"])
+          assert data["status"] == "ready", "Publisher coverage incomplete"
+          assert not any(row.get("evidence", {}).get("status") == "unavailable" for row in data["items"]), "Evidence source unavailable"
+          PY

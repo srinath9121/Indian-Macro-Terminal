@@ -32,6 +32,7 @@ from scripts.run_ledger import expected_session
 from scripts.sector_review import CLOSED, CALENDAR_END
 from src.market_quotes import build_quote_view
 from src.alert_records import merge_alert_history, price_alert_id, scan_daily_price_alerts
+from src.global_brief import brief_cache
 
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException
@@ -3557,6 +3558,13 @@ async def compute_historical_features(request: Request):
 # PHASE 8: GLOBAL EVENT INTELLIGENCE API ENDPOINTS
 # ─────────────────────────────────────────────────────
 from src.event_engine import event_engine, event_report_snapshot, METHODOLOGY_VERSION as EVENT_METHODOLOGY_VERSION
+
+@app.get("/api/global-brief/{window}")
+async def api_global_brief(window: str):
+    if window not in ("today", "week"):
+        raise HTTPException(status_code=404, detail="Unknown brief window.")
+    return await asyncio.to_thread(brief_cache.view, window)
+
 
 @app.get("/api/events")
 async def get_global_events(
