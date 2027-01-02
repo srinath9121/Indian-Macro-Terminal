@@ -19,7 +19,7 @@ An India-focused economic intelligence and market research terminal. It brings o
 | [Home](https://india-macro-terminal.onrender.com/) | See the latest saved national economic releases, their dates, recent changes, compact trends, benchmark closes and unusual sector moves. |
 | [Markets](https://india-macro-terminal.onrender.com/markets) | Compare all seven tracked sectors with the same-session Nifty 50 close and inspect dated observations. |
 | [Economy / Macro Lab](https://india-macro-terminal.onrender.com/macro) | Explore inflation, food inflation, GDP and RBI policy; choose a historical cutoff, compare revisions and export the series. |
-| [Commodities](https://india-macro-terminal.onrender.com/commodities) | Separate global benchmarks from domestic reference sources and review the MCX expiry calendar. |
+| [Commodities](https://india-macro-terminal.onrender.com/commodities) | View Indian OroPocket gold/silver buy and sell quotes, separate global benchmarks, and review the MCX expiry calendar. |
 | [Evidence](https://india-macro-terminal.onrender.com/evidence) | Search indexed research references and inspect their source provenance and limitations. |
 
 The journal distinguishes what was published, when it was collected, and what was available at a selected historical date. For example, August 2026 retail inflation was first reported as **4.82%** on [14 September](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2310058&lang=1&reg=48) and revised to **4.83%** on [12 October](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2322244&lang=1&reg=3). Both editions are retained.

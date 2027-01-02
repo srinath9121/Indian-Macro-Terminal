@@ -137,3 +137,21 @@ def test_configured_reader_key_is_checked_from_header(monkeypatch):
     assert client.get("/api/events/clusters").status_code == 401
     assert client.get("/api/events/clusters", headers={"X-API-KEY": "wrong"}).status_code == 401
     assert client.get("/api/events/clusters", headers={"X-API-KEY": "test-reader-key"}).status_code == 200
+
+
+def test_digital_metals_api_and_health_use_same_cached_quote():
+    quote = {"source": "OroPocket", "source_url": "https://api.oropocket.com/public/prices",
+             "status": "ready", "checked_at": "2027-01-02T04:15:00+00:00",
+             "last_successful_fetch_at": "2027-01-02T04:15:00+00:00",
+             "quoted_at": "2027-01-02T04:14:00+00:00",
+             "quotes": {"gold": {"buy": 12900, "sell": 12500, "currency": "INR", "unit": "gram"},
+                        "silver": {"buy": 155, "sell": 147, "currency": "INR", "unit": "gram"}}}
+    client = TestClient(server.app)
+    with patch.object(server.bullion_cache, "get", return_value=quote) as fetch, \
+         patch.object(server.bullion_cache, "peek", return_value=quote):
+        assert client.get("/api/commodities/digital-metals").json() == quote
+        health = client.get("/api/health/pages").json()["pages"]["commodities"]
+        assert health["domestic_quotes"]["status"] == "unavailable"
+        assert health["digital_metals"]["status"] == "provider_quote"
+        assert health["digital_metals"]["source_timestamp"] == quote["quoted_at"]
+        fetch.assert_called_once()

@@ -38,10 +38,10 @@ describe("Commodity benchmark clarity", () => {
     expect(screen.getAllByRole("article")).toHaveLength(9);
     expect(screen.getByRole("article", { name: "Electricity" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "How Indian prices will work" })).toBeVisible();
-    expect(screen.getByText(/Indian prices are not connected yet/)).toBeVisible();
+    expect(screen.getByText(/OroPocket gold and silver are connected/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Open MCX for Electricity" })).toHaveAttribute("href", "https://www.mcxindia.com/products/energy/electricity");
     expect(screen.queryByText("$3,743.70")).not.toBeInTheDocument();
-    expect(fetchApi).not.toHaveBeenCalled();
+    expect(fetchApi).not.toHaveBeenCalledWith("/commodities");
     const link = screen.getByRole("link", { name: "Open IBJA for Gold" });
     expect(link).toHaveAttribute("href", "https://www.ibjarates.com/");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
@@ -66,7 +66,7 @@ describe("Commodity benchmark clarity", () => {
     }));
     renderPage();
     expect(screen.queryByText(/local preview/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/does not republish Indian quotes/i)).toBeVisible();
+    expect(screen.getByText(/Other Indian benchmarks remain source links/i)).toBeVisible();
     expect(screen.queryByText(/1,20,000|17 Dec 2026|\$91\.00/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open IBJA for Gold" })).toBeVisible();
     expect(within(screen.getByRole("article", { name: "Indian crude basket" })).getByText(/USD as published/)).toBeVisible();
@@ -113,5 +113,52 @@ describe("Commodity benchmark clarity", () => {
     fireEvent.change(screen.getByRole("spinbutton", { name: "Volume (barrels)" }), { target: { value: "1000" } });
     expect(screen.getByText("-$10,000.00")).toBeVisible();
     expect(screen.queryByText(/fiscal subsidy strain/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("Indian digital metal quotes", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.stubEnv("VITE_PRIVATE_MCX_CLOSE", "");
+    vi.setSystemTime(new Date("2027-01-02T09:50:00+05:30"));
+  });
+  afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
+  const quotePair = {
+    source: "OroPocket", status: "ready", quoted_at: "2027-01-02T04:15:21.562Z",
+    quotes: {
+      gold: { buy: 12929.72, sell: 12527.64, currency: "INR", unit: "gram", gst: 387.89 },
+      silver: { buy: 155.79, sell: 147.07, currency: "INR", unit: "gram", gst: 4.67 },
+    },
+  };
+
+  it("shows actual INR per gram buy and sell rates in the existing two cards", async () => {
+    fetchApi.mockResolvedValue(quotePair);
+    renderPage();
+    const gold = within(screen.getByRole("article", { name: "Gold" }));
+    expect(await gold.findByText("₹12,929.72")).toBeVisible();
+    expect(gold.getByText(/Sell: ₹12,527.64/)).toBeVisible();
+    expect(gold.getByText("Buy · per gram")).toBeVisible();
+    expect(gold.getByRole("link", { name: "OroPocket quote for Gold" })).toBeVisible();
+    const silver = within(screen.getByRole("article", { name: "Silver" }));
+    expect(await silver.findByText("₹155.79")).toBeVisible();
+    expect(silver.getByText(/Sell: ₹147.07/)).toBeVisible();
+    expect(screen.getByText(/OroPocket quote time/)).toBeVisible();
+    expect(screen.getByText(/Buy rates exclude GST/)).toBeVisible();
+    expect(fetchApi).toHaveBeenCalledWith("/commodities/digital-metals", { timeout: 12000 });
+  });
+
+  it("does not display wrong-currency or future values", async () => {
+    fetchApi.mockResolvedValue({ ...quotePair, quoted_at: "2027-01-03T04:15:21.562Z" });
+    renderPage();
+    const gold = within(screen.getByRole("article", { name: "Gold" }));
+    expect(await gold.findByText("OroPocket quote unavailable")).toBeVisible();
+    expect(gold.queryByText("₹12,929.72")).not.toBeInTheDocument();
+  });
+
+  it("labels an older saved quote stale rather than pretending it is fresh", async () => {
+    fetchApi.mockResolvedValue({ ...quotePair, status: "stale" });
+    renderPage();
+    expect(await screen.findByText(/Saved quote · stale/)).toBeVisible();
+    expect(within(screen.getByRole("article", { name: "Gold" })).getByText("₹12,929.72")).toBeVisible();
   });
 });

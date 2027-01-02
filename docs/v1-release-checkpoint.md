@@ -25,6 +25,10 @@ Baseline checked: [cf2940b](https://github.com/srinath9121/Indian-Macro-Terminal
 | Risk Radar | Composite IRS unavailable; partial inputs | Unknown is not low risk; no predictive validation |
 | Backtest | No data or events returned by historical endpoint | No performance claim |
 
+### Approved final commodity follow-up
+
+OroPocket digital gold and silver provider quotes were already approved and are now wired into the existing Indian Commodities cards. Buy and sell values are a distinct INR/gram quote with real source time, not MCX or IBJA. The [provider contract](data-contracts.md#domestic-digital-metal-provider) documents the hourly on-demand cache, failure path and reuse scope. No other page changes.
+
 ## Final hardening
 
 - Public read requests must not invoke internal baseline updates, manual financial restatements or feature rebuilds. These routes require the server-only `TERMINAL_ADMIN_KEY` via `X-Terminal-Admin-Key` and are disabled when it is unset.

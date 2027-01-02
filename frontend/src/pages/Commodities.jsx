@@ -25,6 +25,22 @@ const muted = { ...mono, fontSize: 9, color: "var(--text-muted)" };
 const row = { display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 5 };
 const panel = { background: "var(--bg-card)", border: "1px solid var(--border-default)", borderRadius: 2 };
 const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const OROPOCKET_DOC = "https://blog.oropocket.com/free-gold-silver-price-api-india/";
+const quoteTimeIndia = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+});
+function validatedDigitalMetals(data) {
+  const stamp = typeof data?.quoted_at === "string" && /(?:Z|[+-]\d{2}:\d{2})$/.test(data.quoted_at) ? Date.parse(data.quoted_at) : NaN;
+  const now = Date.now();
+  if (data?.source !== "OroPocket" || !["ready", "stale"].includes(data.status) ||
+      !Number.isFinite(stamp) || stamp > now) return null;
+  for (const id of ["gold", "silver"]) {
+    const q = data.quotes?.[id];
+    if (q?.currency !== "INR" || q?.unit !== "gram" ||
+        !Number.isFinite(q.buy) || q.buy <= 0 || !Number.isFinite(q.sell) || q.sell <= 0) return null;
+  }
+  return { ...data, status: data.status === "stale" || now - stamp > 2 * 3600000 ? "stale" : "ready" };
+}
 const MCX = "https://www.mcxindia.com/market-data/bhavcopy";
 const IBJA = "https://www.ibjarates.com/";
 const PPAC = "https://ppac.gov.in/prices/international-prices-of-crude-oil";
@@ -61,6 +77,22 @@ function IndianPrices() {
   // Production builds never contain the private quote data.
   const preview = import.meta.env.DEV && import.meta.env.VITE_PRIVATE_MCX_CLOSE
     ? JSON.parse(import.meta.env.VITE_PRIVATE_MCX_CLOSE) : null;
+  const privatePreview = Boolean(preview);
+  const [metals, setMetals] = useState({ quote: null, loading: true });
+  useEffect(() => {
+    if (privatePreview) return;
+    let active = true;
+    async function refresh() {
+      let data = null;
+      try { data = validatedDigitalMetals(await fetchApi("/commodities/digital-metals", { timeout: 12000 })); } catch { /* retain the last dated quote */ }
+      if (!active) return;
+      setMetals(previous => ({ quote: data || (previous.quote ? { ...previous.quote, status: "stale" } : null), loading: false }));
+    }
+    refresh();
+    const interval = setInterval(refresh, 60 * 60 * 1000);
+    return () => { active = false; clearInterval(interval); };
+  }, [privatePreview]);
+  const metalQuote = metals.quote;
   return (
     <section aria-labelledby="indian-prices-heading" className="commodity-india">
       <div className="commodity-india-notice">
@@ -68,13 +100,21 @@ function IndianPrices() {
         {preview ? <>
           <p className="commodity-close-reference"><strong>Dated closing reference · Private preview</strong></p>
           <p>Reported closing prices for the <strong>{preview.sessionLabel}</strong>, not tonight's live prices. Exact report publication time is unverified.</p>
-        </> : <p>Open the original source for rates. This site does not republish Indian quotes.</p>}
+        </> : <>
+          <p>Gold and silver: OroPocket digital-metal rates, not MCX, IBJA or spot prices. Other Indian benchmarks remain source links.</p>
+          <p role="status">{metalQuote ? <>
+            {metalQuote.status === "stale" ? "Saved quote · stale · " : ""}
+            OroPocket quote time: <time dateTime={metalQuote.quoted_at}>{quoteTimeIndia.format(new Date(metalQuote.quoted_at))} IST</time>. Buy rates exclude GST.
+          </> : metals.loading ? "Checking digital-metal quotes…" : "Digital-metal quote unavailable. Original source links remain available."}</p>
+        </>}
       </div>
       <div className="commodity-india-content">
         <div className="commodity-india-main">
           <div className="commodity-explore-grid">
             {INDIAN_COMMODITIES.map(({ id, name, detail, unit, source, href, contractOnly }) => {
               const close = preview?.quotes[id];
+              const digital = !preview && (id === "gold" || id === "silver");
+              const digitalQuote = digital ? metalQuote?.quotes[id] : null;
               return (
               <article key={id} aria-label={name} className="commodity-explore-card">
                 <CommoditySymbol id={id} />
@@ -83,7 +123,12 @@ function IndianPrices() {
                   <div className="commodity-indian-price">{rupees.format(close.price)}</div>
                   <div className="commodity-indian-change" style={{ color: movementColor(close.change) }}>{pct(close.change)}</div>
                 </> : <>
-                  <p>{detail}{unit && " · " + unit}</p>
+                  {digital ? digitalQuote ? <>
+                    <p>Buy · per gram</p>
+                    <div className="commodity-indian-price">{rupees.format(digitalQuote.buy)}</div>
+                    <p>Sell: {rupees.format(digitalQuote.sell)}/g</p>
+                    <a href={OROPOCKET_DOC} target="_blank" rel="noopener noreferrer" aria-label={"OroPocket quote for " + name}>OroPocket ↗</a>
+                  </> : <p>{metals.loading ? "Checking OroPocket quote…" : "OroPocket quote unavailable"}</p> : <p>{detail}{unit && " · " + unit}</p>}
                   <a href={href} target="_blank" rel="noopener noreferrer" aria-label={"Open " + source + " for " + name}>
                     {contractOnly ? "View MCX contract" : "View " + source + " rate"} <span aria-hidden="true">↗</span>
                   </a>
@@ -118,7 +163,7 @@ function IndianPrices() {
           </ol>
           <h4>Why crude oil matters to India</h4>
           <p>Oil price changes can influence import costs, fuel prices, inflation and the rupee.</p>
-          <p className="commodity-method-status">{preview ? "Private reference only. The official Bhavcopy and public reuse rights remain unconfirmed. No automatic Indian price feed is connected." : "Indian prices are not connected yet. A permitted data feed is required; no estimated or copied prices are shown."}</p>
+          <p className="commodity-method-status">{preview ? "Private reference only. The official Bhavcopy and public reuse rights remain unconfirmed. No automatic Indian price feed is connected." : "OroPocket gold and silver are connected. MCX and IBJA numeric feeds still require separately authorised access."}</p>
         </aside>
       </div>
     </section>
