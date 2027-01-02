@@ -16,7 +16,7 @@ export const riskChannels = [
     origin: { lat: 20, lng: 39 }, destination: india, view: { lat: 24, lng: 59, altitude: 2 },
     question: "Do higher freight costs show up in Indian export businesses?",
     compare: "Compare dated freight quotes. Look for which companies disclose freight costs and whether those costs can be passed on.",
-    desk: "/exposure", link: "Open company exposures",
+    desk: "/transmission", link: "Open transmission desk",
   },
   {
     id: "rates", name: "US interest rates", region: "United States", color: "#38BDF8",

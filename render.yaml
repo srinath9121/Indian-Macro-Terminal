@@ -18,7 +18,7 @@ services:
       - key: PORT
         value: 8080
       - key: PYTHON_VERSION
-        value: "3.11.0"
+        value: "3.11.18"
 
       # Removed: KV_REST_API_URL and KV_REST_API_TOKEN
       # Vercel KV is no longer used. Cache is now in-memory (src/server.py).

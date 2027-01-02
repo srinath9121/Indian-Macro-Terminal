@@ -25,12 +25,12 @@ Allowed results: **PASS** (evidence recorded), **FAIL** (reproduced violation), 
 
 ## Current checkpoint (2 January 2027)
 
-See the [v1 release checkpoint](v1-release-checkpoint.md) for the dated 16-route HTTP and data audit, known limits and the scope freeze.
+See the [v1 release checkpoint](v1-release-checkpoint.md) and [security and recovery audit](security-audit-2027-01-02.md) for the dated route/data audit, candidate security evidence and remaining gates. Exposure is archived from the active navigation.
 
 - **PASS (observed on the previous deployment):** daily price alert IDs were unique (4 alerts / 4 IDs) with partial input coverage explicitly reported.
 - **FAIL (observed before final hardening):** Events timed out with an empty cache; unknown API paths returned HTTP 200; internal write paths and raw incident summaries lacked a public/private boundary. Final hardening has regression tests and requires post-deploy smoke verification.
 - **PARTIAL:** all 16 route shells respond, but route rendering does not prove fresh or valid data; the existing automated health endpoint covers five groups only.
-- **NOT TESTED / BLOCKED:** data redistribution permissions for third-party market series; next fresh autonomous publication and protected production writer cutover; runtime alert history durability; independent retrieval evaluation and calibrated forecasts; comprehensive security, dependency/licence and accessibility audit.
+- **NOT TESTED / BLOCKED:** data redistribution permissions for third-party market series; next fresh autonomous publication and protected production writer cutover; actual runtime alert history durability; independent retrieval evaluation and calibrated forecasts; provider-side revocation of any real historic credentials, independent penetration test, production load and recovery tests, and accessibility/licence scope. The candidate dependency scans were clean; this is not an external security certification.
 - **PASS (observed in deployment rollback):** the Geo Map from PR #71 was reverted through PR #72 with history intact; #73 added only the requested colour key and the restored replay was served.
 
 These outstanding gates prevent an unconditional production certification. Freeze the research scope instead of continually rewriting pages. Resume only when new evidence or a real user problem justifies the work.

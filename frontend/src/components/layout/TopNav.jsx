@@ -19,9 +19,9 @@ const fmt2 = (v) => Number(v).toFixed(2);
 
 /* ─────────────────────────────────────────────────────────
    TOP-LEVEL CATEGORIES (Row 1) + SUB-TABS (Row 2)
-   Maps all 16 sidebar items into a Groww-style 2-tier nav.
+   Maps active research desks into a Groww-style 2-tier nav.
    ───────────────────────────────────────────────────────── */
-const NAV_CATEGORIES = [
+export const NAV_CATEGORIES = [
   {
     id: "home",
     label: "Home",
@@ -39,7 +39,6 @@ const NAV_CATEGORIES = [
     tabs: [
       { path: "/macro", label: "Macro & RBI", code: "MAC", desc: "Dated policy, inflation and growth comparisons" },
       { path: "/transmission", label: "Transmission", code: "TRX", desc: "7-stage global catalyst propagation network" },
-      { path: "/exposure", label: "Exposure Desk", code: "EXP", desc: "Company disclosures and exposure research" },
     ],
   },
   {

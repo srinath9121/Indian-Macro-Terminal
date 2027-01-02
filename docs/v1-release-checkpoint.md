@@ -29,6 +29,10 @@ Baseline checked: [cf2940b](https://github.com/srinath9121/Indian-Macro-Terminal
 
 OroPocket digital gold and silver provider quotes were already approved and are now wired into the existing Indian Commodities cards. Buy and sell values are a distinct INR/gram quote with real source time, not MCX or IBJA. The [provider contract](data-contracts.md#domestic-digital-metal-provider) documents the hourly on-demand cache, failure path and reuse scope. No other page changes.
 
+### Production scope adjustment
+
+The Exposure Desk is archived (not in primary navigation or scenario shortcuts); the route and code remain for future verified filings. Fifteen desks remain in the active navigation. This avoids a page of unverified or unavailable corporate measures, without deleting the research history.
+
 ## Final hardening
 
 - Public read requests must not invoke internal baseline updates, manual financial restatements or feature rebuilds. These routes require the server-only `TERMINAL_ADMIN_KEY` via `X-Terminal-Admin-Key` and are disabled when it is unset.
