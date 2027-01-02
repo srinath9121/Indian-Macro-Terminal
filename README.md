@@ -6,7 +6,7 @@ An India-focused economic intelligence and market research terminal. It brings o
 
 [Open the terminal](https://india-macro-terminal.onrender.com/) · [Page data health](https://india-macro-terminal.onrender.com/api/health/pages) · [Run locally](#run-locally)
 
-**Release status:** v1 research release candidate; scope frozen. See the [dated 16-page audit and release gates](docs/v1-release-checkpoint.md). This is a research application, not a live trading feed or investment advisory service. Production certification is not asserted.
+**Release status:** v1 research release candidate; scope frozen. See the [dated route audit and release gates](docs/v1-release-checkpoint.md) and [security and recovery audit](docs/security-audit-2027-01-02.md). This is a research application, not a live trading feed or investment advisory service. Production certification is not asserted.
 
 [![Macro Lab with official inflation readings, Time Machine cutoff and export controls](docs/macro-lab-2027-01-01.jpg)](https://india-macro-terminal.onrender.com/macro)
 
@@ -75,19 +75,19 @@ Autonomous publication of a new session or official release, protected publicati
 - **Sector research:** Compare a frozen largest-residual sector selection with a randomly selected eligible same-session sector. Pending outcomes and historic observations without a frozen comparator are excluded. Missing sessions are not filled retrospectively.
 - **Evidence retrieval:** SQLite FTS5 and TF-IDF help find relevant indexed references. A search match is not independently verified evidence, and unmeasured outcomes are not predictions.
 
-## All 16 pages
+## 15 active desks and one archived route
 
 | Core | Analysis | Intelligence and research |
 | --- | --- | --- |
 | Home | Transmission | AI Investigator |
-| Markets | Exposure | Evidence |
+| Markets | Exposure (archived; not in navigation) | Evidence |
 | Events | Commodities | Alerts |
 | Market Pulse | Economy | Risk Radar |
 | | Global Risk | Backtest |
 | | Anomalies | |
 | | Adani Intel | |
 
-Some desks are incomplete or historical-only. They remain accessible with the available evidence clearly labelled; the presence of a page does not prove live data coverage.
+Exposure is retained as an archived research route, hidden from navigation until independently verified filings exist. Some other desks are incomplete or historical-only. They remain accessible with the available evidence clearly labelled; the presence of a page does not prove live data coverage.
 
 ## Repository map
 
@@ -104,7 +104,7 @@ Some desks are incomplete or historical-only. They remain accessible with the av
 
 ## Run locally
 
-Requires Python 3.11 and Node.js 22 with npm.
+Requires the security-patched Python 3.11.18 (or compatible newer Python) and Node.js 22 with npm. Install the pinned `requirements.txt`; direct requirements are maintained in `requirements.in`.
 
 ```bash
 git clone https://github.com/srinath9121/Indian-Macro-Terminal.git

@@ -155,3 +155,57 @@ def test_digital_metals_api_and_health_use_same_cached_quote():
         assert health["digital_metals"]["status"] == "provider_quote"
         assert health["digital_metals"]["source_timestamp"] == quote["quoted_at"]
         fetch.assert_called_once()
+
+
+def test_unvalidated_legacy_macro_endpoints_never_emit_fake_observations():
+    """These are compatibility routes, not approved data feeds."""
+    client = TestClient(server.app)
+    routes = {
+        "/api/macro/gst": ("gross_crore", "net_crore", "yoy_pct"),
+        "/api/macro/power": ("peak_demand_gw", "peak_met_gw", "deficit_gw", "yoy_pct"),
+        "/api/macro/monsoon": ("all_india_pct_of_normal", "districts_excess", "districts_deficient"),
+        "/api/macro/fii-derivatives": ("index_futures_long", "index_futures_short", "net_contracts"),
+        "/api/macro/max-pain": ("max_pain_strike", "spot_price", "distance_pct"),
+    }
+    with patch("requests.get", side_effect=OSError("offline")) as network, \
+         patch("src.nse_session.nse_session_manager.get_session", side_effect=OSError("offline")) as session:
+        for path, fields in routes.items():
+            result = client.get(path).json()
+            assert result["status"] == "UNAVAILABLE"
+            assert result["is_live"] is False
+            assert all(result.get(field) is None for field in fields)
+        assert not network.called and not session.called
+
+
+def test_public_audit_endpoint_enforces_local_rate_limit():
+    """Isolated in-process requests: never send a production load test."""
+    server.limiter.reset()
+    try:
+        client = TestClient(server.app)
+        statuses = [client.get("/api/security/audit").status_code for _ in range(21)]
+        assert statuses[:20] == [200] * 20
+        assert statuses[-1] == 429
+    finally:
+        server.limiter.reset()
+
+
+def test_public_research_requests_validate_input_before_computation():
+    client = TestClient(server.app, raise_server_exceptions=False)
+    with patch.object(server.investigator_engine, "investigate") as investigate, \
+         patch.object(server.evidence_retrieval_engine, "retrieve") as retrieve:
+        assert client.get("/api/investigator/query", params={"q": "x"*1001}).status_code == 400
+        assert client.post("/api/evidence/retrieve", json={"query": "a", "top_k": "bad"}).status_code == 400
+        assert client.post("/api/evidence/retrieve", json={"query": "a", "top_k": 5000}).status_code == 400
+        assert not investigate.called and not retrieve.called
+
+
+def test_investigator_get_has_same_bounded_rate_as_post():
+    server.limiter.reset()
+    try:
+        client = TestClient(server.app)
+        with patch.object(server.investigator_engine, "investigate", return_value={}) as engine:
+            statuses = [client.get("/api/investigator/query", params={"q":"test"}).status_code for _ in range(16)]
+            assert statuses[:15] == [200]*15 and statuses[-1] == 429
+            assert engine.call_count == 15
+    finally:
+        server.limiter.reset()

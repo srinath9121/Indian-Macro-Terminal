@@ -1606,12 +1606,27 @@ from src.retrieval_engine import evidence_retrieval_engine
 from src.contracts import RetrievalQuery, RetrievalFilter, RetrievalMode
 
 @app.post("/api/evidence/retrieve")
-async def api_evidence_retrieve(payload: Dict[str, Any]):
+@limiter.limit("20/minute")
+async def api_evidence_retrieve(request: Request, payload: Dict[str, Any]):
     """
     Phase 12 Canonical RAG Evidence Retrieval.
     Supports query, point-in-time cutoff, hybrid/lexical/semantic modes, and metadata filters.
     """
+    raw_query = payload.get("query", "")
+    raw_mode = payload.get("retrieval_mode", "HYBRID")
+    raw_cutoff = payload.get("known_at_cutoff")
+    raw_top_k = payload.get("top_k", 5)
+    if not isinstance(raw_query, str) or not isinstance(raw_mode, str) or (
+            raw_cutoff is not None and not isinstance(raw_cutoff, str)) or (
+            type(raw_top_k) is not int or not 1 <= raw_top_k <= 50):
+        raise HTTPException(status_code=400, detail="Invalid evidence query parameters.")
+    query = sanitize_string(raw_query, max_len=1000)
+    cutoff = sanitize_string(raw_cutoff, max_len=50)
     filters_dict = payload.get("filters")
+    if filters_dict is not None and (not isinstance(filters_dict, dict) or any(
+            value is not None and (not isinstance(value, str) or len(value) > 100)
+            for value in filters_dict.values())):
+        raise HTTPException(status_code=400, detail="Invalid evidence filters.")
     rf = None
     if filters_dict and isinstance(filters_dict, dict):
         rf = RetrievalFilter(
@@ -1627,16 +1642,16 @@ async def api_evidence_retrieve(payload: Dict[str, Any]):
             date_to=filters_dict.get("date_to")
         )
 
-    mode_str = payload.get("retrieval_mode", "HYBRID").upper()
+    mode_str = sanitize_string(raw_mode, max_len=20).upper()
     try:
         rmode = RetrievalMode(mode_str)
     except Exception:
         rmode = RetrievalMode.HYBRID
 
     q_req = RetrievalQuery(
-        query=payload.get("query", ""),
-        known_at_cutoff=payload.get("known_at_cutoff"),
-        top_k=int(payload.get("top_k", 5)),
+        query=query,
+        known_at_cutoff=cutoff,
+        top_k=raw_top_k,
         retrieval_mode=rmode,
         filters=rf
     )
@@ -1947,7 +1962,9 @@ async def api_evidence_pit_validate(payload: Dict[str, Any]):
 
 
 @app.get("/api/investigator/query")
+@limiter.limit("15/minute")
 async def api_investigator_query(
+    request: Request,
     q: str = "Why is India risk increasing today?",
     cutoff: Optional[str] = None,
     symbols: Optional[str] = None,
@@ -1956,13 +1973,18 @@ async def api_investigator_query(
 ):
     """Analyst workstation 12-step structured investigation brief."""
     market_data = GLOBAL_STATE.get("market", {})
-    sym_list = [s.strip() for s in symbols.split(",")] if symbols else None
+    q = sanitize_string(q, max_len=1000)
+    cutoff = sanitize_string(cutoff, max_len=50)
+    mode = sanitize_string(mode, max_len=20)
+    if symbols and len(symbols.split(",")) > 12:
+        raise HTTPException(status_code=400, detail="At most 12 symbols are supported.")
+    sym_list = [sanitize_symbol(s.strip()) for s in symbols.split(",")] if symbols else None
     return investigator_engine.investigate(
         query=q,
         market_state=market_data,
         cutoff_datetime=cutoff,
         symbols=sym_list,
-        max_steps=max_steps,
+        max_steps=max(1, min(max_steps, 16)),
         mode=mode
     )
 
@@ -2616,68 +2638,27 @@ async def api_adani_stocks():
 # ─────────────────────────────────────────────────────
 from src.macro_fetcher import MacroFetcher
 from src.macro_calendar import get_upcoming_events
-from src.nse_fetcher import fetch_max_pain as _fetch_max_pain
 _macro = MacroFetcher()
 
 @app.get("/api/macro/gst")
 async def api_macro_gst():
-    cached = get_cached("macro_gst")
-    if cached: return cached
-    loop = asyncio.get_event_loop()
-    try:
-        res = await loop.run_in_executor(None, _macro.fetch_gst_revenue)
-        if res: set_cached("macro_gst", res, 86400)  # 24h
-        return res or {}
-    except:
-        return {}
+    return _macro.fetch_gst_revenue()
 
 @app.get("/api/macro/power")
 async def api_macro_power():
-    cached = get_cached("macro_power")
-    if cached: return cached
-    loop = asyncio.get_event_loop()
-    try:
-        res = await loop.run_in_executor(None, _macro.fetch_power_demand)
-        if res: set_cached("macro_power", res, 3600)  # 1h
-        return res or {}
-    except:
-        return {}
+    return _macro.fetch_power_demand()
 
 @app.get("/api/macro/monsoon")
 async def api_macro_monsoon():
-    cached = get_cached("macro_monsoon")
-    if cached: return cached
-    loop = asyncio.get_event_loop()
-    try:
-        res = await loop.run_in_executor(None, _macro.fetch_monsoon_status)
-        if res: set_cached("macro_monsoon", res, 3600)
-        return res or {}
-    except:
-        return {}
+    return _macro.fetch_monsoon_status()
 
 @app.get("/api/macro/fii-derivatives")
 async def api_macro_fii_derivatives():
-    cached = get_cached("macro_fii_deriv")
-    if cached: return cached
-    loop = asyncio.get_event_loop()
-    try:
-        res = await loop.run_in_executor(None, _macro.fetch_fii_derivative_positions)
-        if res: set_cached("macro_fii_deriv", res, 900)  # 15min
-        return res or {}
-    except:
-        return {}
+    return _macro.fetch_fii_derivative_positions()
 
 @app.get("/api/macro/max-pain")
 async def api_macro_max_pain():
-    cached = get_cached("macro_max_pain")
-    if cached: return cached
-    loop = asyncio.get_event_loop()
-    try:
-        res = await loop.run_in_executor(None, _fetch_max_pain)
-        if res: set_cached("macro_max_pain", res, 300)  # 5min
-        return res or {}
-    except:
-        return {}
+    return _macro.fetch_max_pain()
 
 @app.get("/api/macro-calendar")
 async def api_macro_calendar():
