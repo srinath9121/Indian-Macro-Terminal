@@ -56,7 +56,9 @@ Returns:
 - `metrics.rate_limited_429`: Requests exceeding rate limits.
 - `metrics.client_errors_400`: Potential injection attempts or malformed inputs.
 - `metrics.waf_cf_requests`: Traffic confirmed arriving through Cloudflare WAF proxy.
-- `latest_incidents`: Last 20 security incident event logs with IP, path, and timestamp.
+- `latest_incidents`: Redacted incident timestamps, status codes, latency and incident type. IPs, request paths, user agents and WAF identifiers are not returned publicly.
+
+Administrative writes (`POST /api/fundamentals/restatement`, `POST /api/baselines/eod-update`, `POST /api/historical/compute`) are disabled unless the server operator sets a separate `TERMINAL_ADMIN_KEY`. Send it only in the `X-Terminal-Admin-Key` request header from a trusted client, never in a URL or browser bundle. The public research reads remain available without an admin key.
 
 ### B. Free Log Drain Setup (Axiom / Better Stack)
 1. In your cloud deployment (Render / Docker / Fly.io / AWS):

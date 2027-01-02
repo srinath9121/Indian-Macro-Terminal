@@ -41,3 +41,99 @@ def test_missing_market_flow_and_risk_fields_are_not_default_measurements():
         assert client.get("/api/fii-history-chart").json() == []
     assert server.compute_smart_money("ADANIENT")["fii_holding_history"] == []
     assert server.compute_macro_pressure("ADANIENT")["macro_pressure_score"] is None
+
+
+def test_admin_mutations_are_disabled_for_public_reader(monkeypatch):
+    from src import security
+    monkeypatch.setattr(security, "TERMINAL_ADMIN_KEY", "", raising=False)
+    client = TestClient(server.app)
+    for path in ("/api/fundamentals/restatement", "/api/baselines/eod-update", "/api/historical/compute"):
+        # Do not let any real mutation run during a fail-before test.
+        with patch.object(server.fundamental_engine, "save_restated_fact") as write_fact, \
+             patch.object(server.baseline_store, "get_all_baselines", return_value=[]) as read_baselines, \
+             patch.object(server.historical_engine, "build_and_persist_features") as compute:
+            response = client.post(path, json={})
+            assert response.status_code == 403, (path, response.status_code)
+            assert not write_fact.called and not read_baselines.called and not compute.called
+
+
+def test_admin_secret_not_accepted_from_query_or_wrong_header(monkeypatch):
+    from src import security
+    monkeypatch.setattr(security, "TERMINAL_ADMIN_KEY", "test-admin-secret", raising=False)
+    client = TestClient(server.app)
+    with patch.object(server.historical_engine, "build_and_persist_features", return_value={"success": True}) as compute:
+        assert client.post("/api/historical/compute?api_key=test-admin-secret").status_code == 401
+        assert client.post("/api/historical/compute", headers={"X-Terminal-Admin-Key": "wrong"}).status_code == 401
+        assert not compute.called
+        assert client.post("/api/historical/compute", headers={"X-Terminal-Admin-Key": "test-admin-secret"}).status_code == 200
+        compute.assert_called_once()
+
+
+def test_public_security_summary_never_exposes_incident_identifiers(monkeypatch):
+    from src.security import SecurityAuditLedger
+    ledger = SecurityAuditLedger()
+    ledger.record_request("192.0.2.7", "GET", "/private-example", 400, 1,
+                          cf_ray="private-ray", user_agent="private-agent")
+    monkeypatch.setattr(server, "audit_ledger", ledger)
+    result = TestClient(server.app).get("/api/security/audit")
+    assert result.status_code == 200
+    assert result.json()["recent_incident_count"] == 1
+    for private in ("192.0.2.7", "/private-example", "private-ray", "private-agent"):
+        assert private not in result.text
+
+
+def test_unknown_api_is_real_404():
+    response = TestClient(server.app).get("/api/nonexistent-release-probe")
+    assert response.status_code == 404
+
+
+def test_spa_file_guard_keeps_resolved_paths_inside_dist(tmp_path):
+    from src.server import spa_response
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("index")
+    (dist / "data.json").write_text("{}")
+    (tmp_path / "outside.txt").write_text("not public")
+    assert spa_response("data.json", dist).path == dist / "data.json"
+    assert spa_response("geo-map", dist).path == dist / "index.html"
+    assert spa_response("../outside.txt", dist).status_code == 404
+    (dist / "linked.txt").symlink_to(tmp_path / "outside.txt")
+    assert spa_response("linked.txt", dist).status_code == 404
+
+
+def test_opening_events_does_not_trigger_upstream_request():
+    from unittest.mock import AsyncMock
+    with patch.object(server.baseline_store, "list_structured_events", return_value=[]), \
+         patch.object(server.event_engine, "process_and_sync_events", new_callable=AsyncMock) as refresh:
+        result = TestClient(server.app).get("/api/events")
+        assert result.status_code == 200
+        assert result.json()["freshness"] == "UNAVAILABLE"
+        refresh.assert_not_awaited()
+
+
+def test_explicit_event_refresh_timeout_keeps_unavailable_and_respects_cooldown(monkeypatch):
+    import asyncio
+    from unittest.mock import AsyncMock
+    monkeypatch.setattr(server, "_event_refresh_checked_at", None, raising=False)
+    monkeypatch.setattr(server, "EVENT_REFRESH_TIMEOUT", 0.01, raising=False)
+    async def slow(**kwargs):
+        await asyncio.sleep(1)
+    with patch.object(server.baseline_store, "list_structured_events", return_value=[]), \
+         patch.object(server.event_engine, "process_and_sync_events", new=AsyncMock(side_effect=slow)) as refresh:
+        client = TestClient(server.app)
+        first = client.get("/api/events?refresh=true")
+        assert first.status_code == 200
+        assert first.json()["refresh_status"] == "timeout"
+        assert first.json()["freshness"] == "UNAVAILABLE"
+        second = client.get("/api/events?refresh=true")
+        assert second.json()["refresh_status"] == "cooldown"
+        refresh.assert_awaited_once()
+
+
+def test_configured_reader_key_is_checked_from_header(monkeypatch):
+    from src import security
+    monkeypatch.setattr(security, "TERMINAL_API_KEY", "test-reader-key")
+    client = TestClient(server.app)
+    assert client.get("/api/events/clusters").status_code == 401
+    assert client.get("/api/events/clusters", headers={"X-API-KEY": "wrong"}).status_code == 401
+    assert client.get("/api/events/clusters", headers={"X-API-KEY": "test-reader-key"}).status_code == 200
