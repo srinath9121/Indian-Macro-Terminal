@@ -205,7 +205,8 @@ def bridge_official_session(prices, target):
     return updated, source
 
 
-def main():
+def main(output=None):
+    output = OUTPUT if output is None else Path(output)
     import yfinance as yf
     from scripts.run_ledger import expected_session
 
@@ -227,7 +228,7 @@ def main():
         prices[symbol] = {i.date().isoformat(): float(v) for i, v in frame[symbol]["Close"].dropna().items()
                           if math.isfinite(v) and v > 0 and
                           (i.date() < local.date() or (i.date() == local.date() and local.hour >= 16))}
-    book = json.loads(OUTPUT.read_text(encoding="utf-8"))
+    book = json.loads(output.read_text(encoding="utf-8"))
     latest = max(prices.get(BENCHMARK, {}), default=None)
     missing = missing_session_sectors(book, expected)
     close_source = None
@@ -267,9 +268,9 @@ def main():
         status = "ALREADY_RECORDED" if target == local.date() else "NO_NEW_SESSION"
         print(f"{status}: {expected}; no new observations or outcomes")
         return
-    tmp = OUTPUT.with_suffix(".tmp")
+    tmp = output.with_suffix(".tmp")
     tmp.write_text(json.dumps(book, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-    tmp.replace(OUTPUT)
+    tmp.replace(output)
     print(f"RECORDED: {expected} ({len(SECTORS)} sectors); ready for publication")
 
 
