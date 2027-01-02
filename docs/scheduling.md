@@ -47,3 +47,9 @@ python -m scripts.publication_candidate --kind benchmarks --base .\base.json --c
 The optional `--git-repo` verifies the base file bytes against the supplied commit. Without it, the receipt explicitly marks base commit verification false. This is not independent authentication of the provider or GitHub run. The future publication gate must re-check against the current target revision, candidate bytes and verified source permissions, so concurrent updates cannot be overwritten. A receipt is content-addressed evidence, not an authorization token.
 
 The new **Publication candidate shadow checks** workflow runs on relevant PRs or manual dispatch; it uses synthetic candidates only, has read-only permissions, performs no network data acquisition, and verifies the published data files did not change. No existing writer, cron, or live data is touched.
+
+### Phase 2: isolated collector handoff
+
+**Stage market candidates** is a read-only manual workflow, with synthetic verification on relevant PRs. Default `replay` mode copies the existing committed archive into temporary storage and verifies it without contacting any data provider. Its receipt distinguishes the staging run identity from the benchmark's original collection run. Opt-in `collect` mode uses the existing benchmark fetcher and the sector collector with an explicit temporary output path. A benchmark check outside the same-day close window reports `not_due`; a collector failure cannot produce a validated receipt.
+
+Both modes retain only a content-hashed receipt, not new raw quote files. They cannot push, create a PR, or change published data. New-candidate acquisition and public redistribution rights still need independent verification before the production publication switch. The daily writer schedules remain unchanged during this shadow test.
