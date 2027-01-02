@@ -4,6 +4,7 @@ import TickValue from "../components/ui/TickValue";
 import { useTerminalStore } from "../store/useTerminalStore";
 import { Activity } from "lucide-react";
 import { Link } from "react-router-dom";
+import MarketBenchmarks from "../components/MarketBenchmarks";
 
 /**
  * Pulse — Calm Editorial Macroeconomic Surveillance & Dislocation Ledger
@@ -13,8 +14,6 @@ import { Link } from "react-router-dom";
  */
 
 const INDEX_MONITOR = [
-  { id: "NIFTY", name: "NIFTY 50", key: "nifty" },
-  { id: "BANKNIFTY", name: "BANK NIFTY", key: "bank_nifty" },
   { id: "SENSEX", name: "SENSEX 30", key: "sensex" },
   { id: "GOLD", name: "GOLD (MCX 10g)" },
   { id: "BRENT", name: "BRENT CRUDE", key: "brent_crude" },
@@ -43,7 +42,6 @@ function datedFlow(row) {
 export default function Pulse() {
   const { marketData, macroData } = useTerminalStore();
   const marketRefresh = Date.parse(marketData?.timestamp ?? "");
-  const vix = validPrice(marketData?.vix) ? marketData.vix : null;
   const flows = [
     ["FII", datedFlow(marketData?.fii_flows)],
     ["DII", datedFlow(marketData?.dii_flows)],
@@ -52,16 +50,22 @@ export default function Pulse() {
     const brent = item.id === "BRENT";
     const row = brent ? macroData?.brent_crude : marketData?.[item.key];
     if (!validPrice(row)) return item;
-    // Macro's Brent payload has no per-quote timestamp or reliable change provenance.
+    const date = quoteDate(row.observed_on) ?? quoteDate(row.observation_at);
+    const source = typeof row.source === "string" && row.source.trim() ? row.source : null;
+    if (!date || !source) return item;
+    // Supplementary provider observations are not substituted for saved benchmark closes.
     return { ...item, price: row.price, chg: brent ? null : row.change,
-      pct: brent ? null : row.pct_change, date: quoteDate(row.observed_on) ?? quoteDate(row.observation_at),
-      stale: row.freshness === "STALE" };
+      pct: brent ? null : row.pct_change, date, source, stale: row.freshness === "STALE" };
   });
 
   return (
     <Layout>
       <div className="flex flex-col gap-4 pb-8 max-w-full">
         
+        <div className="research-page" style={{ paddingBlock: 0 }}>
+          <MarketBenchmarks />
+        </div>
+
         {/* ── HEADER TELEMETRY STRIP ── */}
         <div className="bg-surface border border-border-subtle rounded-card p-4 shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -71,7 +75,7 @@ export default function Pulse() {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="terminal-section-title">Market snapshot</h2>
+                  <h2 className="terminal-section-title">Other market observations</h2>
                   <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-surface-inset border border-border-subtle text-text-muted">
                     PROVIDER SNAPSHOT
                   </span>
@@ -92,7 +96,7 @@ export default function Pulse() {
         </div>
 
         {/* ── THREE SUMMARY RISK CARDS ── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="bg-surface border border-border-subtle rounded-card p-3.5 shadow-card">
             <div className="flex justify-between items-center text-xs">
               <span className="text-text-muted font-medium uppercase font-mono text-[10px]">India Risk Score (IRS)</span>
@@ -103,19 +107,6 @@ export default function Pulse() {
             </div>
             <p className="text-[11px] text-text-secondary mt-1">
               A verified composite stress score is not available.
-            </p>
-          </div>
-
-          <div className="bg-surface border border-border-subtle rounded-card p-3.5 shadow-card">
-            <div className="flex justify-between items-center text-xs">
-              <span className="text-text-muted font-medium uppercase font-mono text-[10px]">India VIX</span>
-              <Badge tone={vix && vix.freshness !== "STALE" ? "teal" : "amber"}>{vix ? (vix.freshness === "STALE" ? "STALE" : "SNAPSHOT") : "UNAVAILABLE"}</Badge>
-            </div>
-            <div className="text-xl font-bold font-mono text-text-primary mt-1.5 tabular-nums tabular-price">
-              {vix ? vix.price.toFixed(2) : "Unavailable"}
-            </div>
-            <p className="text-[11px] text-text-secondary mt-1">
-              {vix ? (quoteDate(vix.observed_on) ?? quoteDate(vix.observation_at) ?? "Quote time unavailable") : "No verified observation available."}
             </p>
           </div>
 
@@ -137,7 +128,7 @@ export default function Pulse() {
         </div>
 
         {/* ── SECTION 1: HIGH-DENSITY INDEX MONITOR GRID (6 TILES) ── */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           {indices.map((idx) => {
             const isUp = idx.pct >= 0;
 
@@ -174,7 +165,7 @@ export default function Pulse() {
                 </div>
 
                 <div className="text-[10px] font-mono text-text-muted mt-1.5">
-                  {idx.price != null ? `${idx.stale ? "Stale · " : ""}${idx.date ?? "Quote time unavailable"}` : "No quote available"}
+                  {idx.price != null ? `${idx.stale ? "Stale · " : ""}${idx.date} · ${idx.source}` : "No quote available"}
                 </div>
               </div>
             );

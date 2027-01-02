@@ -1,5 +1,6 @@
 import useSavedDataset from "../hooks/useSavedDataset";
 import ResearchState from "./ui/ResearchState";
+import "./layout/research-page.css";
 import { isSession, points, readBenchmarks, sessionDate, signed } from "../research/savedMarket.mjs";
 
 const benchmarks = [
@@ -12,11 +13,16 @@ function readCloseHealth(payload) {
 }
 
 export default function MarketBenchmarks() {
-  const { status, data, retry } = useSavedDataset("/data/indices.json", readBenchmarks);
+  const snapshot = useSavedDataset("/data/indices.json", readBenchmarks);
+  return <SavedMarketBenchmarks snapshot={snapshot} />;
+}
+
+export function SavedMarketBenchmarks({ snapshot }) {
+  const { status, data, retry } = snapshot;
   const health = useSavedDataset("/api/health/pages", readCloseHealth).data;
   const rows = benchmarks.flatMap(([symbol, name]) => {
-    const row = data?.find(item => item.symbol === symbol);
-    return row ? [{ ...row, name }] : [];
+    const matches = data?.filter(item => item.symbol === symbol) ?? [];
+    return matches.length === 1 ? [{ ...matches[0], name }] : [];
   });
   const sharedDate = rows.length && rows.every(row => row.session === rows[0].session) ? rows[0].session : null;
 
