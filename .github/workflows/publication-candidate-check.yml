@@ -1,0 +1,33 @@
+name: Publication candidate shadow checks
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/publication-candidate-check.yml'
+      - 'scripts/publication_candidate.py'
+      - 'scripts/run_ledger.py'
+      - 'scripts/sector_review.py'
+      - 'scripts/audit_sector_history.py'
+      - 'tests/test_publication_candidate.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Verify shadow candidates and existing data contracts
+        run: |
+          python -m unittest discover -s tests -p test_publication_candidate.py
+          python -m unittest discover -s tests -p test_run_ledger.py
+          python -m unittest discover -s tests -p test_sector_review.py
+          git diff --exit-code -- frontend/public/data
