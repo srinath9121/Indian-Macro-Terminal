@@ -5,10 +5,11 @@ from datetime import date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 
 from scripts.cpi_refresh import (
-    ARCHIVE, INDEX, IST, Candidate, Unverified, canonical, discover, parse_release, review, stage,
+    ARCHIVE, INDEX, IST, Candidate, Unverified, canonical, discover, load_official, parse_release, review, stage,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures/cpi"
@@ -92,6 +93,51 @@ class CpiRefreshTests(unittest.TestCase):
         self.assertEqual(replay["releases"][-1]["provenance"]["mode"], "offline_replay")
         self.assertNotIn("retrievedAt", replay["releases"][-1]["provenance"])
 
+
+    def test_transient_http_failures_use_bounded_backoff(self):
+        loader = Mock(side_effect=[
+            HTTPError(INDEX, 500, "temporary", {}, None),
+            HTTPError(INDEX, 503, "temporary", {}, None),
+            b"ok",
+        ])
+        with patch("scripts.cpi_refresh.sleep") as delay:
+            self.assertEqual(load_official(loader, INDEX), b"ok")
+        self.assertEqual(loader.call_count, 3)
+        self.assertEqual([call.args[0] for call in delay.call_args_list], [1, 2])
+
+    def test_retry_after_is_respected_or_deferred(self):
+        for header, should_retry in [("4", True), ("120", False), (None, False)]:
+            with self.subTest(retry_after=header):
+                headers = {"Retry-After": header} if header else {}
+                error = HTTPError(INDEX, 429, "limited", headers, None)
+                loader = Mock(side_effect=[error, b"ok"])
+                with patch("scripts.cpi_refresh.sleep") as delay:
+                    if should_retry:
+                        self.assertEqual(load_official(loader, INDEX), b"ok")
+                        delay.assert_called_once_with(4)
+                    else:
+                        with self.assertRaises(HTTPError):
+                            load_official(loader, INDEX)
+                        delay.assert_not_called()
+                self.assertEqual(loader.call_count, 2 if should_retry else 1)
+
+    def test_nontransient_access_denial_is_not_retried(self):
+        for status in (401, 403, 404):
+            with self.subTest(status=status):
+                loader = Mock(side_effect=HTTPError(INDEX, status, "rejected", {}, None))
+                with patch("scripts.cpi_refresh.sleep") as delay:
+                    with self.assertRaises(HTTPError):
+                        load_official(loader, INDEX)
+                    delay.assert_not_called()
+                loader.assert_called_once_with(INDEX)
+
+    def test_retry_budget_stops_after_three_attempts(self):
+        loader = Mock(side_effect=HTTPError(INDEX, 503, "unavailable", {}, None))
+        with patch("scripts.cpi_refresh.sleep") as delay:
+            with self.assertRaises(HTTPError):
+                load_official(loader, INDEX)
+        self.assertEqual(loader.call_count, 3)
+        self.assertEqual([call.args[0] for call in delay.call_args_list], [1, 2])
 
     def test_archive_check_protects_provenance_and_rejects_replay_promotion(self):
         import subprocess

@@ -32,10 +32,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - run: python -m pip install beautifulsoup4==4.14.3
@@ -61,7 +61,7 @@ jobs:
             python -m scripts.macro_refresh "$kind" "${args[@]}" || result=1
           done
           exit "$result"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         if: "!cancelled() && github.event_name != 'pull_request'"
         with:
           node-version: '22'
@@ -78,7 +78,7 @@ jobs:
           done
       - name: Save what the job actually found
         if: always() && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: policy-growth-review-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
