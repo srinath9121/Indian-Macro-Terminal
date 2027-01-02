@@ -40,23 +40,6 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install beautifulsoup4==4.14.3
       - run: python -m unittest discover -s tests -p test_macro_refresh.py
-      - name: Verify current public RBI site from hosted runner (temporary)
-        if: github.event_name == 'pull_request'
-        run: |
-          python - <<'PY_CHECK'
-          import json
-          from datetime import datetime
-          from scripts.macro_refresh import ARCHIVE, IST, RBI_INDEX, find_rbi, review, rbi_fetch
-          from datetime import date
-          archive = json.loads(ARCHIVE.read_text(encoding="utf-8-sig"))
-          now = datetime.now(IST)
-          index = rbi_fetch(RBI_INDEX)
-          url = find_rbi(index, date(2026, 10, 7), now.date())
-          assert url and url.endswith("-64116"), "December resolution not found on official index"
-          receipt, candidate = review(archive, "rbi", now, url=url)
-          assert receipt["status"] == "already_verified" and candidate is None, receipt.get("reason", receipt["status"])
-          print("Current RBI policy index and dated December resolution verified; archive unchanged")
-          PY_CHECK
       - name: Check official releases and prepare candidates
         if: github.event_name != 'pull_request'
         shell: bash
