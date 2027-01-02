@@ -19,7 +19,10 @@ from .cpi_refresh import (
     fetch as pib_fetch, is_official as pib_page, load_official, month_end, preserve_evidence, when_posted, write_receipt,
 )
 
-RBI_INDEX = "https://www.rbi.org.in/scripts/Annualpolicy.aspx"
+RBI_INDEX = "https://rbi.org.in/functions/monetary-policy/monetary-policy-statements"
+RBI_CLASSIC_INDEX = "/scripts/annualpolicy.aspx"
+RBI_CURRENT_INDEX = urlsplit(RBI_INDEX).path
+RBI_CURRENT_RELEASE = re.compile(r"/press-releases/monetary-policy-statement-[a-z0-9-]+-resolution-monetary-policy-committee-[a-z0-9-]+-(\d{4,8})$")
 RBI_PATHS = {"/scripts/bs_pressreleasedisplay.aspx", "/scripts/fs_pressrelease.aspx"}
 QUARTER = {"first": 1, "second": 2, "third": 3, "fourth": 4}
 QUARTER_LABEL = {1: "Apr-Jun", 2: "Jul-Sep", 3: "Oct-Dec", 4: "Jan-Mar"}
@@ -46,18 +49,50 @@ def is_rbi(url: str) -> bool:
         p = urlsplit(url)
         return (p.scheme == "https" and p.hostname in {"rbi.org.in", "www.rbi.org.in"}
                 and not (p.username or p.password or p.port)
-                and p.path.lower() in (RBI_PATHS | {"/scripts/annualpolicy.aspx"}))
+                and (p.path.lower() in (RBI_PATHS | {RBI_CLASSIC_INDEX, RBI_CURRENT_INDEX})
+                     or RBI_CURRENT_RELEASE.fullmatch(p.path) is not None))
     except ValueError:
         return False
 
 
-def rbi_url(url: str) -> str:
-    if not is_rbi(url) or urlsplit(url).path.lower() not in RBI_PATHS:
+def rbi_release_id(url: str) -> str:
+    if not is_rbi(url):
         raise Unverified("An official RBI monetary policy resolution URL is required.")
-    ids = [v for k, vs in parse_qs(urlsplit(url).query).items() if k.lower() == "prid" for v in vs]
+    parts = urlsplit(url)
+    current = RBI_CURRENT_RELEASE.fullmatch(parts.path)
+    if current:
+        if parts.query or parts.fragment:
+            raise Unverified("Unexpected query or fragment in the RBI resolution URL.")
+        return current[1]
+    if parts.path.lower() not in RBI_PATHS:
+        raise Unverified("An official RBI monetary policy resolution URL is required.")
+    ids = [v for k, vs in parse_qs(parts.query).items() if k.lower() == "prid" for v in vs]
     if len(ids) != 1 or not re.fullmatch(r"\d{4,8}", ids[0]):
         raise Unverified("An RBI release must have exactly one valid press release ID.")
-    return f"https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid={ids[0]}"
+    return ids[0]
+
+
+def rbi_url(url: str) -> str:
+    identity = rbi_release_id(url)
+    parts = urlsplit(url)
+    if RBI_CURRENT_RELEASE.fullmatch(parts.path):
+        return "https://rbi.org.in" + parts.path
+    return f"https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid={identity}"
+
+
+def rbi_page_date(element) -> date:
+    if element is None or not element.has_attr("datetime"):
+        raise Unverified("The dated RBI publication field is missing or ambiguous.")
+    try:
+        when = datetime.fromisoformat(element["datetime"])
+        if when.utcoffset() != timedelta(hours=5, minutes=30):
+            raise ValueError("Unexpected publication timezone")
+        displayed = datetime.strptime(clean(element.get_text(" ", strip=True)), "%B %d, %Y").date()
+    except (ValueError, TypeError) as exc:
+        raise Unverified("Invalid RBI publication date.") from exc
+    if when.date() != displayed:
+        raise Unverified("RBI date text and timestamp conflict.")
+    return displayed
 
 
 class RbiRedirect(HTTPRedirectHandler):
@@ -105,22 +140,37 @@ def rbi_document(data):
 def repo_decision(data: bytes, url: str, today: date, *, passages=None) -> tuple[dict, dict]:
     url = rbi_url(url)
     doc = rbi_document(data)
-    # The policy resolution's official table header is distinct from links, minutes and transcripts.
-    headers = [clean(t.get_text(" ", strip=True)) for t in doc.select("td.tableheader")]
-    meeting = only((span(m.groups()) for h in headers for m in MPC_TITLE.finditer(h)),
-                   "No unambiguous Monetary Policy Committee resolution heading.")
-    posted_parts = (
-        (month.lower(), int(day), int(year))
-        for header in headers
-        for month, day, year in re.findall(r"^Date\s*:\s*([a-z]{3})\s+(\d{1,2}),\s+(20\d{2})$", header, re.I)
-    )
-    month, day, year = only(posted_parts, "The dated RBI publication field is missing or ambiguous.")
-    month_no = only((value for key, value in MONTHS.items() if key[:3] == month), "Unknown RBI publication month.")
-    if date(year, month_no, day) != meeting[1]:
-        raise Unverified("The RBI publication date conflicts with the decision date.")
+    if RBI_CURRENT_RELEASE.fullmatch(urlsplit(url).path):
+        headers = [clean(t.get_text(" ", strip=True)) for t in doc.select("h1#doc-hero-title")]
+        meeting = only((span(m.groups()) for h in headers for m in MPC_TITLE.finditer(h)),
+                       "No unambiguous Monetary Policy Committee resolution heading.")
+        date_nodes = [doc.select(selector) for selector in (".doc-hero__dateline time", ".release__date time")]
+        if any(len(nodes) != 1 for nodes in date_nodes):
+            raise Unverified("The dated RBI publication field is missing or ambiguous.")
+        dates = [rbi_page_date(nodes[0]) for nodes in date_nodes]
+        if only(dates, "Conflicting RBI publication dates.") != meeting[1]:
+            raise Unverified("The RBI publication date conflicts with the decision date.")
+        content = doc.select(".release__prose")
+        if len(content) != 1:
+            raise Unverified("The official RBI resolution body is missing or ambiguous.")
+        body = clean(content[0].get_text(" ", strip=True))
+    else:
+        # Classic official pages remain available for explicit historical replay.
+        headers = [clean(t.get_text(" ", strip=True)) for t in doc.select("td.tableheader")]
+        meeting = only((span(m.groups()) for h in headers for m in MPC_TITLE.finditer(h)),
+                       "No unambiguous Monetary Policy Committee resolution heading.")
+        posted_parts = (
+            (month.lower(), int(day), int(year))
+            for header in headers
+            for month, day, year in re.findall(r"^Date\s*:\s*([a-z]{3})\s+(\d{1,2}),\s+(20\d{2})$", header, re.I)
+        )
+        month, day, year = only(posted_parts, "The dated RBI publication field is missing or ambiguous.")
+        month_no = only((value for key, value in MONTHS.items() if key[:3] == month), "Unknown RBI publication month.")
+        if date(year, month_no, day) != meeting[1]:
+            raise Unverified("The RBI publication date conflicts with the decision date.")
+        body = clean(doc.get_text(" ", strip=True))
     if meeting[1] > today:
         raise Unverified("RBI decision date is in the future.")
-    body = clean(doc.get_text(" ", strip=True))
     if "monetary policy decisions" not in body.lower():
         raise Unverified("The official Monetary Policy Decisions section is missing.")
     moves = [(int(bp) * (1 if action.lower() == "increase" else -1), Decimal(value))
@@ -218,16 +268,29 @@ def quarterly_gdp(data: bytes, url: str, now: datetime) -> tuple[dict, dict]:
 def find_rbi(data: bytes, after: date, today: date):
     doc = rbi_document(data)
     documents = set()
-    for node in doc.find_all(string=MPC_TITLE):
-        meeting = span(MPC_TITLE.search(clean(str(node))).groups())
-        row = node.find_parent("tr")
-        if row is None:
-            raise Unverified("Unknown RBI policy index layout.")
-        links = {rbi_url(urljoin(RBI_INDEX, a["href"])) for a in row.find_all("a", href=True)
-                 if clean(a.get_text(" ", strip=True)).lower() == "full document"}
-        if len(links) != 1:
-            raise Unverified("RBI index did not identify one official resolution per meeting.")
-        documents.add((meeting[1], links.pop()))
+    cards = doc.select("li.results__row")
+    if cards:
+        for card in cards:
+            for anchor in card.select("a.card__link[href]"):
+                title = clean(anchor.get_text(" ", strip=True)).replace("( MPC )", "(MPC)")
+                match = MPC_TITLE.search(title)
+                if not match:
+                    continue
+                meeting = span(match.groups())
+                if rbi_page_date(card.select_one("time.card__date")) != meeting[1]:
+                    raise Unverified("RBI index date conflicts with the decision date.")
+                documents.add((meeting[1], rbi_url(urljoin(RBI_INDEX, anchor["href"]))))
+    else:
+        for node in doc.find_all(string=MPC_TITLE):
+            meeting = span(MPC_TITLE.search(clean(str(node))).groups())
+            row = node.find_parent("tr")
+            if row is None:
+                raise Unverified("Unknown RBI policy index layout.")
+            links = {rbi_url(urljoin(RBI_INDEX, a["href"])) for a in row.find_all("a", href=True)
+                     if clean(a.get_text(" ", strip=True)).lower() == "full document"}
+            if len(links) != 1:
+                raise Unverified("RBI index did not identify one official resolution per meeting.")
+            documents.add((meeting[1], links.pop()))
     if not documents:
         raise Unverified("No recognizable RBI resolution entries on the official index.")
     eligible = [(day, url) for day, url in sorted(documents) if after < day <= today]
@@ -267,8 +330,9 @@ def propose(archive, release, evidence, today):
     if series == "repo":
         for _, saved, _ in history:
             # Older releases may cite a liquidity notification without a resolution ID.
-            if urlsplit(saved["url"]).path.lower() in RBI_PATHS:
-                same_source = rbi_url(saved["url"]) == release["url"]
+            if (urlsplit(saved["url"]).path.lower() in RBI_PATHS
+                    or RBI_CURRENT_RELEASE.fullmatch(urlsplit(saved["url"]).path)):
+                same_source = rbi_release_id(saved["url"]) == rbi_release_id(release["url"])
                 if same_source != (saved["id"] == release["id"]):
                     raise Unverified("RBI resolution ID conflicts with the saved decision date.")
     same = [r for _, r, _ in history if r["id"] == release["id"]]
