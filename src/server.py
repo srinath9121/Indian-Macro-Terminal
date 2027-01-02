@@ -32,6 +32,7 @@ from scripts.run_ledger import expected_session
 from scripts.sector_review import CLOSED, CALENDAR_END
 from src.market_quotes import build_quote_view
 from src.alert_records import merge_alert_history, price_alert_id, scan_daily_price_alerts
+from src.bullion_quotes import bullion_cache
 
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException, Depends
@@ -640,6 +641,12 @@ async def api_commodities():
     except Exception as e:
         logger.warning(f"Error fetching rich commodity summaries: {e}")
     return {"commodities": GLOBAL_STATE.get("commodities", []), "timestamp": GLOBAL_STATE.get("last_sync")}
+
+
+@app.get("/api/commodities/digital-metals")
+async def api_digital_metals():
+    """Current provider buy/sell quotes, not exchange or spot benchmarks."""
+    return await asyncio.to_thread(bullion_cache.get)
 
 
 @app.get("/api/commodities/baskets")
@@ -3738,7 +3745,18 @@ async def get_event_by_id(event_id: str):
 async def api_page_health():
     from src.page_health import build_page_health
 
-    return build_page_health(DIST_DIR / "data", GLOBAL_STATE.get("commodities", []))
+    health = build_page_health(DIST_DIR / "data", GLOBAL_STATE.get("commodities", []))
+    quote = bullion_cache.peek()
+    health["pages"]["commodities"]["digital_metals"] = {
+        "status": "provider_quote" if quote["status"] == "ready" else quote["status"],
+        "source": quote["source"], "access": "cached_provider",
+        "observed_on": datetime.fromisoformat(quote["quoted_at"]).astimezone(IST).date().isoformat()
+                       if quote["quoted_at"] else None,
+        "source_timestamp": quote["quoted_at"],
+        "last_successful_fetch_at": quote["last_successful_fetch_at"],
+        "source_checked_at": quote["checked_at"],
+    }
+    return health
 
 
 DIST_DIR = BASE_DIR / "frontend" / "dist"

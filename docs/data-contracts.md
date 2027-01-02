@@ -10,7 +10,7 @@ Baseline reviewed against f2a2be5 on 1 January 2027. The table follows the real 
 | /pulse | market, macro via shared store | Quote dates and observed official flows. An undated Brent snapshot has no reliable daily change. Preserve missing fields on retry. |
 | /transmission | reactions/live, transmission/live | Evidence-linked hypotheses from observed inputs. No reaction or causal claim on missing evidence. Retry both inputs. |
 | /exposure | Embedded company list and disclosure criteria | Unconnected filing data stays pending until a dated filing and units can be verified. |
-| /commodities | commodities, provider cache | Yahoo futures by contract, unit and observation date. Health treats over four days or a stale provider flag as stale. Domestic quotes remain reference links. Converted global prices cannot substitute. |
+| /commodities | commodities, commodities/digital-metals, provider caches | OroPocket digital gold/silver buy/sell in INR per gram; provider timestamp retained. MCX and IBJA numeric rates remain reference links. Yahoo futures retain their own dates, units and provider labels; global conversions cannot substitute for Indian quotes. |
 | /macro | economy-releases.json, bundled RBI examples | End of IST day filter by publication. Keep the old CPI base separate. No interpolation. Retry the approved file after an error. Subsequent revisions belong outside historical exports. |
 | /geo-map | Bundled oil replay and riskChannels | Fixed February 2022 example and conceptual connections. Keep available offline. No current alert inference. |
 | /anomalies | No verified scan attached | Seeded inputs are ineligible. Remain unavailable until measured scan coverage is evidenced. |
@@ -40,3 +40,10 @@ Approved small JSON releases belong in reviewed Git history. Rebuild dist from t
 ## Thirty-day pilot
 
 For CPI and RBI log every scheduled window, actual check, source outcome, review decision, archive commit and deployed observation separately. Measure delays from a verified publication time only. Record date-only accuracy otherwise. Count missing runs, false alarms, rejected conflicts, corrections, retries and recovery minutes. Check whether readers can find the change, evidence and next date within 60 seconds. Ask what decision changed and compare effort with reading the original releases. Leave user outcomes blank until observed.
+
+
+## Domestic digital-metal provider
+
+[OroPocket documentation](https://blog.oropocket.com/free-gold-silver-price-api-india/) explicitly supports free display of its provider-specific digital-metal quotes in INR per gram, with attribution and correct labels. The [public endpoint](https://api.oropocket.com/public/prices) supplies buy and sell rates for both gold and silver in one response, with a provider timestamp; buy excludes GST. These are not exchange closes, spot prices, IBJA rates or neutral market benchmarks.
+
+The backend checks currency, unit, a complete numeric pair and the actual timestamp; it rejects future timestamps and conflicting revisions. One shared in-memory check per hour, even after errors, bounds upstream requests. An old quote (over two hours) or failed refresh is marked stale; a missing quote is unavailable. Health reads the cache without contacting the provider, and separately reports the digital-metal source timestamp. The Indian prices tab refreshes hourly while open. Render may sleep or restart when idle; this is on-demand caching, not guaranteed background hourly collection or durable history. Other domestic numeric quotes remain unavailable pending separately authorised access.
