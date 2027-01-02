@@ -94,19 +94,33 @@ class OfficialRedirect(HTTPRedirectHandler):
 
 
 def load_official(loader, url):
-    """Retry one transient request. Never retry a rejected document or access denial."""
-    try:
-        return loader(url)
-    except HTTPError as error:
-        if error.code not in {408, 502, 503, 504}:
-            raise
-    except URLError as error:
-        if not isinstance(error.reason, (TimeoutError, ConnectionError)):
-            raise
-    except (TimeoutError, ConnectionError):
-        pass
-    sleep(1)
-    return loader(url)
+    """Bound transient retries; defer rate limits that exceed the retry budget."""
+    for attempt in range(3):
+        delay = 2 ** attempt
+        try:
+            return loader(url)
+        except HTTPError as error:
+            if attempt == 2 or error.code not in {408, 429, 500, 502, 503, 504}:
+                raise
+            retry_after = error.headers.get("Retry-After") if error.headers else None
+            if retry_after is not None:
+                # Do not guess or shorten a provider's requested wait. A long
+                # delay or HTTP-date is deferred to the following scheduled run.
+                if not retry_after.isascii() or not retry_after.isdecimal() or len(retry_after) > 2:
+                    raise
+                requested = int(retry_after)
+                if requested > 10:
+                    raise
+                delay = max(delay, requested)
+            elif error.code == 429:
+                raise
+        except URLError as error:
+            if attempt == 2 or not isinstance(error.reason, (TimeoutError, ConnectionError)):
+                raise
+        except (TimeoutError, ConnectionError):
+            if attempt == 2:
+                raise
+        sleep(delay)
 
 
 def run_context(now, cron):

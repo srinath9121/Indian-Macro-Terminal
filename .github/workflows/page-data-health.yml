@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Restore the previous SQLite history
@@ -59,7 +59,7 @@ jobs:
           exit "$record_exit"
       - name: Save history, including failed checks
         if: always() && steps.restore.outcome == 'success' && steps.record.outputs.saved == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: page-health-history
           path: health-history/page-health.sqlite3
