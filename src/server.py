@@ -31,6 +31,7 @@ from src.nse_fetcher import NSEMoversFetcher
 from scripts.run_ledger import expected_session
 from scripts.sector_review import CLOSED, CALENDAR_END
 from src.market_quotes import build_quote_view
+from src.alert_records import merge_alert_history, price_alert_id, scan_daily_price_alerts
 
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException
@@ -381,43 +382,16 @@ async def unified_sync_service():
             GLOBAL_STATE["adani_prices"] = adani_prices
             GLOBAL_STATE["last_sync"] = datetime.now(IST).isoformat()
             
-            # ── GENERATE MINUTE ALERTS (Live Activity Log — Block B) ──
+            # Dated price observations: a repeated scan is not a new event.
             scan_at = datetime.now(IST).isoformat()
-            new_alerts = []
-            scan_observed = 0
-            for sym, data in adani_prices.items():
-                pct = data.get('pct')
-                if type(pct) not in (int, float) or not math.isfinite(pct) or not data.get("observed_on"):
-                    continue
-                scan_observed += 1
-                # Price volatility alert
-                if pct < -1.5:  # significant drop -> RISK
-                    new_alerts.append({
-                        "time": datetime.now(IST).strftime("%H:%M"),
-                        "generated_at": scan_at,
-                        "observed_on": data.get("observed_on"),
-                        "stock": sym + ".NS",
-                        "event": f"Crossed -1.5% alert threshold: Fell {pct:+.2f}%",
-                        "severity": "HIGH" if pct < -3.0 else "MEDIUM"
-                    })
-                elif pct > 1.5:  # significant rise -> OPPORTUNITY
-                    new_alerts.append({
-                        "time": datetime.now(IST).strftime("%H:%M"),
-                        "generated_at": scan_at,
-                        "observed_on": data.get("observed_on"),
-                        "stock": sym + ".NS",
-                        "event": f"Daily price rose {pct:+.2f}%",
-                        "severity": "MEDIUM"
-                    })
-                
+            new_alerts, scan_observed = scan_daily_price_alerts(adani_prices, scan_at)
             GLOBAL_STATE["alert_scan_at"] = scan_at
             GLOBAL_STATE["alert_scan_observed"] = scan_observed
             GLOBAL_STATE["alert_scan_expected"] = len(ADANI_STOCKS)
+            GLOBAL_STATE["minute_alerts"] = merge_alert_history(
+                GLOBAL_STATE["minute_alerts"], new_alerts
+            )
 
-            # Prepend and cap at 50
-            if new_alerts:
-                GLOBAL_STATE["minute_alerts"] = (new_alerts + GLOBAL_STATE["minute_alerts"])[:50]
-            
             # ── Signals / IRS (Phase 3) ──
             # 1. GDELT Data
             import random
@@ -2460,7 +2434,7 @@ async def api_sparklines():
 @app.get("/api/alerts")
 async def api_alerts():
     """Returns structured alerts for the Alerts page."""
-    raw = GLOBAL_STATE.get("minute_alerts", [])
+    raw = merge_alert_history(GLOBAL_STATE.get("minute_alerts", []))
     sig = GLOBAL_STATE.get("signals", {})
     mkt = GLOBAL_STATE.get("market", {})
 
@@ -2469,8 +2443,11 @@ async def api_alerts():
     for i, a in enumerate(raw):
         sev = a.get("severity", "LOW")
         priority = "High" if sev == "HIGH" else "Medium" if sev == "MEDIUM" else "Low"
+        event_id = price_alert_id(a)
         category = "Risk"
-        if sev == "OPPORTUNITY":
+        if event_id is not None:
+            category = "Market"
+        elif sev == "OPPORTUNITY":
             category = "Opportunity"
         elif "FII" in a.get("event", "") or "DII" in a.get("event", ""):
             category = "FII/DII"
@@ -2481,7 +2458,7 @@ async def api_alerts():
         elif "Commodity" in a.get("event", "") or "Brent" in a.get("event", "") or "Gold" in a.get("event", ""):
             category = "Commodities"
         structured.append({
-            "id": f"alert_{i}",
+            "id": event_id or f"alert_{i}",
             "title": (a.get("stock") or "SYSTEM") + " — " + a.get("event", "")[:40],
             "description": a.get("event", ""),
             "priority": priority,
@@ -2506,6 +2483,7 @@ async def api_alerts():
             "observed_on": vix_row.get("observed_on"),
         })
 
+    structured = structured[:50]
     high   = sum(1 for a in structured if a["priority"] == "High")
     medium = sum(1 for a in structured if a["priority"] == "Medium")
     low    = sum(1 for a in structured if a["priority"] == "Low")
@@ -2520,12 +2498,12 @@ async def api_alerts():
         "scan_at": scan_at,
         "observed_stocks": observed,
         "expected_stocks": expected,
-        "alerts": structured[:50],
+        "alerts": structured,
         "high_count":   high,
         "medium_count": medium,
         "low_count":    low,
         "total":        len(structured),
-        "count":        len(structured[:50]),
+        "count":        len(structured),
         "timestamp":    GLOBAL_STATE.get("last_sync"),
     }
 
