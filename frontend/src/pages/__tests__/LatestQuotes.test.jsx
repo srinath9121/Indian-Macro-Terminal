@@ -36,20 +36,20 @@ it("keeps the Home close and labels its staleness instead of using a quote", asy
 it("labels a provider bar with its session but does not invent a time or call it a close", async () => {
   setup({ closed: true });
   render(<MemoryRouter><Markets /></MemoryRouter>);
-  const section = within(screen.getByRole("region", { name: "Latest available quotes" }));
+  const section = within(await screen.findByRole("region", { name: "Latest available quotes" }));
   expect(await section.findByText("25,659")).toBeInTheDocument();
   expect(section.queryByText(/Quote time unavailable/)).not.toBeInTheDocument();
   expect(section.getByText(/Yahoo Finance · Daily bar/)).toBeInTheDocument();
   expect(section.getByText("17 Dec 2026")).toBeInTheDocument();
-  expect(screen.queryByRole("heading", { name: "Official close" })).not.toBeInTheDocument();
+  expect(within(screen.getByRole("region", { name: "Benchmark closes" })).getByText("25,900.6")).toBeInTheDocument();
 });
 
-it("shows the matching official close when the market is closed", async () => {
+it("shows the saved close and withholds a same-session provider bar", async () => {
   setup({ closed: true, official: "2026-12-17", value: 25660.25 });
   render(<MemoryRouter><Markets /></MemoryRouter>);
-  const section = within(await screen.findByRole("region", { name: "Official close" }));
-  expect(section.getByText("25,660.25")).toBeInTheDocument();
-  expect(section.getByRole("link", { name: "official NSE closing report" })).toHaveAttribute("href", expect.stringContaining("17122026.csv"));
+  const section = within(screen.getByRole("region", { name: "Benchmark closes" }));
+  expect(await section.findByText("25,660.25")).toBeInTheDocument();
+  expect(section.getByRole("link", { name: /NSE’s official closing report/ })).toHaveAttribute("href", expect.stringContaining("17122026.csv"));
   expect(screen.queryByText("25,659")).not.toBeInTheDocument();
 });
 
@@ -73,6 +73,22 @@ it("shows a missing quote date rather than inventing today's timestamp", async (
     return original(path);
   }));
   render(<MemoryRouter><Markets /></MemoryRouter>);
-  const region = within(screen.getByRole("region", { name: "Latest available quotes" }));
+  const region = within(await screen.findByRole("region", { name: "Latest available quotes" }));
   expect(await region.findByText(/Quote date unavailable/)).toBeInTheDocument();
+});
+
+it("does not replace newer saved closes with older provider bars", async () => {
+  setup({ closed: false, official: "2026-12-17", value: 25660.25 });
+  const original = global.fetch;
+  vi.stubGlobal("fetch", vi.fn(async path => {
+    if (path === "/api/market/latest-quotes") return { ok: true, json: async () => ({
+      market_state: "open", expected_close_session: "2026-12-17",
+      quotes: [{ symbol: "^NSEI", kind: "daily_bar", source: "Yahoo Finance",
+        price: 25659, observed_on: "2026-12-16" }]
+    }) };
+    return original(path);
+  }));
+  render(<MemoryRouter><Markets /></MemoryRouter>);
+  expect(await screen.findByText("25,660.25")).toBeInTheDocument();
+  expect(screen.queryByText("25,659")).not.toBeInTheDocument();
 });

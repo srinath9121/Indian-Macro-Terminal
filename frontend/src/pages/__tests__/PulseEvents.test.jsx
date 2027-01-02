@@ -13,36 +13,46 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("does not show seeded prices, risk numbers, fabricated ranges or illustrative ledger rows", () => {
+function mockEmptyBenchmarks() {
+  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ data: [] }) })));
+}
+
+it("does not show seeded prices, risk numbers, fabricated ranges or illustrative ledger rows", async () => {
+  mockEmptyBenchmarks();
   useTerminalStore.setState({ marketData: null, macroData: null });
   view(<Pulse />);
-  expect(screen.getByText("0 of 6 quotes available")).toBeInTheDocument();
+  await screen.findByText("Verified benchmark closes are unavailable.");
+  expect(screen.getByText("0 of 4 quotes available")).toBeInTheDocument();
   expect(screen.queryByText(/24,117\.65|34\.2|14\.20|2,407|TX-2026/)).not.toBeInTheDocument();
   expect(screen.getByText(/No verified historical ledger records available/)).toBeInTheDocument();
 });
 
-it("shows valid provider values without inherited sample high/low and history", () => {
+it("shows dated supplementary provider values without inherited sample ranges or history", async () => {
+  mockEmptyBenchmarks();
   useTerminalStore.setState({ marketData: {
     timestamp: "2026-12-17T12:00:00Z",
     nifty: { price: 25660.25, change: 1, pct_change: 0.1, observation_at: "2026-12-17T09:00:00Z" },
     bank_nifty: { price: 0, freshness: "UNAVAILABLE" },
     vix: { price: 13.38, observation_at: "2026-12-17T09:00:00Z" },
-  }, macroData: { brent_crude: { price: 85.12, change: 0, pct_change: 0 } } });
+  }, macroData: { brent_crude: { price: 85.12, observed_on: "2026-12-17", source: "Yahoo Finance", change: 0, pct_change: 0 } } });
   view(<Pulse />);
-  expect(screen.getByText("2 of 6 quotes available")).toBeInTheDocument();
-  expect(screen.getByText("25,660.25")).toBeInTheDocument();
-  expect(screen.getByText("13.38")).toBeInTheDocument();
+  await screen.findByText("Verified benchmark closes are unavailable.");
+  expect(screen.getByText("1 of 4 quotes available")).toBeInTheDocument();
+  expect(screen.queryByText("25,660.25")).not.toBeInTheDocument();
+  expect(screen.queryByText("13.38")).not.toBeInTheDocument();
   expect(screen.getByText("85.12")).toBeInTheDocument();
-  expect(screen.getByText("Quote time unavailable")).toBeInTheDocument();
+  expect(screen.getByText("2026-12-17 · Yahoo Finance")).toBeInTheDocument();
   expect(screen.queryByText(/24,185|23,980|0.00%/)).not.toBeInTheDocument();
 });
 
-it("shows only individually validated dated institutional flows", () => {
+it("shows only individually validated dated institutional flows", async () => {
+  mockEmptyBenchmarks();
   useTerminalStore.setState({ marketData: {
     fii_flows: { status: "observed", provenance: "NSE Official Daily EOD", net_value: -123.45, date: "2026-12-17" },
     dii_flows: { status: "unavailable", provenance: "NSE Official Daily EOD", net_value: 0, date: "2026-12-17" },
   } });
   view(<Pulse />);
+  await screen.findByText("Verified benchmark closes are unavailable.");
   expect(screen.getByText("FII: -123.45 Cr")).toBeInTheDocument();
   expect(screen.getByText("DII: Unavailable")).toBeInTheDocument();
   expect(screen.queryByText("DII: 0 Cr")).not.toBeInTheDocument();
@@ -117,4 +127,42 @@ it("shows a provider cooldown even when an event request is waiting", async () =
   view(<Events />);
   expect(await screen.findByText("News source temporarily unavailable; coverage is unknown.")).toBeInTheDocument();
   expect(screen.getByText(/Rate limited \(HTTP 429\)/)).toBeInTheDocument();
+});
+
+it("uses the saved benchmark close instead of an older provider observation", async () => {
+  vi.stubGlobal("fetch", vi.fn(async path => ({
+    ok: true,
+    json: async () => path.includes("indices") ? {
+      verification: "official_close",
+      source: "https://archives.nseindia.com/content/indices/ind_close_all_01012027.csv",
+      data: [
+        { symbol: "^NSEI", session: "2027-01-01", value: 25275.5, pChange: -0.14 },
+        { symbol: "^NSEBANK", session: "2027-01-01", value: 62838, pChange: -0.19 },
+        { symbol: "^INDIAVIX", session: "2027-01-01", value: 13.28, pChange: -0.62 },
+      ],
+    } : { pages: { home: { nifty_close: { status: "fresh" } } } },
+  })));
+  useTerminalStore.setState({ marketData: {
+    nifty: { price: 25659, observed_on: "2026-12-31" },
+    bank_nifty: { price: 62959.55, observed_on: "2026-12-31" },
+    vix: { price: 13.37, observed_on: "2026-12-31" },
+  } });
+  view(<Pulse />);
+  expect(await screen.findByText("62,838")).toBeInTheDocument();
+  expect(screen.getByText("13.28")).toBeInTheDocument();
+  expect(screen.getByText("1 Jan 2027")).toBeInTheDocument();
+  expect(screen.queryByText("62,959.55")).not.toBeInTheDocument();
+  expect(screen.queryByText("13.37")).not.toBeInTheDocument();
+});
+
+it("withholds undated supplementary prices instead of giving them a batch date", async () => {
+  mockEmptyBenchmarks();
+  useTerminalStore.setState({marketData: {timestamp: "2027-01-02T01:00:00Z",
+    sensex: {price: 82154.55, source: "Yahoo Finance"}},
+    macroData: {brent_crude: {price: 90.33, source: "Yahoo Finance"}}});
+  view(<Pulse />);
+  await screen.findByText("Verified benchmark closes are unavailable.");
+  expect(screen.getByText("0 of 4 quotes available")).toBeInTheDocument();
+  expect(screen.queryByText("82,154.55")).not.toBeInTheDocument();
+  expect(screen.queryByText("90.33")).not.toBeInTheDocument();
 });

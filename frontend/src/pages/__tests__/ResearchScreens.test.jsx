@@ -89,7 +89,7 @@ describe("Research screens", () => {
     },
   );
 
-  it("replaces the Markets benchmark strip with leadership for saved sessions only", async () => {
+  it("preserves sector leadership and shows unavailable saved benchmarks", async () => {
     vi.stubGlobal("fetch", vi.fn(async path => ({
       ok: true, json: async () => path.includes("indices") ? { data: [] } : ledger,
     })));
@@ -99,7 +99,7 @@ describe("Research screens", () => {
     expect(sessions).toHaveLength(2);
     expect(sessions[0]).toHaveTextContent(/10 Dec 2026.*Auto.*IT.*0 of 2 reported/);
     expect(sessions[1]).toHaveTextContent(/9 Dec 2026.*IT.*Only one sector reported.*1 of 1 reported/);
-    expect(screen.queryByRole("heading", { name: "Benchmark closes" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Benchmark closes" })).toBeInTheDocument();
   });
 
   it("warns when the latest sector file fails its completeness check", async () => {
