@@ -164,6 +164,6 @@ npm run build
 - **Persistence:** The approved Git archive is durable across deploys. [Render Free](https://render.com/docs/free) does not preserve runtime SQLite or cache files across restarts. The separate health-history artifacts are expiring operational records, not a durable application database.
 - **Economic releases:** New figures follow official publication calendars. The archive preserves provisional and later final figures separately. A failed intake cannot advance the published archive.
 
-See [data contracts and pilot checks](docs/data-contracts.md), [release intake](docs/cpi-refresh.md), [Run Ledger methodology](docs/run-ledger.md), [research limitations](FINAL_RESEARCH_DEBT_REGISTER.md), and [research change criteria](NEXT_WORK_DISCOVERY_SYSTEM.md).
+See [production readiness](docs/production-readiness.md), [data contracts and pilot checks](docs/data-contracts.md), [release intake](docs/cpi-refresh.md), [Run Ledger methodology](docs/run-ledger.md), [research limitations](FINAL_RESEARCH_DEBT_REGISTER.md), and [research change criteria](NEXT_WORK_DISCOVERY_SYSTEM.md).
 
 Research use only. No trading execution or personalized investment advice.
