@@ -24,6 +24,22 @@ GDP_INDEX_FIXTURE = b"""
 <ul><li><a href="/PressReleseDetail.aspx?PRID=2343758">QUARTERLY ESTIMATES OF GROSS DOMESTIC PRODUCT FOR THE SECOND QUARTER (JULY-SEPTEMBER) OF 2026-27</a></li></ul>
 """
 
+NEW_RBI_PATH = "/press-releases/monetary-policy-statement-2026-27-resolution-monetary-policy-committee-december-2-4-2026-64116"
+NEW_RBI = "https://rbi.org.in" + NEW_RBI_PATH
+NEW_RBI_INDEX = f"""
+<h1 id="doc-hero-title">Monetary Policy Statements</h1>
+<li class="results__row"><div class="card__main">
+<time class="card__date" datetime="2026-12-04T10:30:00+05:30">December 04, 2026</time>
+<a class="card__link" href="{NEW_RBI_PATH}"><span>Resolution of the Monetary Policy Committee (MPC) December 2 to 4, 2026</span><span class="sr-only">December 04, 2026</span></a>
+</div></li>""".encode()
+NEW_RBI_PAYLOAD = b"""
+<h1 id="doc-hero-title">Monetary Policy Statement, 2026-27 Resolution of the Monetary Policy Committee December 2 to 4, 2026</h1>
+<p class="doc-hero__dateline"><time datetime="2026-12-04T00:00:01+0530">December 04, 2026</time></p>
+<p class="release__date"><time datetime="2026-12-04T00:00:01+0530">December 4, 2026</time></p>
+<div class="release__prose"><h2>Monetary Policy Decisions</h2>
+<p>increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent</p>
+<p>The next meeting of the MPC is scheduled for February 3 to 5, 2027</p></div>"""
+
 
 class MacroRefreshTests(unittest.TestCase):
     def setUp(self):
@@ -33,6 +49,29 @@ class MacroRefreshTests(unittest.TestCase):
 
     def baseline(self, id_to_remove):
         return {**self.archive, "releases": [r for r in self.archive["releases"] if r["id"] != id_to_remove]}
+
+    def test_current_official_rbi_site_replay_matches_classic_archive(self):
+        self.assertEqual(find_rbi(NEW_RBI_INDEX, date(2026, 10, 7), NOW.date()), NEW_RBI)
+        self.assertIsNone(find_rbi(NEW_RBI_INDEX, date(2026, 12, 4), NOW.date()))
+        receipt, proposal = review(self.archive, "rbi", NOW, url=NEW_RBI, cached=NEW_RBI_PAYLOAD)
+        self.assertEqual(receipt["status"], "already_verified", receipt)
+        self.assertIsNone(proposal)
+        self.assertEqual(receipt["release"]["url"], NEW_RBI)
+        receipt, proposal = review(self.baseline("repo-2026-12-04"), "rbi", NOW,
+                                   loader=Mock(side_effect=lambda url: {RBI_INDEX: NEW_RBI_INDEX, NEW_RBI: NEW_RBI_PAYLOAD}[url]))
+        self.assertEqual(receipt["status"], "candidate_for_review", receipt)
+        self.assertEqual(proposal["releases"][-1]["url"], NEW_RBI)
+
+    def test_current_site_wrong_host_date_and_identity_rejected(self):
+        for url, payload in [
+            (NEW_RBI.replace("rbi.org.in", "rbi.org.in.example"), NEW_RBI_PAYLOAD),
+            (NEW_RBI.replace("64116", "64117"), NEW_RBI_PAYLOAD),
+            (NEW_RBI, NEW_RBI_PAYLOAD.replace(b"2026-12-04T00:00:01+0530", b"2026-12-05T00:00:01+0530", 1)),
+            (NEW_RBI, NEW_RBI_PAYLOAD.replace(b"release__prose", b"unrelated")),
+        ]:
+            receipt, proposal = review(self.archive, "rbi", NOW, url=url, cached=payload)
+            self.assertEqual(receipt["status"], "review_required", receipt)
+            self.assertIsNone(proposal)
 
     def test_real_rbi_decision_excludes_deposit_and_bank_rates(self):
         result, evidence = repo_decision(RBI_PAYLOAD, RBI, NOW.date())
