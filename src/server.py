@@ -34,7 +34,7 @@ from src.market_quotes import build_quote_view
 from src.alert_records import merge_alert_history, price_alert_id, scan_daily_price_alerts
 
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException, Depends
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -544,6 +544,7 @@ from src.security import (
     ALLOWED_ORIGIN_SET,
     ALLOW_ALL_ORIGINS,
     verify_api_key,
+    require_admin_key,
     validate_websocket_origin,
     validate_websocket_auth,
     sanitize_symbol,
@@ -569,7 +570,7 @@ app.add_middleware(
 @app.middleware("http")
 async def api_key_auth_middleware(request: Request, call_next):
     try:
-        await verify_api_key(request)
+        await verify_api_key(request, api_key_header=request.headers.get("X-API-KEY"))
     except HTTPException as exc:
         from starlette.responses import JSONResponse
         return JSONResponse(status_code=exc.status_code, content={"error": exc.detail}, headers=exc.headers)
@@ -2188,7 +2189,7 @@ async def api_fundamentals_transmission_symbol(symbol: str):
         "edges": edges
     }
 
-@app.post("/api/fundamentals/restatement")
+@app.post("/api/fundamentals/restatement", dependencies=[Depends(require_admin_key)])
 async def api_fundamentals_restatement(request: Request):
     """Idempotently records a restated financial figure preserving historical audit trails."""
     try:
@@ -3410,7 +3411,7 @@ async def api_sources_health():
         ]
     }
 
-@app.post("/api/baselines/eod-update")
+@app.post("/api/baselines/eod-update", dependencies=[Depends(require_admin_key)])
 async def api_eod_baseline_update(request: Request):
     """
     Executes idempotent EOD baseline calculation.
@@ -3538,7 +3539,7 @@ async def get_historical_stats():
     stats = baseline_store.get_historical_summary_stats()
     return stats
 
-@app.post("/api/historical/compute")
+@app.post("/api/historical/compute", dependencies=[Depends(require_admin_key)])
 async def compute_historical_features(request: Request):
     """Triggers batch historical feature computation (full rebuild or incremental)."""
     try:
@@ -3558,6 +3559,11 @@ async def compute_historical_features(request: Request):
 # ─────────────────────────────────────────────────────
 from src.event_engine import event_engine, event_report_snapshot, METHODOLOGY_VERSION as EVENT_METHODOLOGY_VERSION
 
+EVENT_REFRESH_TIMEOUT = 10
+EVENT_REFRESH_COOLDOWN = 60
+_event_refresh_checked_at = None
+_event_refresh_in_progress = False
+
 @app.get("/api/events")
 async def get_global_events(
     limit: int = 50,
@@ -3572,6 +3578,8 @@ async def get_global_events(
     and exposes deterministic India relevance and non-causal market co-movement.
     """
     from src.baseline_store import baseline_store
+    global _event_refresh_checked_at, _event_refresh_in_progress
+    limit = max(1, min(limit, 100))
     cached_events = baseline_store.list_structured_events(
         limit=limit,
         event_type=category,
@@ -3579,21 +3587,35 @@ async def get_global_events(
         severity=severity
     )
 
-    if not cached_events or refresh:
-        # Run event engine ingestion & deduplication pipeline
-        await event_engine.process_and_sync_events(max_records=limit)
-        cached_events = baseline_store.list_structured_events(
-            limit=limit,
-            event_type=category,
-            india_relevance=india_relevance,
-            severity=severity
-        )
+    refresh_status = "not_requested"
+    if refresh:
+        if _event_refresh_in_progress:
+            refresh_status = "in_progress"
+        elif _event_refresh_checked_at is not None and time.monotonic() - _event_refresh_checked_at < EVENT_REFRESH_COOLDOWN:
+            refresh_status = "cooldown"
+        else:
+            _event_refresh_in_progress = True
+            _event_refresh_checked_at = time.monotonic()
+            try:
+                events = await asyncio.wait_for(event_engine.process_and_sync_events(max_records=limit), timeout=EVENT_REFRESH_TIMEOUT)
+                refresh_status = "completed" if events else "unavailable"
+            except asyncio.TimeoutError:
+                refresh_status = "timeout"
+            except Exception:
+                logger.warning("Event refresh failed; retaining saved reports", exc_info=True)
+                refresh_status = "unavailable"
+            finally:
+                _event_refresh_in_progress = False
+            cached_events = baseline_store.list_structured_events(
+                limit=limit, event_type=category, india_relevance=india_relevance, severity=severity
+            )
 
     return {
         "events": [event_report_snapshot(event) for event in cached_events],
         "count": len(cached_events),
         "methodology_version": EVENT_METHODOLOGY_VERSION,
         "freshness": "CACHED" if cached_events else "UNAVAILABLE",
+        "refresh_status": refresh_status,
         "causal_disclaimer": "Dated market context is not measured. Temporal co-movement alone does not establish causal attribution.",
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
@@ -3720,18 +3742,31 @@ async def api_page_health():
 
 
 DIST_DIR = BASE_DIR / "frontend" / "dist"
+
+
+def spa_response(full_path: str, dist_dir: Path):
+    """Never disguise unknown API routes or serve files outside the build directory."""
+    if full_path == "api" or full_path.startswith(("api/", "ws", "warning/api/")):
+        return JSONResponse(status_code=404, content={"error": "404"})
+    root = dist_dir.resolve()
+    try:
+        file_path = (root / full_path).resolve()
+    except (OSError, RuntimeError, ValueError):
+        return JSONResponse(status_code=404, content={"error": "404"})
+    if not file_path.is_relative_to(root):
+        return JSONResponse(status_code=404, content={"error": "404"})
+    if full_path and file_path.is_file():
+        return FileResponse(file_path)
+    return FileResponse(root / "index.html")
+
+
 logger.info(f"Frontend dist: {DIST_DIR} (exists={DIST_DIR.exists()})")
 if DIST_DIR.exists():
     app.mount("/assets", StaticFiles(directory=DIST_DIR / "assets"), name="assets")
 
     @app.get("/{full_path:path}")
     async def serve_spa(full_path: str):
-        if full_path.startswith("api/") or full_path.startswith("ws"):
-            return {"error": "404"}
-        file_path = DIST_DIR / full_path
-        if full_path and file_path.exists() and file_path.is_file():
-            return FileResponse(file_path)
-        return FileResponse(DIST_DIR / "index.html")
+        return spa_response(full_path, DIST_DIR)
 else:
     @app.get("/")
     async def root():

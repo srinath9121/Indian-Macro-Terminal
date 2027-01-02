@@ -14,6 +14,7 @@ Provides:
 from __future__ import annotations
 
 import os
+import hmac
 import re
 import time
 import json
@@ -32,6 +33,8 @@ telemetry_logger = logging.getLogger("terminal.audit")
 # CONFIGURATION
 # ─────────────────────────────────────────────────────────────────────────────
 TERMINAL_API_KEY = os.getenv("TERMINAL_API_KEY", "").strip()
+# Public research reads may remain open. Internal writes require a separate secret.
+TERMINAL_ADMIN_KEY = os.getenv("TERMINAL_ADMIN_KEY", "").strip()
 ALLOW_ALL_ORIGINS = os.getenv("ALLOW_ALL_ORIGINS", "false").lower() in ("true", "1")
 
 # Default trusted origins for local and deployed preview terminals
@@ -151,7 +154,11 @@ class SecurityAuditLedger:
             "uptime_seconds": uptime_sec,
             "metrics": self.stats,
             "recent_incident_count": len(incidents),
-            "latest_incidents": list(incidents)[-20:],
+            # Public endpoint: never return request identifiers, paths or user agents.
+            "latest_incidents": [
+                {key: event[key] for key in ("timestamp", "status", "latency_ms", "incident_type")}
+                for event in incidents[-20:]
+            ],
         }
 
 
@@ -303,7 +310,7 @@ async def verify_api_key(
     if not key:
         key = request.query_params.get("api_key")
 
-    if not key or key != TERMINAL_API_KEY:
+    if not isinstance(key, str) or not hmac.compare_digest(key.encode("utf-8"), TERMINAL_API_KEY.encode("utf-8")):
         client_ip = extract_client_ip(request)
         logger.warning(
             f"Unauthorized request to {request.url.path} from {client_ip}"
@@ -314,6 +321,15 @@ async def verify_api_key(
             headers={"WWW-Authenticate": "Bearer"},
         )
     return key
+
+
+async def require_admin_key(request: Request) -> None:
+    """Fail closed for internal data writes, even when the public API is open."""
+    if not TERMINAL_ADMIN_KEY:
+        raise HTTPException(status_code=403, detail="Administrative operations are disabled.")
+    key = request.headers.get("X-Terminal-Admin-Key", "")
+    if not key or not hmac.compare_digest(key.encode("utf-8"), TERMINAL_ADMIN_KEY.encode("utf-8")):
+        raise HTTPException(status_code=401, detail="Administrative authorization required.")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

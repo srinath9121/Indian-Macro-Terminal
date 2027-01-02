@@ -370,7 +370,7 @@ def test_financial_restatement_provenance():
 
 # ── 14. REST API ENDPOINTS & TRUST METADATA ───────────────────────────────────
 
-def test_fundamental_rest_endpoints():
+def test_fundamental_rest_endpoints(monkeypatch):
     """
     Validates REST API endpoints for companies, snapshots, exposures, transmission, and facts.
     """
@@ -418,8 +418,10 @@ def test_fundamental_rest_endpoints():
     assert "nodes" in res_graph.json()
     assert "edges" in res_graph.json()
 
-    # 7. /api/fundamentals/restatement
-    res_rest = client.post("/api/fundamentals/restatement", json={
+    # 7. /api/fundamentals/restatement (administrative mutation)
+    from src import security
+    monkeypatch.setattr(security, "TERMINAL_ADMIN_KEY", "test-admin-key")
+    res_rest = client.post("/api/fundamentals/restatement", headers={"X-Terminal-Admin-Key": "test-admin-key"}, json={
         "symbol": "TCS",
         "period_end": "2024-03-31",
         "metric_code": "revenue",

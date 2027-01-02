@@ -23,15 +23,17 @@ Allowed results: **PASS** (evidence recorded), **FAIL** (reproduced violation), 
 | Deployment | Prior verified version restorable; rollback trigger and steps documented | Deployment result, post-deploy smoke checks and restore/rollback exercise |
 | Monitoring | Failed source updates, completeness and stale observations are detectable; retain failure history | Run Ledger, page-data health and post-deploy observation |
 
-## Current known blockers (2 January 2027 review)
+## Current checkpoint (2 January 2027)
 
-- **FAIL:** repeated daily price alerts were reproduced on production; verify the regression fix after deployment.
-- **FAIL:** RBI source access probe failed; Events coverage unavailable. Do not describe absent reports as no events.
-- **NOT TESTED:** all 16 pages' semantic data-health contracts (route rendering does not establish freshness).
-- **NOT TESTED:** public redistribution permissions for all displayed market/provider series.
-- **NOT TESTED:** runtime alert history durability across restart; Render Free memory and local disk are not durable storage.
-- **NOT TESTED:** representative verified-document retrieval evaluation and calibrated analytical risk estimates.
-- **NOT TESTED:** candidate-specific security, performance, accessibility, full recovery and post-deployment checks.
+See the [v1 release checkpoint](v1-release-checkpoint.md) for the dated 16-route HTTP and data audit, known limits and the scope freeze.
+
+- **PASS (observed on the previous deployment):** daily price alert IDs were unique (4 alerts / 4 IDs) with partial input coverage explicitly reported.
+- **FAIL (observed before final hardening):** Events timed out with an empty cache; unknown API paths returned HTTP 200; internal write paths and raw incident summaries lacked a public/private boundary. Final hardening has regression tests and requires post-deploy smoke verification.
+- **PARTIAL:** all 16 route shells respond, but route rendering does not prove fresh or valid data; the existing automated health endpoint covers five groups only.
+- **NOT TESTED / BLOCKED:** data redistribution permissions for third-party market series; next fresh autonomous publication and protected production writer cutover; runtime alert history durability; independent retrieval evaluation and calibrated forecasts; comprehensive security, dependency/licence and accessibility audit.
+- **PASS (observed in deployment rollback):** the Geo Map from PR #71 was reverted through PR #72 with history intact; #73 added only the requested colour key and the restored replay was served.
+
+These outstanding gates prevent an unconditional production certification. Freeze the research scope instead of continually rewriting pages. Resume only when new evidence or a real user problem justifies the work.
 
 ## Release decision
 

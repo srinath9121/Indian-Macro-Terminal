@@ -6,7 +6,7 @@ An India-focused economic intelligence and market research terminal. It brings o
 
 [Open the terminal](https://india-macro-terminal.onrender.com/) · [Page data health](https://india-macro-terminal.onrender.com/api/health/pages) · [Run locally](#run-locally)
 
-**Release status:** v1 release candidate; final production certification is pending. This is a research application, not a live trading feed or investment advisory service.
+**Release status:** v1 research release candidate; scope frozen. See the [dated 16-page audit and release gates](docs/v1-release-checkpoint.md). This is a research application, not a live trading feed or investment advisory service. Production certification is not asserted.
 
 [![Macro Lab with official inflation readings, Time Machine cutoff and export controls](docs/macro-lab-2027-01-01.jpg)](https://india-macro-terminal.onrender.com/macro)
 
@@ -58,7 +58,7 @@ The production contract is **a successful job is not a successful data update**.
 | [Sector Review](.github/workflows/sector-review.yml) | Require the expected trading session and seven distinct tracked sector symbols. Preserve the prior ledger if inputs are incomplete. |
 | [Sector History Audit](.github/workflows/sector-history-audit.yml) | Independently inspect the saved history, latest expected session and completeness. |
 | [CPI Intake](.github/workflows/cpi-refresh.yml) · [RBI/GDP Intake](.github/workflows/policy-growth-refresh.yml) | Check the publisher, period, values and next release date; retain append-only revision candidates for review. |
-| [Page Data Health](.github/workflows/page-data-health.yml) | Inspect the published data contract and record failures, including stale snapshots. Covers five page groups, not all 16 routes. |
+| [Page Data Health](.github/workflows/page-data-health.yml) | Inspect the published data contract and record failures, including stale snapshots. Covers five page groups, not all 16 routes. See the [one-time 16-page audit](docs/v1-release-checkpoint.md). |
 
 ### Dated verification checkpoint — 1 January 2027
 
@@ -67,7 +67,7 @@ The production contract is **a successful job is not a successful data update**.
 - All 16 route shells rendered. The production economic archive retained nine releases and 21 observations after redeployment.
 - [PR #64](https://github.com/srinath9121/Indian-Macro-Terminal/pull/64) improved official-release intake and the national overview. [PR #65](https://github.com/srinath9121/Indian-Macro-Terminal/pull/65) hardened GDELT cooldowns, error reporting and local snapshot replacement. Its CI passed, along with 105 local frontend tests and the production build.
 
-Autonomous scheduled publication after these changes, the next new official release, current news coverage, runtime persistence and source reuse permissions are still release gates.
+Autonomous publication of a new session or official release, protected publication cutover, current news coverage, runtime persistence and source reuse permissions remain release gates. Existing saved observations stay dated; missing inputs stay unavailable.
 
 ### Research examples
 

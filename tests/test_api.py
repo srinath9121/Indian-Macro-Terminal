@@ -14,7 +14,9 @@ from src.server import app
 
 logging.basicConfig(level=logging.INFO)
 
-def test_api_endpoints():
+def test_api_endpoints(monkeypatch):
+    from src import security
+    monkeypatch.setattr(security, "TERMINAL_ADMIN_KEY", "test-admin-key")
     client = TestClient(app)
     
     # 1. Health check
@@ -115,7 +117,7 @@ def test_api_endpoints():
     assert "observation_count" in stats_data
     print(f"[PASS] /api/historical/stats -> {stats_data['observation_count']} observations")
 
-    res_hist_comp = client.post("/api/historical/compute", json={"assets": ["ADANIPORTS"], "full_rebuild": False})
+    res_hist_comp = client.post("/api/historical/compute", headers={"X-Terminal-Admin-Key": "test-admin-key"}, json={"assets": ["ADANIPORTS"], "full_rebuild": False})
     assert res_hist_comp.status_code == 200
     assert res_hist_comp.json().get("success") is True
     print("[PASS] /api/historical/compute -> 200 OK")

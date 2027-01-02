@@ -87,7 +87,7 @@ class SourceRegistry:
             expected_latency="500ms-1500ms",
             freshness_policy=FreshnessState.DELAYED,
             license_status="PUBLIC_WEB_TERMS",
-            commercial_use_status="NON_COMMERCIAL_RESEARCH",
+            commercial_use_status="NOT_VERIFIED",
             reliability_class="MEDIUM_PUBLIC_API",
             fallback_priority=1,
             validation_strategy="OHLC_RANGE_AND_TIME",
@@ -97,7 +97,7 @@ class SourceRegistry:
                 SourceCapability("/api/equity-stockIndices", "EQUITIES", "INDEX_CONSTITUENTS", "15M", "CURRENT", "NONE", True),
                 SourceCapability("/api/option-chain-indices", "FNO", "OPTION_CHAIN", "15M", "CURRENT", "NONE", True),
             ],
-            notes="Requires dynamic cookie priming and valid headers."
+            notes="Public access does not establish redistribution rights; review the exact NSE dataset and terms before public reuse."
         ))
 
         # 2. Reserve Bank of India (RBI)
@@ -118,7 +118,7 @@ class SourceRegistry:
             expected_latency="BATCH_DAILY",
             freshness_policy=FreshnessState.DAILY,
             license_status="PUBLIC_GOVERNMENT",
-            commercial_use_status="PERMITTED",
+            commercial_use_status="NOT_VERIFIED",
             reliability_class="HIGH_SOVEREIGN",
             fallback_priority=1,
             validation_strategy="NUMERIC_AND_SCHEMA",
@@ -127,7 +127,7 @@ class SourceRegistry:
                 SourceCapability("rbi.org.in/scripts/BS_PressReleaseDisplay.aspx", "MACRO", "LAF_AUCTION", "DAILY", "1_YEAR", "NONE", True),
                 SourceCapability("rbi.org.in/scripts/WSSView.aspx", "MACRO", "FX_RESERVES", "WEEKLY", "5_YEARS", "NONE", True),
             ],
-            notes="Official Indian sovereign macroeconomic publisher."
+            notes="Official publisher; reuse rights depend on the particular release and applicable terms."
         ))
 
         # 3. Alpha Vantage
@@ -209,12 +209,12 @@ class SourceRegistry:
             expected_latency="800ms-2500ms",
             freshness_policy=FreshnessState.DELAYED,
             license_status="TERMS_OF_SERVICE_RESTRICTED",
-            commercial_use_status="NON_COMMERCIAL_RESEARCH",
+            commercial_use_status="NOT_VERIFIED",
             reliability_class="BEST_EFFORT",
             fallback_priority=3,
             validation_strategy="OHLC_RANGE_AND_TIME",
             enabled=True,
-            notes="Isolated behind background batching thread to protect process memory."
+            notes="Provider data is subject to Yahoo terms; the yfinance project documents personal use only. Public redistribution is not verified."
         ))
 
         # 6. Angel One SmartAPI (Candidate - Disabled pending user credentials)
